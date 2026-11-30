@@ -3289,3 +3289,8 @@
   moved onto them. Found while adding the audit actions: the delete actions from v1.486.0 and v1.487.0 had been pasted
   into `AUDIT_ACTIONS` a second time instead of into `DESTRUCTIVE_AUDIT_ACTIONS`, so Audit Log did not count them as
   destructive. Lesson: after a scripted insert next to a repeated anchor line, check which occurrence it landed on.
+- **v1.490.0: Sample demo content in Demo Data (Demos phase 2, 5th slice).** Demo Data fills four of its six products
+  with a full demo (steps, discovery questions, objections, competitor cards) and adds demo roles, pains and Rescue Me
+  answers (`services/demo/demoContentFixtures.ts`). Roles, pains and answers have no team to cascade from, so the seed
+  records the ids it created in `system_settings.demo_content_seed` and removal deletes only those; a name match was
+  rejected because it would delete a row an admin made with the same name. v1.489.0 was taken by a parallel PR.

@@ -1506,6 +1506,9 @@ All team-scoped screens require an active team; global sections live under Globa
 - *(v1.488+)* **Demo Roles** (`routes/admin/demoRoles.ts`, grouped by `groupDemoRoles()`) and **Pains**
   (`routes/admin/demoPains.ts`, scoped like Rescue Me answers). "Every product or chosen products" goes through
   `scopeProductIds()` (`services/demos/productScope.ts`) and `demoContent/ProductScopeField.tsx`, never a new copy.
+- *(v1.490+)* **Sample demo content** in Demo Data (`services/demo/demoContentFixtures.ts`): four `[Demo] ` products get
+  a full demo; seeded roles, pains and Rescue Me answers are removed by the ids kept in `system_settings.demo_content_seed`,
+  never by name. A new demo content type gets fixtures there too.
 - *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/admin/productsImport.ts`, mapping in
   `src/shared/criteriaiqImport.ts`): preview then apply, matched by `products.criteriaiq_ref`, never deletes or renames.
 
@@ -2040,6 +2043,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: November 2026 — v1.488.0 (Demo Roles and Pains pages under Admin → Demo Content; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: November 2026 — v1.490.0 (Demo Data seeds sample demo content for four demo products; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

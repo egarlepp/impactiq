@@ -3416,7 +3416,8 @@
       "activity_names_label": "Noms d'activités",
       "activity_names_placeholder": "Un par ligne, p. ex. Atelier Zero Trust",
       "activity_names_hint": "Facultatif. Les noms que votre équipe utilise vraiment. Environ la moitié des réunions client et des activités saisies sans réunion en reçoit un, suivi du compte ou de l'opportunité. Jusqu'à 50 noms.",
-      "gong_note": "Inclut des exemples d'appels Gong avec transcriptions sur des réunions client récentes, certains avec des notes IA à examiner ou déjà examinées. Ils s'affichent sans connexion Gong, et rien n'est envoyé à Gong ni à l'IA."
+      "gong_note": "Inclut des exemples d'appels Gong avec transcriptions sur des réunions client récentes, certains avec des notes IA à examiner ou déjà examinées. Ils s'affichent sans connexion Gong, et rien n'est envoyé à Gong ni à l'IA.",
+      "demos_note": "Inclut un contenu de démo d’exemple pour quatre des produits de démonstration : étapes de démo, questions de découverte, objections, fiches concurrents, rôles de démo, problèmes clients et réponses Rescue Me. Il apparaît sous Admin → Contenu des démos tant que Démos est activé, et il est supprimé avec les données de démonstration."
     },
     "calendars": {
       "library_title": "Bibliothèque de calendriers",

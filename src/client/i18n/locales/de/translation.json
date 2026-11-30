@@ -3416,7 +3416,8 @@
       "activity_names_label": "Aktivitätsnamen",
       "activity_names_placeholder": "Einer pro Zeile, z. B. Zero-Trust-Workshop",
       "activity_names_hint": "Optional. Namen, die Ihr Team tatsächlich verwendet. Etwa die Hälfte der Kundenmeetings und der ohne Meeting erfassten Aktivitäten erhält einen davon, gefolgt vom Account oder der Opportunity. Bis zu 50 Namen.",
-      "gong_note": "Enthält Beispiel-Gong-Anrufe mit Transkripten zu aktuellen Kundenterminen, teils mit KI-Notizen, die noch geprüft werden müssen oder bereits geprüft sind. Sie werden ohne Gong-Verbindung angezeigt, und nichts wird an Gong oder die KI gesendet."
+      "gong_note": "Enthält Beispiel-Gong-Anrufe mit Transkripten zu aktuellen Kundenterminen, teils mit KI-Notizen, die noch geprüft werden müssen oder bereits geprüft sind. Sie werden ohne Gong-Verbindung angezeigt, und nichts wird an Gong oder die KI gesendet.",
+      "demos_note": "Enthält Beispiel-Demo-Inhalte für vier der Demo-Produkte: Demo-Schritte, Discovery-Fragen, Einwände, Wettbewerberkarten, Demo-Rollen, Pain Points und Rescue-Me-Antworten. Sie erscheinen unter Admin → Demo-Inhalte, solange Demos aktiviert ist, und werden mit den Demodaten entfernt."
     },
     "calendars": {
       "library_title": "Feiertagskalender-Bibliothek",

@@ -46,6 +46,7 @@ import { seedDemoAnnouncements, seedDemoNudgeHistory } from './engagement.js'
 import { buildDemoGong, DEMO_GONG_MODEL, removeDemoGong, seedDemoGong } from './gongFixtures.js'
 import { buildDemoAssessmentScores, removeDemoAssessments, seedDemoAssessments, seedDemoAssessmentScores } from './assessmentFixtures.js'
 import { seedDemoNoteProfiles } from './profileFixtures.js'
+import { removeDemoContent, seedDemoContent } from './demoContentFixtures.js'
 import { getCrmProviderId } from '../crm/providerSetting.js'
 import { getEffectiveCrmFeatures } from '../crm/features.js'
 import { HUBSPOT_PROJECTS_OBJECT_TYPE_ID } from '../../../shared/hubspot.js'
@@ -866,11 +867,18 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
     { name: `${DEMO_PRODUCT_PREFIX}Mobile Suite`, space: 'Add-ons', abbreviation: 'MS' },
     { name: `${DEMO_PRODUCT_PREFIX}Professional Services`, space: 'Services', abbreviation: 'PS' },
   ]
-  const insertedProducts = await db.insert(productsTbl).values(demoProductRows.map((p) => ({ ...p, isActive: true }))).returning({ id: productsTbl.id })
+  const insertedProducts = await db.insert(productsTbl).values(demoProductRows.map((p) => ({ ...p, isActive: true }))).returning({ id: productsTbl.id, name: productsTbl.name })
   const demoProductIds = insertedProducts.map((p) => p.id)
   if (demoProductIds.length > 0) {
     await db.insert(productTeams).values(demoProductIds.map((id) => ({ productId: id, teamId })))
   }
+  // Sample Demos content for four of them (v1.490.0): steps, discovery
+  // questions, objections, competitor cards, roles, pains, Rescue Me answers.
+  await seedDemoContent({
+    adminUserId,
+    productIdByName: new Map(insertedProducts.map((p) => [p.name.slice(DEMO_PRODUCT_PREFIX.length), p.id])),
+    now,
+  })
 
   // Bulk insert in chunks of 500 to keep parameter counts sane. We collect
   // returned IDs so we can distribute product links across them.
@@ -1455,7 +1463,10 @@ export async function removeDemoData(): Promise<{ teams: number; users: number; 
     userCount = deleted.length
   }
 
-  // 7. Demo products (by name prefix).
+  // 7. Demo products (by name prefix). Their demo steps, questions,
+  // objections and competitor cards cascade; the seeded roles, pains and
+  // Rescue Me answers are removed by id first.
+  await removeDemoContent()
   const { products: productsTbl } = await import('../../../../drizzle/schema.js')
   await db.delete(productsTbl).where(like(productsTbl.name, `${DEMO_PRODUCT_PREFIX}%`))
 
