@@ -180,8 +180,10 @@ describe('demo data', () => {
 
   it('creates a demo leader whose sign-in stays shown on Current state', async () => {
     const { verifyPassword } = await import('../auth/password.js')
+    // Two weeks, not one: early on a Monday (UTC) the current week has no
+    // past days yet, so a one-week run makes no activities to park below.
     const [admin] = await testDb.insert(schema.users).values({ oktaId: 'okta-admin-5', email: 'admin5@example.com', displayName: 'Admin Five', isAppAdmin: true }).returning()
-    const result = await gen.generateDemoData({ contributorCount: 2, weeksBack: 1, includeAdmin: false, adminUserId: admin!.id, createLeaderLogin: true })
+    const result = await gen.generateDemoData({ contributorCount: 2, weeksBack: 2, includeAdmin: false, adminUserId: admin!.id, createLeaderLogin: true })
     expect(result.leaderLogin?.email).toBe(gen.DEMO_LEADER_EMAIL)
     const [leader] = await testDb.select().from(schema.users).where(eq(schema.users.email, gen.DEMO_LEADER_EMAIL))
     expect(leader?.authMethod).toBe('password')

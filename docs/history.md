@@ -3240,3 +3240,9 @@
   confusion: `typeof` checks on CSV text and demo calendar dates, `for...of` in Flight Deck reorder. Clear-text storage
   (3) was the naming heuristic matching "OAuth" in cookie-name inputs: `signOAuthState` is now `signCallbackState` and
   the Okta params cookie prefix constant is `OKTA_PARAMS_COOKIE_PREFIX` (cookie names unchanged).
+- **v1.482.3** — Nudge toast checkmark didn't dismiss. A nudge rule gets one `notifications` row per day it fires
+  (`nudge:<ruleId>:<yyyy-mm-dd>`), and earlier days' unread rows stayed unread, while Mark read / Snooze / close-out
+  (`services/nudge/dismissals.ts`) only touched today's row. The bottom toast shows the newest unread row, so clicking
+  its checkmark revealed the previous day's copy of the same reminder. All three helpers now act on every row of the
+  rule (`nudgeRuleRowsFor()`), `syncNudgeNotifications()` marks a rule's older unread rows read when it inserts the new
+  day's row, and the client cache and toast hide every copy of the rule at once.
