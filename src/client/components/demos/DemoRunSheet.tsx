@@ -1,0 +1,238 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useNavigate } from 'react-router-dom'
+import {
+  AlertCircle, AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, Clock, Flame, HelpCircle, Info, ListChecks, MessageCircleQuestion,
+  Pencil, Printer, Scissors, ShieldQuestion, Swords, Target, Trash2, User, Users,
+} from 'lucide-react'
+import { api } from '../../lib/api.js'
+import { Button, buttonVariants } from '../ui/button.js'
+import { DynamicIcon } from '../ui/icon-picker.js'
+import { cn } from '../../lib/utils.js'
+import type { DiscoveryImpactType } from '../../../shared/demoContent.js'
+import type { DemoDetail } from '../../../shared/demoRecord.js'
+import { CARD, ERROR_BOX, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDemoTime } from './demoUi.js'
+
+// One demo's run sheet: what was planned, the steps that fit the meeting and
+// the content to prepare from. Prints as a page to take along (the app's
+// print rules hide the sidebar and header).
+
+const SECTION_TITLE = 'mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100'
+const LABEL = 'text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'
+const BODY = 'text-sm text-gray-800 dark:text-gray-200'
+
+const IMPACT: Record<DiscoveryImpactType, { icon: typeof Info; className: string }> = {
+  ok: { icon: CheckCircle2, className: 'text-emerald-600 dark:text-emerald-400' },
+  warn: { icon: AlertTriangle, className: 'text-amber-600 dark:text-amber-400' },
+  info: { icon: Info, className: 'text-sky-600 dark:text-sky-400' },
+}
+
+export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
+  const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const productName = new Map(demo.products.map((p) => [p.id, p.name]))
+  const several = demo.products.length > 1
+  const timeCut = demo.plan.cut.filter((c) => c.reason === 'time')
+  const outcomes = demo.expectedOutcomes.map((k) => (k === 'other' && demo.expectedOutcomeOther ? demo.expectedOutcomeOther : t(`demos.outcome.${k}`)))
+  const editable = demo.isOwner && demo.status === 'planned'
+
+  async function remove() {
+    if (!window.confirm(t('demos.sheet.delete_confirm', { title: demo.title }))) return
+    setBusy(true)
+    setError(null)
+    const res = await api.delete<{ id: string }>(`/api/demos/${demo.id}`)
+    setBusy(false)
+    if (!res.data) { setError(res.error ?? 'errors.network'); return }
+    navigate('/demos')
+  }
+
+  const facts: { icon: typeof Info; label: string; value: string }[] = [
+    { icon: CalendarClock, label: t('demos.sheet.when'), value: demo.scheduledStart ? formatDemoTime(demo.scheduledStart, i18n.language) : t('demos.no_time') },
+    { icon: Clock, label: t('demos.sheet.length'), value: demo.meetingMinutes === null ? t('demos.no_length') : t('demos.minutes', { count: demo.meetingMinutes }) },
+    { icon: Users, label: t('demos.form.field_roles'), value: demo.roles.join(', ') || t('demos.sheet.not_set') },
+    { icon: Flame, label: t('demos.form.field_pain'), value: demo.painLabel ?? t('demos.sheet.not_set') },
+    { icon: Target, label: t('demos.form.field_outcomes'), value: outcomes.join('; ') || t('demos.sheet.not_set') },
+    ...(demo.isOwner ? [] : [{ icon: User, label: t('demos.sheet.owner'), value: demo.ownerName }]),
+  ]
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 print:max-w-none">
+      <div className="flex flex-wrap items-center gap-2 print:hidden">
+        <Link to="/demos" className={buttonVariants({ variant: 'ghost', size: 'sm' })}><ArrowLeft className="h-3.5 w-3.5" />{t('demos.sheet.back')}</Link>
+        <div className="ml-auto flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={() => window.print()}><Printer className="h-3.5 w-3.5" />{t('demos.sheet.print')}</Button>
+          {editable && <Link to={`/demos/${demo.id}/edit`} className={buttonVariants({ variant: 'outline', size: 'sm' })}><Pencil className="h-3.5 w-3.5" />{t('common.edit')}</Link>}
+          {demo.isOwner && <Button size="sm" variant="destructive" disabled={busy} onClick={() => void remove()}><Trash2 className="h-3.5 w-3.5" />{t('common.delete')}</Button>}
+        </div>
+      </div>
+
+      {error && <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(error, { defaultValue: error })}</span></div>}
+
+      <section className={CARD}>
+        <p className={LABEL}>{t('demos.sheet.kicker')}</p>
+        <h2 className="mt-1 break-words text-xl font-semibold text-gray-900 dark:text-gray-100">{demo.title}</h2>
+        <div className="mt-2 flex flex-wrap gap-1">{demo.products.map((p) => <ProductPill key={p.id} product={p} />)}</div>
+        <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+          {facts.map((f) => (
+            <div key={f.label} className="flex items-start gap-2">
+              <f.icon className="mt-0.5 h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" />
+              <div className="min-w-0">
+                <dt className={LABEL}>{f.label}</dt>
+                <dd className={cn(BODY, 'break-words')}>{f.value}</dd>
+              </div>
+            </div>
+          ))}
+        </dl>
+        {demo.notes.trim() && (
+          <div className="mt-3 border-t border-gray-200 pt-3 dark:border-gray-700">
+            <p className={LABEL}>{t('demos.form.field_notes')}</p>
+            <p className={cn(BODY, 'mt-1 whitespace-pre-wrap break-words')}>{demo.notes}</p>
+          </div>
+        )}
+      </section>
+
+      <section className={CARD}>
+        <h3 className={SECTION_TITLE}><ListChecks className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.sheet.steps_title')}</h3>
+        {demo.plan.steps.length === 0 ? (
+          <div className={WARN_PILL}><AlertTriangle className="h-3 w-3" />{t('demos.form.plan_no_steps')}</div>
+        ) : (
+          <>
+            <div className="mb-3 flex flex-wrap gap-1">
+              <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.plan.steps_minutes', { count: demo.plan.steps.length, minutes: demo.plan.plannedMinutes })}</span>
+              {demo.plan.meetingMinutes !== null && <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('demos.plan.reserve', { minutes: demo.plan.reserveMinutes })}</span>}
+              {timeCut.length > 0 && <span className={WARN_PILL}><Scissors className="h-3 w-3" />{t('demos.plan.cut_count', { count: timeCut.length })}</span>}
+            </div>
+            <ol className="flex flex-col gap-3">
+              {demo.plan.steps.map((s, i) => (
+                <li key={s.id} className="break-inside-avoid rounded-md border border-gray-200 p-3 dark:border-gray-700">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <DynamicIcon name={s.icon} className="h-4 w-4 shrink-0" style={s.iconColor ? { color: s.iconColor } : undefined} />
+                    <h4 className="min-w-0 break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{i + 1}. {s.title}</h4>
+                    <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('demos.minutes', { count: s.durationMinutes })}</span>
+                    {s.optional && <span className={MUTED_PILL}><HelpCircle className="h-3 w-3" />{t('admin.demo_steps.optional')}</span>}
+                    {several && <span className="text-xs text-gray-500 dark:text-gray-400">{productName.get(s.productId)}</span>}
+                  </div>
+                  {s.why && <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{s.why}</p>}
+                  {s.talkTrack.length > 0 && (
+                    <div className="mt-2">
+                      <p className={LABEL}>{t('demos.sheet.say')}</p>
+                      <ul className={cn(BODY, 'mt-1 list-disc space-y-1 pl-5')}>{s.talkTrack.map((line, j) => <li key={j}>{line}</li>)}</ul>
+                    </div>
+                  )}
+                  {s.doSteps.length > 0 && (
+                    <div className="mt-2">
+                      <p className={LABEL}>{t('demos.sheet.do')}</p>
+                      <ol className={cn(BODY, 'mt-1 list-decimal space-y-1 pl-5')}>
+                        {s.doSteps.map((d, j) => (
+                          <li key={j}>
+                            <span className="font-medium">{d.action}</span>
+                            {d.nav && <span className="text-gray-500 dark:text-gray-400"> · {d.nav}</span>}
+                            {d.tip && <span className="block text-xs text-gray-500 dark:text-gray-400">{d.tip}</span>}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
+                  {s.keyPoints.length > 0 && (
+                    <div className="mt-2">
+                      <p className={LABEL}>{t('demos.sheet.land')}</p>
+                      <ul className={cn(BODY, 'mt-1 list-disc space-y-1 pl-5')}>{s.keyPoints.map((line, j) => <li key={j}>{line}</li>)}</ul>
+                    </div>
+                  )}
+                  {s.checkIn && (
+                    <div className="mt-2">
+                      <p className={LABEL}>{t('demos.sheet.check_in')}</p>
+                      <p className={cn(BODY, 'mt-1 italic')}>{s.checkIn}</p>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ol>
+            {timeCut.length > 0 && (
+              <div className="mt-3 break-inside-avoid border-t border-gray-200 pt-3 dark:border-gray-700">
+                <p className={LABEL}>{t('demos.plan.cut_title')}</p>
+                <p className={cn(BODY, 'mt-1')}>{timeCut.map((c) => `${c.step.title} (${t('demos.minutes', { count: c.step.durationMinutes })})`).join(' · ')}</p>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      {demo.discovery.length > 0 && (
+        <section className={CARD}>
+          <h3 className={SECTION_TITLE}><MessageCircleQuestion className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.sheet.discovery_title')}</h3>
+          <ul className="flex flex-col gap-3">
+            {demo.discovery.map((q) => (
+              <li key={q.id} className="break-inside-avoid">
+                <p className={cn(BODY, 'font-medium')}>{q.question}{several && <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">{productName.get(q.productId)}</span>}</p>
+                {q.hint && <p className="text-xs text-gray-500 dark:text-gray-400">{q.hint}</p>}
+                <ul className="mt-1 flex flex-col gap-1">
+                  {q.options.map((o) => {
+                    const Impact = IMPACT[o.impactType].icon
+                    return (
+                      <li key={o.label} className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+                        <Impact className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', IMPACT[o.impactType].className)} />
+                        <span><span className="font-medium">{o.label}</span>{o.impactText && <span className="text-gray-500 dark:text-gray-400"> · {o.impactText}</span>}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {demo.closingQuestions.length > 0 && (
+        <section className={cn(CARD, 'break-inside-avoid')}>
+          <h3 className={SECTION_TITLE}><Target className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.sheet.closing_title')}</h3>
+          <ul className="flex flex-col gap-2">
+            {demo.closingQuestions.map((c) => (
+              <li key={c.productId} className={BODY}>
+                <span className="italic">{c.question}</span>
+                {several && <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">{c.productName}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {demo.objections.length > 0 && (
+        <section className={CARD}>
+          <h3 className={SECTION_TITLE}><ShieldQuestion className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.sheet.objections_title')}</h3>
+          <dl className="flex flex-col gap-3">
+            {demo.objections.map((o) => (
+              <div key={o.id} className="break-inside-avoid">
+                <dt className={cn(BODY, 'font-medium')}>{o.question}{several && <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">{productName.get(o.productId)}</span>}</dt>
+                <dd className="mt-0.5 whitespace-pre-wrap text-sm text-gray-600 dark:text-gray-300">{o.answer}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
+      {demo.competitors.length > 0 && (
+        <section className={CARD}>
+          <h3 className={SECTION_TITLE}><Swords className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.sheet.competitors_title')}</h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {demo.competitors.map((c) => (
+              <div key={c.id} className="break-inside-avoid rounded-md border border-gray-200 p-3 dark:border-gray-700">
+                <p className={cn(BODY, 'font-semibold')}>{c.competitor}{several && <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">{productName.get(c.productId)}</span>}</p>
+                <ul className="mt-1 flex flex-col gap-1">
+                  {c.points.map((p, j) => (
+                    <li key={j} className="text-sm text-gray-700 dark:text-gray-300">
+                      <span className="font-medium">{p.headline}</span>
+                      {p.detail && <span className="block text-xs text-gray-500 dark:text-gray-400">{p.detail}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}

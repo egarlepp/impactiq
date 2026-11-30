@@ -75,7 +75,8 @@
       "insights": "インサイト",
       "learn": "学ぶ",
       "admin": "管理"
-    }
+    },
+    "demos": "デモ"
   },
   "settings": {
     "title": "マイ設定",
@@ -2034,7 +2035,8 @@
         "admin_demo_competitors": "管理 → 競合カード",
         "admin_demo_rescue": "管理 → Rescue Me 回答",
         "admin_demo_roles": "管理 → デモの参加者ロール",
-        "admin_demo_pains": "管理 → 課題"
+        "admin_demo_pains": "管理 → 課題",
+        "demos": "デモ"
       },
       "count_summary": "{{role}} に {{granted}}/{{total}} 付与"
     },
@@ -5453,7 +5455,11 @@
       "role_invalid": "ロールを確認してください。200 文字以内の名前が必要です。",
       "role_duplicate": "その名前のロールは既にあります。",
       "pain_invalid": "課題を確認してください。名前と、「すべての製品」または 1 つ以上の製品の選択が必要です。",
-      "pain_duplicate": "その名前の課題は既にあります。"
+      "pain_duplicate": "その名前の課題は既にあります。",
+      "demo_invalid": "デモを確認してください。名前、1 つ以上の製品、10～480 分の会議の長さが必要です。",
+      "product_not_available": "選択した製品の中に、このチームでデモ用に公開されていないものがあります。",
+      "pain_not_found": "その課題は存在しません。別の課題を選んでください。",
+      "demo_not_editable": "このデモは実施済みのため、プランを変更できません。"
     },
     "products": {
       "import_invalid": "インポートする項目を 1 つ以上選択してください。"
@@ -6140,6 +6146,107 @@
       "failed": "失敗",
       "pending": "待機中",
       "retrying": "再試行中"
+    }
+  },
+  "demos": {
+    "plan_a_demo": "デモを計画",
+    "subtitle": "計画したデモと、それぞれのプランです。",
+    "subtitle_new": "製品、会議の長さ、参加者を選びます。",
+    "subtitle_edit": "このデモを変更します。プランは入力に合わせて更新されます。",
+    "subtitle_sheet": "会議に合わせた、見せる内容と順番です。",
+    "no_time": "日時未定",
+    "no_length": "長さの指定なし",
+    "minutes": "{{count}} 分",
+    "no_team": "まだチームに所属していないため、計画に使える製品一覧がありません。管理者にチームへの追加を依頼してください。",
+    "not_found": "このデモは存在しないか、アクセス権がありません。",
+    "status": {
+      "planned": "計画済み",
+      "starting_soon": "まもなく開始",
+      "meeting_passed": "会議時刻を過ぎました",
+      "in_progress": "進行中",
+      "completed": "完了",
+      "abandoned": "中止"
+    },
+    "list": {
+      "scope_label": "表示",
+      "scope_mine": "自分のデモ",
+      "scope_team": "チームのデモ",
+      "count": "デモ: {{count}}",
+      "empty": "まだデモを計画していません。",
+      "empty_team": "あなたのチームでは、まだ誰もデモを計画していません。",
+      "empty_hint": "「デモを計画」は、製品のデモステップから会議の長さに合わせた進行表を作成します。",
+      "roles": "参加者: {{count}}"
+    },
+    "form": {
+      "section_meeting": "会議",
+      "field_title": "誰向けのデモですか？",
+      "field_title_placeholder": "例: Initech セキュリティチーム",
+      "field_when": "会議の日時",
+      "field_when_hint": "ご自身のタイムゾーンで指定します。未定の場合は空欄のままにしてください。",
+      "field_length": "会議の長さ",
+      "length_none": "長さの指定なし",
+      "length_custom": "分",
+      "field_length_hint": "質問の時間を確保したうえで、プランを長さに合わせて調整します。{{min}}～{{max}} 分、またはすべてのステップを残す場合は長さの指定なし。",
+      "field_products": "製品",
+      "field_products_hint": "最大 {{max}} 件。デモはチェックした順に進み、オープニングとクロージングは 1 回だけです。",
+      "no_products": "このチームにはデモ用に公開された製品がまだありません。アプリ管理者が「管理 → 製品」で公開します。",
+      "product_retired": "新しいデモでは選択できなくなりました。チェックを外すまでこのデモに残ります。",
+      "product_steps": "ステップ: {{count}} · {{minutes}} 分",
+      "field_roles": "参加者",
+      "no_roles": "デモの参加者ロールがまだ設定されていません。",
+      "roles_earlier": "以前に選択",
+      "roles_other": "その他",
+      "section_goal": "目的",
+      "field_pain": "主な課題",
+      "pain_none": "未選択",
+      "field_pain_hint": "選択した製品向けの課題が先に表示されます。",
+      "field_outcomes": "このデモは何につながる見込みですか？",
+      "outcome_other": "見込みを入力",
+      "field_notes": "準備メモ",
+      "field_notes_placeholder": "会議前に覚えておきたいこと。",
+      "plan_title": "収まる内容",
+      "plan_empty": "製品を選ぶとプランが表示されます。",
+      "plan_no_steps": "選択した製品にはまだデモステップがありません。",
+      "save_changes": "変更を保存",
+      "save_new": "デモを保存"
+    },
+    "plan": {
+      "steps_minutes": "ステップ: {{count}} · {{minutes}} 分",
+      "reserve": "質問用に {{minutes}} 分を確保",
+      "cut_count": "時間の都合で省略: {{count}}",
+      "cut_title": "会議に収めるため省略"
+    },
+    "outcome": {
+      "evaluation": "評価またはトライアル",
+      "decision": "成約または商談上の決定",
+      "another_demo": "追加のデモ",
+      "deep_dive": "技術的な詳細説明またはアーキテクチャレビュー",
+      "security_review": "セキュリティまたはコンプライアンスの審査",
+      "proposal": "提案、価格、見積もり",
+      "executive_briefing": "経営層向けブリーフィング",
+      "shortlist": "RFP または評価の最終候補入り",
+      "expansion": "拡張または更新",
+      "education": "情報提供のみ(決定は見込まない)",
+      "other": "その他"
+    },
+    "sheet": {
+      "delete_confirm": "デモ「{{title}}」を削除しますか？この操作は元に戻せません。",
+      "when": "会議の日時",
+      "length": "会議の長さ",
+      "not_set": "未設定",
+      "owner": "計画者",
+      "back": "すべてのデモ",
+      "print": "印刷",
+      "kicker": "進行表",
+      "steps_title": "ステップ",
+      "say": "話す内容",
+      "do": "操作",
+      "land": "伝えるポイント",
+      "check_in": "確認の質問",
+      "discovery_title": "ディスカバリー質問",
+      "closing_title": "クロージングの質問",
+      "objections_title": "想定される反論",
+      "competitors_title": "競合"
     }
   }
 }

@@ -162,7 +162,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const groups = useMemo<ResultGroup[]>(() => {
     if (!needle) return []
     const pages: ResultItem[] = [
-      ...visibleAppPages(user).map((p) => ({ key: `page:${p.to}`, label: t(p.labelKey), icon: p.icon, href: p.to })),
+      ...visibleAppPages(user, demosEnabled).map((p) => ({ key: `page:${p.to}`, label: t(p.labelKey), icon: p.icon, href: p.to })),
       ...(hasPermission(user, SETTINGS_PAGE.pageKey)
         ? [{ key: 'page:/settings', label: t(SETTINGS_PAGE.labelKey), icon: SETTINGS_PAGE.icon, href: SETTINGS_PAGE.to }]
         : []),

@@ -17,6 +17,7 @@ import { api } from '../../lib/api.js'
 import { formatDateTimeInTZ } from '../../lib/tz.js'
 import { useIsMobile } from '../../hooks/useIsMobile.js'
 import { closeMobileNav, useMobileNavOpen } from '../../store/mobileNav.js'
+import { useDemosEnabled } from '../../store/demos.js'
 import { NAV_SECTIONS, isNavLinkActive, visibleAppPages } from '../../lib/appPages.js'
 
 const COLLAPSED_KEY = 'nav_collapsed'
@@ -287,7 +288,8 @@ export function AppNav() {
     localStorage.setItem(COLLAPSED_KEY, String(collapsedPref))
   }, [collapsedPref])
 
-  const links = visibleAppPages(user).map((p) => ({ ...p, label: t(p.labelKey) }))
+  const demosEnabled = useDemosEnabled()
+  const links = visibleAppPages(user, demosEnabled).map((p) => ({ ...p, label: t(p.labelKey) }))
   // v1.420.0: grouped under section headings like VectorIQ's sidebar; a
   // section with no visible link is dropped.
   const sections = NAV_SECTIONS

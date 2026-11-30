@@ -1932,6 +1932,39 @@ export const demoPainProducts = pgTable('demo_pain_products', {
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
 }, (t) => [primaryKey({ columns: [t.painId, t.productId] })])
 
+// v1.492.0: a planned demo (Demos page, src/shared/demoRecord.ts). The plan is
+// built from the products' current steps when the demo is opened, never stored.
+// painLabel and roles are text copies, so editing or deleting a pain or role
+// under Admin → Demo Content never blanks what the presenter picked. Checks
+// and indexes are in migration 0194.
+export const demos = pgTable('demos', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
+  teamId: uuid('team_id').notNull().references((): AnyPgColumn => teams.id, { onDelete: 'cascade' }),
+  // Set when the demo is tied to an activity or a calendar meeting (phase 3, next slice).
+  activityId: uuid('activity_id').references((): AnyPgColumn => activities.id, { onDelete: 'set null' }),
+  outlookEventId: text('outlook_event_id'),
+  // Who the demo is for (the customer or prospect), or any name the presenter gives it.
+  title: text('title').notNull(),
+  status: text('status').$type<'planned' | 'in_progress' | 'completed' | 'abandoned'>().default('planned').notNull(),
+  scheduledStart: timestamp('scheduled_start', { withTimezone: true }),
+  meetingMinutes: integer('meeting_minutes'),
+  painId: uuid('pain_id').references((): AnyPgColumn => demoPains.id, { onDelete: 'set null' }),
+  painLabel: text('pain_label'),
+  roles: text('roles').array().notNull().default([]),
+  expectedOutcomes: text('expected_outcomes').array().notNull().default([]),
+  expectedOutcomeOther: text('expected_outcome_other').notNull().default(''),
+  notes: text('notes').notNull().default(''),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+export const demoProducts = pgTable('demo_products', {
+  demoId: uuid('demo_id').notNull().references(() => demos.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+}, (t) => [primaryKey({ columns: [t.demoId, t.productId] })])
+
 export const productTeams = pgTable('product_teams', {
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),

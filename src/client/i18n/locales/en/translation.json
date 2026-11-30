@@ -75,7 +75,8 @@
       "insights": "Insights",
       "learn": "Learn",
       "admin": "Admin"
-    }
+    },
+    "demos": "Demos"
   },
   "settings": {
     "title": "My Settings",
@@ -2306,7 +2307,8 @@
         "admin_demo_competitors": "Admin → Competitor Cards",
         "admin_demo_rescue": "Admin → Rescue Me Answers",
         "admin_demo_roles": "Admin → Demo Roles",
-        "admin_demo_pains": "Admin → Pains"
+        "admin_demo_pains": "Admin → Pains",
+        "demos": "Demos"
       },
       "count_summary": "{{granted}}/{{total}} granted to {{role}}"
     },
@@ -5473,7 +5475,11 @@
       "role_invalid": "Check the role: it needs a name of 200 characters or fewer.",
       "role_duplicate": "There is already a role with that name.",
       "pain_invalid": "Check the pain: it needs a name, and either every product or at least one chosen product.",
-      "pain_duplicate": "There is already a pain with that name."
+      "pain_duplicate": "There is already a pain with that name.",
+      "demo_invalid": "Check the demo: it needs a name, at least one product and a meeting length between 10 and 480 minutes.",
+      "product_not_available": "One of those products is not published for demos on this team.",
+      "pain_not_found": "That pain no longer exists. Pick another one.",
+      "demo_not_editable": "This demo has already been run, so its plan can no longer be changed."
     },
     "products": {
       "import_invalid": "Choose at least one item to import."
@@ -6140,6 +6146,107 @@
       "failed": "Failed",
       "pending": "Waiting",
       "retrying": "Retrying"
+    }
+  },
+  "demos": {
+    "plan_a_demo": "Plan a Demo",
+    "subtitle": "The demos you planned, and the plan for each one.",
+    "subtitle_new": "Pick the products, the meeting length and who is on the call.",
+    "subtitle_edit": "Change this demo. The plan updates as you go.",
+    "subtitle_sheet": "What to show, in order, fitted to the meeting.",
+    "no_time": "No meeting time",
+    "no_length": "No set length",
+    "minutes": "{{count}} min",
+    "no_team": "You are not on a team yet, so there is no product list to plan from. Ask an admin to add you to a team.",
+    "not_found": "This demo does not exist, or you do not have access to it.",
+    "status": {
+      "planned": "Planned",
+      "starting_soon": "Starts soon",
+      "meeting_passed": "Meeting time passed",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "abandoned": "Abandoned"
+    },
+    "list": {
+      "scope_label": "Show",
+      "scope_mine": "My demos",
+      "scope_team": "My team's demos",
+      "count": "Demos: {{count}}",
+      "empty": "You have not planned a demo yet.",
+      "empty_team": "Nobody on your teams has planned a demo yet.",
+      "empty_hint": "Plan a Demo builds a run sheet from your products' demo steps, cut to fit the meeting.",
+      "roles": "On the call: {{count}}"
+    },
+    "form": {
+      "section_meeting": "The meeting",
+      "field_title": "Who is it for?",
+      "field_title_placeholder": "e.g. Initech, security team",
+      "field_when": "Meeting time",
+      "field_when_hint": "In your own timezone. Leave empty if it is not scheduled yet.",
+      "field_length": "Meeting length",
+      "length_none": "No set length",
+      "length_custom": "Minutes",
+      "field_length_hint": "The plan is cut to fit, keeping time for questions. {{min}} to {{max}} minutes, or no set length to keep every step.",
+      "field_products": "Products",
+      "field_products_hint": "Up to {{max}}. The demo follows the order you tick them in and opens and closes once.",
+      "no_products": "No product is published for demos on this team yet. An App Admin publishes products under Admin → Products.",
+      "product_retired": "No longer offered for new demos. Kept on this demo until you untick it.",
+      "product_steps": "Steps: {{count}} · {{minutes}} min",
+      "field_roles": "Who is on the call",
+      "no_roles": "No demo roles have been set up yet.",
+      "roles_earlier": "Picked earlier",
+      "roles_other": "Other",
+      "section_goal": "Goal",
+      "field_pain": "Main pain",
+      "pain_none": "Not chosen",
+      "field_pain_hint": "Pains written for the chosen products are listed first.",
+      "field_outcomes": "What do you expect this demo to lead to?",
+      "outcome_other": "Say what you expect",
+      "field_notes": "Prep notes",
+      "field_notes_placeholder": "Anything to remember before the call.",
+      "plan_title": "What fits",
+      "plan_empty": "Pick a product to see the plan.",
+      "plan_no_steps": "The chosen products have no demo steps yet.",
+      "save_changes": "Save Changes",
+      "save_new": "Save Demo"
+    },
+    "plan": {
+      "steps_minutes": "Steps: {{count}} · {{minutes}} min",
+      "reserve": "{{minutes}} min kept for questions",
+      "cut_count": "Left out to fit: {{count}}",
+      "cut_title": "Left out to fit the meeting"
+    },
+    "outcome": {
+      "evaluation": "Evaluation or trial",
+      "decision": "Deal close or commercial decision",
+      "another_demo": "Another demo",
+      "deep_dive": "Technical deep dive or architecture review",
+      "security_review": "Security or compliance review",
+      "proposal": "Proposal, pricing or quote",
+      "executive_briefing": "Executive briefing",
+      "shortlist": "Shortlist for an RFP or evaluation",
+      "expansion": "Expansion or renewal",
+      "education": "Education only, no decision expected",
+      "other": "Other"
+    },
+    "sheet": {
+      "delete_confirm": "Delete the demo \"{{title}}\"? This cannot be undone.",
+      "when": "Meeting time",
+      "length": "Meeting length",
+      "not_set": "Not set",
+      "owner": "Planned by",
+      "back": "All Demos",
+      "print": "Print",
+      "kicker": "Run sheet",
+      "steps_title": "Steps",
+      "say": "Say",
+      "do": "Do",
+      "land": "Land",
+      "check_in": "Check in",
+      "discovery_title": "Discovery questions",
+      "closing_title": "Closing question",
+      "objections_title": "Likely objections",
+      "competitors_title": "Competitors"
     }
   }
 }

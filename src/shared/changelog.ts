@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.492.0',
+    date: '2026-11-30',
+    highlights: [
+      { category: 'feature', text: 'New Demos page under Work (shown while Demos is on): Plan a Demo by picking the products, the meeting length, who is on the call, the main pain and what you expect it to lead to.' },
+      { category: 'feature', text: 'Each planned demo opens as a run sheet: the steps that fit the meeting, in order, with what to say, do and land, plus discovery questions, likely objections and competitor points. It prints as a page to take along.' },
+      { category: 'security', text: 'A demo is visible to the person who planned it and to their leaders, and only its owner can change or delete it. Role Management has a new Demos row to decide which roles see the page.' },
+    ],
+  },
+  {
     version: '1.491.0',
     date: '2026-11-30',
     highlights: [

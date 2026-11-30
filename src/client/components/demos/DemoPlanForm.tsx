@@ -1,0 +1,298 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useNavigate } from 'react-router-dom'
+import { AlertCircle, AlertTriangle, ArrowLeft, CheckCircle2, Clock, Flame, ListChecks, Package, Save, Scissors, Target, Users, X } from 'lucide-react'
+import { api } from '../../lib/api.js'
+import { Button, buttonVariants } from '../ui/button.js'
+import { Input } from '../ui/input.js'
+import { Select } from '../ui/select.js'
+import { Spinner } from '../ui/spinner.js'
+import { Textarea } from '../ui/textarea.js'
+import { FieldLabel, FormSaveBar } from '../admin/FormSection.js'
+import { cn } from '../../lib/utils.js'
+import { buildDemoPlan, MAX_DEMO_PRODUCTS, MAX_MEETING_MINUTES, MEETING_LENGTH_PRESETS, MIN_MEETING_MINUTES } from '../../../shared/demoPlan.js'
+import { groupDemoRoles, painsForProducts } from '../../../shared/demoContent.js'
+import {
+  DEMO_NOTES_MAX, DEMO_OUTCOME_OTHER_MAX, DEMO_TITLE_MAX, EXPECTED_OUTCOME_KEYS,
+  type DemoPlanningOptions, type DemoSummary, type ExpectedOutcomeKey,
+} from '../../../shared/demoRecord.js'
+import { CARD, ERROR_BOX, MUTED_PILL, OK_PILL, ProductIcon, WARN_PILL, fromLocalInput, toLocalInput } from './demoUi.js'
+
+// Plan a Demo, and the same form to change a planned demo. The products, the
+// meeting length, who is on the call, the pain and the expected outcome. The
+// box on the right shows what fits the meeting as the choices change; it uses
+// the same builder the server uses when the demo is opened.
+
+const CHECK = 'h-4 w-4 rounded border-gray-300 dark:border-gray-600'
+const SECTION_TITLE = 'mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100'
+const HINT = 'text-xs text-gray-500 dark:text-gray-400'
+
+export function DemoPlanForm({ teamId, demo }: {
+  /** The team the demo is planned for (the demo's own team when editing). */
+  teamId: string
+  /** The demo being changed, or undefined to plan a new one. */
+  demo?: DemoSummary
+}) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const [options, setOptions] = useState<DemoPlanningOptions | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [title, setTitle] = useState(demo?.title ?? '')
+  const [when, setWhen] = useState(toLocalInput(demo?.scheduledStart ?? null))
+  const [minutes, setMinutes] = useState<number | null>(demo ? demo.meetingMinutes : 60)
+  const [productIds, setProductIds] = useState<string[]>(demo?.products.map((p) => p.id) ?? [])
+  const [roles, setRoles] = useState<string[]>(demo?.roles ?? [])
+  const [painId, setPainId] = useState<string | null>(demo?.painId ?? null)
+  const [outcomes, setOutcomes] = useState<ExpectedOutcomeKey[]>(demo?.expectedOutcomes ?? [])
+  const [outcomeOther, setOutcomeOther] = useState(demo?.expectedOutcomeOther ?? '')
+  const [notes, setNotes] = useState(demo?.notes ?? '')
+  const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void api.get<DemoPlanningOptions>(`/api/demos/options?teamId=${encodeURIComponent(teamId)}`).then((res) => {
+      if (cancelled) return
+      if (res.data) setOptions(res.data)
+      else setLoadError(res.error ?? 'errors.network')
+    })
+    return () => { cancelled = true }
+  }, [teamId])
+
+  // A product already on the demo stays listed after it is retired, so it can be kept or dropped.
+  const retired = useMemo(
+    () => (demo?.products ?? []).filter((p) => options && !options.products.some((o) => o.id === p.id)),
+    [demo, options],
+  )
+  const plan = useMemo(
+    () => buildDemoPlan(productIds, (options?.products ?? []).flatMap((p) => p.steps), minutes),
+    [productIds, options, minutes],
+  )
+  const pains = useMemo(() => painsForProducts(options?.pains ?? [], productIds), [options, productIds])
+  const roleGroups = useMemo(() => groupDemoRoles(options?.roles ?? []), [options])
+  // A role or pain picked earlier and since renamed or deleted is still shown, so saving doesn't drop it.
+  const extraRoles = roles.filter((r) => !(options?.roles ?? []).some((o) => o.label.toLowerCase() === r.toLowerCase()))
+  const painGone = !!demo?.painLabel && painId === demo.painId && !pains.some((p) => p.id === painId)
+
+  if (loadError) return <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(loadError, { defaultValue: loadError })}</span></div>
+  if (!options) return <div className="flex justify-center p-10"><Spinner /></div>
+
+  const toggleProduct = (id: string) => setProductIds((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]))
+  const toggleRole = (label: string) => setRoles((list) => (list.includes(label) ? list.filter((x) => x !== label) : [...list, label]))
+  const toggleOutcome = (key: ExpectedOutcomeKey) => setOutcomes((list) => (list.includes(key) ? list.filter((x) => x !== key) : [...list, key]))
+
+  const minutesValid = minutes === null || (Number.isInteger(minutes) && minutes >= MIN_MEETING_MINUTES && minutes <= MAX_MEETING_MINUTES)
+  const missing = [
+    ...(title.trim() ? [] : [t('demos.form.field_title')]),
+    ...(productIds.length > 0 ? [] : [t('demos.form.field_products')]),
+    ...(minutesValid ? [] : [t('demos.form.field_length')]),
+  ]
+  const timeCut = plan.cut.filter((c) => c.reason === 'time')
+  const noSteps = productIds.length > 0 && plan.steps.length === 0 && plan.cut.length === 0
+  const backTo = demo ? `/demos/${demo.id}` : '/demos'
+
+  async function save() {
+    if (missing.length > 0) return
+    setSaving(true)
+    setFormError(null)
+    const body = {
+      title: title.trim(),
+      productIds,
+      meetingMinutes: minutes,
+      scheduledStart: fromLocalInput(when),
+      // An unchanged pain is not sent, so a label kept from a deleted pain survives the save.
+      ...(painGone ? {} : { painId }),
+      roles,
+      expectedOutcomes: outcomes,
+      expectedOutcomeOther: outcomes.includes('other') ? outcomeOther.trim() : '',
+      notes,
+    }
+    const res = demo
+      ? await api.patch<DemoSummary>(`/api/demos/${demo.id}`, body)
+      : await api.post<DemoSummary>('/api/demos', { ...body, teamId })
+    setSaving(false)
+    if (!res.data) { setFormError(res.error ?? 'errors.network'); return }
+    navigate(`/demos/${res.data.id}`)
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-5xl">
+      <Link to={backTo} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'mb-3')}>
+        <ArrowLeft className="h-3.5 w-3.5" />{t('common.back')}
+      </Link>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="flex flex-col gap-4 lg:col-span-2">
+          <section className={CARD}>
+            <h2 className={SECTION_TITLE}><Target className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.form.section_meeting')}</h2>
+            <div className="flex flex-col gap-3">
+              <div>
+                <FieldLabel required htmlFor="demo-title">{t('demos.form.field_title')}</FieldLabel>
+                <Input id="demo-title" className="mt-1" value={title} maxLength={DEMO_TITLE_MAX} placeholder={t('demos.form.field_title_placeholder')} onChange={(e) => setTitle(e.target.value)} />
+              </div>
+              <div>
+                <FieldLabel optional htmlFor="demo-when">{t('demos.form.field_when')}</FieldLabel>
+                <Input id="demo-when" type="datetime-local" className="mt-1 max-w-xs" value={when} onChange={(e) => setWhen(e.target.value)} />
+                <p className={cn(HINT, 'mt-1')}>{t('demos.form.field_when_hint')}</p>
+              </div>
+              <div>
+                <FieldLabel>{t('demos.form.field_length')}</FieldLabel>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  {MEETING_LENGTH_PRESETS.map((m) => (
+                    <Button key={m} type="button" size="sm" variant={minutes === m ? 'default' : 'outline'} aria-pressed={minutes === m} onClick={() => setMinutes(m)}>
+                      <Clock className="h-3.5 w-3.5" />{t('demos.minutes', { count: m })}
+                    </Button>
+                  ))}
+                  <Button type="button" size="sm" variant={minutes === null ? 'default' : 'outline'} aria-pressed={minutes === null} onClick={() => setMinutes(null)}>
+                    <X className="h-3.5 w-3.5" />{t('demos.form.length_none')}
+                  </Button>
+                  <Input
+                    type="number" className="w-24" aria-label={t('demos.form.length_custom')} placeholder={t('demos.form.length_custom')}
+                    min={MIN_MEETING_MINUTES} max={MAX_MEETING_MINUTES} value={minutes ?? ''}
+                    onChange={(e) => setMinutes(e.target.value === '' ? null : Number(e.target.value))}
+                  />
+                </div>
+                <p className={cn(HINT, 'mt-1')}>{t('demos.form.field_length_hint', { min: MIN_MEETING_MINUTES, max: MAX_MEETING_MINUTES })}</p>
+              </div>
+            </div>
+          </section>
+
+          <section className={CARD}>
+            <h2 className={SECTION_TITLE}><Package className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.form.field_products')}<span className="font-bold text-red-600 dark:text-red-400" aria-hidden="true">*</span></h2>
+            <p className={cn(HINT, 'mb-2')}>{t('demos.form.field_products_hint', { max: MAX_DEMO_PRODUCTS })}</p>
+            {options.products.length === 0 && retired.length === 0 && (
+              <div className={WARN_PILL}><AlertTriangle className="h-3 w-3" />{t('demos.form.no_products')}</div>
+            )}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {[...options.products, ...retired.map((p) => ({ ...p, tagline: '', steps: [] as DemoPlanningOptions['products'][number]['steps'], gone: true }))].map((p) => {
+                const order = productIds.indexOf(p.id)
+                const picked = order >= 0
+                const full = !picked && productIds.length >= MAX_DEMO_PRODUCTS
+                const total = p.steps.reduce((n, s) => n + s.durationMinutes, 0)
+                return (
+                  <label
+                    key={p.id}
+                    className={cn(
+                      'flex cursor-pointer items-start gap-2 rounded-md border p-2 text-sm',
+                      picked ? 'border-indigo-300 bg-indigo-50 dark:border-indigo-700 dark:bg-indigo-950/30' : 'border-gray-200 dark:border-gray-700',
+                      full && 'cursor-not-allowed opacity-50',
+                    )}
+                  >
+                    <input type="checkbox" className={cn(CHECK, 'mt-0.5')} checked={picked} disabled={full} onChange={() => toggleProduct(p.id)} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 font-medium text-gray-900 dark:text-gray-100">
+                        <ProductIcon product={p} className="h-4 w-4 shrink-0" />
+                        <span className="break-words">{p.name}</span>
+                        {picked && productIds.length > 1 && <span className={MUTED_PILL}>{order + 1}</span>}
+                      </span>
+                      {p.tagline && <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{p.tagline}</span>}
+                      <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
+                        {'gone' in p ? t('demos.form.product_retired') : t('demos.form.product_steps', { count: p.steps.length, minutes: total })}
+                      </span>
+                    </span>
+                  </label>
+                )
+              })}
+            </div>
+          </section>
+
+          <section className={CARD}>
+            <h2 className={SECTION_TITLE}><Users className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.form.field_roles')}</h2>
+            {roleGroups.length === 0 && extraRoles.length === 0 && <p className={HINT}>{t('demos.form.no_roles')}</p>}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {[...roleGroups.map((g) => ({ group: g.group, labels: g.roles.map((r) => r.label) })), ...(extraRoles.length > 0 ? [{ group: t('demos.form.roles_earlier'), labels: extraRoles }] : [])].map((g) => (
+                <fieldset key={g.group || '-'}>
+                  <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{g.group || t('demos.form.roles_other')}</legend>
+                  <div className="flex flex-col gap-1">
+                    {g.labels.map((label) => (
+                      <label key={label} className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+                        <input type="checkbox" className={CHECK} checked={roles.some((r) => r.toLowerCase() === label.toLowerCase())} onChange={() => toggleRole(roles.find((r) => r.toLowerCase() === label.toLowerCase()) ?? label)} />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+            </div>
+          </section>
+
+          <section className={CARD}>
+            <h2 className={SECTION_TITLE}><Flame className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.form.section_goal')}</h2>
+            <div className="flex flex-col gap-3">
+              <div>
+                <FieldLabel optional htmlFor="demo-pain">{t('demos.form.field_pain')}</FieldLabel>
+                <Select id="demo-pain" className="mt-1 max-w-md" value={painId ?? ''} onChange={(e) => setPainId(e.target.value || null)}>
+                  <option value="">{t('demos.form.pain_none')}</option>
+                  {painGone && <option value={painId ?? ''}>{demo?.painLabel}</option>}
+                  {pains.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                </Select>
+                <p className={cn(HINT, 'mt-1')}>{t('demos.form.field_pain_hint')}</p>
+              </div>
+              <fieldset>
+                <legend className="mb-1"><FieldLabel optional>{t('demos.form.field_outcomes')}</FieldLabel></legend>
+                <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                  {EXPECTED_OUTCOME_KEYS.map((key) => (
+                    <label key={key} className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+                      <input type="checkbox" className={CHECK} checked={outcomes.includes(key)} onChange={() => toggleOutcome(key)} />
+                      {t(`demos.outcome.${key}`)}
+                    </label>
+                  ))}
+                </div>
+                {outcomes.includes('other') && (
+                  <Input className="mt-2 max-w-md" value={outcomeOther} maxLength={DEMO_OUTCOME_OTHER_MAX} aria-label={t('demos.form.outcome_other')} placeholder={t('demos.form.outcome_other')} onChange={(e) => setOutcomeOther(e.target.value)} />
+                )}
+              </fieldset>
+              <div>
+                <FieldLabel optional htmlFor="demo-notes">{t('demos.form.field_notes')}</FieldLabel>
+                <Textarea id="demo-notes" className="mt-1" rows={3} value={notes} maxLength={DEMO_NOTES_MAX} placeholder={t('demos.form.field_notes_placeholder')} onChange={(e) => setNotes(e.target.value)} />
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside className="lg:sticky lg:top-0 lg:self-start">
+          <section className={CARD}>
+            <h2 className={SECTION_TITLE}><ListChecks className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.form.plan_title')}</h2>
+            {productIds.length === 0 && <p className={HINT}>{t('demos.form.plan_empty')}</p>}
+            {noSteps && <div className={WARN_PILL}><AlertTriangle className="h-3 w-3" />{t('demos.form.plan_no_steps')}</div>}
+            {plan.steps.length > 0 && (
+              <>
+                <div className="mb-2 flex flex-wrap gap-1">
+                  <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.plan.steps_minutes', { count: plan.steps.length, minutes: plan.plannedMinutes })}</span>
+                  {plan.meetingMinutes !== null && <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('demos.plan.reserve', { minutes: plan.reserveMinutes })}</span>}
+                  {timeCut.length > 0 && <span className={WARN_PILL}><Scissors className="h-3 w-3" />{t('demos.plan.cut_count', { count: timeCut.length })}</span>}
+                </div>
+                <ol className="flex flex-col gap-1 text-sm text-gray-800 dark:text-gray-200">
+                  {plan.steps.map((s, i) => (
+                    <li key={s.id} className="flex items-baseline justify-between gap-2">
+                      <span className="min-w-0 break-words">{i + 1}. {s.title}</span>
+                      <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{t('demos.minutes', { count: s.durationMinutes })}</span>
+                    </li>
+                  ))}
+                </ol>
+                {timeCut.length > 0 && (
+                  <div className="mt-3 border-t border-gray-200 pt-2 dark:border-gray-700">
+                    <p className="mb-1 text-xs font-semibold text-gray-600 dark:text-gray-300">{t('demos.plan.cut_title')}</p>
+                    <ul className="flex flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+                      {timeCut.map((c) => <li key={c.step.id} className="flex justify-between gap-2"><span className="min-w-0 break-words">{c.step.title}</span><span className="shrink-0">{t('demos.minutes', { count: c.step.durationMinutes })}</span></li>)}
+                    </ul>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        </aside>
+      </div>
+
+      <div className="mt-4">
+        {formError && <div className={cn(ERROR_BOX, 'mb-3')}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(formError, { defaultValue: formError })}</span></div>}
+        <FormSaveBar missing={missing}>
+          <Link to={backTo} className={buttonVariants({ variant: 'outline', size: 'sm' })}><X className="h-3.5 w-3.5" />{t('common.cancel')}</Link>
+          <Button size="sm" onClick={() => void save()} disabled={saving || missing.length > 0}>
+            <Save className="h-3.5 w-3.5" />{demo ? t('demos.form.save_changes') : t('demos.form.save_new')}
+          </Button>
+        </FormSaveBar>
+      </div>
+    </div>
+  )
+}

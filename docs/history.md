@@ -3308,3 +3308,12 @@
   11% in light and 18% in dark through a `--rail-tint` CSS variable and `color-mix()`, layered over the card's own
   lighter tint. The divider line is gone. No type colour (private, untyped) gets a neutral grey; the Non-Activity card
   gets `bg-black/20`. The rail must stay the first child of the card's last in-flow row or the bleed breaks.
+- **v1.492.0: Demos page and planning (Demos phase 3, 1st slice).** New `demos` and `demo_products` tables (migration
+  0194) and `/api/demos` (`routes/demos.ts`): list, planning options, create, read with plan, patch, delete. The plan is
+  never stored; `buildDemoPlan()` builds it from the products' current steps on every read, so an edited step shows up in
+  demos already planned. The pain's label and the roles are kept as text so a later delete under Demo Content never
+  blanks a demo. Access is in `services/demos/access.ts`: Role Management key `demos` (granted to every role), detail to
+  the owner and the leaders of the demo's team, changes by the owner only, and a demo the caller can't see answers 404.
+  Only published products linked to the team can be added; one already on a demo stays after it is retired. `AppPage`
+  gained `needsDemos`, so the sidebar and search hide the page while Demos is off. Not in this slice: the demo-type
+  checkbox, the buttons on activities, the Outlook meeting picker and the Demo Library.

@@ -20,6 +20,7 @@ import { criteriaiqRouter } from './criteriaiq.js'
 import { gongRouter } from './gong.js'
 import { aiNotesRouter } from './aiNotes.js'
 import { aiAssessmentsRouter } from './aiAssessments.js'
+import { demosRouter } from './demos.js'
 import { getTerminology } from '../services/config/terminology.js'
 import { getDemosSettings } from '../services/demos/settings.js'
 
@@ -63,3 +64,5 @@ apiRouter.use('/criteriaiq', criteriaiqRouter)
 apiRouter.use('/gong', gongRouter)
 apiRouter.use('/ai-notes', aiNotesRouter)
 apiRouter.use('/ai-assessments', aiAssessmentsRouter)
+// After GET /demos/settings above, which must answer while Demos is off.
+apiRouter.use('/demos', demosRouter)

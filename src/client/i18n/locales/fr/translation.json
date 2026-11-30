@@ -75,7 +75,8 @@
       "insights": "Analyses",
       "learn": "Apprendre",
       "admin": "Administration"
-    }
+    },
+    "demos": "Démos"
   },
   "settings": {
     "title": "Mes paramètres",
@@ -2034,7 +2035,8 @@
         "admin_demo_competitors": "Admin → Fiches concurrents",
         "admin_demo_rescue": "Admin → Réponses Rescue Me",
         "admin_demo_roles": "Admin → Rôles de démo",
-        "admin_demo_pains": "Admin → Problèmes clients"
+        "admin_demo_pains": "Admin → Problèmes clients",
+        "demos": "Démos"
       },
       "count_summary": "{{granted}}/{{total}} accordés à {{role}}"
     },
@@ -5453,7 +5455,11 @@
       "role_invalid": "Vérifiez le rôle : il lui faut un nom de 200 caractères au plus.",
       "role_duplicate": "Il existe déjà un rôle portant ce nom.",
       "pain_invalid": "Vérifiez le problème : il faut un nom, et soit tous les produits, soit au moins un produit choisi.",
-      "pain_duplicate": "Il existe déjà un problème portant ce nom."
+      "pain_duplicate": "Il existe déjà un problème portant ce nom.",
+      "demo_invalid": "Vérifiez la démo : il lui faut un nom, au moins un produit et une durée de réunion entre 10 et 480 minutes.",
+      "product_not_available": "L'un de ces produits n'est pas publié pour les démos dans cette équipe.",
+      "pain_not_found": "Ce problème n'existe plus. Choisissez-en un autre.",
+      "demo_not_editable": "Cette démo a déjà été réalisée, son plan ne peut plus être modifié."
     },
     "products": {
       "import_invalid": "Choisissez au moins un élément à importer."
@@ -6140,6 +6146,107 @@
       "failed": "Échec",
       "pending": "En attente",
       "retrying": "Nouvel essai"
+    }
+  },
+  "demos": {
+    "plan_a_demo": "Planifier une démo",
+    "subtitle": "Les démos que vous avez planifiées et le plan de chacune.",
+    "subtitle_new": "Choisissez les produits, la durée de la réunion et les participants.",
+    "subtitle_edit": "Modifiez cette démo. Le plan se met à jour au fur et à mesure.",
+    "subtitle_sheet": "Ce qu'il faut montrer, dans l'ordre, adapté à la réunion.",
+    "no_time": "Pas d'horaire",
+    "no_length": "Pas de durée fixe",
+    "minutes": "{{count}} min",
+    "no_team": "Vous ne faites encore partie d'aucune équipe, il n'y a donc pas de liste de produits pour planifier. Demandez à un admin de vous ajouter à une équipe.",
+    "not_found": "Cette démo n'existe pas ou vous n'y avez pas accès.",
+    "status": {
+      "planned": "Planifiée",
+      "starting_soon": "Commence bientôt",
+      "meeting_passed": "Horaire dépassé",
+      "in_progress": "En cours",
+      "completed": "Terminée",
+      "abandoned": "Abandonnée"
+    },
+    "list": {
+      "scope_label": "Afficher",
+      "scope_mine": "Mes démos",
+      "scope_team": "Les démos de mon équipe",
+      "count": "Démos : {{count}}",
+      "empty": "Vous n'avez pas encore planifié de démo.",
+      "empty_team": "Personne dans vos équipes n'a encore planifié de démo.",
+      "empty_hint": "« Planifier une démo » crée une feuille de route à partir des étapes de démo de vos produits, ajustée à la réunion.",
+      "roles": "Participants : {{count}}"
+    },
+    "form": {
+      "section_meeting": "La réunion",
+      "field_title": "Pour qui est la démo ?",
+      "field_title_placeholder": "p. ex. Initech, équipe sécurité",
+      "field_when": "Horaire de la réunion",
+      "field_when_hint": "Dans votre fuseau horaire. Laissez vide si elle n'est pas encore planifiée.",
+      "field_length": "Durée de la réunion",
+      "length_none": "Pas de durée fixe",
+      "length_custom": "Minutes",
+      "field_length_hint": "Le plan est ajusté à la durée, en gardant du temps pour les questions. De {{min}} à {{max}} minutes, ou pas de durée fixe pour garder toutes les étapes.",
+      "field_products": "Produits",
+      "field_products_hint": "Jusqu'à {{max}}. La démo suit l'ordre dans lequel vous les cochez et ne comporte qu'une ouverture et une conclusion.",
+      "no_products": "Aucun produit n'est encore publié pour les démos dans cette équipe. Un administrateur de l'application publie les produits dans Admin → Produits.",
+      "product_retired": "N'est plus proposé pour les nouvelles démos. Conservé dans cette démo tant que vous ne le décochez pas.",
+      "product_steps": "Étapes : {{count}} · {{minutes}} min",
+      "field_roles": "Qui participe",
+      "no_roles": "Aucun rôle de démo n'a encore été configuré.",
+      "roles_earlier": "Choisis précédemment",
+      "roles_other": "Autres",
+      "section_goal": "Objectif",
+      "field_pain": "Problème principal",
+      "pain_none": "Non choisi",
+      "field_pain_hint": "Les problèmes rédigés pour les produits choisis apparaissent en premier.",
+      "field_outcomes": "À quoi cette démo doit-elle mener ?",
+      "outcome_other": "Précisez ce que vous attendez",
+      "field_notes": "Notes de préparation",
+      "field_notes_placeholder": "Tout ce dont vous voulez vous souvenir avant la réunion.",
+      "plan_title": "Ce qui tient",
+      "plan_empty": "Choisissez un produit pour voir le plan.",
+      "plan_no_steps": "Les produits choisis n'ont pas encore d'étapes de démo.",
+      "save_changes": "Enregistrer les modifications",
+      "save_new": "Enregistrer la démo"
+    },
+    "plan": {
+      "steps_minutes": "Étapes : {{count}} · {{minutes}} min",
+      "reserve": "{{minutes}} min gardées pour les questions",
+      "cut_count": "Retirées faute de temps : {{count}}",
+      "cut_title": "Retirées pour tenir dans la réunion"
+    },
+    "outcome": {
+      "evaluation": "Évaluation ou essai",
+      "decision": "Signature ou décision commerciale",
+      "another_demo": "Une autre démo",
+      "deep_dive": "Approfondissement technique ou revue d'architecture",
+      "security_review": "Revue de sécurité ou de conformité",
+      "proposal": "Proposition, tarifs ou devis",
+      "executive_briefing": "Présentation à la direction",
+      "shortlist": "Présélection pour un appel d'offres ou une évaluation",
+      "expansion": "Extension ou renouvellement",
+      "education": "Information seulement, aucune décision attendue",
+      "other": "Autre"
+    },
+    "sheet": {
+      "delete_confirm": "Supprimer la démo « {{title}} » ? Cette action est irréversible.",
+      "when": "Horaire de la réunion",
+      "length": "Durée de la réunion",
+      "not_set": "Non défini",
+      "owner": "Planifiée par",
+      "back": "Toutes les démos",
+      "print": "Imprimer",
+      "kicker": "Feuille de route",
+      "steps_title": "Étapes",
+      "say": "À dire",
+      "do": "À faire",
+      "land": "Points clés",
+      "check_in": "Vérifier",
+      "discovery_title": "Questions de découverte",
+      "closing_title": "Question de conclusion",
+      "objections_title": "Objections probables",
+      "competitors_title": "Concurrents"
     }
   }
 }
