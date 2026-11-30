@@ -1952,7 +1952,8 @@
       "event_webhooks": "Webhook di eventi",
       "terminology": "Terminologia",
       "ai_notes": "Note IA",
-      "ai_assessments": "Valutazioni IA"
+      "ai_assessments": "Valutazioni IA",
+      "demo_settings": "Impostazioni demo"
     },
     "role_mgmt": {
       "intro": "Definisca a quali pagine può accedere ciascun ruolo. Il ruolo di amministratore ha sempre accesso completo e non può essere modificato. Le modifiche hanno effetto al caricamento successivo della pagina.",
@@ -2031,7 +2032,8 @@
         "activities_ai_notes": "Scheda Note IA",
         "admin_ai_notes": "Admin → Valutazioni IA",
         "activities_ai_assessments": "Scheda Valutazioni (responsabili)",
-        "dashboard_ai_assessments": "Dashboard — Punteggi delle valutazioni IA"
+        "dashboard_ai_assessments": "Dashboard — Punteggi delle valutazioni IA",
+        "admin_demo_settings": "Admin → Impostazioni demo"
       },
       "count_summary": "{{granted}}/{{total}} concessi a {{role}}"
     },
@@ -3447,7 +3449,45 @@
       "active": "Attivo",
       "teams": "team",
       "empty": "Nessun prodotto.",
-      "delete_confirm": "Eliminare \"{{name}}\"?"
+      "delete_confirm": "Eliminare \"{{name}}\"?",
+      "abbreviation_placeholder": "es. VLT",
+      "icon_label": "Immagine del prodotto (PNG, SVG o BMP, fino a 1 MB)",
+      "icon_bad_type": "Questo tipo di file non è supportato. Usa PNG, SVG o BMP.",
+      "icon_too_large": "Il file è troppo grande. Il limite è 1 MB.",
+      "icon_remove": "Rimuovi",
+      "demo_intro": "Demo è attivo: ogni prodotto ha anche i dettagli demo e uno stato demo. Quando si pianifica una demo vengono proposti solo i prodotti pubblicati.",
+      "demo_status_filter": "Stato demo",
+      "demo_status_all": "Tutti",
+      "demo_status_draft": "Bozza",
+      "demo_status_published": "Pubblicato",
+      "demo_status_retired": "Ritirato",
+      "demo_status": "Stato demo",
+      "demo_publish": "Pubblica per le demo",
+      "demo_unpublish": "Annulla pubblicazione (torna a bozza)",
+      "demo_retire": "Ritira dalle demo",
+      "demo_restore": "Ripristina come bozza",
+      "demo_retire_confirm": "Ritirare \"{{name}}\" dalle demo? Non verrà più proposto quando si pianifica una demo. Le attività non sono interessate e potrai ripristinarlo in seguito.",
+      "demo_mark_reviewed": "Segna i contenuti demo come verificati",
+      "demo_reviewed_on": "Verificato il {{date}}",
+      "demo_never_reviewed": "Non ancora verificato",
+      "demo_review_hint": "I contenuti demo vengono segnalati quando nessuno li verifica da 180 giorni.",
+      "demo_filter_empty": "Nessun prodotto con questo stato demo.",
+      "demo_section": "Dettagli demo",
+      "demo_section_hint": "Usato solo da Demo. Nulla di tutto ciò viene inviato al CRM.",
+      "family": "Famiglia di prodotti",
+      "family_placeholder": "es. Acme Vault",
+      "family_hint": "Usa Famiglia di prodotti e Componente quando un prodotto viene presentato per parti, come \"Acme Vault\" con i componenti \"Cloud\" e \"On-premise\". Altrimenti lasciali entrambi vuoti.",
+      "module_label": "Componente",
+      "module_label_placeholder": "es. Cloud",
+      "tagline": "Slogan",
+      "tagline_placeholder": "Una riga su cosa fa il prodotto",
+      "closing_question": "Domanda di chiusura",
+      "closing_question_hint": "Ciò che il presentatore chiede alla fine della demo.",
+      "resonated_options": "Opzioni di \"Cosa ha colpito di più?\"",
+      "resonated_options_hint": "Una per riga. Il presentatore sceglie tra queste quando conclude una demo.",
+      "demo_icon": "Icona",
+      "demo_icon_color": "Colore dell'icona",
+      "demo_icon_hint": "L'icona viene usata quando il prodotto non ha un'immagine."
     },
     "fiscal": {
       "title": "Configurazione Calendario Anno Fiscale",
@@ -3752,7 +3792,8 @@
       "integrations": "Integrazioni",
       "appearance": "Aspetto",
       "monitoring": "Monitoraggio e audit",
-      "demo": "Demo"
+      "demo": "Dati di esempio",
+      "demo_content": "Contenuti demo"
     },
     "sales_team_alignment": {
       "description": "Assegna a ciascun utente ImpactIQ i Manager dei proprietari di account {{crm}} (leader commerciali) e i Proprietari di account (venditori) che supporta. Alimenta la dashboard Sales Team Breakdown.",
@@ -4578,6 +4619,19 @@
       "optional": "facoltativo",
       "missing": "Mancano: {{fields}}",
       "all_required_filled": "Tutti i campi obbligatori compilati"
+    },
+    "demo_settings": {
+      "title": "Impostazioni demo",
+      "description": "Demo consente di pianificare una demo per una riunione in calendario, seguirla passo dopo passo durante la presentazione e concluderla nell'attività. Questa opzione vale per tutti i team.",
+      "switch_label": "Demo",
+      "switch_hint_on": "Attivo. Ognuno vede le schermate Demo a cui ha accesso e Prodotti mostra i campi demo.",
+      "switch_hint_off": "Disattivo. Tutte le schermate Demo e i campi demo in Prodotti sono nascosti. Nulla di quanto salvato viene rimosso.",
+      "on": "Attivo",
+      "off": "Disattivo",
+      "turn_on": "Attiva",
+      "turn_off": "Disattiva",
+      "turn_off_confirm": "Disattivare Demo? Tutte le schermate Demo e i campi demo in Prodotti vengono nascosti a tutti. Non viene eliminato nulla e riattivandolo torna tutto.",
+      "building_note": "Demo è ancora in fase di sviluppo. Per ora, attivandolo compaiono i campi demo in Admin → Prodotti. La pagina Demo, la Libreria demo e il resto dei Contenuti demo arriveranno nelle prossime versioni."
     }
   },
   "nudge": {
@@ -5160,6 +5214,9 @@
     "timezone": {
       "invalid": "Scegli un fuso orario dall'elenco.",
       "outlook_unknown": "Outlook non ha ancora comunicato il fuso orario della tua casella di posta. Riprova tra un minuto."
+    },
+    "demos": {
+      "settings_invalid": "Indica se Demo è attivo o disattivo."
     }
   },
   "updates": {

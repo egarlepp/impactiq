@@ -21,6 +21,7 @@ import { loadAuthPolicy } from '../services/config/auth-policy.js'
 import { loadRateLimitSettings } from '../services/config/rate-limit-config.js'
 import { clearCrmFeaturesCache } from '../services/crm/features.js'
 import { clearTerminologyCache } from '../services/config/terminology.js'
+import { clearDemosSettingsCache } from '../services/demos/settings.js'
 import { clearCrmProviderCache } from '../services/crm/providerSetting.js'
 import { clearEvaluationSourceCache } from '../services/criteriaiq/evaluationSource.js'
 import { clearCriteriaIqCache } from '../services/criteriaiq/client.js'
@@ -251,6 +252,7 @@ backupRouter.post('/import/:token/apply', async (req, res) => {
     // restored database.
     clearCrmFeaturesCache()
     clearTerminologyCache()
+    clearDemosSettingsCache()
     clearCrmProviderCache()
     clearEvaluationSourceCache()
     clearCriteriaIqCache()

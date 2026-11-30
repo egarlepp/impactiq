@@ -38,6 +38,7 @@ import { McpServerConfig } from '../components/admin/McpServerConfig.js'
 import { AiAssistantConfig } from '../components/admin/ai/AiAssistantConfig.js'
 import { EventWebhooksConfig } from '../components/admin/EventWebhooksConfig.js'
 import { DemoDataConfig } from '../components/admin/DemoDataConfig.js'
+import { DemoSettingsConfig } from '../components/admin/DemoSettingsConfig.js'
 import { HolidayCalendarsConfig } from '../components/admin/HolidayCalendarsConfig.js'
 import { FiscalYearConfig } from '../components/admin/FiscalYearConfig.js'
 import { ProductsConfig } from '../components/admin/ProductsConfig.js'
@@ -319,6 +320,7 @@ export default function Admin() {
           )}
           {section === 'products' && <ProductsConfig />}
           {section === 'terminology' && <TerminologyConfig />}
+          {section === 'demo_settings' && <DemoSettingsConfig />}
           {section === 'activity_templates' && <ActivityTemplatesAdmin />}
           {needsTeamForSection && (
             <p className="py-12 text-center text-sm text-gray-400 dark:text-gray-500">

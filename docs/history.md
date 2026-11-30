@@ -3246,3 +3246,12 @@
   its checkmark revealed the previous day's copy of the same reminder. All three helpers now act on every row of the
   rule (`nudgeRuleRowsFor()`), `syncNudgeNotifications()` marks a rule's older unread rows read when it inserts the new
   day's row, and the client cache and toast hide every copy of the rule at once.
+- **v1.483.0** (2026-11-30) Demos, phase 1 (`docs/demos.md`): the guided demo workflow of the separate DemoIQ tool is
+  being built into ImpactIQ as a feature every install has and an App Admin can switch off, so there is one app and one
+  product catalog. This release is foundations only. The switch (`system_settings.demos_settings`, Admin → Demo Content
+  → Demo Settings, off by default until a demo can be run end to end). Demo fields on `products` (migration 0188) with a
+  `demo_status` of draft / published / retired kept apart from `is_active`, because a product people log time against
+  may have no demo content yet; the Products page shows and sends those fields only while Demos is on. The plan builder
+  (`src/shared/demoPlan.ts`) copied with its tests and changed to take any meeting length, since the length will come
+  from the chosen calendar meeting. The Admin "Demo" category was renamed Sample Data. Products also lost its last
+  hardcoded English strings (the image upload errors).

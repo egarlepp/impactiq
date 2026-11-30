@@ -21,6 +21,7 @@ import { gongRouter } from './gong.js'
 import { aiNotesRouter } from './aiNotes.js'
 import { aiAssessmentsRouter } from './aiAssessments.js'
 import { getTerminology } from '../services/config/terminology.js'
+import { getDemosSettings } from '../services/demos/settings.js'
 
 export const apiRouter = Router()
 
@@ -34,6 +35,12 @@ apiRouter.get('/me', (req, res) => {
 // {{evalTerm}} / {{evalWork}} wording in every screen.
 apiRouter.get('/terminology', async (_req, res) => {
   res.json({ data: await getTerminology(), error: null, meta: {} })
+})
+
+// Whether Demos is on (Admin → Demo Content → Demo Settings), so every screen
+// can show or hide its Demos parts.
+apiRouter.get('/demos/settings', async (_req, res) => {
+  res.json({ data: await getDemosSettings(), error: null, meta: {} })
 })
 
 apiRouter.use('/activities', activitiesRouter)

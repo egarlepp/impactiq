@@ -8,6 +8,7 @@ import { useTheme } from './store/theme.js'
 import { TeamProvider } from './store/team.js'
 import { useCrmProvider } from './store/crmProvider.js'
 import { useTerminology } from './store/terminology.js'
+import { useDemosSettings } from './store/demos.js'
 import { usePrintInLightMode } from './hooks/usePrintInLightMode.js'
 import { setBrandLogos, applyThemeColors, setSupportEmail, type ActiveThemeColors } from './store/branding.js'
 import { NotificationToast } from './components/ui/notifications.js'
@@ -39,6 +40,8 @@ function PageShell({ children }: { children: React.ReactNode }) {
   useCrmProvider()
   // Same for {{evalTerm}} / {{evalWork}} (Admin → Workplace → Terminology).
   useTerminology()
+  // Whether Demos is on (Admin → Demo Content → Demo Settings).
+  useDemosSettings()
   usePrintInLightMode()
   return (
     <div

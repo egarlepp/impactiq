@@ -1932,7 +1932,8 @@
       "event_webhooks": "Webhooks d'événements",
       "terminology": "Terminologie",
       "ai_notes": "Notes IA",
-      "ai_assessments": "Évaluations IA"
+      "ai_assessments": "Évaluations IA",
+      "demo_settings": "Paramètres des démos"
     },
     "role_mgmt": {
       "intro": "Définissez les pages auxquelles chaque rôle peut accéder. Le rôle Administrateur a toujours un accès complet et ne peut pas être modifié. Les changements prennent effet au prochain chargement de page.",
@@ -2011,7 +2012,8 @@
         "activities_ai_notes": "Onglet Notes IA",
         "admin_ai_notes": "Admin → Évaluations IA",
         "activities_ai_assessments": "Onglet Évaluations (responsables)",
-        "dashboard_ai_assessments": "Tableau de bord — Scores des évaluations IA"
+        "dashboard_ai_assessments": "Tableau de bord — Scores des évaluations IA",
+        "admin_demo_settings": "Admin → Paramètres des démos"
       },
       "count_summary": "{{granted}}/{{total}} accordés à {{role}}"
     },
@@ -3427,7 +3429,45 @@
       "active": "Actif",
       "teams": "équipe(s)",
       "empty": "Aucun produit.",
-      "delete_confirm": "Supprimer \"{{name}}\" ?"
+      "delete_confirm": "Supprimer \"{{name}}\" ?",
+      "abbreviation_placeholder": "p. ex. VLT",
+      "icon_label": "Image du produit (PNG, SVG ou BMP, 1 Mo maximum)",
+      "icon_bad_type": "Ce type de fichier n'est pas pris en charge. Utilisez PNG, SVG ou BMP.",
+      "icon_too_large": "Ce fichier est trop volumineux. La limite est de 1 Mo.",
+      "icon_remove": "Supprimer",
+      "demo_intro": "Démos est activé : chaque produit a aussi des détails de démo et un statut de démo. Seuls les produits publiés sont proposés lors de la préparation d'une démo.",
+      "demo_status_filter": "Statut de démo",
+      "demo_status_all": "Tous",
+      "demo_status_draft": "Brouillon",
+      "demo_status_published": "Publié",
+      "demo_status_retired": "Retiré",
+      "demo_status": "Statut de démo",
+      "demo_publish": "Publier pour les démos",
+      "demo_unpublish": "Dépublier (retour au brouillon)",
+      "demo_retire": "Retirer des démos",
+      "demo_restore": "Restaurer en brouillon",
+      "demo_retire_confirm": "Retirer « {{name}} » des démos ? Il n'est plus proposé lors de la préparation d'une démo. Les activités ne sont pas concernées, et vous pourrez le restaurer plus tard.",
+      "demo_mark_reviewed": "Marquer le contenu de démo comme vérifié",
+      "demo_reviewed_on": "Vérifié le {{date}}",
+      "demo_never_reviewed": "Pas encore vérifié",
+      "demo_review_hint": "Le contenu de démo est signalé lorsque personne ne l'a vérifié depuis 180 jours.",
+      "demo_filter_empty": "Aucun produit avec ce statut de démo.",
+      "demo_section": "Détails de démo",
+      "demo_section_hint": "Utilisé uniquement par Démos. Rien de ceci n'est envoyé au CRM.",
+      "family": "Famille de produits",
+      "family_placeholder": "p. ex. Acme Vault",
+      "family_hint": "Utilisez Famille de produits et Composant lorsqu'un produit est présenté par parties, comme « Acme Vault » avec les composants « Cloud » et « Sur site ». Sinon, laissez les deux vides.",
+      "module_label": "Composant",
+      "module_label_placeholder": "p. ex. Cloud",
+      "tagline": "Accroche",
+      "tagline_placeholder": "Une ligne sur ce que fait le produit",
+      "closing_question": "Question de clôture",
+      "closing_question_hint": "Ce que le présentateur demande à la fin de la démo.",
+      "resonated_options": "Choix pour « Qu'est-ce qui a le plus marqué ? »",
+      "resonated_options_hint": "Un par ligne. Le présentateur choisit parmi eux en concluant une démo.",
+      "demo_icon": "Icône",
+      "demo_icon_color": "Couleur de l'icône",
+      "demo_icon_hint": "L'icône est utilisée lorsque le produit n'a pas d'image."
     },
     "fiscal": {
       "title": "Configuration du calendrier de l'année fiscale",
@@ -3732,7 +3772,8 @@
       "integrations": "Intégrations",
       "appearance": "Apparence",
       "monitoring": "Surveillance et audit",
-      "demo": "Démo"
+      "demo": "Données d'exemple",
+      "demo_content": "Contenu des démos"
     },
     "sales_team_alignment": {
       "description": "Attribuez à chaque utilisateur ImpactIQ les Managers de propriétaires de compte {{crm}} (responsables commerciaux) et Propriétaires de compte (commerciaux) qu'il soutient. Alimente le tableau Sales Team Breakdown.",
@@ -4558,6 +4599,19 @@
       "optional": "facultatif",
       "missing": "Manquant : {{fields}}",
       "all_required_filled": "Tous les champs obligatoires sont remplis"
+    },
+    "demo_settings": {
+      "title": "Paramètres des démos",
+      "description": "Démos permet de préparer une démo pour une réunion du calendrier, de la suivre étape par étape pendant la présentation et de la conclure dans l'activité. Ce réglage s'applique à toutes les équipes.",
+      "switch_label": "Démos",
+      "switch_hint_on": "Activé. Chacun voit les écrans Démos auxquels il a accès, et Produits affiche ses champs de démo.",
+      "switch_hint_off": "Désactivé. Tous les écrans Démos et les champs de démo des Produits sont masqués. Rien de ce qui est enregistré n'est supprimé.",
+      "on": "Activé",
+      "off": "Désactivé",
+      "turn_on": "Activer",
+      "turn_off": "Désactiver",
+      "turn_off_confirm": "Désactiver Démos ? Tous les écrans Démos et les champs de démo des Produits sont masqués pour tout le monde. Rien n'est supprimé, et tout revient à la réactivation.",
+      "building_note": "Démos est encore en cours de développement. Pour l'instant, l'activer affiche les champs de démo dans Admin → Produits. La page Démos, la Bibliothèque de démos et le reste du Contenu des démos arriveront dans de prochaines versions."
     }
   },
   "nudge": {
@@ -5140,6 +5194,9 @@
     "timezone": {
       "invalid": "Choisissez un fuseau horaire dans la liste.",
       "outlook_unknown": "Outlook n'a pas encore indiqué le fuseau horaire de votre boîte aux lettres. Réessayez dans une minute."
+    },
+    "demos": {
+      "settings_invalid": "Indiquez si Démos est activé ou désactivé."
     }
   },
   "updates": {

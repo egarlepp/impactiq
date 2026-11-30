@@ -1794,6 +1794,24 @@ export const products = pgTable('products', {
   // v1.93.0: PNG/SVG/BMP up to ~1MB decoded, stored as a data URL so
   // product pills across the app can render "icon + label".
   iconDataUrl: text('icon_data_url'),
+  // v1.483.0: what Demos needs to know about a product (src/shared/demos.ts).
+  // Shown on Admin → Products only while Demos is on. `family` groups the
+  // components of one product ("Acme Vault" with components "Cloud" and
+  // "On-premises"); `moduleLabel` is this row's component, or null.
+  tagline: text('tagline').default('').notNull(),
+  family: text('family'),
+  moduleLabel: text('module_label'),
+  // Asked at the end of a demo, and the choices under "What resonated most?".
+  closingQuestion: text('closing_question').default('').notNull(),
+  resonatedOptions: jsonb('resonated_options').$type<string[]>().default([]).notNull(),
+  // A lucide icon name and color, used when there is no uploaded image.
+  icon: text('icon'),
+  iconColor: text('icon_color'),
+  // draft | published | retired. Separate from isActive, which decides whether
+  // the product can be picked on an activity.
+  demoStatus: text('demo_status').$type<'draft' | 'published' | 'retired'>().default('draft').notNull(),
+  demoReviewedAt: timestamp('demo_reviewed_at', { withTimezone: true }),
+  demoReviewedBy: uuid('demo_reviewed_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
