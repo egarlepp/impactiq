@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.484.0',
+    date: '2026-11-30',
+    highlights: [
+      { category: 'feature', text: 'Admin → Products has Import from CriteriaIQ (App Admins, once CriteriaIQ is connected). It lists CriteriaIQ\'s solutions and components and shows what each would do before anything changes: add a new product, link to one with the same name, or update one imported before.' },
+      { category: 'improvement', text: 'Imported products start on no team, existing products keep their names, and nothing is ever deleted. Importing again updates the same products instead of adding copies. It needs a current CriteriaIQ.' },
+    ],
+  },
+  {
     version: '1.483.0',
     date: '2026-11-30',
     highlights: [

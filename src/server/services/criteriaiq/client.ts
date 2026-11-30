@@ -18,6 +18,7 @@ export type CriteriaIqErrorCode =
   | 'errors.criteriaiq.forbidden'
   | 'errors.criteriaiq.unreachable'
   | 'errors.criteriaiq.bad_response'
+  | 'errors.criteriaiq.solutions_unsupported'
 
 export class CriteriaIqError extends Error {
   constructor(public readonly code: CriteriaIqErrorCode, public readonly status?: number) {
@@ -427,4 +428,47 @@ export async function findCriteriaIqProjectsByCrmRecord(recordId: string): Promi
   }
   const projects = await listProjects(cfg)
   return projects.filter((p) => evaluationLinkMatches(p.evaluationLink, recordId))
+}
+
+// A CriteriaIQ solution with its active components (GET /api/v1/solutions,
+// read with the same projects:read key). Admin → Products imports these.
+export interface CriteriaIqSolution {
+  id: number
+  name: string
+  solutionType: string | null
+  description: string | null
+  // A lucide icon name in PascalCase ("ShieldCheck"), or null.
+  iconName: string | null
+  components: Array<{ id: number; name: string; description: string | null }>
+}
+
+function positiveInt(v: unknown): number | null {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v > 0 ? v : null
+}
+
+export function toCriteriaIqSolution(raw: unknown): CriteriaIqSolution | null {
+  const r = record(raw)
+  const id = positiveInt(r['id'])
+  const name = str(r['name'])?.trim()
+  if (!id || !name) return null
+  const components: CriteriaIqSolution['components'] = []
+  for (const c of Array.isArray(r['components']) ? r['components'] : []) {
+    const cr = record(c)
+    const cid = positiveInt(cr['id'])
+    const cname = str(cr['name'])?.trim()
+    if (cid && cname && !components.some((x) => x.id === cid)) components.push({ id: cid, name: cname, description: str(cr['description']) })
+  }
+  return { id, name, solutionType: str(r['solutionType']), description: str(r['description']), iconName: str(r['iconName']), components }
+}
+
+// Never cached: an import is a rare admin action and must see what
+// CriteriaIQ has now. A CriteriaIQ from before the endpoint answers 404, or
+// 403 to a key on a path it doesn't know.
+export async function listCriteriaIqSolutions(): Promise<CriteriaIqSolution[]> {
+  const cfg = await requireConfig()
+  const { status, body } = await request(cfg, '/api/v1/solutions', { probe: true })
+  if (status === 403 || status === 404) throw new CriteriaIqError('errors.criteriaiq.solutions_unsupported', status)
+  const data = record(body)['data']
+  if (status < 200 || status >= 300 || !Array.isArray(data)) throw new CriteriaIqError('errors.criteriaiq.bad_response', status)
+  return data.map(toCriteriaIqSolution).filter((s): s is CriteriaIqSolution => s !== null)
 }

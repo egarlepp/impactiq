@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  AlertTriangle, Archive, ArchiveRestore, CheckCircle2, CircleSlash, ClipboardCheck, Filter, Package, Pencil, PencilLine,
+  AlertTriangle, Archive, ArchiveRestore, CheckCircle2, CircleSlash, ClipboardCheck, Download, Filter, Package, Pencil, PencilLine,
   Plus, Presentation, Save, Send, Trash2, Undo2, X,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
@@ -21,6 +21,7 @@ import {
   PRODUCT_RESONATED_MAX_ITEMS, PRODUCT_TAGLINE_MAX, cleanResonatedOptions, isDemoReviewStale, type ProductDemoStatus,
 } from '../../../shared/demos.js'
 import { TeamAssignmentPicker } from './TeamAssignmentPicker.js'
+import { CriteriaIqProductImport } from './CriteriaIqProductImport.js'
 
 interface Product {
   id: string
@@ -135,6 +136,18 @@ export function ProductsConfig() {
   }
   useEffect(() => { void reload() }, [])
 
+  // Import from CriteriaIQ: offered to App Admins once CriteriaIQ is connected
+  // (the status route answers 403 to anyone else).
+  const [importOpen, setImportOpen] = useState(false)
+  const [canImport, setCanImport] = useState(false)
+  useEffect(() => {
+    let alive = true
+    void api.get<{ configured: boolean }>('/api/admin/products/criteriaiq-import/status').then((res) => {
+      if (alive) setCanImport(!!res.data?.configured)
+    })
+    return () => { alive = false }
+  }, [])
+
   async function submitCreate() {
     if (!createForm.name.trim()) return
     setSaving('create')
@@ -242,6 +255,12 @@ export function ProductsConfig() {
               ]}
             />
           )}
+          {canImport && (
+            <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
+              <Download className="h-4 w-4" />
+              {t('admin.products.import.open')}
+            </Button>
+          )}
           {!creating && (
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus className="h-4 w-4" />
@@ -250,6 +269,7 @@ export function ProductsConfig() {
           )}
         </div>
       </div>
+      <CriteriaIqProductImport open={importOpen} onClose={() => setImportOpen(false)} onImported={() => void reload()} />
       {demosEnabled && (
         <p className="flex items-start gap-2 text-xs text-gray-500 dark:text-gray-400">
           <Presentation className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" />

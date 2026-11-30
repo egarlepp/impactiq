@@ -1812,6 +1812,10 @@ export const products = pgTable('products', {
   demoStatus: text('demo_status').$type<'draft' | 'published' | 'retired'>().default('draft').notNull(),
   demoReviewedAt: timestamp('demo_reviewed_at', { withTimezone: true }),
   demoReviewedBy: uuid('demo_reviewed_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  // v1.484.0: the CriteriaIQ solution or component this product was imported
+  // from (src/shared/criteriaiqImport.ts), so a later import updates it.
+  // Unique when set (partial index in migration 0189).
+  criteriaiqRef: text('criteriaiq_ref'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })

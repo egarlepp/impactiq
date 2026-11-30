@@ -3705,7 +3705,25 @@
       "resonated_options_hint": "One per line. The presenter picks from these when wrapping up a demo.",
       "demo_icon": "Icon",
       "demo_icon_color": "Icon Color",
-      "demo_icon_hint": "The icon is used when the product has no image."
+      "demo_icon_hint": "The icon is used when the product has no image.",
+      "import": {
+        "open": "Import from CriteriaIQ",
+        "title": "Import products from CriteriaIQ",
+        "intro": "These are the active solutions and components in CriteriaIQ. A new one is added as a product on no team yet. One whose name matches a product here is linked to it and keeps its name. Nothing is deleted, and CriteriaIQ is never changed.",
+        "state_new": "New",
+        "state_match": "Links to existing",
+        "state_linked": "Update",
+        "state_done": "Up to date",
+        "selected": "{{count}} of {{total}} selected",
+        "select_all": "Select all",
+        "select_none": "Select none",
+        "existing_product": "Product here: {{name}}",
+        "empty": "CriteriaIQ has no active solutions to import.",
+        "failed": "The import could not be completed.",
+        "run": "Import ({{count}})",
+        "result": "Import finished: {{created}} added, {{linked}} linked, {{updated}} updated.",
+        "result_missing": "Skipped because CriteriaIQ no longer lists them: {{count}}."
+      }
     },
     "fiscal": {
       "title": "Fiscal Year Calendar Configuration",
@@ -5086,7 +5104,8 @@
       "project_not_found": "That CriteriaIQ project was not found. It may have been deleted, or the API key cannot read it.",
       "link_not_allowed": "You can change this link only if you have an activity on this record, or lead a team that does.",
       "webhook_signature": "The CriteriaIQ webhook signature is missing, out of date or wrong.",
-      "webhook_body": "The CriteriaIQ webhook body is not valid JSON."
+      "webhook_body": "The CriteriaIQ webhook body is not valid JSON.",
+      "solutions_unsupported": "This CriteriaIQ cannot list its solutions yet. Update CriteriaIQ, then try again."
     },
     "hubspot": {
       "not_configured": "HubSpot is not connected. Add a service key or private app token in Admin → Integrations → HubSpot.",
@@ -5217,6 +5236,9 @@
     },
     "demos": {
       "settings_invalid": "Send whether Demos is on or off."
+    },
+    "products": {
+      "import_invalid": "Choose at least one item to import."
     }
   },
   "changelog": {

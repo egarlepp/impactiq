@@ -3255,3 +3255,10 @@
   (`src/shared/demoPlan.ts`) copied with its tests and changed to take any meeting length, since the length will come
   from the chosen calendar meeting. The Admin "Demo" category was renamed Sample Data. Products also lost its last
   hardcoded English strings (the image upload errors).
+- **v1.484.0** (2026-11-30) Import products from CriteriaIQ (`docs/demos.md`). Admin → Products can pull CriteriaIQ's
+  active solutions and components in as products, so the two apps share one catalog instead of someone retyping it. It
+  needed a new read endpoint in CriteriaIQ (`GET /api/v1/solutions`, readable with the `projects:read` key ImpactIQ
+  already holds), because the only route that listed solutions before belonged to a write scope. The import is preview
+  then apply, re-reads CriteriaIQ on apply, never deletes, never renames an existing product, and refuses to guess when
+  two products could be the same item. Imported products start on no team so they don't flood the Log Activity picker.
+  The solution graphic and description are left out for now.

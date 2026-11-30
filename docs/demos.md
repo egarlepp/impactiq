@@ -41,11 +41,32 @@ It is being built in phases. This file is the reference for the area; add to it 
   (`meetingMinutesBetween()`), not a fixed set; `reserveMinutesFor()` keeps a sixth of it (5 to 30 minutes) for
   discovery and questions. Nothing calls the builder yet; phase 3 does.
 
+## Import products from CriteriaIQ (v1.484.0)
+
+Admin → Products → **Import from CriteriaIQ** (App Admin only, shown once CriteriaIQ is connected) brings in CriteriaIQ's
+active solutions and components, so both apps list the same ones. It works whether Demos is on or off.
+
+- **Source.** `listCriteriaIqSolutions()` (`services/criteriaiq/client.ts`) reads `GET /api/v1/solutions` with the same
+  `projects:read` key as everything else. A CriteriaIQ from before that endpoint answers 403 or 404, reported as
+  `errors.criteriaiq.solutions_unsupported`. Never cached. ImpactIQ never writes to CriteriaIQ.
+- **Mapping** (`src/shared/criteriaiqImport.ts`, pure): a solution with components becomes one product per component
+  (family = the solution, component = the component, name "Family - Component"); a solution without components becomes
+  one product. Each product remembers its source in `products.criteriaiq_ref` (`solution:<id>` or
+  `component:<solution id>:<component id>`, unique when set, migration 0189).
+- **What an import does** (`routes/admin/productsImport.ts`): *new* adds an active product with demo status Draft and
+  no team; *match* (exactly one unlinked product with the same name, or the same family and component) links it and sets
+  family and component but keeps its name; *linked* refreshes family and component. An icon is only set on a product
+  that has none. Nothing is deleted, and two candidates for one item is treated as no match.
+- **Preview then apply.** `GET /api/admin/products/criteriaiq-import` lists every item with its state and changes
+  nothing; `POST` with `{ refs }` reads CriteriaIQ again and applies in one transaction (audit
+  `product.criteriaiq_import` with the counts). A ref CriteriaIQ no longer lists is skipped and counted.
+- **Not imported:** the uploaded solution graphic (its file route needs a different CriteriaIQ key scope) and the
+  description (products have no description field yet).
+
 ## Phases still to build
 
 2. **Demo Content** (Admin category): demo steps, discovery questions, objections, competitor cards, Rescue Me answers,
-   Demo Roles and pains, plus four fictional products of sample content in Demo Data. Products also gains the
-   CriteriaIQ import here (it needs a small CriteriaIQ change so a read key can list solutions).
+   Demo Roles and pains, plus four fictional products of sample content in Demo Data.
 3. **Demos page** under Work, Plan a Demo / Start a Demo on demo-type activities (a "This is a demo type" checkbox on
    the activity type, not a name match), the meeting picker, ad hoc demos, the Demo Library under Learn and the run sheet.
 4. **Running a demo:** the presenter view for one monitor (floating mini window) and two or more (pop-out window), and

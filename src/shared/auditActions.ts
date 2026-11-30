@@ -56,6 +56,9 @@ export const AUDIT_ACTIONS = [
   'demos.settings.update',
   'product.demo_status.update',
   'product.demo_reviewed',
+  // v1.484.0: Admin → Products → Import from CriteriaIQ; meta counts what was
+  // added, linked and updated.
+  'product.criteriaiq_import',
   'integration.crm_provider.update',
   'integration.evaluation_source.update',
   'integration.criteriaiq.save',
