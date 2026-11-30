@@ -4,16 +4,26 @@
 // three near-duplicate inline implementations.
 import { db } from '../../db/index.js'
 import { nudgeDismissals, notifications } from '../../../../drizzle/schema.js'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, sql, type SQL } from 'drizzle-orm'
 import { addDays } from 'date-fns'
 
 // notifications.dedupeKey shape for a nudge row: `nudge:<ruleId>:<YYYY-MM-DD>`.
-function todayDedupeKey(nudgeRuleId: string): string {
-  return `nudge:${nudgeRuleId}:${new Date().toISOString().slice(0, 10)}`
+// A rule gets a fresh row every day it fires, so an unread copy from an
+// earlier day can still be sitting in the bell and the bottom toast.
+// v1.482.3: every action below targets ALL of the rule's rows, not only
+// today's. Matching today's row alone left the older unread copy behind,
+// so the toast's checkmark appeared to do nothing: the next-newest copy of
+// the same reminder took its place straight away.
+export function nudgeRuleRowsFor(userId: string, nudgeRuleId: string): SQL {
+  return and(
+    eq(notifications.userId, userId),
+    eq(notifications.kind, 'nudge'),
+    sql`split_part(${notifications.dedupeKey}, ':', 2) = ${nudgeRuleId}`,
+  )!
 }
 
-// v1.294.0: every action below now also syncs today's notifications-table
-// row for this rule, not just the nudge_dismissals row. Without this, an
+// v1.294.0: every action below now also syncs the notifications-table
+// rows for this rule, not just the nudge_dismissals row. Without this, an
 // action taken from the weekly-view card or the toast (neither of which
 // carries a notifications row id) only updated the CLIENT's optimistic
 // cache — the bell's own row was untouched server-side, so it reappeared on
@@ -32,7 +42,7 @@ export async function muteNudgeRuleUntilNextUtcMidnight(userId: string, nudgeRul
   try {
     await db.insert(nudgeDismissals).values({ userId, nudgeRuleId, dismissedAt: new Date(), expiresAt: endOfDay })
     await db.update(notifications).set({ isRead: true })
-      .where(and(eq(notifications.userId, userId), eq(notifications.dedupeKey, todayDedupeKey(nudgeRuleId))))
+      .where(and(nudgeRuleRowsFor(userId, nudgeRuleId), eq(notifications.isRead, false)))
   } catch (err) {
     console.warn('[nudge-mark-read] failed:', err instanceof Error ? err.message : String(err))
   }
@@ -45,8 +55,7 @@ export async function snoozeNudgeRuleForDays(userId: string, nudgeRuleId: string
   try {
     const now = new Date()
     await db.insert(nudgeDismissals).values({ userId, nudgeRuleId, dismissedAt: now, expiresAt: addDays(now, days) })
-    await db.delete(notifications)
-      .where(and(eq(notifications.userId, userId), eq(notifications.dedupeKey, todayDedupeKey(nudgeRuleId))))
+    await db.delete(notifications).where(nudgeRuleRowsFor(userId, nudgeRuleId))
   } catch (err) {
     console.warn('[nudge-snooze] failed:', err instanceof Error ? err.message : String(err))
   }
@@ -60,8 +69,7 @@ export async function snoozeNudgeRuleForDays(userId: string, nudgeRuleId: string
 export async function closeOutNudgeRuleForever(userId: string, nudgeRuleId: string): Promise<void> {
   try {
     await db.insert(nudgeDismissals).values({ userId, nudgeRuleId, dismissedAt: new Date(), expiresAt: null })
-    await db.delete(notifications)
-      .where(and(eq(notifications.userId, userId), eq(notifications.dedupeKey, todayDedupeKey(nudgeRuleId))))
+    await db.delete(notifications).where(nudgeRuleRowsFor(userId, nudgeRuleId))
   } catch (err) {
     console.warn('[nudge-close-out] failed:', err instanceof Error ? err.message : String(err))
   }
