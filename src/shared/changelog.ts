@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.482.3',
+    date: '2026-11-30',
+    highlights: [
+      { category: 'fix', text: 'The checkmark on the reminder at the bottom of the screen now makes it go away. Before, an unread copy of the same reminder from an earlier day took its place straight away, so the click looked like it did nothing.' },
+      { category: 'fix', text: 'A reminder no longer piles up one unread copy per day in the notification bell: a new day\'s copy replaces the earlier ones, and Mark read or Snooze clears them all.' },
+    ],
+  },
+  {
     version: '1.482.2',
     date: '2026-11-27',
     highlights: [

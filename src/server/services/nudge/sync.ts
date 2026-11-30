@@ -1,6 +1,7 @@
 import { db } from '../../db/index.js'
 import { notifications, teamMembers, users, nudgeEvents } from '../../../../drizzle/schema.js'
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, ne, sql } from 'drizzle-orm'
+import { nudgeRuleRowsFor } from './dismissals.js'
 import { evaluateNudges } from './engine.js'
 import { deliverSlackNudge } from './slack.js'
 import { deliverSlackDmToUser } from '../slack/dm.js'
@@ -75,6 +76,15 @@ export async function syncNudgeNotifications(userId: string, teamId: string | nu
           .returning({ inserted: sql<boolean>`(xmax = 0)` })
         if (upserted?.inserted) {
           delivered += 1
+          // v1.482.3: today's row supersedes the rule's earlier copies, so
+          // mark any still-unread one read. Otherwise the bell and the
+          // bottom toast stack one copy of the same reminder per day.
+          try {
+            await db.update(notifications).set({ isRead: true })
+              .where(and(nudgeRuleRowsFor(userId, n.ruleId), ne(notifications.dedupeKey, dedupeKey), eq(notifications.isRead, false)))
+          } catch (supersedeErr) {
+            console.warn('[nudge-sync] superseding older rows failed:', supersedeErr instanceof Error ? supersedeErr.message : String(supersedeErr))
+          }
           // Best-effort audit log — one in-app delivery row per rule/day.
           // Failures here don't fail the sync.
           try {

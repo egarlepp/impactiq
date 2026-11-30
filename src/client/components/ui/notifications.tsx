@@ -78,6 +78,29 @@ function emit() {
 // from the bell, instead of waiting for the next page load. Payload is the
 // affected rule ids parsed from each notification's dedupeKey.
 export const NUDGE_READ_EVENT = 'impactiq:nudge-read'
+
+// A nudge rule gets a fresh notification row each day it fires
+// (dedupeKey `nudge:<ruleId>:<yyyy-mm-dd>`), and the server's Mark read /
+// Snooze / close-out act on the rule, so they clear every copy at once.
+// v1.482.3: the cache does the same, or the toast's checkmark only hid the
+// newest copy and the previous day's identical reminder replaced it.
+function nudgeRuleIdOf(n: { kind?: string; dedupeKey?: string | null }): string | null {
+  return n.kind === 'nudge' && n.dedupeKey?.startsWith('nudge:') ? n.dedupeKey.split(':')[1] ?? null : null
+}
+
+function sameNudgeRule(target: Notification): (n: Notification) => boolean {
+  const ruleId = nudgeRuleIdOf(target)
+  return (n) => n.id === target.id || (ruleId !== null && nudgeRuleIdOf(n) === ruleId)
+}
+
+function withoutItems(state: NotificationsState, drop: (n: Notification) => boolean): NotificationsState {
+  const dropped = state.items.filter(drop)
+  return {
+    ...state,
+    items: state.items.filter((n) => !drop(n)),
+    unreadCount: Math.max(0, state.unreadCount - dropped.filter((n) => !n.isRead).length),
+  }
+}
 function announceNudgeRead(notifs: Array<{ kind?: string; dedupeKey?: string | null }>): void {
   const ruleIds = notifs
     .filter((n) => n.kind === 'nudge' && n.dedupeKey?.startsWith('nudge:'))
@@ -95,15 +118,9 @@ function announceNudgeRead(notifs: Array<{ kind?: string; dedupeKey?: string | n
 // poll. Without this, dismissing from one surface left the other showing
 // a nudge that no longer exists until the next poll caught up.
 export function dropNudgeNotification(ruleId: string): void {
-  const toDrop = cachedState.items.filter((n) => n.kind === 'nudge' && n.dedupeKey?.startsWith('nudge:') && n.dedupeKey.split(':')[1] === ruleId)
-  if (toDrop.length === 0) return
-  const unreadDropped = toDrop.filter((n) => !n.isRead).length
-  const dropIds = new Set(toDrop.map((n) => n.id))
-  cachedState = {
-    ...cachedState,
-    items: cachedState.items.filter((n) => !dropIds.has(n.id)),
-    unreadCount: Math.max(0, cachedState.unreadCount - unreadDropped),
-  }
+  const drop = (n: Notification) => nudgeRuleIdOf(n) === ruleId
+  if (!cachedState.items.some(drop)) return
+  cachedState = withoutItems(cachedState, drop)
   emit()
 }
 
@@ -139,10 +156,12 @@ export function useNotifications() {
   const markRead = useCallback(async (id: string) => {
     const target = cachedState.items.find((n) => n.id === id)
     await api.patch(`/api/notifications/${id}/read`, {})
+    const matches = target ? sameNudgeRule(target) : (n: Notification) => n.id === id
+    const newlyRead = cachedState.items.filter((n) => matches(n) && !n.isRead).length
     cachedState = {
       ...cachedState,
-      items: cachedState.items.map((n) => n.id === id ? { ...n, isRead: true } : n),
-      unreadCount: Math.max(0, cachedState.unreadCount - 1),
+      items: cachedState.items.map((n) => matches(n) ? { ...n, isRead: true } : n),
+      unreadCount: Math.max(0, cachedState.unreadCount - newlyRead),
     }
     emit()
     if (target) announceNudgeRead([target])
@@ -172,12 +191,7 @@ export function useNotifications() {
   const dismiss = useCallback(async (id: string) => {
     const target = cachedState.items.find((n) => n.id === id)
     await api.delete(`/api/notifications/${id}`)
-    cachedState = {
-      items: cachedState.items.filter((n) => n.id !== id),
-      unreadCount: target?.isRead
-        ? cachedState.unreadCount
-        : Math.max(0, cachedState.unreadCount - 1),
-    }
+    cachedState = withoutItems(cachedState, target ? sameNudgeRule(target) : (n) => n.id === id)
     emit()
     // Announce so the Weekly-view banner/toast drop it immediately too,
     // same as markRead/snooze already do.
@@ -200,11 +214,7 @@ export function useNotifications() {
     const ruleId = n.dedupeKey?.startsWith('nudge:') ? n.dedupeKey.split(':')[1] : null
     if (!ruleId) return
     await api.post('/api/nudges/dismiss', { ruleId, days })
-    cachedState = {
-      ...cachedState,
-      items: cachedState.items.filter((x) => x.id !== n.id),
-      unreadCount: n.isRead ? cachedState.unreadCount : Math.max(0, cachedState.unreadCount - 1),
-    }
+    cachedState = withoutItems(cachedState, sameNudgeRule(n))
     emit()
     announceNudgeRead([n])
   }, [])
@@ -616,9 +626,21 @@ export function NotificationToast() {
   if (!top) return null
   const sev = TOAST_SEVERITY_STYLES[top.severity ?? 'info'] ?? TOAST_SEVERITY_STYLES['info']!
 
+  // Hide every copy of the same nudge rule at once (one row per day it
+  // fired), so the next toast is a different reminder, not yesterday's copy
+  // of this one.
+  function hideTop() {
+    const matches = sameNudgeRule(top!)
+    setDismissedIds((s) => {
+      const next = new Set(s)
+      for (const n of items) if (matches(n)) next.add(n.id)
+      return next
+    })
+  }
+
   async function handleMarkRead() {
     setSnoozeOpen(false)
-    setDismissedIds((s) => new Set(s).add(top!.id))
+    hideTop()
     await markRead(top!.id)
   }
 
@@ -657,7 +679,7 @@ export function NotificationToast() {
                 key={d}
                 onClick={() => {
                   setSnoozeOpen(false)
-                  setDismissedIds((s) => new Set(s).add(top!.id))
+                  hideTop()
                   void snooze(top!, d)
                 }}
                 className="block w-full px-2.5 py-2 text-left text-xs text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800"
