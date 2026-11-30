@@ -6,6 +6,10 @@ import { eq, like } from 'drizzle-orm'
 import type { TestDb } from '../../db/testDb.js'
 import { SCRIPTS } from './gongFixtures.js'
 import { DEMO_CUSTOM_SECTIONS } from './profileFixtures.js'
+import * as content from './demoContentFixtures.js'
+import { DEMO_STEP_DO_ACTION_MAX, DEMO_STEP_KEY_POINT_MAX, DEMO_STEP_MAX_MINUTES, DEMO_STEP_TITLE_MAX } from '../../../shared/demoSteps.js'
+import { COMPETITOR_POINTS_MAX, DEMO_QUESTION_MAX, RESCUE_KEYWORDS_MAX, cleanRescueKeywords, discoveryOptionsProblem } from '../../../shared/demoContent.js'
+import { PRODUCT_RESONATED_ITEM_MAX, PRODUCT_TAGLINE_MAX } from '../../../shared/demos.js'
 
 vi.mock('../../db/index.js', async () => {
   const actual = await vi.importActual<typeof import('../../db/index.js')>('../../db/index.js')
@@ -329,7 +333,7 @@ describe('demo data', () => {
   })
 
   it('gives most activities a Subtype and works the admin\'s activity names into titles', async () => {
-    const [admin] = await testDb.insert(schema.users).values({ oktaId: 'okta-admin-10', email: 'admin10@example.com', displayName: 'Admin Ten', isAppAdmin: true }).returning()
+    const [admin] = await testDb.insert(schema.users).values({ oktaId: `okta-admin-content-${Date.now()}`, email: `admin-content-${Date.now()}@example.com`, displayName: 'Admin Content', isAppAdmin: true }).returning()
     const names = ['Zero Trust workshop', '  zero trust WORKSHOP ', 'Quarterly architecture review', '']
     const result = await gen.generateDemoData({
       contributorCount: 3, weeksBack: 4, includeAdmin: true, adminUserId: admin!.id,
@@ -375,5 +379,93 @@ describe('demo data', () => {
     expect(after.leader).toBeNull()
     const [flagRow] = await testDb.select().from(schema.systemSettings).where(eq(schema.systemSettings.key, gen.DEMO_OUTLOOK_FLAG_KEY))
     expect((flagRow?.value as { leaderPassword?: string | null }).leaderPassword ?? null).toBeNull()
+  })
+
+  it('fills four demo products with sample demo content and removes only what it seeded', async () => {
+    const [admin] = await testDb.insert(schema.users).values({ oktaId: `okta-admin-content-${Date.now()}`, email: `admin-content-${Date.now()}@example.com`, displayName: 'Admin Content', isAppAdmin: true }).returning()
+    // Rows an admin made before generating: same label as a sample role, plus a pain of their own.
+    const [ownRole] = await testDb.insert(schema.demoRoles).values({ label: 'security lead', groupLabel: 'Mine' }).returning()
+    const [ownPain] = await testDb.insert(schema.demoPains).values({ label: 'Our own pain' }).returning()
+
+    await gen.generateDemoData({ contributorCount: 2, weeksBack: 1, includeAdmin: false, adminUserId: admin!.id })
+    const demoProducts = await testDb.select().from(schema.products).where(like(schema.products.name, '[Demo] %'))
+    const published = demoProducts.filter((p) => p.demoStatus === 'published')
+    expect(published.map((p) => p.name).sort()).toEqual(content.DEMO_PRODUCT_CONTENT.map((c) => `[Demo] ${c.product}`).sort())
+    expect(published.every((p) => p.tagline !== '' && p.closingQuestion !== '' && p.resonatedOptions.length > 0 && p.demoReviewedBy === admin!.id)).toBe(true)
+    expect(demoProducts.filter((p) => p.demoStatus === 'draft')).toHaveLength(demoProducts.length - published.length)
+
+    const steps = await testDb.select().from(schema.demoSteps)
+    for (const p of published) {
+      const mine = steps.filter((s) => s.productId === p.id).sort((a, b) => a.position - b.position)
+      expect(mine.map((s) => s.position)).toEqual(mine.map((_, i) => i))
+      expect(mine[0]!.role).toBe('opening')
+      expect(mine[mine.length - 1]!.role).toBe('closing')
+      expect(mine.some((s) => s.optional)).toBe(true)
+    }
+    const publishedIds = new Set(published.map((p) => p.id))
+    expect(steps.every((s) => publishedIds.has(s.productId))).toBe(true)
+    expect((await testDb.select().from(schema.demoDiscoveryQuestions)).length).toBe(content.DEMO_PRODUCT_CONTENT.reduce((n, c) => n + c.questions.length, 0))
+    expect((await testDb.select().from(schema.demoObjections)).length).toBe(content.DEMO_PRODUCT_CONTENT.reduce((n, c) => n + c.objections.length, 0))
+    expect((await testDb.select().from(schema.demoCompetitorCards)).length).toBe(content.DEMO_PRODUCT_CONTENT.reduce((n, c) => n + c.competitors.length, 0))
+
+    // The admin's role with the same label is kept as is, not duplicated.
+    const roles = await testDb.select().from(schema.demoRoles)
+    expect(roles).toHaveLength(content.DEMO_ROLE_FIXTURES.length)
+    expect(roles.filter((r) => r.label.toLowerCase() === 'security lead')).toEqual([expect.objectContaining({ id: ownRole!.id, groupLabel: 'Mine' })])
+    const pains = await testDb.select().from(schema.demoPains)
+    expect(pains).toHaveLength(content.DEMO_PAIN_FIXTURES.length + 1)
+    const painLinks = await testDb.select().from(schema.demoPainProducts)
+    expect(painLinks.every((l) => publishedIds.has(l.productId))).toBe(true)
+    // Every pain and answer is for every product or has at least one product.
+    expect(pains.every((p) => p.allProducts || painLinks.some((l) => l.painId === p.id))).toBe(true)
+    const answers = await testDb.select().from(schema.demoRescueAnswers)
+    expect(answers).toHaveLength(content.DEMO_RESCUE_FIXTURES.length)
+    const answerLinks = await testDb.select().from(schema.demoRescueAnswerProducts)
+    expect(answers.every((a) => a.allProducts || answerLinks.some((l) => l.answerId === a.id))).toBe(true)
+
+    await gen.removeDemoData()
+    expect(await testDb.select().from(schema.demoSteps)).toHaveLength(0)
+    expect(await testDb.select().from(schema.demoDiscoveryQuestions)).toHaveLength(0)
+    expect(await testDb.select().from(schema.demoObjections)).toHaveLength(0)
+    expect(await testDb.select().from(schema.demoCompetitorCards)).toHaveLength(0)
+    expect(await testDb.select().from(schema.demoRescueAnswers)).toHaveLength(0)
+    expect((await testDb.select().from(schema.demoRoles)).map((r) => r.id)).toEqual([ownRole!.id])
+    expect((await testDb.select().from(schema.demoPains)).map((p) => p.id)).toEqual([ownPain!.id])
+    await testDb.delete(schema.demoRoles)
+    await testDb.delete(schema.demoPains)
+  })
+
+  it('keeps the sample demo content inside the limits the admin pages enforce', () => {
+    const banned = /[\u2014\u2013]/
+    for (const c of content.DEMO_PRODUCT_CONTENT) {
+      expect(c.tagline.length).toBeLessThanOrEqual(PRODUCT_TAGLINE_MAX)
+      expect(c.resonated.every((r) => r.length <= PRODUCT_RESONATED_ITEM_MAX)).toBe(true)
+      expect(c.steps.filter((s) => s.role === 'opening')).toHaveLength(1)
+      expect(c.steps.filter((s) => s.role === 'closing')).toHaveLength(1)
+      for (const s of c.steps) {
+        expect(s.title.length).toBeLessThanOrEqual(DEMO_STEP_TITLE_MAX)
+        expect(s.minutes).toBeGreaterThan(0)
+        expect(s.minutes).toBeLessThanOrEqual(DEMO_STEP_MAX_MINUTES)
+        expect(s.keyPoints.every((k) => k.length <= DEMO_STEP_KEY_POINT_MAX)).toBe(true)
+        expect(s.doSteps.every(([action]) => action !== '' && action.length <= DEMO_STEP_DO_ACTION_MAX)).toBe(true)
+      }
+      for (const q of c.questions) {
+        expect(q.question.length).toBeLessThanOrEqual(DEMO_QUESTION_MAX)
+        expect(discoveryOptionsProblem(q.options.map(([label, impactType, impactText]) => ({ label, impactType, impactText })))).toBeNull()
+      }
+      expect(c.competitors.every((k) => k.points.length > 0 && k.points.length <= COMPETITOR_POINTS_MAX)).toBe(true)
+      expect(banned.test(JSON.stringify(c))).toBe(false)
+    }
+    const lower = (list: string[]) => list.map((s) => s.toLowerCase())
+    expect(new Set(lower(content.DEMO_ROLE_FIXTURES.map(([label]) => label))).size).toBe(content.DEMO_ROLE_FIXTURES.length)
+    expect(new Set(lower(content.DEMO_PAIN_FIXTURES.map((p) => p.label))).size).toBe(content.DEMO_PAIN_FIXTURES.length)
+    const names = new Set(content.DEMO_PRODUCT_CONTENT.map((c) => c.product))
+    for (const row of [...content.DEMO_PAIN_FIXTURES, ...content.DEMO_RESCUE_FIXTURES]) {
+      if (row.products !== 'all') expect(row.products.every((n) => names.has(n))).toBe(true)
+    }
+    for (const a of content.DEMO_RESCUE_FIXTURES) {
+      expect(a.keywords.length).toBeLessThanOrEqual(RESCUE_KEYWORDS_MAX)
+      expect(cleanRescueKeywords(a.keywords)).toEqual(a.keywords)
+    }
   })
 })

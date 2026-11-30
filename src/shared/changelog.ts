@@ -22,6 +22,14 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    version: '1.490.0',
+    date: '2026-11-30',
+    highlights: [
+      { category: 'feature', text: 'Demo Data now includes sample demo content for four of the demo products: demo steps, discovery questions, objections, competitor cards, demo roles, pains and Rescue Me answers. See it under Admin → Demo Content while Demos is on.' },
+      { category: 'improvement', text: 'Removing or reseeding Demo Data takes the sample demo content with it and leaves roles, pains and answers you added yourself untouched.' },
+    ],
+  },
+  {
     version: '1.489.0',
     date: '2026-11-30',
     highlights: [

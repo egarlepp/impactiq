@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, Check, Copy, FlaskConical, KeyRound, MessageSquareText, RefreshCw, Sparkles, Trash2, Users } from 'lucide-react'
+import { AlertTriangle, Check, Copy, FlaskConical, KeyRound, MessageSquareText, Presentation, RefreshCw, Sparkles, Trash2, Users } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { useCurrentUser } from '../../hooks/useCurrentUser.js'
 import { Button } from '../ui/button.js'
@@ -246,6 +246,10 @@ export function DemoDataConfig() {
         <p className="mb-3 flex items-start gap-1.5 text-xs text-gray-600 dark:text-gray-400">
           <MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>{t('admin.demo_data.gong_note')}</span>
+        </p>
+        <p className="mb-3 flex items-start gap-1.5 text-xs text-gray-600 dark:text-gray-400">
+          <Presentation className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>{t('admin.demo_data.demos_note')}</span>
         </p>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-xs text-gray-700 dark:text-gray-300">

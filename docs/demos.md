@@ -134,9 +134,25 @@ in `DEMOS_ONLY_SECTIONS` (`lib/adminSections.ts`) so Admin and the header search
 - The v1.486.0 and v1.487.0 delete actions (`demo_discovery`, `demo_objection`, `demo_competitor`, `demo_rescue`) were
   listed twice in `AUDIT_ACTIONS` and missing from `DESTRUCTIVE_AUDIT_ACTIONS`; fixed here.
 
-### Still to build in phase 2
+### Sample demo content in Demo Data (v1.490.0)
 
-Four fictional products of sample content in Demo Data.
+Phase 2 is complete with this.
+
+- **Where**: `services/demo/demoContentFixtures.ts`. `generateDemoData()` calls `seedDemoContent()` right after it
+  creates the six `[Demo] ` products; `removeDemoData()` calls `removeDemoContent()` before deleting them. It is seeded
+  whether or not Demos is on, so turning Demos on later shows it.
+- **What**: four of the demo products (Core Platform, Analytics, Integrations Hub, Security Add-on) get the product
+  demo fields and `demo_status = published`, five steps each (one opening, one closing, one optional), three discovery
+  questions, three objections and two competitor cards. Mobile Suite and Professional Services stay drafts, so the
+  Products page shows both states. Plus 11 demo roles, 9 pains and 7 Rescue Me answers, some for every product and
+  some for chosen ones. All of it is invented; competitors are placeholder names.
+- **Removal**: per-product rows cascade with the demo product. Roles, pains and Rescue Me answers have no team and (for
+  every-product ones) no product to hang on, so the ids the seed created are kept in `system_settings` under
+  `demo_content_seed` and exactly those are deleted. A role, pain or answer an admin already had with the same name is
+  left as it is and never recorded, so it survives removal. A seeded row an admin edited is still removed.
+- A pain or answer whose product is not among the demo products is skipped, never widened to every product.
+- Add to the fixtures when a later phase adds a content type; `generator.test.ts` checks them against the limits the
+  admin pages enforce.
 
 ## Phases still to build
 3. **Demos page** under Work, Plan a Demo / Start a Demo on demo-type activities (a "This is a demo type" checkbox on
