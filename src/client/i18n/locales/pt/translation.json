@@ -1945,7 +1945,9 @@
       "demo_discovery": "Perguntas de descoberta",
       "demo_objections": "Objeções",
       "demo_competitors": "Fichas de concorrentes",
-      "demo_rescue": "Respostas Rescue Me"
+      "demo_rescue": "Respostas Rescue Me",
+      "demo_roles": "Papéis de demo",
+      "demo_pains": "Dores do cliente"
     },
     "role_mgmt": {
       "intro": "Defina quais páginas cada perfil pode acessar. O perfil Admin sempre tem acesso total e não pode ser alterado. As alterações entram em vigor no próximo carregamento da página.",
@@ -2030,7 +2032,9 @@
         "admin_demo_discovery": "Admin → Perguntas de descoberta",
         "admin_demo_objections": "Admin → Objeções",
         "admin_demo_competitors": "Admin → Fichas de concorrentes",
-        "admin_demo_rescue": "Admin → Respostas Rescue Me"
+        "admin_demo_rescue": "Admin → Respostas Rescue Me",
+        "admin_demo_roles": "Admin → Papéis de demo",
+        "admin_demo_pains": "Admin → Dores do cliente"
       },
       "count_summary": "{{granted}}/{{total}} concedidos a {{role}}"
     },
@@ -4813,6 +4817,40 @@
       "scope_all": "Todos os produtos",
       "scope_some": "Somente os produtos que eu escolher",
       "no_products": "Ainda não há produtos."
+    },
+    "demo_roles": {
+      "title": "Papéis de demo",
+      "description": "As pessoas que podem participar de uma demo, como um líder de segurança ou um comprador. Quem apresenta marca quem vai participar ao planejar a demo. Os títulos deixam uma lista longa fácil de percorrer.",
+      "count": "Papéis: {{count}}",
+      "add": "Adicionar papel",
+      "empty": "Ainda não há papéis de demo.",
+      "empty_hint": "Adicione os cargos para os quais você costuma apresentar. Agrupe-os sob títulos como Segurança, TI ou Finanças.",
+      "no_group": "Sem título",
+      "add_to_group": "Adicionar um papel sob este título",
+      "delete_confirm": "Excluir o papel \"{{label}}\"? Esta ação não pode ser desfeita.",
+      "add_title": "Adicionar um papel de demo",
+      "edit_title": "Editar papel de demo",
+      "field_label": "Papel",
+      "field_label_placeholder": "ex.: Arquiteto de segurança",
+      "field_group": "Título",
+      "field_group_placeholder": "ex.: Segurança",
+      "field_group_hint": "Papéis com o mesmo título são listados juntos. Deixe vazio para não usar título."
+    },
+    "demo_pains": {
+      "title": "Dores do cliente",
+      "description": "Os problemas que os compradores querem resolver. Quem apresenta escolhe o principal ao planejar a demo, então escreva cada dor como um comprador diria.",
+      "filter_all": "Todas as dores",
+      "add": "Adicionar dor",
+      "orphan_warning": "Dores sem produto: {{count}}. O produto delas foi excluído, por isso não são oferecidas a quem apresenta. Edite cada uma para escolher um produto ou exclua-a.",
+      "empty": "Ainda não há dores do cliente.",
+      "empty_hint": "Adicione os poucos problemas que trazem os compradores até você. As dores escritas para um produto são oferecidas primeiro quando esse produto faz parte da demo.",
+      "no_match": "Nenhuma dor corresponde a este filtro.",
+      "delete_confirm": "Excluir a dor \"{{label}}\"? Esta ação não pode ser desfeita.",
+      "add_title": "Adicionar uma dor",
+      "edit_title": "Editar dor",
+      "field_label": "Dor",
+      "field_label_placeholder": "ex.: As restaurações levam dias",
+      "field_label_hint": "Uma frase curta, nas palavras do comprador."
     }
   },
   "nudge": {
@@ -5410,7 +5448,11 @@
       "competitor_invalid": "Verifique a ficha: ela precisa do nome do concorrente, e cada ponto precisa de um título.",
       "competitor_duplicate": "Este produto já tem uma ficha para esse concorrente.",
       "rescue_invalid": "Verifique a resposta: ela precisa de uma pergunta, uma resposta e de todos os produtos ou pelo menos um produto escolhido.",
-      "rescue_duplicate": "Já existe uma resposta para essa pergunta."
+      "rescue_duplicate": "Já existe uma resposta para essa pergunta.",
+      "role_invalid": "Verifique o papel: ele precisa de um nome com até 200 caracteres.",
+      "role_duplicate": "Já existe um papel com esse nome.",
+      "pain_invalid": "Verifique a dor: ela precisa de um nome e de todos os produtos ou pelo menos um produto escolhido.",
+      "pain_duplicate": "Já existe uma dor com esse nome."
     },
     "products": {
       "import_invalid": "Escolha pelo menos um item para importar."

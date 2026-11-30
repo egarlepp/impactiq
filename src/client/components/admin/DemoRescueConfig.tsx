@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertCircle, AlertTriangle, Globe, KeyRound, LifeBuoy, Package, Pencil, Plus, Save, Search, Trash2, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, KeyRound, LifeBuoy, Package, Pencil, Plus, Save, Search, Trash2, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Button } from '../ui/button.js'
 import { Dialog } from '../ui/dialog.js'
@@ -13,7 +13,8 @@ import {
   type DemoRescueAnswer,
 } from '../../../shared/demoContent.js'
 import { FieldLabel, FormSaveBar } from './FormSection.js'
-import { MUTED_PILL, PILL } from './demoContent/ProductContentShell.js'
+import { MUTED_PILL } from './demoContent/ProductContentShell.js'
+import { ProductScopeField, ProductScopePills, WARN_PILL, scopeIsSet } from './demoContent/ProductScopeField.js'
 import type { ProductOption } from './demoContent/useProductContent.js'
 
 // Admin → Demo Content → Rescue Me Answers (docs/demos.md, phase 2). Ready
@@ -23,7 +24,6 @@ import type { ProductOption } from './demoContent/useProductContent.js'
 
 const ALL = 'all'
 const NONE = 'none'
-const WARN_PILL = `${PILL} border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300`
 
 interface AnswerForm {
   question: string
@@ -84,7 +84,7 @@ export function DemoRescueConfig() {
   const missing = [
     ...(form.question.trim() ? [] : [t('admin.demo_rescue.field_question')]),
     ...(form.answer.trim() ? [] : [t('admin.demo_rescue.field_answer')]),
-    ...(form.allProducts || form.productIds.length > 0 ? [] : [t('admin.demo_rescue.field_products')]),
+    ...(scopeIsSet(form) ? [] : [t('admin.demo_rescue.field_products')]),
   ]
 
   async function save() {
@@ -184,11 +184,7 @@ export function DemoRescueConfig() {
                 <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{item.question}</p>
                 <p className="mt-1 line-clamp-3 whitespace-pre-line text-xs text-gray-600 dark:text-gray-300">{item.answer}</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  {item.allProducts
-                    ? <span className={MUTED_PILL}><Globe className="h-3 w-3" />{t('admin.demo_rescue.every_product')}</span>
-                    : item.productIds.length === 0
-                      ? <span className={WARN_PILL}><AlertTriangle className="h-3 w-3" />{t('admin.demo_rescue.no_product')}</span>
-                      : item.productIds.map((id) => <span key={id} className={MUTED_PILL}><Package className="h-3 w-3" />{productName.get(id) ?? id}</span>)}
+                  <ProductScopePills value={item} productName={productName} />
                   {item.keywords.length === 0
                     ? <span className={WARN_PILL} title={t('admin.demo_rescue.no_keywords_hint')}><KeyRound className="h-3 w-3" />{t('admin.demo_rescue.no_keywords')}</span>
                     : <span className="inline-flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400"><KeyRound className="h-3 w-3" />{item.keywords.join(', ')}</span>}
@@ -232,31 +228,7 @@ export function DemoRescueConfig() {
               {t('admin.demo_rescue.field_keywords_hint', { max: RESCUE_KEYWORDS_MAX, length: RESCUE_KEYWORD_MAX })}
             </p>
           </div>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1"><FieldLabel required>{t('admin.demo_rescue.field_products')}</FieldLabel></legend>
-            <label className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-              <input type="radio" name="demo-rescue-scope" className="h-4 w-4 border-gray-300 dark:border-gray-600" checked={form.allProducts} onChange={() => setForm({ ...form, allProducts: true })} />
-              {t('admin.demo_rescue.scope_all')}
-            </label>
-            <label className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-              <input type="radio" name="demo-rescue-scope" className="h-4 w-4 border-gray-300 dark:border-gray-600" checked={!form.allProducts} onChange={() => setForm({ ...form, allProducts: false })} />
-              {t('admin.demo_rescue.scope_some')}
-            </label>
-            {!form.allProducts && (
-              <div className="ml-6 grid grid-cols-1 gap-1 sm:grid-cols-2">
-                {products.length === 0 && <p className="text-xs text-gray-500 dark:text-gray-400">{t('admin.demo_rescue.no_products')}</p>}
-                {products.map((p) => (
-                  <label key={p.id} className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-                    <input
-                      type="checkbox" className="h-4 w-4 rounded border-gray-300 dark:border-gray-600" checked={form.productIds.includes(p.id)}
-                      onChange={(e) => setForm({ ...form, productIds: e.target.checked ? [...form.productIds, p.id] : form.productIds.filter((id) => id !== p.id) })}
-                    />
-                    {p.name}
-                  </label>
-                ))}
-              </div>
-            )}
-          </fieldset>
+          <ProductScopeField name="demo-rescue-scope" value={form} products={products} onChange={(scope) => setForm({ ...form, ...scope })} />
 
           {formError && (
             <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">

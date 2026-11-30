@@ -1965,7 +1965,9 @@
       "demo_discovery": "Domande di discovery",
       "demo_objections": "Obiezioni",
       "demo_competitors": "Schede concorrenti",
-      "demo_rescue": "Risposte Rescue Me"
+      "demo_rescue": "Risposte Rescue Me",
+      "demo_roles": "Ruoli demo",
+      "demo_pains": "Problemi del cliente"
     },
     "role_mgmt": {
       "intro": "Definisca a quali pagine può accedere ciascun ruolo. Il ruolo di amministratore ha sempre accesso completo e non può essere modificato. Le modifiche hanno effetto al caricamento successivo della pagina.",
@@ -2050,7 +2052,9 @@
         "admin_demo_discovery": "Admin → Domande di discovery",
         "admin_demo_objections": "Admin → Obiezioni",
         "admin_demo_competitors": "Admin → Schede concorrenti",
-        "admin_demo_rescue": "Admin → Risposte Rescue Me"
+        "admin_demo_rescue": "Admin → Risposte Rescue Me",
+        "admin_demo_roles": "Admin → Ruoli demo",
+        "admin_demo_pains": "Admin → Problemi del cliente"
       },
       "count_summary": "{{granted}}/{{total}} concessi a {{role}}"
     },
@@ -4833,6 +4837,40 @@
       "scope_all": "Tutti i prodotti",
       "scope_some": "Solo i prodotti che scelgo",
       "no_products": "Non ci sono ancora prodotti."
+    },
+    "demo_roles": {
+      "title": "Ruoli demo",
+      "description": "Le persone che possono partecipare a una demo, come un responsabile della sicurezza o un buyer. Chi presenta spunta i partecipanti durante la pianificazione. Le intestazioni rendono facile scorrere un elenco lungo.",
+      "count": "Ruoli: {{count}}",
+      "add": "Aggiungi ruolo",
+      "empty": "Non ci sono ancora ruoli demo.",
+      "empty_hint": "Aggiungi le figure a cui presenti di solito. Raggruppale sotto intestazioni come Sicurezza, IT o Finanza.",
+      "no_group": "Senza intestazione",
+      "add_to_group": "Aggiungi un ruolo sotto questa intestazione",
+      "delete_confirm": "Eliminare il ruolo \"{{label}}\"? L'operazione non può essere annullata.",
+      "add_title": "Aggiungi un ruolo demo",
+      "edit_title": "Modifica ruolo demo",
+      "field_label": "Ruolo",
+      "field_label_placeholder": "es. Security architect",
+      "field_group": "Intestazione",
+      "field_group_placeholder": "es. Sicurezza",
+      "field_group_hint": "I ruoli con la stessa intestazione sono elencati insieme. Lascia vuoto per nessuna intestazione."
+    },
+    "demo_pains": {
+      "title": "Problemi del cliente",
+      "description": "I problemi che gli acquirenti vogliono risolvere. Chi presenta sceglie il principale durante la pianificazione, quindi scrivi ogni problema come lo direbbe un acquirente.",
+      "filter_all": "Tutti i problemi",
+      "add": "Aggiungi problema",
+      "orphan_warning": "Problemi senza prodotto: {{count}}. Il loro prodotto è stato eliminato, quindi non vengono proposti a chi presenta. Modifica ciascuno per scegliere un prodotto, oppure eliminalo.",
+      "empty": "Non ci sono ancora problemi del cliente.",
+      "empty_hint": "Aggiungi i pochi problemi che portano gli acquirenti da te. I problemi scritti per un prodotto vengono proposti per primi quando quel prodotto fa parte della demo.",
+      "no_match": "Nessun problema corrisponde a questo filtro.",
+      "delete_confirm": "Eliminare il problema \"{{label}}\"? L'operazione non può essere annullata.",
+      "add_title": "Aggiungi un problema",
+      "edit_title": "Modifica problema",
+      "field_label": "Problema",
+      "field_label_placeholder": "es. I ripristini richiedono giorni",
+      "field_label_hint": "Una frase breve, con le parole dell'acquirente."
     }
   },
   "nudge": {
@@ -5430,7 +5468,11 @@
       "competitor_invalid": "Controlla la scheda: servono il nome del concorrente e un titolo per ogni punto.",
       "competitor_duplicate": "Questo prodotto ha già una scheda per quel concorrente.",
       "rescue_invalid": "Controlla la risposta: servono una domanda, una risposta e tutti i prodotti oppure almeno un prodotto scelto.",
-      "rescue_duplicate": "Esiste già una risposta per quella domanda."
+      "rescue_duplicate": "Esiste già una risposta per quella domanda.",
+      "role_invalid": "Controlla il ruolo: serve un nome di 200 caratteri al massimo.",
+      "role_duplicate": "Esiste già un ruolo con quel nome.",
+      "pain_invalid": "Controlla il problema: servono un nome e tutti i prodotti oppure almeno un prodotto scelto.",
+      "pain_duplicate": "Esiste già un problema con quel nome."
     },
     "products": {
       "import_invalid": "Scegli almeno un elemento da importare."
