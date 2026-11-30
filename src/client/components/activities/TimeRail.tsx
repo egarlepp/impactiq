@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../lib/utils.js'
 
@@ -5,6 +6,13 @@ import { cn } from '../../lib/utils.js'
 // (suggested and approved). Start time large and bold, end time under it, the
 // hours as a pill in the activity type's colour at the bottom — so scanning a
 // day reads like a calendar instead of hunting for a grey line at the bottom.
+//
+// v1.491.0: the rail is a full-height column flush to the card's left edge,
+// filled with a deeper tint of the type colour (11% light, 18% dark, over the
+// card's own lighter tint) instead of a divider line, like a calendar's time
+// gutter. It undoes the card's p-3 with negative margins, so it must stay the
+// first child of the card's last in-flow row. No type colour (private meeting,
+// untyped) gets a neutral grey; the grey Non-Activity card gets a darker well.
 //
 // Times arrive already formatted for the user's timezone and locale
 // (formatTimeInTZ). A trailing AM/PM marker is split off and drawn small so
@@ -32,17 +40,26 @@ export interface TimeRailProps {
   className?: string
 }
 
+type RailStyle = CSSProperties & { '--rail-tint'?: string }
+
 export function TimeRail({ startTime, endTime, hours, color, muted, className }: TimeRailProps) {
   const { t } = useTranslation()
   const start = splitMeridiem(startTime)
   const label = t('activity.time_rail.aria', { start: startTime, end: endTime, hours })
+  const tinted = !muted && !!color
+  const railStyle: RailStyle | undefined = tinted ? { '--rail-tint': color } : undefined
   return (
     <div
       className={cn(
-        'flex w-20 shrink-0 flex-col items-start gap-0.5 border-r pr-2 tabular-nums',
-        muted ? 'border-gray-500' : 'border-gray-200 dark:border-gray-700',
+        '-my-3 -ml-3 flex w-[92px] shrink-0 flex-col items-start gap-0.5 py-3 pl-3 pr-2 tabular-nums',
+        muted
+          ? 'bg-black/20'
+          : tinted
+          ? 'bg-[color-mix(in_srgb,var(--rail-tint)_11%,transparent)] dark:bg-[color-mix(in_srgb,var(--rail-tint)_18%,transparent)]'
+          : 'bg-gray-900/5 dark:bg-black/25',
         className,
       )}
+      style={railStyle}
       title={label}
       aria-label={label}
     >
