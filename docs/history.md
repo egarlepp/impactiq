@@ -3302,3 +3302,9 @@
   answers (`services/demo/demoContentFixtures.ts`). Roles, pains and answers have no team to cascade from, so the seed
   records the ids it created in `system_settings.demo_content_seed` and removal deletes only those; a name match was
   rejected because it would delete a row an admin made with the same name. v1.489.0 was taken by a parallel PR.
+- **v1.491.0 (time rail shading)** — Eric asked for the v1.489.0 time rail to stand out a shade or two more. Of three
+  mockups (type-tinted column, neutral grey shade, inset tile) he picked the type-tinted column: `TimeRail.tsx` now runs
+  the full card height flush to the left edge (negative margins undo the card's `p-3`), filled with the type colour at
+  11% in light and 18% in dark through a `--rail-tint` CSS variable and `color-mix()`, layered over the card's own
+  lighter tint. The divider line is gone. No type colour (private, untyped) gets a neutral grey; the Non-Activity card
+  gets `bg-black/20`. The rail must stay the first child of the card's last in-flow row or the bleed breaks.

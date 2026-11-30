@@ -15,6 +15,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.491.0',
+    date: '2026-11-30',
+    highlights: [
+      { category: 'improvement', text: 'The time column on activity cards now has its own background, a deeper shade of the activity type\'s colour, running the full height of the card.' },
+    ],
+  },
+  {
     version: '1.490.0',
     date: '2026-11-30',
     highlights: [
