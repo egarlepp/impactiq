@@ -1956,7 +1956,9 @@
       "demo_settings": "Impostazioni demo",
       "demo_steps": "Passaggi della demo",
       "demo_discovery": "Domande di discovery",
-      "demo_objections": "Obiezioni"
+      "demo_objections": "Obiezioni",
+      "demo_competitors": "Schede concorrenti",
+      "demo_rescue": "Risposte Rescue Me"
     },
     "role_mgmt": {
       "intro": "Definisca a quali pagine può accedere ciascun ruolo. Il ruolo di amministratore ha sempre accesso completo e non può essere modificato. Le modifiche hanno effetto al caricamento successivo della pagina.",
@@ -2039,7 +2041,9 @@
         "admin_demo_settings": "Admin → Impostazioni demo",
         "admin_demo_steps": "Admin → Passaggi della demo",
         "admin_demo_discovery": "Admin → Domande di discovery",
-        "admin_demo_objections": "Admin → Obiezioni"
+        "admin_demo_objections": "Admin → Obiezioni",
+        "admin_demo_competitors": "Admin → Schede concorrenti",
+        "admin_demo_rescue": "Admin → Risposte Rescue Me"
       },
       "count_summary": "{{granted}}/{{total}} concessi a {{role}}"
     },
@@ -4767,6 +4771,61 @@
       "field_question_hint": "Scrivila come la dice un acquirente.",
       "field_answer": "Risposta",
       "field_answer_hint": "Cosa rispondere. Abbastanza breve da leggere a colpo d'occhio."
+    },
+    "demo_competitors": {
+      "title": "Schede concorrenti",
+      "description": "Una scheda per concorrente per ogni prodotto, con i punti che distinguono il prodotto. Chi presenta apre una scheda quando quel concorrente viene citato in una demo.",
+      "add": "Aggiungi scheda",
+      "no_products": "Non ci sono ancora prodotti. Aggiungine uno, poi scrivi qui le sue schede concorrenti.",
+      "empty": "{{name}} non ha ancora schede concorrenti.",
+      "empty_hint": "Inizia dal concorrente che incontri più spesso. Tieni ogni punto abbastanza breve da dirlo tutto d'un fiato.",
+      "delete_confirm": "Eliminare la scheda di \"{{competitor}}\"? L'operazione non può essere annullata.",
+      "count_points": "Punti: {{count}}",
+      "more_points": "+{{count}} altri",
+      "add_title": "Aggiungi una scheda concorrente",
+      "edit_title": "Modifica scheda concorrente",
+      "field_competitor": "Concorrente",
+      "field_competitor_placeholder": "es. Globex",
+      "field_competitor_hint": "Una scheda per concorrente per questo prodotto.",
+      "field_points": "Punti",
+      "field_points_hint": "Cosa distingue il prodotto da questo concorrente. Un titolo e una o due righe di dettaglio, se servono.",
+      "point_headline": "Titolo",
+      "point_headline_placeholder": "Titolo, es. Operativo in un giorno, non in un trimestre",
+      "point_detail": "Dettaglio",
+      "point_detail_placeholder": "Dettaglio da aggiungere se viene chiesto",
+      "add_point": "Aggiungi punto"
+    },
+    "demo_rescue": {
+      "title": "Risposte Rescue Me",
+      "description": "Risposte brevi alle domande difficili che arrivano nel mezzo di una demo. Chi presenta digita qualche parola e ottiene le risposte più vicine, quindi le parole chiave aggiunte qui decidono cosa viene trovato.",
+      "filter_label": "Prodotto",
+      "filter_all": "Tutte le risposte",
+      "filter_none": "Senza prodotto ({{count}})",
+      "search_placeholder": "Cerca in domande, risposte e parole chiave",
+      "count": "{{shown}} di {{total}}",
+      "add": "Aggiungi risposta",
+      "orphan_warning": "Risposte senza prodotto: {{count}}. Il loro prodotto è stato eliminato, quindi non vengono proposte a chi presenta. Modifica ciascuna per scegliere un prodotto, oppure eliminala.",
+      "empty": "Non ci sono ancora risposte Rescue Me.",
+      "empty_hint": "Aggiungi le domande che hanno colto qualcuno alla sprovvista, ciascuna con la risposta che avresti voluto sentire.",
+      "no_match": "Nessuna risposta corrisponde a questo filtro.",
+      "every_product": "Tutti i prodotti",
+      "no_product": "Nessun prodotto",
+      "no_keywords": "Nessuna parola chiave",
+      "no_keywords_hint": "Senza parole chiave questa risposta viene trovata solo dalle parole della domanda o della risposta.",
+      "delete_confirm": "Eliminare la risposta a \"{{question}}\"? L'operazione non può essere annullata.",
+      "add_title": "Aggiungi una risposta Rescue Me",
+      "edit_title": "Modifica risposta Rescue Me",
+      "field_question": "Domanda",
+      "field_question_placeholder": "es. Funziona offline?",
+      "field_answer": "Risposta",
+      "field_answer_hint": "Cosa dire. Abbastanza breve da leggere a colpo d'occhio durante una demo.",
+      "field_keywords": "Parole chiave",
+      "field_keywords_placeholder": "es. offline, senza rete, air gap",
+      "field_keywords_hint": "Separa con virgole. Fino a {{max}} parole chiave di {{length}} caratteri ciascuna. Aggiungi le parole che qualcuno digiterebbe, comprese quelle che la domanda non usa.",
+      "field_products": "Prodotti",
+      "scope_all": "Tutti i prodotti",
+      "scope_some": "Solo i prodotti che scelgo",
+      "no_products": "Non ci sono ancora prodotti."
     }
   },
   "nudge": {
@@ -5360,7 +5419,11 @@
       "reorder_mismatch": "L'elenco è cambiato durante il riordino. Ricarica la pagina e riprova.",
       "discovery_invalid": "Controlla la domanda: servono il testo e almeno due risposte diverse (dodici al massimo).",
       "objection_invalid": "Controlla l'obiezione: servono l'obiezione e una risposta.",
-      "content_limit": "Questo prodotto ha già il numero massimo di voci."
+      "content_limit": "Questo prodotto ha già il numero massimo di voci.",
+      "competitor_invalid": "Controlla la scheda: servono il nome del concorrente e un titolo per ogni punto.",
+      "competitor_duplicate": "Questo prodotto ha già una scheda per quel concorrente.",
+      "rescue_invalid": "Controlla la risposta: servono una domanda, una risposta e tutti i prodotti oppure almeno un prodotto scelto.",
+      "rescue_duplicate": "Esiste già una risposta per quella domanda."
     },
     "products": {
       "import_invalid": "Scegli almeno un elemento da importare."

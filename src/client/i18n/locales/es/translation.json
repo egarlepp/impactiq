@@ -1936,7 +1936,9 @@
       "demo_settings": "Ajustes de demos",
       "demo_steps": "Pasos de demo",
       "demo_discovery": "Preguntas de descubrimiento",
-      "demo_objections": "Objeciones"
+      "demo_objections": "Objeciones",
+      "demo_competitors": "Fichas de competidores",
+      "demo_rescue": "Respuestas Rescue Me"
     },
     "role_mgmt": {
       "intro": "Defina a qué páginas puede acceder cada rol. El rol Admin siempre tiene acceso completo y no se puede cambiar. Los cambios se aplican en la próxima carga de página.",
@@ -2019,7 +2021,9 @@
         "admin_demo_settings": "Admin → Ajustes de demos",
         "admin_demo_steps": "Admin → Pasos de demo",
         "admin_demo_discovery": "Admin → Preguntas de descubrimiento",
-        "admin_demo_objections": "Admin → Objeciones"
+        "admin_demo_objections": "Admin → Objeciones",
+        "admin_demo_competitors": "Admin → Fichas de competidores",
+        "admin_demo_rescue": "Admin → Respuestas Rescue Me"
       },
       "count_summary": "{{granted}}/{{total}} concedidos a {{role}}"
     },
@@ -4747,6 +4751,61 @@
       "field_question_hint": "Escríbala tal como la dice un comprador.",
       "field_answer": "Respuesta",
       "field_answer_hint": "Qué responder. Lo bastante breve para leerlo de un vistazo."
+    },
+    "demo_competitors": {
+      "title": "Fichas de competidores",
+      "description": "Una ficha por competidor para cada producto, con los puntos que diferencian al producto. Quien presenta abre una ficha cuando ese competidor sale en una demo.",
+      "add": "Añadir ficha",
+      "no_products": "Todavía no hay productos. Añada uno y luego escriba aquí sus fichas de competidores.",
+      "empty": "{{name}} todavía no tiene fichas de competidores.",
+      "empty_hint": "Empiece por el competidor que encuentra más a menudo. Mantenga cada punto lo bastante breve para decirlo de un tirón.",
+      "delete_confirm": "¿Eliminar la ficha de \"{{competitor}}\"? Esta acción no se puede deshacer.",
+      "count_points": "Puntos: {{count}}",
+      "more_points": "+{{count}} más",
+      "add_title": "Añadir una ficha de competidor",
+      "edit_title": "Editar ficha de competidor",
+      "field_competitor": "Competidor",
+      "field_competitor_placeholder": "p. ej. Globex",
+      "field_competitor_hint": "Una ficha por competidor para este producto.",
+      "field_points": "Puntos",
+      "field_points_hint": "Qué diferencia al producto de este competidor. Un titular y una o dos líneas de detalle si ayudan.",
+      "point_headline": "Titular",
+      "point_headline_placeholder": "Titular, p. ej. En marcha en un día, no en un trimestre",
+      "point_detail": "Detalle",
+      "point_detail_placeholder": "Detalle que se puede añadir si lo preguntan",
+      "add_point": "Añadir punto"
+    },
+    "demo_rescue": {
+      "title": "Respuestas Rescue Me",
+      "description": "Respuestas breves a las preguntas difíciles que surgen en mitad de una demo. Quien presenta escribe unas palabras y obtiene las respuestas más cercanas, así que las palabras clave que añada aquí deciden qué se encuentra.",
+      "filter_label": "Producto",
+      "filter_all": "Todas las respuestas",
+      "filter_none": "Sin producto ({{count}})",
+      "search_placeholder": "Buscar en preguntas, respuestas y palabras clave",
+      "count": "{{shown}} de {{total}}",
+      "add": "Añadir respuesta",
+      "orphan_warning": "Respuestas sin producto: {{count}}. Su producto se eliminó, así que no se ofrecen a quien presenta. Edite cada una para elegir un producto, o elimínela.",
+      "empty": "Todavía no hay respuestas Rescue Me.",
+      "empty_hint": "Añada las preguntas que alguna vez han pillado desprevenido a quien presentaba, cada una con la respuesta que le habría gustado oír.",
+      "no_match": "Ninguna respuesta coincide con este filtro.",
+      "every_product": "Todos los productos",
+      "no_product": "Sin producto",
+      "no_keywords": "Sin palabras clave",
+      "no_keywords_hint": "Sin palabras clave, esta respuesta solo se encuentra por las palabras de la pregunta o de la respuesta.",
+      "delete_confirm": "¿Eliminar la respuesta a \"{{question}}\"? Esta acción no se puede deshacer.",
+      "add_title": "Añadir una respuesta Rescue Me",
+      "edit_title": "Editar respuesta Rescue Me",
+      "field_question": "Pregunta",
+      "field_question_placeholder": "p. ej. ¿Funciona sin conexión?",
+      "field_answer": "Respuesta",
+      "field_answer_hint": "Qué decir. Lo bastante breve para leerlo de un vistazo durante una demo.",
+      "field_keywords": "Palabras clave",
+      "field_keywords_placeholder": "p. ej. sin conexión, sin red, air gap",
+      "field_keywords_hint": "Sepárelas con comas. Hasta {{max}} palabras clave de {{length}} caracteres cada una. Añada las palabras que alguien escribiría, incluidas las que la pregunta no usa.",
+      "field_products": "Productos",
+      "scope_all": "Todos los productos",
+      "scope_some": "Solo los productos que elija",
+      "no_products": "Todavía no hay productos."
     }
   },
   "nudge": {
@@ -5340,7 +5399,11 @@
       "reorder_mismatch": "La lista cambió mientras reordenaba. Recargue la página e inténtelo de nuevo.",
       "discovery_invalid": "Revise la pregunta: necesita su texto y al menos dos respuestas distintas (doce como máximo).",
       "objection_invalid": "Revise la objeción: necesita la objeción y una respuesta.",
-      "content_limit": "Este producto ya tiene el máximo de entradas."
+      "content_limit": "Este producto ya tiene el máximo de entradas.",
+      "competitor_invalid": "Revise la ficha: necesita el nombre del competidor y cada punto necesita un titular.",
+      "competitor_duplicate": "Este producto ya tiene una ficha para ese competidor.",
+      "rescue_invalid": "Revise la respuesta: necesita una pregunta, una respuesta y todos los productos o al menos un producto elegido.",
+      "rescue_duplicate": "Ya existe una respuesta para esa pregunta."
     },
     "products": {
       "import_invalid": "Elige al menos un elemento para importar."

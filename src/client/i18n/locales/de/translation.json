@@ -1936,7 +1936,9 @@
       "demo_settings": "Demo-Einstellungen",
       "demo_steps": "Demo-Schritte",
       "demo_discovery": "Discovery-Fragen",
-      "demo_objections": "Einwände"
+      "demo_objections": "Einwände",
+      "demo_competitors": "Wettbewerberkarten",
+      "demo_rescue": "Rescue-Me-Antworten"
     },
     "role_mgmt": {
       "intro": "Legen Sie fest, auf welche Seiten jede Rolle zugreifen kann. Die Admin-Rolle hat immer Vollzugriff und kann nicht geändert werden. Änderungen werden beim nächsten Seitenladen wirksam.",
@@ -2019,7 +2021,9 @@
         "admin_demo_settings": "Admin → Demo-Einstellungen",
         "admin_demo_steps": "Admin → Demo-Schritte",
         "admin_demo_discovery": "Admin → Discovery-Fragen",
-        "admin_demo_objections": "Admin → Einwände"
+        "admin_demo_objections": "Admin → Einwände",
+        "admin_demo_competitors": "Admin → Wettbewerberkarten",
+        "admin_demo_rescue": "Admin → Rescue-Me-Antworten"
       },
       "count_summary": "{{granted}}/{{total}} für {{role}} freigegeben"
     },
@@ -4747,6 +4751,61 @@
       "field_question_hint": "Schreiben Sie ihn so, wie ein Käufer ihn sagt.",
       "field_answer": "Antwort",
       "field_answer_hint": "Was darauf zu sagen ist. So kurz, dass es auf einen Blick lesbar ist."
+    },
+    "demo_competitors": {
+      "title": "Wettbewerberkarten",
+      "description": "Eine Karte pro Wettbewerber für jedes Produkt, mit den Punkten, die das Produkt abheben. Präsentierende öffnen eine Karte, wenn dieser Wettbewerber in einer Demo zur Sprache kommt.",
+      "add": "Karte hinzufügen",
+      "no_products": "Es gibt noch keine Produkte. Legen Sie zuerst eines an und schreiben Sie dann hier seine Wettbewerberkarten.",
+      "empty": "{{name}} hat noch keine Wettbewerberkarten.",
+      "empty_hint": "Beginnen Sie mit dem Wettbewerber, dem Sie am häufigsten begegnen. Halten Sie jeden Punkt so kurz, dass er in einem Atemzug gesagt ist.",
+      "delete_confirm": "Karte für „{{competitor}}“ löschen? Dies kann nicht rückgängig gemacht werden.",
+      "count_points": "Punkte: {{count}}",
+      "more_points": "+{{count}} weitere",
+      "add_title": "Wettbewerberkarte hinzufügen",
+      "edit_title": "Wettbewerberkarte bearbeiten",
+      "field_competitor": "Wettbewerber",
+      "field_competitor_placeholder": "z. B. Globex",
+      "field_competitor_hint": "Eine Karte pro Wettbewerber für dieses Produkt.",
+      "field_points": "Punkte",
+      "field_points_hint": "Was das Produkt von diesem Wettbewerber abhebt. Eine Überschrift und bei Bedarf ein, zwei Zeilen Detail.",
+      "point_headline": "Überschrift",
+      "point_headline_placeholder": "Überschrift, z. B. In einem Tag live statt in einem Quartal",
+      "point_detail": "Detail",
+      "point_detail_placeholder": "Detail, das auf Nachfrage ergänzt werden kann",
+      "add_point": "Punkt hinzufügen"
+    },
+    "demo_rescue": {
+      "title": "Rescue-Me-Antworten",
+      "description": "Kurze Antworten auf die schwierigen Fragen, die mitten in einer Demo aufkommen. Präsentierende tippen ein paar Wörter und erhalten die passendsten Antworten. Die hier hinterlegten Stichwörter entscheiden also, was gefunden wird.",
+      "filter_label": "Produkt",
+      "filter_all": "Alle Antworten",
+      "filter_none": "Keinem Produkt zugeordnet ({{count}})",
+      "search_placeholder": "Fragen, Antworten und Stichwörter durchsuchen",
+      "count": "{{shown}} von {{total}}",
+      "add": "Antwort hinzufügen",
+      "orphan_warning": "Antworten ohne Produkt: {{count}}. Ihr Produkt wurde gelöscht, daher werden sie Präsentierenden nicht angeboten. Bearbeiten Sie jede, um ein Produkt zu wählen, oder löschen Sie sie.",
+      "empty": "Es gibt noch keine Rescue-Me-Antworten.",
+      "empty_hint": "Fügen Sie die Fragen hinzu, die Präsentierende schon einmal überrascht haben, jeweils mit der Antwort, die Sie sich gewünscht hätten.",
+      "no_match": "Keine Antwort passt zu diesem Filter.",
+      "every_product": "Alle Produkte",
+      "no_product": "Kein Produkt",
+      "no_keywords": "Keine Stichwörter",
+      "no_keywords_hint": "Ohne Stichwörter wird diese Antwort nur über Wörter in der Frage oder der Antwort gefunden.",
+      "delete_confirm": "Antwort auf „{{question}}“ löschen? Dies kann nicht rückgängig gemacht werden.",
+      "add_title": "Rescue-Me-Antwort hinzufügen",
+      "edit_title": "Rescue-Me-Antwort bearbeiten",
+      "field_question": "Frage",
+      "field_question_placeholder": "z. B. Funktioniert es offline?",
+      "field_answer": "Antwort",
+      "field_answer_hint": "Was zu sagen ist. So kurz, dass es während einer Demo auf einen Blick lesbar ist.",
+      "field_keywords": "Stichwörter",
+      "field_keywords_placeholder": "z. B. offline, kein Netz, Air Gap",
+      "field_keywords_hint": "Mit Kommas trennen. Bis zu {{max}} Stichwörter mit je {{length}} Zeichen. Fügen Sie die Wörter hinzu, die Präsentierende eintippen würden, auch solche, die in der Frage nicht vorkommen.",
+      "field_products": "Produkte",
+      "scope_all": "Alle Produkte",
+      "scope_some": "Nur ausgewählte Produkte",
+      "no_products": "Es gibt noch keine Produkte."
     }
   },
   "nudge": {
@@ -5340,7 +5399,11 @@
       "reorder_mismatch": "Die Liste hat sich während des Sortierens geändert. Laden Sie die Seite neu und versuchen Sie es erneut.",
       "discovery_invalid": "Prüfen Sie die Frage: Sie braucht ihren Text und mindestens zwei unterschiedliche Antworten (höchstens zwölf).",
       "objection_invalid": "Prüfen Sie den Einwand: Er braucht den Einwand und eine Antwort.",
-      "content_limit": "Dieses Produkt hat bereits die maximale Anzahl an Einträgen."
+      "content_limit": "Dieses Produkt hat bereits die maximale Anzahl an Einträgen.",
+      "competitor_invalid": "Prüfen Sie die Karte: Sie braucht den Namen des Wettbewerbers, und jeder Punkt braucht eine Überschrift.",
+      "competitor_duplicate": "Dieses Produkt hat bereits eine Karte für diesen Wettbewerber.",
+      "rescue_invalid": "Prüfen Sie die Antwort: Sie braucht eine Frage, eine Antwort und entweder alle Produkte oder mindestens ein ausgewähltes Produkt.",
+      "rescue_duplicate": "Für diese Frage gibt es bereits eine Antwort."
     },
     "products": {
       "import_invalid": "Wählen Sie mindestens einen Eintrag zum Importieren aus."

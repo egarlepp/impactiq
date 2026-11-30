@@ -1936,7 +1936,9 @@
       "demo_settings": "Paramètres des démos",
       "demo_steps": "Étapes de démo",
       "demo_discovery": "Questions de découverte",
-      "demo_objections": "Objections"
+      "demo_objections": "Objections",
+      "demo_competitors": "Fiches concurrents",
+      "demo_rescue": "Réponses Rescue Me"
     },
     "role_mgmt": {
       "intro": "Définissez les pages auxquelles chaque rôle peut accéder. Le rôle Administrateur a toujours un accès complet et ne peut pas être modifié. Les changements prennent effet au prochain chargement de page.",
@@ -2019,7 +2021,9 @@
         "admin_demo_settings": "Admin → Paramètres des démos",
         "admin_demo_steps": "Admin → Étapes de démo",
         "admin_demo_discovery": "Admin → Questions de découverte",
-        "admin_demo_objections": "Admin → Objections"
+        "admin_demo_objections": "Admin → Objections",
+        "admin_demo_competitors": "Admin → Fiches concurrents",
+        "admin_demo_rescue": "Admin → Réponses Rescue Me"
       },
       "count_summary": "{{granted}}/{{total}} accordés à {{role}}"
     },
@@ -4747,6 +4751,61 @@
       "field_question_hint": "Écrivez-la comme un acheteur la formule.",
       "field_answer": "Réponse",
       "field_answer_hint": "Quoi répondre. Assez court pour être lu d'un coup d'œil."
+    },
+    "demo_competitors": {
+      "title": "Fiches concurrents",
+      "description": "Une fiche par concurrent pour chaque produit, avec les points qui distinguent le produit. Les personnes qui présentent ouvrent une fiche quand ce concurrent est évoqué pendant une démo.",
+      "add": "Ajouter une fiche",
+      "no_products": "Il n'y a pas encore de produit. Ajoutez-en un, puis rédigez ici ses fiches concurrents.",
+      "empty": "{{name}} n'a pas encore de fiches concurrents.",
+      "empty_hint": "Commencez par le concurrent que vous rencontrez le plus souvent. Gardez chaque point assez court pour être dit d'une traite.",
+      "delete_confirm": "Supprimer la fiche « {{competitor}} » ? Cette action est irréversible.",
+      "count_points": "Points : {{count}}",
+      "more_points": "+{{count}} de plus",
+      "add_title": "Ajouter une fiche concurrent",
+      "edit_title": "Modifier la fiche concurrent",
+      "field_competitor": "Concurrent",
+      "field_competitor_placeholder": "p. ex. Globex",
+      "field_competitor_hint": "Une fiche par concurrent pour ce produit.",
+      "field_points": "Points",
+      "field_points_hint": "Ce qui distingue le produit de ce concurrent. Un titre, et une ou deux lignes de détail si cela aide.",
+      "point_headline": "Titre",
+      "point_headline_placeholder": "Titre, p. ex. En service en un jour, pas en un trimestre",
+      "point_detail": "Détail",
+      "point_detail_placeholder": "Détail à ajouter si on le demande",
+      "add_point": "Ajouter un point"
+    },
+    "demo_rescue": {
+      "title": "Réponses Rescue Me",
+      "description": "De courtes réponses aux questions difficiles qui surgissent au milieu d'une démo. La personne qui présente tape quelques mots et obtient les réponses les plus proches : les mots-clés ajoutés ici déterminent donc ce qui est trouvé.",
+      "filter_label": "Produit",
+      "filter_all": "Toutes les réponses",
+      "filter_none": "Sans produit ({{count}})",
+      "search_placeholder": "Rechercher dans les questions, réponses et mots-clés",
+      "count": "{{shown}} sur {{total}}",
+      "add": "Ajouter une réponse",
+      "orphan_warning": "Réponses sans produit : {{count}}. Leur produit a été supprimé, elles ne sont donc pas proposées. Modifiez chacune pour choisir un produit, ou supprimez-la.",
+      "empty": "Il n'y a pas encore de réponses Rescue Me.",
+      "empty_hint": "Ajoutez les questions qui ont déjà pris quelqu'un au dépourvu, chacune avec la réponse que vous auriez voulu entendre.",
+      "no_match": "Aucune réponse ne correspond à ce filtre.",
+      "every_product": "Tous les produits",
+      "no_product": "Aucun produit",
+      "no_keywords": "Aucun mot-clé",
+      "no_keywords_hint": "Sans mots-clés, cette réponse n'est trouvée que par les mots de la question ou de la réponse.",
+      "delete_confirm": "Supprimer la réponse à « {{question}} » ? Cette action est irréversible.",
+      "add_title": "Ajouter une réponse Rescue Me",
+      "edit_title": "Modifier la réponse Rescue Me",
+      "field_question": "Question",
+      "field_question_placeholder": "p. ex. Fonctionne-t-il hors ligne ?",
+      "field_answer": "Réponse",
+      "field_answer_hint": "Quoi dire. Assez court pour être lu d'un coup d'œil pendant une démo.",
+      "field_keywords": "Mots-clés",
+      "field_keywords_placeholder": "p. ex. hors ligne, sans réseau, air gap",
+      "field_keywords_hint": "Séparez par des virgules. Jusqu'à {{max}} mots-clés de {{length}} caractères chacun. Ajoutez les mots que l'on taperait, y compris ceux que la question n'emploie pas.",
+      "field_products": "Produits",
+      "scope_all": "Tous les produits",
+      "scope_some": "Seulement les produits choisis",
+      "no_products": "Il n'y a pas encore de produit."
     }
   },
   "nudge": {
@@ -5340,7 +5399,11 @@
       "reorder_mismatch": "La liste a changé pendant le réordonnancement. Rechargez la page et réessayez.",
       "discovery_invalid": "Vérifiez la question : elle doit avoir un texte et au moins deux réponses différentes (douze au plus).",
       "objection_invalid": "Vérifiez l'objection : il faut l'objection et une réponse.",
-      "content_limit": "Ce produit a déjà le nombre maximal d'entrées."
+      "content_limit": "Ce produit a déjà le nombre maximal d'entrées.",
+      "competitor_invalid": "Vérifiez la fiche : il faut le nom du concurrent, et chaque point doit avoir un titre.",
+      "competitor_duplicate": "Ce produit a déjà une fiche pour ce concurrent.",
+      "rescue_invalid": "Vérifiez la réponse : il faut une question, une réponse, et soit tous les produits, soit au moins un produit choisi.",
+      "rescue_duplicate": "Il existe déjà une réponse pour cette question."
     },
     "products": {
       "import_invalid": "Choisissez au moins un élément à importer."

@@ -42,6 +42,8 @@ import { DemoSettingsConfig } from '../components/admin/DemoSettingsConfig.js'
 import { DemoStepsConfig } from '../components/admin/DemoStepsConfig.js'
 import { DemoDiscoveryConfig } from '../components/admin/DemoDiscoveryConfig.js'
 import { DemoObjectionsConfig } from '../components/admin/DemoObjectionsConfig.js'
+import { DemoCompetitorsConfig } from '../components/admin/DemoCompetitorsConfig.js'
+import { DemoRescueConfig } from '../components/admin/DemoRescueConfig.js'
 import { useDemosEnabled, useDemosSettled } from '../store/demos.js'
 import { HolidayCalendarsConfig } from '../components/admin/HolidayCalendarsConfig.js'
 import { FiscalYearConfig } from '../components/admin/FiscalYearConfig.js'
@@ -332,6 +334,8 @@ export default function Admin() {
           {section === 'demo_steps' && demosEnabled && <DemoStepsConfig />}
           {section === 'demo_discovery' && demosEnabled && <DemoDiscoveryConfig />}
           {section === 'demo_objections' && demosEnabled && <DemoObjectionsConfig />}
+          {section === 'demo_competitors' && demosEnabled && <DemoCompetitorsConfig />}
+          {section === 'demo_rescue' && demosEnabled && <DemoRescueConfig />}
           {section === 'activity_templates' && <ActivityTemplatesAdmin />}
           {needsTeamForSection && (
             <p className="py-12 text-center text-sm text-gray-400 dark:text-gray-500">

@@ -66,6 +66,8 @@ export const AUDIT_ACTIONS = [
   'demo_step.delete',
   'demo_discovery.delete',
   'demo_objection.delete',
+  'demo_competitor.delete',
+  'demo_rescue.delete',
   'demo_step.reorder',
   // v1.486.0: Discovery Questions and Objections, same shape as demo steps.
   'demo_discovery.create',
@@ -76,6 +78,14 @@ export const AUDIT_ACTIONS = [
   'demo_objection.update',
   'demo_objection.delete',
   'demo_objection.reorder',
+  // v1.487.0: Competitor Cards and Rescue Me Answers.
+  'demo_competitor.create',
+  'demo_competitor.update',
+  'demo_competitor.delete',
+  'demo_competitor.reorder',
+  'demo_rescue.create',
+  'demo_rescue.update',
+  'demo_rescue.delete',
   'integration.crm_provider.update',
   'integration.evaluation_source.update',
   'integration.criteriaiq.save',

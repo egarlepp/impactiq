@@ -1956,7 +1956,9 @@
       "demo_settings": "Demo Settings",
       "demo_steps": "Demo Steps",
       "demo_discovery": "Discovery Questions",
-      "demo_objections": "Objections"
+      "demo_objections": "Objections",
+      "demo_competitors": "Competitor Cards",
+      "demo_rescue": "Rescue Me Answers"
     },
     "sync_issues": {
       "empty": "No {{crm}} sync issues right now. 🎉",
@@ -2290,7 +2292,9 @@
         "admin_demo_settings": "Admin → Demo Settings",
         "admin_demo_steps": "Admin → Demo Steps",
         "admin_demo_discovery": "Admin → Discovery Questions",
-        "admin_demo_objections": "Admin → Objections"
+        "admin_demo_objections": "Admin → Objections",
+        "admin_demo_competitors": "Admin → Competitor Cards",
+        "admin_demo_rescue": "Admin → Rescue Me Answers"
       },
       "count_summary": "{{granted}}/{{total}} granted to {{role}}"
     },
@@ -4767,6 +4771,61 @@
       "field_question_hint": "Write it the way a buyer says it.",
       "field_answer": "Answer",
       "field_answer_hint": "What to say in reply. Keep it short enough to read at a glance."
+    },
+    "demo_competitors": {
+      "title": "Competitor Cards",
+      "description": "One card per competitor for each product, with the points that set the product apart. Presenters open a card when that competitor comes up in a demo.",
+      "add": "Add Card",
+      "no_products": "There are no products yet. Add one first, then write its competitor cards here.",
+      "empty": "{{name}} has no competitor cards yet.",
+      "empty_hint": "Start with the competitor you meet most often. Keep each point short enough to say in one breath.",
+      "delete_confirm": "Delete the card for \"{{competitor}}\"? This cannot be undone.",
+      "count_points": "Points: {{count}}",
+      "more_points": "+{{count}} more",
+      "add_title": "Add a competitor card",
+      "edit_title": "Edit competitor card",
+      "field_competitor": "Competitor",
+      "field_competitor_placeholder": "e.g. Globex",
+      "field_competitor_hint": "One card per competitor for this product.",
+      "field_points": "Points",
+      "field_points_hint": "What sets the product apart from this competitor. A headline, and a line or two of detail if it helps.",
+      "point_headline": "Headline",
+      "point_headline_placeholder": "Headline, e.g. Live in a day, not a quarter",
+      "point_detail": "Detail",
+      "point_detail_placeholder": "Detail the presenter can add if asked",
+      "add_point": "Add Point"
+    },
+    "demo_rescue": {
+      "title": "Rescue Me Answers",
+      "description": "Short answers to the hard questions that come up in the middle of a demo. A presenter types a few words and gets the closest answers, so the keywords you add here decide what is found.",
+      "filter_label": "Product",
+      "filter_all": "All answers",
+      "filter_none": "Not on any product ({{count}})",
+      "search_placeholder": "Search questions, answers and keywords",
+      "count": "{{shown}} of {{total}}",
+      "add": "Add Answer",
+      "orphan_warning": "Answers not on any product: {{count}}. Their product was deleted, so presenters are not offered them. Edit each one to pick a product, or delete it.",
+      "empty": "There are no Rescue Me answers yet.",
+      "empty_hint": "Add the questions that have caught a presenter off guard, each with the answer you wish they had given.",
+      "no_match": "No answer matches this filter.",
+      "every_product": "Every product",
+      "no_product": "No product",
+      "no_keywords": "No keywords",
+      "no_keywords_hint": "Without keywords this answer is only found by words in the question or the answer.",
+      "delete_confirm": "Delete the answer to \"{{question}}\"? This cannot be undone.",
+      "add_title": "Add a Rescue Me answer",
+      "edit_title": "Edit Rescue Me answer",
+      "field_question": "Question",
+      "field_question_placeholder": "e.g. Does it work offline?",
+      "field_answer": "Answer",
+      "field_answer_hint": "What to say. Keep it short enough to read at a glance during a demo.",
+      "field_keywords": "Keywords",
+      "field_keywords_placeholder": "e.g. offline, no network, air gap",
+      "field_keywords_hint": "Separate with commas. Up to {{max}} keywords, {{length}} characters each. Add the words a presenter would type, including ones the question does not use.",
+      "field_products": "Products",
+      "scope_all": "Every product",
+      "scope_some": "Only the products I choose",
+      "no_products": "There are no products yet."
     }
   },
   "nudge": {
@@ -5360,7 +5419,11 @@
       "reorder_mismatch": "The list changed while you were reordering. Reload the page and try again.",
       "discovery_invalid": "Check the question: it needs its text and at least two different answers (twelve at most).",
       "objection_invalid": "Check the objection: it needs both the objection and an answer.",
-      "content_limit": "This product already has the most entries it can hold."
+      "content_limit": "This product already has the most entries it can hold.",
+      "competitor_invalid": "Check the card: it needs the competitor's name, and every point needs a headline.",
+      "competitor_duplicate": "This product already has a card for that competitor.",
+      "rescue_invalid": "Check the answer: it needs a question, an answer, and either every product or at least one chosen product.",
+      "rescue_duplicate": "There is already an answer for that question."
     },
     "products": {
       "import_invalid": "Choose at least one item to import."
