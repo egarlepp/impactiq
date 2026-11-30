@@ -647,7 +647,8 @@
       "unmatched_hint": "キーワードルールが一致せず、デフォルトのアクティビティタイプも設定されていません。承認時にタイプを選択するか、管理 → アクティビティタイプでデフォルトを設定してください。",
       "by_user_keyword": "自分のキーワード",
       "by_user_keyword_hint": "マイ設定にある自分のキーワードによって Non-Activity とマークされました — 詳細はクリック",
-      "view_my_keywords": "自分の Non-Activity キーワードを編集"
+      "view_my_keywords": "自分の Non-Activity キーワードを編集",
+      "edit_hint": "承認する前にこの会議を編集"
     },
     "non_activity": {
       "mark": "アクティビティ外",
@@ -660,7 +661,8 @@
       "type_none": "なし",
       "approve_disabled": "アクティビティ外に設定されています — 承認するにはアクティビティに戻してください",
       "form_banner_title": "この会議はアクティビティ外に設定されています",
-      "form_banner_body": "アクティビティに戻すと、承認してアクティビティとして保存できます。"
+      "form_banner_body": "アクティビティに戻すと、承認してアクティビティとして保存できます。",
+      "mark_icon_hint": "アクティビティ外にする：リストから外し、カレンダーでグレー表示します"
     },
     "private_meeting": {
       "title": "非公開の会議",
@@ -1035,6 +1037,11 @@
         "team_over_budget": "このチームの AI ノートの月間上限に達しました。",
         "demo_data": "デモデータは評価できません。"
       }
+    },
+    "time_rail": {
+      "aria": "{{start}}～{{end}}、{{hours}}時間",
+      "until": "～{{time}}",
+      "hours": "{{hours}}時間"
     }
   },
   "calendar": {

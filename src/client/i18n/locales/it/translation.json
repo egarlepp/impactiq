@@ -647,7 +647,8 @@
       "unmatched_hint": "Nessuna regola di parole chiave ha corrisposto e non è configurato alcun tipo di attività predefinito. Scegli un tipo al momento dell'approvazione, oppure imposta un predefinito in Admin → Tipi di attività.",
       "by_user_keyword": "La tua parola chiave",
       "by_user_keyword_hint": "Segnata come Non-Attività da una delle tue parole chiave in Le mie impostazioni — clicca per i dettagli",
-      "view_my_keywords": "Modifica le mie parole chiave Non-Attività"
+      "view_my_keywords": "Modifica le mie parole chiave Non-Attività",
+      "edit_hint": "Modifica questa riunione prima di approvarla"
     },
     "non_activity": {
       "mark": "Non attività",
@@ -660,7 +661,8 @@
       "type_none": "Nessuno",
       "approve_disabled": "Segnata come non-attività — ripristinala per approvare",
       "form_banner_title": "Questa riunione è segnata come non-attività",
-      "form_banner_body": "Segnala come attività per approvarla e salvarla come attività registrata."
+      "form_banner_body": "Segnala come attività per approvarla e salvarla come attività registrata.",
+      "mark_icon_hint": "Segna come Non attività: rimuovila dall'elenco e mostrala in grigio nel calendario"
     },
     "private_meeting": {
       "title": "Riunione privata",
@@ -1035,6 +1037,11 @@
         "team_over_budget": "Il limite mensile di Note IA di questo team è esaurito.",
         "demo_data": "I dati demo non possono essere valutati."
       }
+    },
+    "time_rail": {
+      "aria": "Dalle {{start}} alle {{end}}, {{hours}} ore",
+      "until": "alle {{time}}",
+      "hours": "{{hours}} h"
     }
   },
   "calendar": {

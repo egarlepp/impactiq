@@ -3276,3 +3276,11 @@
   rewritten 0..n-1, a reorder must name exactly the product's items. The ordering logic and the page frame were written
   once this time (`services/demos/ordered.ts`, `components/admin/demoContent/`) so the remaining content pages reuse
   them; Demo Steps was left on its own copy rather than refactored in the same change.
+- **v1.488.0 (activity card time rail)** — the time on activity cards was a 12px grey line at the bottom of the card, easy to
+  miss. Eric picked option C of five mockups: an agenda-style column on the left of both the suggested card and the
+  approved card (`components/activities/TimeRail.tsx`), start time large and bold, end time under it, hours as a pill in
+  the activity type's colour (neutral grey for private meetings and no type, light greys on a Non-Activity card). A
+  trailing AM/PM is split off and drawn small; 24-hour and other locale shapes are shown whole. The old footer time line
+  is gone from both cards. On suggested cards the Edit and Non-Activity buttons became icon-only, with the label in the
+  `title` and `aria-label` (`activity.suggested.edit_hint`, `activity.non_activity.mark_icon_hint`); Mark as Activity,
+  Approve and Approve with template keep their labels.

@@ -647,7 +647,8 @@
       "unmatched_hint": "Keine Keyword-Regel hat zugetroffen und es ist kein Standard-Aktivitätstyp konfiguriert. Wählen Sie beim Bestätigen einen Typ, oder legen Sie unter Admin → Aktivitätstypen einen Standard fest.",
       "by_user_keyword": "Ihr Schlüsselwort",
       "by_user_keyword_hint": "Durch eines Ihrer eigenen Schlüsselwörter in Meine Einstellungen als Non-Activity markiert — für Details klicken",
-      "view_my_keywords": "Meine Non-Activity-Schlüsselwörter bearbeiten"
+      "view_my_keywords": "Meine Non-Activity-Schlüsselwörter bearbeiten",
+      "edit_hint": "Diesen Termin vor dem Genehmigen bearbeiten"
     },
     "non_activity": {
       "mark": "Keine Aktivität",
@@ -660,7 +661,8 @@
       "type_none": "Keine",
       "approve_disabled": "Als Nicht-Aktivität markiert — zurücksetzen, um zu genehmigen",
       "form_banner_title": "Dieser Termin ist als Nicht-Aktivität markiert",
-      "form_banner_body": "Als Aktivität markieren, um ihn zu genehmigen und als Aktivität zu speichern."
+      "form_banner_body": "Als Aktivität markieren, um ihn zu genehmigen und als Aktivität zu speichern.",
+      "mark_icon_hint": "Als Keine Aktivität markieren: aus der Liste entfernen und im Kalender ausgrauen"
     },
     "private_meeting": {
       "title": "Privater Termin",
@@ -1035,6 +1037,11 @@
         "team_over_budget": "Das monatliche KI-Notizen-Limit dieses Teams ist aufgebraucht.",
         "demo_data": "Demodaten können nicht bewertet werden."
       }
+    },
+    "time_rail": {
+      "aria": "{{start}} bis {{end}}, {{hours}} Stunden",
+      "until": "bis {{time}}",
+      "hours": "{{hours}} Std."
     }
   },
   "calendar": {
