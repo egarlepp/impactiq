@@ -1872,6 +1872,39 @@ export const demoObjections = pgTable('demo_objections', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
+// v1.487.0: one card per competitor of a product, in order, with the points to
+// make against it (Admin → Demo Content → Competitor Cards).
+export const demoCompetitorCards = pgTable('demo_competitor_cards', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+  competitor: text('competitor').notNull(),
+  points: jsonb('points').$type<{ headline: string; detail: string }[]>().default([]).notNull(),
+  updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+// v1.487.0: Rescue Me answers, found by keyword when a question comes up
+// mid-demo (Admin → Demo Content → Rescue Me Answers). An answer is for every
+// product (allProducts) or for the ones linked in demo_rescue_answer_products;
+// one left with neither (its products were deleted) is not offered.
+export const demoRescueAnswers = pgTable('demo_rescue_answers', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  question: text('question').notNull(),
+  answer: text('answer').notNull(),
+  keywords: text('keywords').array().notNull().default([]),
+  allProducts: boolean('all_products').notNull().default(true),
+  updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+export const demoRescueAnswerProducts = pgTable('demo_rescue_answer_products', {
+  answerId: uuid('answer_id').notNull().references(() => demoRescueAnswers.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+}, (t) => [primaryKey({ columns: [t.answerId, t.productId] })])
+
 export const productTeams = pgTable('product_teams', {
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),

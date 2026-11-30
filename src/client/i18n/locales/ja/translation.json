@@ -1943,7 +1943,9 @@
       "demo_settings": "デモ設定",
       "demo_steps": "デモステップ",
       "demo_discovery": "ディスカバリー質問",
-      "demo_objections": "想定される反論"
+      "demo_objections": "想定される反論",
+      "demo_competitors": "競合カード",
+      "demo_rescue": "Rescue Me 回答"
     },
     "role_mgmt": {
       "intro": "各ロールがアクセスできるページを定義します。Admin ロールは常に全アクセスで、変更できません。変更は次のページ読み込みで反映されます。",
@@ -2026,7 +2028,9 @@
         "admin_demo_settings": "管理 → デモ設定",
         "admin_demo_steps": "管理 → デモステップ",
         "admin_demo_discovery": "管理 → ディスカバリー質問",
-        "admin_demo_objections": "管理 → 想定される反論"
+        "admin_demo_objections": "管理 → 想定される反論",
+        "admin_demo_competitors": "管理 → 競合カード",
+        "admin_demo_rescue": "管理 → Rescue Me 回答"
       },
       "count_summary": "{{role}} に {{granted}}/{{total}} 付与"
     },
@@ -4754,6 +4758,61 @@
       "field_question_hint": "購入者が言うとおりに書いてください。",
       "field_answer": "回答",
       "field_answer_hint": "返答する内容です。ひと目で読める長さにしてください。"
+    },
+    "demo_competitors": {
+      "title": "競合カード",
+      "description": "製品ごとに、競合 1 社につき 1 枚のカードを用意し、製品の強みとなるポイントをまとめます。デモ中にその競合の名前が出たとき、プレゼンターがカードを開きます。",
+      "add": "カードを追加",
+      "no_products": "まだ製品がありません。先に製品を追加してから、ここに競合カードを作成してください。",
+      "empty": "{{name}} にはまだ競合カードがありません。",
+      "empty_hint": "最もよく出会う競合から始めてください。各ポイントはひと息で言える長さにします。",
+      "delete_confirm": "「{{competitor}}」のカードを削除しますか？この操作は元に戻せません。",
+      "count_points": "ポイント：{{count}}",
+      "more_points": "他 {{count}} 件",
+      "add_title": "競合カードを追加",
+      "edit_title": "競合カードを編集",
+      "field_competitor": "競合",
+      "field_competitor_placeholder": "例：Globex",
+      "field_competitor_hint": "この製品では、競合 1 社につきカードは 1 枚です。",
+      "field_points": "ポイント",
+      "field_points_hint": "この競合と比べた製品の強みです。見出しと、必要に応じて 1〜2 行の詳細を書きます。",
+      "point_headline": "見出し",
+      "point_headline_placeholder": "見出し（例：四半期ではなく 1 日で稼働）",
+      "point_detail": "詳細",
+      "point_detail_placeholder": "質問されたときに補足できる詳細",
+      "add_point": "ポイントを追加"
+    },
+    "demo_rescue": {
+      "title": "Rescue Me 回答",
+      "description": "デモの途中で出てくる難しい質問への短い回答です。プレゼンターが数語を入力すると最も近い回答が表示されるため、ここで追加するキーワードが検索結果を左右します。",
+      "filter_label": "製品",
+      "filter_all": "すべての回答",
+      "filter_none": "製品なし（{{count}}）",
+      "search_placeholder": "質問・回答・キーワードを検索",
+      "count": "{{total}} 件中 {{shown}} 件",
+      "add": "回答を追加",
+      "orphan_warning": "製品に紐づいていない回答：{{count}} 件。製品が削除されたため、プレゼンターには表示されません。それぞれ編集して製品を選ぶか、削除してください。",
+      "empty": "まだ Rescue Me 回答がありません。",
+      "empty_hint": "プレゼンターが不意を突かれた質問を、そのとき答えてほしかった回答とともに追加してください。",
+      "no_match": "このフィルターに一致する回答はありません。",
+      "every_product": "すべての製品",
+      "no_product": "製品なし",
+      "no_keywords": "キーワードなし",
+      "no_keywords_hint": "キーワードがない場合、この回答は質問文または回答文に含まれる語でのみ見つかります。",
+      "delete_confirm": "「{{question}}」への回答を削除しますか？この操作は元に戻せません。",
+      "add_title": "Rescue Me 回答を追加",
+      "edit_title": "Rescue Me 回答を編集",
+      "field_question": "質問",
+      "field_question_placeholder": "例：オフラインで動作しますか？",
+      "field_answer": "回答",
+      "field_answer_hint": "伝える内容です。デモ中にひと目で読める長さにしてください。",
+      "field_keywords": "キーワード",
+      "field_keywords_placeholder": "例：オフライン, ネットワークなし, エアギャップ",
+      "field_keywords_hint": "カンマで区切ります。最大 {{max}} 個、各 {{length}} 文字まで。質問文にない語も含め、プレゼンターが入力しそうな語を追加してください。",
+      "field_products": "製品",
+      "scope_all": "すべての製品",
+      "scope_some": "選択した製品のみ",
+      "no_products": "まだ製品がありません。"
     }
   },
   "nudge": {
@@ -5347,7 +5406,11 @@
       "reorder_mismatch": "並べ替え中にリストが変更されました。ページを再読み込みして、もう一度お試しください。",
       "discovery_invalid": "質問を確認してください。質問文と、異なる回答が 2 つ以上（最大 12 個）必要です。",
       "objection_invalid": "反論を確認してください。反論と回答の両方が必要です。",
-      "content_limit": "この製品には、これ以上項目を追加できません。"
+      "content_limit": "この製品には、これ以上項目を追加できません。",
+      "competitor_invalid": "カードを確認してください。競合名が必要で、各ポイントには見出しが必要です。",
+      "competitor_duplicate": "この製品には、その競合のカードが既にあります。",
+      "rescue_invalid": "回答を確認してください。質問と回答、そして「すべての製品」または 1 つ以上の製品の選択が必要です。",
+      "rescue_duplicate": "その質問への回答は既にあります。"
     },
     "products": {
       "import_invalid": "インポートする項目を 1 つ以上選択してください。"

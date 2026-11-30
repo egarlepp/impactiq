@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../lib/utils.js'
 
-// v1.488.0: the agenda-style time column on the left of every activity card
+// v1.489.0: the agenda-style time column on the left of every activity card
 // (suggested and approved). Start time large and bold, end time under it, the
 // hours as a pill in the activity type's colour at the bottom — so scanning a
 // day reads like a calendar instead of hunting for a grey line at the bottom.

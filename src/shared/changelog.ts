@@ -15,11 +15,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.488.0',
+    version: '1.489.0',
     date: '2026-11-30',
     highlights: [
       { category: 'improvement', text: 'Activity cards show the time in a column on the left, like a calendar: the start time in large type, the end time under it and the hours in the activity type\'s colour.' },
       { category: 'improvement', text: 'On suggested meetings, Edit and Non-Activity are now icon buttons; hover over one to see what it does.' },
+    ],
+  },
+  {
+    version: '1.487.0',
+    date: '2026-11-30',
+    highlights: [
+      { category: 'feature', text: 'Admin → Demo Content has a Competitor Cards page (App Admins, while Demos is on): one card per competitor for each product, with the points that set the product apart.' },
+      { category: 'feature', text: 'Admin → Demo Content has a Rescue Me Answers page: short answers to the hard questions that come up mid-demo, with keywords so a presenter finds them by typing a few words. An answer covers every product or only the ones you choose.' },
     ],
   },
   {

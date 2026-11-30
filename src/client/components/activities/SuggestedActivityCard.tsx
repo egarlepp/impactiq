@@ -612,7 +612,7 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
         )}
         <div className="flex items-center justify-end gap-2">
           <div className="flex items-center gap-1">
-            {/* v1.488.0: Edit and Non-Activity are icon-only; the label lives in the hover text. */}
+            {/* v1.489.0: Edit and Non-Activity are icon-only; the label lives in the hover text. */}
             <Button
               size="sm"
               variant="ghost"

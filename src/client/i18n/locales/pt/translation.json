@@ -1943,7 +1943,9 @@
       "demo_settings": "Configurações de demos",
       "demo_steps": "Etapas da demo",
       "demo_discovery": "Perguntas de descoberta",
-      "demo_objections": "Objeções"
+      "demo_objections": "Objeções",
+      "demo_competitors": "Fichas de concorrentes",
+      "demo_rescue": "Respostas Rescue Me"
     },
     "role_mgmt": {
       "intro": "Defina quais páginas cada perfil pode acessar. O perfil Admin sempre tem acesso total e não pode ser alterado. As alterações entram em vigor no próximo carregamento da página.",
@@ -2026,7 +2028,9 @@
         "admin_demo_settings": "Admin → Configurações de demos",
         "admin_demo_steps": "Admin → Etapas da demo",
         "admin_demo_discovery": "Admin → Perguntas de descoberta",
-        "admin_demo_objections": "Admin → Objeções"
+        "admin_demo_objections": "Admin → Objeções",
+        "admin_demo_competitors": "Admin → Fichas de concorrentes",
+        "admin_demo_rescue": "Admin → Respostas Rescue Me"
       },
       "count_summary": "{{granted}}/{{total}} concedidos a {{role}}"
     },
@@ -4754,6 +4758,61 @@
       "field_question_hint": "Escreva como um comprador a diz.",
       "field_answer": "Resposta",
       "field_answer_hint": "O que responder. Curto o bastante para ler de relance."
+    },
+    "demo_competitors": {
+      "title": "Fichas de concorrentes",
+      "description": "Uma ficha por concorrente para cada produto, com os pontos que diferenciam o produto. Quem apresenta abre uma ficha quando esse concorrente surge em uma demo.",
+      "add": "Adicionar ficha",
+      "no_products": "Ainda não há produtos. Adicione um primeiro e depois escreva aqui as fichas de concorrentes.",
+      "empty": "{{name}} ainda não tem fichas de concorrentes.",
+      "empty_hint": "Comece pelo concorrente que você encontra com mais frequência. Mantenha cada ponto curto o bastante para dizer de uma vez.",
+      "delete_confirm": "Excluir a ficha de \"{{competitor}}\"? Esta ação não pode ser desfeita.",
+      "count_points": "Pontos: {{count}}",
+      "more_points": "+{{count}} a mais",
+      "add_title": "Adicionar uma ficha de concorrente",
+      "edit_title": "Editar ficha de concorrente",
+      "field_competitor": "Concorrente",
+      "field_competitor_placeholder": "ex.: Globex",
+      "field_competitor_hint": "Uma ficha por concorrente para este produto.",
+      "field_points": "Pontos",
+      "field_points_hint": "O que diferencia o produto deste concorrente. Um título e uma ou duas linhas de detalhe, se ajudar.",
+      "point_headline": "Título",
+      "point_headline_placeholder": "Título, ex.: No ar em um dia, não em um trimestre",
+      "point_detail": "Detalhe",
+      "point_detail_placeholder": "Detalhe que pode ser acrescentado se perguntarem",
+      "add_point": "Adicionar ponto"
+    },
+    "demo_rescue": {
+      "title": "Respostas Rescue Me",
+      "description": "Respostas curtas para as perguntas difíceis que surgem no meio de uma demo. Quem apresenta digita algumas palavras e recebe as respostas mais próximas, então as palavras-chave adicionadas aqui decidem o que é encontrado.",
+      "filter_label": "Produto",
+      "filter_all": "Todas as respostas",
+      "filter_none": "Sem produto ({{count}})",
+      "search_placeholder": "Pesquisar perguntas, respostas e palavras-chave",
+      "count": "{{shown}} de {{total}}",
+      "add": "Adicionar resposta",
+      "orphan_warning": "Respostas sem produto: {{count}}. O produto delas foi excluído, por isso não são oferecidas a quem apresenta. Edite cada uma para escolher um produto ou exclua-a.",
+      "empty": "Ainda não há respostas Rescue Me.",
+      "empty_hint": "Adicione as perguntas que já pegaram alguém de surpresa, cada uma com a resposta que você gostaria de ter ouvido.",
+      "no_match": "Nenhuma resposta corresponde a este filtro.",
+      "every_product": "Todos os produtos",
+      "no_product": "Sem produto",
+      "no_keywords": "Sem palavras-chave",
+      "no_keywords_hint": "Sem palavras-chave, esta resposta só é encontrada pelas palavras da pergunta ou da resposta.",
+      "delete_confirm": "Excluir a resposta para \"{{question}}\"? Esta ação não pode ser desfeita.",
+      "add_title": "Adicionar uma resposta Rescue Me",
+      "edit_title": "Editar resposta Rescue Me",
+      "field_question": "Pergunta",
+      "field_question_placeholder": "ex.: Funciona offline?",
+      "field_answer": "Resposta",
+      "field_answer_hint": "O que dizer. Curto o bastante para ler de relance durante uma demo.",
+      "field_keywords": "Palavras-chave",
+      "field_keywords_placeholder": "ex.: offline, sem rede, air gap",
+      "field_keywords_hint": "Separe com vírgulas. Até {{max}} palavras-chave de {{length}} caracteres cada. Adicione as palavras que alguém digitaria, inclusive as que a pergunta não usa.",
+      "field_products": "Produtos",
+      "scope_all": "Todos os produtos",
+      "scope_some": "Somente os produtos que eu escolher",
+      "no_products": "Ainda não há produtos."
     }
   },
   "nudge": {
@@ -5347,7 +5406,11 @@
       "reorder_mismatch": "A lista mudou enquanto você reordenava. Recarregue a página e tente novamente.",
       "discovery_invalid": "Verifique a pergunta: ela precisa do texto e de pelo menos duas respostas diferentes (doze no máximo).",
       "objection_invalid": "Verifique a objeção: ela precisa da objeção e de uma resposta.",
-      "content_limit": "Este produto já tem o máximo de entradas."
+      "content_limit": "Este produto já tem o máximo de entradas.",
+      "competitor_invalid": "Verifique a ficha: ela precisa do nome do concorrente, e cada ponto precisa de um título.",
+      "competitor_duplicate": "Este produto já tem uma ficha para esse concorrente.",
+      "rescue_invalid": "Verifique a resposta: ela precisa de uma pergunta, uma resposta e de todos os produtos ou pelo menos um produto escolhido.",
+      "rescue_duplicate": "Já existe uma resposta para essa pergunta."
     },
     "products": {
       "import_invalid": "Escolha pelo menos um item para importar."

@@ -100,10 +100,27 @@ in `DEMOS_ONLY_SECTIONS` (`lib/adminSections.ts`) so Admin and the header search
   the product picker and add / edit / delete / reorder, `ProductContentShell` for the page frame). A new page of this
   kind uses both and supplies only its row and its editor. Demo Steps predates them and has its own copy.
 
+### Competitor Cards and Rescue Me Answers (v1.487.0)
+
+- **Competitor card** (table `demo_competitor_cards`, migration 0192): ordered per product like steps. A competitor name
+  and up to 20 points, each a headline with optional detail (points with no headline are dropped on save). One card per
+  competitor name per product, case ignored (`errors.demos.competitor_duplicate`). Routes
+  `/api/admin/demo-competitor-cards` (`routes/admin/demoCompetitors.ts`), audited `demo_competitor.*`. The page uses
+  `ProductContentShell`.
+- **Rescue Me answer** (tables `demo_rescue_answers`, `demo_rescue_answer_products`): a question, an answer and up to 20
+  keywords. Not ordered and not owned by one product: `all_products` says it covers every product, otherwise it covers
+  the linked ones. Routes `/api/admin/demo-rescue-answers` (`routes/admin/demoRescue.ts`), audited `demo_rescue.*`; a
+  second answer to the same question is refused (`errors.demos.rescue_duplicate`). At most 2,000 answers.
+- **Deleting a product never widens an answer.** The links cascade away, but `all_products` stays false, so an answer
+  written for one product is left with no product: kept, shown with a warning on the admin page (filter "Not on any
+  product"), and never offered to a presenter. Do not treat "no links" as "every product".
+- **Search** (`searchRescueAnswers()` in `src/shared/demoContent.ts`): plain word matching over question, keywords and
+  answer, scoped to one product, best three. No AI call, so it costs nothing and works with the AI Assistant off. The
+  presenter view (phase 4) calls this; nothing reads it yet.
+
 ### Still to build in phase 2
 
-Competitor cards, Rescue Me answers, Demo Roles and pains, plus four fictional products
-of sample content in Demo Data.
+Demo Roles and pains, plus four fictional products of sample content in Demo Data.
 
 ## Phases still to build
 3. **Demos page** under Work, Plan a Demo / Start a Demo on demo-type activities (a "This is a demo type" checkbox on

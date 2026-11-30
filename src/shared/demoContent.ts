@@ -1,5 +1,6 @@
-// Demo content that hangs off a product as an ordered list (Admin → Demo
-// Content): discovery questions and objections. Demo steps are in demoSteps.ts.
+// Demo content written under Admin → Demo Content: discovery questions,
+// objections and competitor cards (each a product's ordered list) and Rescue Me
+// answers (for one, several or every product). Demo steps are in demoSteps.ts.
 
 /** What an answer means for the demo: good news, a risk to handle, or just context. */
 export const DISCOVERY_IMPACT_TYPES = ['ok', 'warn', 'info'] as const
@@ -65,4 +66,111 @@ export function discoveryOptionsProblem(options: readonly DiscoveryOption[]): Di
   if (options.length > DISCOVERY_OPTIONS_MAX) return 'too_many'
   if (new Set(options.map((o) => o.label.toLowerCase())).size !== options.length) return 'duplicate'
   return null
+}
+
+// ─── Competitor cards (v1.487.0) ─────────────────────────────────────────────
+
+export interface CompetitorPoint {
+  /** The point in a few words ("No per-seat pricing"). */
+  headline: string
+  /** How to back it up. */
+  detail: string
+}
+
+export interface DemoCompetitorCard {
+  id: string
+  productId: string
+  position: number
+  competitor: string
+  points: CompetitorPoint[]
+  updatedAt: string
+}
+
+export const COMPETITOR_NAME_MAX = 200
+export const COMPETITOR_POINT_HEADLINE_MAX = 200
+export const COMPETITOR_POINT_DETAIL_MAX = 2000
+export const COMPETITOR_POINTS_MAX = 20
+
+/** Trims each point and drops any with no headline. */
+export function cleanCompetitorPoints(list: readonly Partial<CompetitorPoint>[]): CompetitorPoint[] {
+  return list
+    .map((p) => ({ headline: (p.headline ?? '').trim(), detail: (p.detail ?? '').trim() }))
+    .filter((p) => p.headline !== '')
+}
+
+// ─── Rescue Me answers (v1.487.0) ────────────────────────────────────────────
+
+export interface DemoRescueAnswer {
+  id: string
+  question: string
+  answer: string
+  keywords: string[]
+  /** True when the answer is for every product; `productIds` is then empty. */
+  allProducts: boolean
+  /**
+   * The products the answer is for when it is not for every product. Empty
+   * there means its products were deleted: the answer is kept but not offered.
+   */
+  productIds: string[]
+  updatedAt: string
+}
+
+export const RESCUE_ANSWER_MAX = 5000
+export const RESCUE_KEYWORD_MAX = 60
+export const RESCUE_KEYWORDS_MAX = 20
+/** The most Rescue Me answers an install can hold. */
+export const RESCUE_ANSWERS_MAX = 2000
+
+/** Lower-cases and trims keywords, drops blanks and repeats. */
+export function cleanRescueKeywords(list: readonly string[]): string[] {
+  const out: string[] = []
+  for (const raw of list) {
+    const k = raw.trim().toLowerCase().replace(/\s+/g, ' ')
+    if (k && !out.includes(k)) out.push(k)
+  }
+  return out
+}
+
+/** Splits what an admin typed ("pricing, per seat; licence") into keywords. */
+export function parseRescueKeywords(text: string): string[] {
+  return cleanRescueKeywords(text.split(/[,;\n]/))
+}
+
+const RESCUE_STOP_WORDS = new Set(['a', 'an', 'the', 'is', 'it', 'to', 'of', 'and', 'or', 'do', 'does', 'can', 'we', 'you', 'i', 'in', 'on', 'for', 'with', 'how', 'what'])
+
+function rescueWords(text: string): string[] {
+  return text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1 && !RESCUE_STOP_WORDS.has(w))
+}
+
+/**
+ * How well an answer fits what was asked: a keyword phrase found whole in the
+ * query counts 1, each overlapping word 0.3, averaged over the keywords. An
+ * answer with no keywords is matched on the words of its own question.
+ */
+export function rescueScore(entry: Pick<DemoRescueAnswer, 'keywords' | 'question'>, query: string): number {
+  const q = query.toLowerCase().trim()
+  const qWords = rescueWords(q)
+  const keywords = entry.keywords.length > 0 ? entry.keywords : rescueWords(entry.question)
+  if (!q || keywords.length === 0 || qWords.length === 0) return 0
+  let hits = 0
+  for (const keyword of keywords) {
+    const k = keyword.toLowerCase()
+    if (q.includes(k)) hits += 1
+    for (const part of rescueWords(k)) {
+      if (qWords.some((w) => w === part || (w.length > 3 && part.length > 3 && (w.includes(part) || part.includes(w))))) hits += 0.3
+    }
+  }
+  return hits / keywords.length
+}
+
+/** The answers for a product (its own and the ones for every product) that fit the query, best first. */
+export function searchRescueAnswers<T extends Pick<DemoRescueAnswer, 'keywords' | 'question' | 'allProducts' | 'productIds'>>(
+  entries: readonly T[], productId: string | null, query: string, limit = 3,
+): { entry: T; score: number }[] {
+  return entries
+    .filter((e) => e.allProducts || (productId !== null && e.productIds.includes(productId)))
+    .map((entry) => ({ entry, score: rescueScore(entry, query) }))
+    .filter((m) => m.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
 }

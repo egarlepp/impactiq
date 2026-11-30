@@ -3276,7 +3276,13 @@
   rewritten 0..n-1, a reorder must name exactly the product's items. The ordering logic and the page frame were written
   once this time (`services/demos/ordered.ts`, `components/admin/demoContent/`) so the remaining content pages reuse
   them; Demo Steps was left on its own copy rather than refactored in the same change.
-- **v1.488.0 (activity card time rail)** — the time on activity cards was a 12px grey line at the bottom of the card, easy to
+- **v1.487.0: Competitor Cards and Rescue Me Answers (Demos phase 2, third slice).** Two pages under Admin → Demo Content (migration 0192). Cards are ordered per
+  product and reuse the shared ordered-content pieces from v1.486.0. Rescue Me answers are a shared list, not owned by one
+  product, so the first design read "no linked products" as "every product"; that would have turned a product-specific
+  answer into an answer for everything the moment its product was deleted. Replaced with an explicit `all_products` flag:
+  an answer whose products are all gone is kept, flagged on the admin page and not offered. Search is plain word matching
+  (`searchRescueAnswers()`), deliberately not an AI call, so it is free and works with the AI Assistant off.
+- **v1.489.0 (activity card time rail)** — the time on activity cards was a 12px grey line at the bottom of the card, easy to
   miss. Eric picked option C of five mockups: an agenda-style column on the left of both the suggested card and the
   approved card (`components/activities/TimeRail.tsx`), start time large and bold, end time under it, hours as a pill in
   the activity type's colour (neutral grey for private meetings and no type, light greys on a Non-Activity card). A
