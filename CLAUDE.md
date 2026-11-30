@@ -1500,6 +1500,9 @@ All team-scoped screens require an active team; global sections live under Globa
 - *(v1.486+)* **Discovery Questions** and **Objections** (`routes/admin/demoDiscovery.ts`, `demoObjections.ts`, `src/shared/demoContent.ts`):
   ordered per product like steps. A new page of that kind uses `services/demos/ordered.ts` and
   `components/admin/demoContent/` (`useProductContent()`, `ProductContentShell`) instead of its own copy.
+- *(v1.487+)* **Competitor Cards** (`routes/admin/demoCompetitors.ts`, ordered per product) and **Rescue Me Answers**
+  (`routes/admin/demoRescue.ts`): an answer covers every product (`all_products`) or the linked ones. Deleting a product
+  never widens an answer: one left with no product is kept but not offered. Search is `searchRescueAnswers()`, no AI call.
 - *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/admin/productsImport.ts`, mapping in
   `src/shared/criteriaiqImport.ts`): preview then apply, matched by `products.criteriaiq_ref`, never deletes or renames.
 
@@ -2034,6 +2037,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: November 2026 — v1.486.0 (Discovery Questions and Objections pages under Admin → Demo Content; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: November 2026 — v1.487.0 (Competitor Cards and Rescue Me Answers pages under Admin → Demo Content; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*
