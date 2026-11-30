@@ -3269,3 +3269,10 @@
   0..n-1 on every add, delete and reorder rather than enforced by a unique index, so a reorder never trips over itself;
   a reorder must name exactly the product's steps or it is refused whole. Steps have no status of their own: the
   product's demo status decides whether its demo is offered.
+- **v1.486.0: Discovery Questions and Objections (Demos phase 2, second slice).** Two more pages under Admin → Demo
+  Content (tables `demo_discovery_questions` and `demo_objections`, migration 0191). A discovery question has 2 to 12
+  answers, each marked Good sign / Watch out / Context with a note on what it means for the demo; an objection is what
+  the buyer says plus the answer. Same rules as Demo Steps: App Admin only, refused while Demos is off, positions
+  rewritten 0..n-1, a reorder must name exactly the product's items. The ordering logic and the page frame were written
+  once this time (`services/demos/ordered.ts`, `components/admin/demoContent/`) so the remaining content pages reuse
+  them; Demo Steps was left on its own copy rather than refactored in the same change.

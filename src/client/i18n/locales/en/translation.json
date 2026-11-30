@@ -1954,7 +1954,9 @@
       "ai_notes": "AI Notes",
       "ai_assessments": "AI Assessments",
       "demo_settings": "Demo Settings",
-      "demo_steps": "Demo Steps"
+      "demo_steps": "Demo Steps",
+      "demo_discovery": "Discovery Questions",
+      "demo_objections": "Objections"
     },
     "sync_issues": {
       "empty": "No {{crm}} sync issues right now. 🎉",
@@ -2286,7 +2288,9 @@
         "activities_ai_assessments": "Assessments tab (Leaders)",
         "dashboard_ai_assessments": "Dashboard — AI Assessment Scores",
         "admin_demo_settings": "Admin → Demo Settings",
-        "admin_demo_steps": "Admin → Demo Steps"
+        "admin_demo_steps": "Admin → Demo Steps",
+        "admin_demo_discovery": "Admin → Discovery Questions",
+        "admin_demo_objections": "Admin → Objections"
       },
       "count_summary": "{{granted}}/{{total}} granted to {{role}}"
     },
@@ -4719,6 +4723,50 @@
       "add_point": "Add Key Point",
       "add_do": "Add Action",
       "remove_line": "Remove"
+    },
+    "demo_discovery": {
+      "title": "Discovery Questions",
+      "description": "The questions to ask before each product's demo. Every question has a set of answers to pick from, and each answer says what it means for the demo, so the presenter knows what to lead with and what to watch for.",
+      "no_products": "There are no products yet. Add one first, then write its discovery questions here.",
+      "add": "Add Question",
+      "add_title": "Add a discovery question",
+      "edit_title": "Edit discovery question",
+      "empty": "{{name}} has no discovery questions yet.",
+      "empty_hint": "Add the few questions whose answers change how you would run the demo. Keep them in the order you would ask them.",
+      "delete_confirm": "Delete the question \"{{question}}\"? This cannot be undone.",
+      "no_options": "No answers",
+      "field_question": "Question",
+      "field_question_placeholder": "e.g. How do you handle this today?",
+      "field_hint": "Why ask it",
+      "field_hint_hint": "A line for the presenter on what to listen for. Not read out.",
+      "field_options": "Answers",
+      "field_options_hint": "The answers a presenter picks from, {{min}} to {{max}}. For each one, say what it means for the demo.",
+      "option_label": "Answer",
+      "option_label_placeholder": "Answer, e.g. Spreadsheets",
+      "option_impact_type": "What it means",
+      "option_impact": "Note",
+      "option_impact_placeholder": "What it means for the demo, e.g. Lead with the import step",
+      "impact_ok": "Good sign",
+      "impact_warn": "Watch out",
+      "impact_info": "Context",
+      "add_option": "Add Answer",
+      "duplicate_options": "Two answers have the same text. Give each answer its own wording."
+    },
+    "demo_objections": {
+      "title": "Objections",
+      "description": "The pushback buyers raise about each product, and the answer to give. Presenters can look these up while they plan and during the demo.",
+      "no_products": "There are no products yet. Add one first, then write its objections here.",
+      "add": "Add Objection",
+      "add_title": "Add an objection",
+      "edit_title": "Edit objection",
+      "empty": "{{name}} has no objections yet.",
+      "empty_hint": "Start with the ones you hear most. Write the objection the way a buyer says it, then the answer that works.",
+      "delete_confirm": "Delete the objection \"{{question}}\"? This cannot be undone.",
+      "field_question": "Objection",
+      "field_question_placeholder": "e.g. We could build this ourselves",
+      "field_question_hint": "Write it the way a buyer says it.",
+      "field_answer": "Answer",
+      "field_answer_hint": "What to say in reply. Keep it short enough to read at a glance."
     }
   },
   "nudge": {
@@ -5309,7 +5357,10 @@
       "step_invalid": "Check the step: it needs a title and a length between 0 and 120 minutes.",
       "product_not_found": "That product no longer exists.",
       "step_limit": "This product already has the most steps it can hold.",
-      "reorder_mismatch": "The steps changed while you were reordering. Reload the page and try again."
+      "reorder_mismatch": "The list changed while you were reordering. Reload the page and try again.",
+      "discovery_invalid": "Check the question: it needs its text and at least two different answers (twelve at most).",
+      "objection_invalid": "Check the objection: it needs both the objection and an answer.",
+      "content_limit": "This product already has the most entries it can hold."
     },
     "products": {
       "import_invalid": "Choose at least one item to import."

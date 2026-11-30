@@ -1844,6 +1844,34 @@ export const demoSteps = pgTable('demo_steps', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
+// v1.486.0: discovery questions for one product's demo, in order (Admin → Demo
+// Content → Discovery Questions, src/shared/demoContent.ts). Each answer option
+// says what it means for the demo. Index in migration 0191.
+export const demoDiscoveryQuestions = pgTable('demo_discovery_questions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+  question: text('question').notNull(),
+  hint: text('hint').default('').notNull(),
+  options: jsonb('options').$type<{ label: string; impactType: 'ok' | 'warn' | 'info'; impactText: string }[]>().default([]).notNull(),
+  updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+// v1.486.0: objections a buyer raises about one product and the answer to
+// give, in order (Admin → Demo Content → Objections).
+export const demoObjections = pgTable('demo_objections', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+  question: text('question').notNull(),
+  answer: text('answer').notNull(),
+  updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
 export const productTeams = pgTable('product_teams', {
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),

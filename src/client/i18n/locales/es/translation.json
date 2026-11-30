@@ -1934,7 +1934,9 @@
       "ai_notes": "Notas IA",
       "ai_assessments": "Evaluaciones de IA",
       "demo_settings": "Ajustes de demos",
-      "demo_steps": "Pasos de demo"
+      "demo_steps": "Pasos de demo",
+      "demo_discovery": "Preguntas de descubrimiento",
+      "demo_objections": "Objeciones"
     },
     "role_mgmt": {
       "intro": "Defina a qué páginas puede acceder cada rol. El rol Admin siempre tiene acceso completo y no se puede cambiar. Los cambios se aplican en la próxima carga de página.",
@@ -2015,7 +2017,9 @@
         "activities_ai_assessments": "Pestaña Evaluaciones (líderes)",
         "dashboard_ai_assessments": "Panel — Puntuaciones de evaluaciones de IA",
         "admin_demo_settings": "Admin → Ajustes de demos",
-        "admin_demo_steps": "Admin → Pasos de demo"
+        "admin_demo_steps": "Admin → Pasos de demo",
+        "admin_demo_discovery": "Admin → Preguntas de descubrimiento",
+        "admin_demo_objections": "Admin → Objeciones"
       },
       "count_summary": "{{granted}}/{{total}} concedidos a {{role}}"
     },
@@ -4699,6 +4703,50 @@
       "add_point": "Añadir punto clave",
       "add_do": "Añadir acción",
       "remove_line": "Quitar"
+    },
+    "demo_discovery": {
+      "title": "Preguntas de descubrimiento",
+      "description": "Las preguntas que se hacen antes de la demo de cada producto. Cada pregunta tiene varias respuestas para elegir, y cada respuesta indica qué implica para la demo, de modo que quien presenta sabe por dónde empezar y a qué prestar atención.",
+      "no_products": "Todavía no hay productos. Añada uno y luego escriba aquí sus preguntas de descubrimiento.",
+      "add": "Añadir pregunta",
+      "add_title": "Añadir una pregunta de descubrimiento",
+      "edit_title": "Editar pregunta de descubrimiento",
+      "empty": "{{name}} todavía no tiene preguntas de descubrimiento.",
+      "empty_hint": "Añada las pocas preguntas cuyas respuestas cambian cómo haría la demo. Manténgalas en el orden en que las haría.",
+      "delete_confirm": "¿Eliminar la pregunta \"{{question}}\"? Esta acción no se puede deshacer.",
+      "no_options": "Sin respuestas",
+      "field_question": "Pregunta",
+      "field_question_placeholder": "p. ej. ¿Cómo lo gestionan hoy?",
+      "field_hint": "Por qué preguntarlo",
+      "field_hint_hint": "Una línea para quien presenta sobre a qué prestar atención. No se lee en voz alta.",
+      "field_options": "Respuestas",
+      "field_options_hint": "Las respuestas entre las que se elige, de {{min}} a {{max}}. Indique para cada una qué implica para la demo.",
+      "option_label": "Respuesta",
+      "option_label_placeholder": "Respuesta, p. ej. Hojas de cálculo",
+      "option_impact_type": "Qué significa",
+      "option_impact": "Nota",
+      "option_impact_placeholder": "Qué implica para la demo, p. ej. Empezar por la importación",
+      "impact_ok": "Buena señal",
+      "impact_warn": "Atención",
+      "impact_info": "Contexto",
+      "add_option": "Añadir respuesta",
+      "duplicate_options": "Dos respuestas tienen el mismo texto. Dé a cada respuesta su propia redacción."
+    },
+    "demo_objections": {
+      "title": "Objeciones",
+      "description": "Las objeciones que plantean los compradores sobre cada producto y la respuesta que conviene dar. Quien presenta puede consultarlas al planificar y durante la demo.",
+      "no_products": "Todavía no hay productos. Añada uno y luego escriba aquí sus objeciones.",
+      "add": "Añadir objeción",
+      "add_title": "Añadir una objeción",
+      "edit_title": "Editar objeción",
+      "empty": "{{name}} todavía no tiene objeciones.",
+      "empty_hint": "Empiece por las que más oye. Escriba la objeción tal como la dice un comprador y después la respuesta que funciona.",
+      "delete_confirm": "¿Eliminar la objeción \"{{question}}\"? Esta acción no se puede deshacer.",
+      "field_question": "Objeción",
+      "field_question_placeholder": "p. ej. Podríamos desarrollarlo nosotros",
+      "field_question_hint": "Escríbala tal como la dice un comprador.",
+      "field_answer": "Respuesta",
+      "field_answer_hint": "Qué responder. Lo bastante breve para leerlo de un vistazo."
     }
   },
   "nudge": {
@@ -5289,7 +5337,10 @@
       "step_invalid": "Revise el paso: necesita un título y una duración entre 0 y 120 minutos.",
       "product_not_found": "Ese producto ya no existe.",
       "step_limit": "Este producto ya tiene el número máximo de pasos.",
-      "reorder_mismatch": "Los pasos cambiaron mientras los reordenaba. Recargue la página e inténtelo de nuevo."
+      "reorder_mismatch": "La lista cambió mientras reordenaba. Recargue la página e inténtelo de nuevo.",
+      "discovery_invalid": "Revise la pregunta: necesita su texto y al menos dos respuestas distintas (doce como máximo).",
+      "objection_invalid": "Revise la objeción: necesita la objeción y una respuesta.",
+      "content_limit": "Este producto ya tiene el máximo de entradas."
     },
     "products": {
       "import_invalid": "Elige al menos un elemento para importar."

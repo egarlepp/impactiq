@@ -1,0 +1,124 @@
+import { useEffect, useState } from 'react'
+import { api } from '../../../lib/api.js'
+import type { ProductDemoStatus } from '../../../../shared/demos.js'
+
+// State for a Demo Content page that keeps an ordered list per product
+// (discovery questions, objections): the product picker, the chosen product's
+// items, and add / edit / delete / reorder against `basePath`.
+
+export interface ProductOption {
+  id: string
+  name: string
+  demoStatus: ProductDemoStatus
+  isActive: boolean
+}
+
+export interface OrderedItem {
+  id: string
+  position: number
+}
+
+export interface ProductContent<T extends OrderedItem> {
+  products: ProductOption[] | null
+  counts: Record<string, number>
+  productId: string
+  setProductId: (id: string) => void
+  product: ProductOption | null
+  /** null while the chosen product's list is loading. */
+  items: T[] | null
+  error: string | null
+  busyId: string | null
+  /** Adds (`id` null) or edits an item. Returns the error key, or null when saved. */
+  save: (id: string | null, body: object) => Promise<string | null>
+  remove: (item: T) => Promise<void>
+  move: (index: number, delta: -1 | 1) => Promise<void>
+}
+
+export function useProductContent<T extends OrderedItem>(basePath: string): ProductContent<T> {
+  const [products, setProducts] = useState<ProductOption[] | null>(null)
+  const [counts, setCounts] = useState<Record<string, number>>({})
+  const [productId, setProductId] = useState('')
+  const [items, setItems] = useState<T[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void Promise.all([
+      api.get<ProductOption[]>('/api/admin/products'),
+      api.get<{ productId: string; count: number }[]>(`${basePath}/summary`),
+    ]).then(([list, summary]) => {
+      if (cancelled) return
+      if (!list.data) { setError(list.error); setProducts([]); return }
+      if (!summary.data) setError(summary.error)
+      const byId: Record<string, number> = {}
+      for (const row of summary.data ?? []) byId[row.productId] = row.count
+      const sorted = [...list.data].sort((a, b) => a.name.localeCompare(b.name))
+      setProducts(sorted)
+      setCounts(byId)
+      // Open on a product that already has content, else the first one.
+      setProductId((sorted.find((p) => (byId[p.id] ?? 0) > 0) ?? sorted[0])?.id ?? '')
+    })
+    return () => { cancelled = true }
+  }, [basePath])
+
+  useEffect(() => {
+    if (!productId) { setItems(null); return }
+    let cancelled = false
+    setItems(null)
+    void api.get<T[]>(`${basePath}?productId=${encodeURIComponent(productId)}`).then((res) => {
+      // A slow answer for a product the admin has since switched away from is dropped.
+      if (cancelled) return
+      if (res.data) setItems(res.data)
+      else { setError(res.error); setItems([]) }
+    })
+    return () => { cancelled = true }
+  }, [basePath, productId])
+
+  function apply(next: T[]) {
+    setItems(next)
+    setCounts((c) => ({ ...c, [productId]: next.length }))
+  }
+
+  async function save(id: string | null, body: object): Promise<string | null> {
+    if (!items) return null
+    const res = id === null
+      ? await api.post<T>(basePath, { productId, ...body })
+      : await api.patch<T>(`${basePath}/${id}`, body)
+    if (!res.data) return res.error ?? 'errors.network'
+    const saved = res.data
+    apply(id === null ? [...items, saved] : items.map((x) => (x.id === saved.id ? saved : x)))
+    return null
+  }
+
+  async function remove(item: T) {
+    if (!items) return
+    setBusyId(item.id)
+    setError(null)
+    const res = await api.delete<{ id: string }>(`${basePath}/${item.id}`)
+    setBusyId(null)
+    if (!res.data) { setError(res.error); return }
+    apply(items.filter((x) => x.id !== item.id).map((x, i) => ({ ...x, position: i })))
+  }
+
+  async function move(index: number, delta: -1 | 1) {
+    if (!items) return
+    const target = index + delta
+    if (target < 0 || target >= items.length) return
+    const next = [...items]
+    const [moved] = next.splice(index, 1)
+    if (!moved) return
+    next.splice(target, 0, moved)
+    setBusyId(moved.id)
+    setError(null)
+    const res = await api.post<T[]>(`${basePath}/reorder`, { productId, ids: next.map((x) => x.id) })
+    setBusyId(null)
+    if (!res.data) { setError(res.error); return }
+    apply(res.data)
+  }
+
+  return {
+    products, counts, productId, setProductId, items, error, busyId, save, remove, move,
+    product: products?.find((p) => p.id === productId) ?? null,
+  }
+}
