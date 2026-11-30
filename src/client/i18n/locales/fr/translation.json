@@ -3467,7 +3467,25 @@
       "resonated_options_hint": "Un par ligne. Le présentateur choisit parmi eux en concluant une démo.",
       "demo_icon": "Icône",
       "demo_icon_color": "Couleur de l'icône",
-      "demo_icon_hint": "L'icône est utilisée lorsque le produit n'a pas d'image."
+      "demo_icon_hint": "L'icône est utilisée lorsque le produit n'a pas d'image.",
+      "import": {
+        "open": "Importer depuis CriteriaIQ",
+        "title": "Importer des produits depuis CriteriaIQ",
+        "intro": "Voici les solutions et composants actifs dans CriteriaIQ. Un nouvel élément est ajouté comme produit, sans équipe pour le moment. Celui dont le nom correspond à un produit existant ici y est lié, et le produit garde son nom. Rien n'est supprimé et CriteriaIQ n'est jamais modifié.",
+        "state_new": "Nouveau",
+        "state_match": "Lié à un produit existant",
+        "state_linked": "Mise à jour",
+        "state_done": "À jour",
+        "selected": "{{count}} sur {{total}} sélectionnés",
+        "select_all": "Tout sélectionner",
+        "select_none": "Ne rien sélectionner",
+        "existing_product": "Produit ici : {{name}}",
+        "empty": "CriteriaIQ n'a aucune solution active à importer.",
+        "failed": "L'import n'a pas pu être terminé.",
+        "run": "Importer ({{count}})",
+        "result": "Import terminé : {{created}} ajoutés, {{linked}} liés, {{updated}} mis à jour.",
+        "result_missing": "Ignorés car CriteriaIQ ne les liste plus : {{count}}."
+      }
     },
     "fiscal": {
       "title": "Configuration du calendrier de l'année fiscale",
@@ -5066,7 +5084,8 @@
       "project_not_found": "Ce projet CriteriaIQ est introuvable. Il a peut-être été supprimé, ou la clé API ne peut pas le lire.",
       "link_not_allowed": "Vous ne pouvez modifier ce lien que si vous avez une activité sur cet enregistrement ou si vous dirigez une équipe qui en a une.",
       "webhook_signature": "La signature du webhook CriteriaIQ est absente, expirée ou incorrecte.",
-      "webhook_body": "Le corps du webhook CriteriaIQ n'est pas un JSON valide."
+      "webhook_body": "Le corps du webhook CriteriaIQ n'est pas un JSON valide.",
+      "solutions_unsupported": "Ce CriteriaIQ ne peut pas encore lister ses solutions. Mettez CriteriaIQ à jour, puis réessayez."
     },
     "hubspot": {
       "not_configured": "HubSpot n'est pas connecté. Ajoutez une clé de service ou un jeton d'application privée dans Admin → Intégrations → HubSpot.",
@@ -5197,6 +5216,9 @@
     },
     "demos": {
       "settings_invalid": "Indiquez si Démos est activé ou désactivé."
+    },
+    "products": {
+      "import_invalid": "Choisissez au moins un élément à importer."
     }
   },
   "updates": {

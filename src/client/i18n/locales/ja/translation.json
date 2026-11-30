@@ -3467,7 +3467,25 @@
       "resonated_options_hint": "1 行に 1 つ。発表者がデモのまとめの際にこの中から選びます。",
       "demo_icon": "アイコン",
       "demo_icon_color": "アイコンの色",
-      "demo_icon_hint": "アイコンは製品に画像がない場合に使用されます。"
+      "demo_icon_hint": "アイコンは製品に画像がない場合に使用されます。",
+      "import": {
+        "open": "CriteriaIQ からインポート",
+        "title": "CriteriaIQ から製品をインポート",
+        "intro": "CriteriaIQ の有効なソリューションとコンポーネントです。新しいものは、まだどのチームにも属さない製品として追加されます。ここにある製品と名前が一致するものはその製品にリンクされ、製品名はそのまま残ります。何も削除されず、CriteriaIQ が変更されることもありません。",
+        "state_new": "新規",
+        "state_match": "既存の製品にリンク",
+        "state_linked": "更新",
+        "state_done": "最新",
+        "selected": "{{total}} 件中 {{count}} 件を選択",
+        "select_all": "すべて選択",
+        "select_none": "選択を解除",
+        "existing_product": "ここの製品: {{name}}",
+        "empty": "CriteriaIQ にインポートできる有効なソリューションがありません。",
+        "failed": "インポートを完了できませんでした。",
+        "run": "インポート ({{count}})",
+        "result": "インポート完了: 追加 {{created}} 件、リンク {{linked}} 件、更新 {{updated}} 件。",
+        "result_missing": "CriteriaIQ に存在しなくなったためスキップ: {{count}} 件。"
+      }
     },
     "fiscal": {
       "title": "会計年度カレンダーの設定",
@@ -5066,7 +5084,8 @@
       "project_not_found": "その CriteriaIQ プロジェクトが見つかりません。削除されたか、API キーで読み取れない可能性があります。",
       "link_not_allowed": "このリンクを変更できるのは、このレコードにアクティビティがある場合か、アクティビティがあるチームのリーダーである場合のみです。",
       "webhook_signature": "CriteriaIQ Webhook の署名がない、古い、または正しくありません。",
-      "webhook_body": "CriteriaIQ Webhook の本文が有効な JSON ではありません。"
+      "webhook_body": "CriteriaIQ Webhook の本文が有効な JSON ではありません。",
+      "solutions_unsupported": "この CriteriaIQ はまだソリューションを一覧できません。CriteriaIQ を更新してから、もう一度お試しください。"
     },
     "hubspot": {
       "not_configured": "HubSpot が接続されていません。管理 → 連携 → HubSpot でサービスキーまたはプライベートアプリのトークンを追加してください。",
@@ -5197,6 +5216,9 @@
     },
     "demos": {
       "settings_invalid": "デモのオン/オフを指定してください。"
+    },
+    "products": {
+      "import_invalid": "インポートする項目を 1 つ以上選択してください。"
     }
   },
   "updates": {

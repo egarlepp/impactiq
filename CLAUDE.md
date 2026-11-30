@@ -1494,6 +1494,8 @@ All team-scoped screens require an active team; global sections live under Globa
 - Products (Workplace) carries the demo fields and a `demo_status` (draft / published / retired) that is separate from
   `is_active`: only published products are offered when planning a demo. Keep "Products" as the name; no Solutions rename.
 - The Admin category holding Demo Data is "Sample Data" (key `demo`), so it isn't confused with Demos.
+- *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/admin/productsImport.ts`, mapping in
+  `src/shared/criteriaiqImport.ts`): preview then apply, matched by `products.criteriaiq_ref`, never deletes or renames.
 
 **Monitoring** *(App Admin only)*
 
@@ -2026,6 +2028,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: November 2026 — v1.483.0 (Demos phase 1: the on/off switch, demo fields and demo status on Products, and the plan builder in `src/shared/demoPlan.ts`; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: November 2026 — v1.484.0 (Import products from CriteriaIQ on Admin → Products; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*
