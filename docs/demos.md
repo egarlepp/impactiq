@@ -63,10 +63,34 @@ active solutions and components, so both apps list the same ones. It works wheth
 - **Not imported:** the uploaded solution graphic (its file route needs a different CriteriaIQ key scope) and the
   description (products have no description field yet).
 
-## Phases still to build
+## Phase 2: Demo Content
 
-2. **Demo Content** (Admin category): demo steps, discovery questions, objections, competitor cards, Rescue Me answers,
-   Demo Roles and pains, plus four fictional products of sample content in Demo Data.
+Built one page at a time under Admin → Demo Content. Every page is App Admin only, its routes use
+`requireDemosEnabled` (`middleware/demos.ts`, 409 `errors.demos.disabled` while Demos is off), and its section key is
+in `DEMOS_ONLY_SECTIONS` (`lib/adminSections.ts`) so Admin and the header search hide it while Demos is off.
+
+### Demo Steps (v1.485.0)
+
+- **What a step is** (`src/shared/demoSteps.ts`, table `demo_steps`, migration 0190): a title, a length in minutes
+  (0 to 120), a role (`opening` | `core` | `closing`, shown as Opening / Main / Closing), an optional flag, a talk
+  track (lines to say), do steps (action, where to find it, a tip), key points, a why line for the presenter, a
+  check-in question, and an icon with a color. These are the fields `buildDemoPlan()` reads.
+- **Routes** (`routes/admin/demoSteps.ts`): `GET /api/admin/demo-steps?productId=`, `GET .../demo-steps/summary`
+  (step count and minutes per product), `POST`, `PATCH /:id`, `DELETE /:id`, `POST .../demo-steps/reorder`
+  (`{ productId, ids }`, where `ids` must be exactly that product's steps). Audited `demo_step.create` / `.update` /
+  `.delete` (destructive) / `.reorder`.
+- **Order.** `position` is 0..n-1 within a product and is rewritten on every add, delete and reorder. There is no
+  unique index on it; do not add one, a reorder updates rows one at a time.
+- **No status per step.** The product's demo status (draft / published / retired) decides whether its demo is offered.
+  Steps are deleted with their product.
+- **The page** warns when a product has no opening or closing step, or more than one (only the first is used).
+
+### Still to build in phase 2
+
+Discovery questions, objections, competitor cards, Rescue Me answers, Demo Roles and pains, plus four fictional products
+of sample content in Demo Data.
+
+## Phases still to build
 3. **Demos page** under Work, Plan a Demo / Start a Demo on demo-type activities (a "This is a demo type" checkbox on
    the activity type, not a name match), the meeting picker, ad hoc demos, the Demo Library under Learn and the run sheet.
 4. **Running a demo:** the presenter view for one monitor (floating mini window) and two or more (pop-out window), and

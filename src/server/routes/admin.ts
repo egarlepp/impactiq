@@ -26,6 +26,7 @@ import { eventWebhooksRoutes } from './admin/eventWebhooks.js'
 import { terminologyRoutes } from './admin/terminology.js'
 import { demosAdminRoutes } from './admin/demos.js'
 import { productsImportRoutes } from './admin/productsImport.js'
+import { demoStepsRoutes } from './admin/demoSteps.js'
 import { aiNotesAdminRoutes } from './admin/aiNotes.js'
 import { aiAssessmentsAdminRoutes } from './admin/aiAssessments.js'
 
@@ -108,3 +109,4 @@ adminRouter.use(eventWebhooksRoutes)
 adminRouter.use(terminologyRoutes)
 adminRouter.use(demosAdminRoutes)
 adminRouter.use(productsImportRoutes)
+adminRouter.use(demoStepsRoutes)

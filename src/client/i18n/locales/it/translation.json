@@ -1953,7 +1953,8 @@
       "terminology": "Terminologia",
       "ai_notes": "Note IA",
       "ai_assessments": "Valutazioni IA",
-      "demo_settings": "Impostazioni demo"
+      "demo_settings": "Impostazioni demo",
+      "demo_steps": "Passaggi della demo"
     },
     "role_mgmt": {
       "intro": "Definisca a quali pagine può accedere ciascun ruolo. Il ruolo di amministratore ha sempre accesso completo e non può essere modificato. Le modifiche hanno effetto al caricamento successivo della pagina.",
@@ -2033,7 +2034,8 @@
         "admin_ai_notes": "Admin → Valutazioni IA",
         "activities_ai_assessments": "Scheda Valutazioni (responsabili)",
         "dashboard_ai_assessments": "Dashboard — Punteggi delle valutazioni IA",
-        "admin_demo_settings": "Admin → Impostazioni demo"
+        "admin_demo_settings": "Admin → Impostazioni demo",
+        "admin_demo_steps": "Admin → Passaggi della demo"
       },
       "count_summary": "{{granted}}/{{total}} concessi a {{role}}"
     },
@@ -4650,6 +4652,73 @@
       "turn_off": "Disattiva",
       "turn_off_confirm": "Disattivare Demo? Tutte le schermate Demo e i campi demo in Prodotti vengono nascosti a tutti. Non viene eliminato nulla e riattivandolo torna tutto.",
       "building_note": "Demo è ancora in fase di sviluppo. Per ora, attivandolo compaiono i campi demo in Admin → Prodotti. La pagina Demo, la Libreria demo e il resto dei Contenuti demo arriveranno nelle prossime versioni."
+    },
+    "demo_steps": {
+      "title": "Passaggi della demo",
+      "description": "I passaggi della demo di ogni prodotto, nell'ordine in cui vengono presentati. Ogni passaggio indica cosa dire, cosa fare a schermo e i punti da far arrivare. Quando si pianifica una demo, i passaggi vengono scelti in base alla durata della riunione: prima quelli obbligatori, poi quelli facoltativi se resta tempo.",
+      "no_products": "Non ci sono ancora prodotti. Aggiungine uno, poi scrivi qui i passaggi della sua demo.",
+      "open_products": "Apri Prodotti",
+      "product_label": "Prodotto",
+      "product_option": "{{name}} ({{count}})",
+      "product_status": "Stato della demo: {{status}}",
+      "add": "Aggiungi passaggio",
+      "add_title": "Aggiungi un passaggio della demo",
+      "edit_title": "Modifica passaggio della demo",
+      "empty": "{{name}} non ha ancora passaggi della demo.",
+      "empty_hint": "Inizia con un passaggio di apertura che dia il contesto, aggiungi i passaggi principali nell'ordine in cui li presenti e termina con un passaggio di chiusura.",
+      "summary_steps": "Passaggi: {{count}}",
+      "summary_total": "{{minutes}} min in totale",
+      "summary_required": "{{minutes}} min obbligatori",
+      "warn_no_opening": "Nessun passaggio di apertura. Una demo di questo prodotto inizia direttamente dal primo passaggio principale.",
+      "warn_many_openings": "Più di un passaggio di apertura. Viene usato solo il primo.",
+      "warn_no_closing": "Nessun passaggio di chiusura. Una demo di questo prodotto termina con l'ultimo passaggio principale.",
+      "warn_many_closings": "Più di un passaggio di chiusura. Viene usato solo il primo.",
+      "role_opening": "Apertura",
+      "role_core": "Principale",
+      "role_closing": "Chiusura",
+      "role_opening_hint": "Avvia la demo. Una demo che combina più prodotti si apre una sola volta, con l'apertura del primo prodotto.",
+      "role_core_hint": "Parte del racconto principale. Sono i passaggi tagliati o mantenuti in base alla durata della riunione.",
+      "role_closing_hint": "Conclude la demo. Una demo che combina più prodotti si chiude una sola volta, con la chiusura del primo prodotto.",
+      "minutes": "{{count}} min",
+      "optional": "Facoltativo",
+      "count_talk": "Discorso: {{count}}",
+      "count_do": "A schermo: {{count}}",
+      "count_points": "Punti chiave: {{count}}",
+      "move_up": "Sposta su",
+      "move_down": "Sposta giù",
+      "delete_confirm": "Eliminare il passaggio \"{{title}}\"? L'operazione non può essere annullata.",
+      "section_basics": "Informazioni di base",
+      "section_say": "Cosa dire",
+      "section_do": "Cosa fare a schermo",
+      "field_title": "Titolo",
+      "field_title_placeholder": "es. Dare il contesto",
+      "field_minutes": "Minuti",
+      "field_minutes_hint": "Quanto dura di solito questo passaggio, da 0 a {{max}}.",
+      "field_role": "Parte della demo",
+      "field_optional": "Passaggio facoltativo",
+      "field_optional_hint": "È il primo a essere escluso quando la riunione è breve.",
+      "field_icon": "Icona",
+      "field_icon_color": "Colore dell'icona",
+      "field_why": "Perché questo passaggio conta",
+      "field_why_hint": "Una riga per chi presenta sullo scopo di questo passaggio. Non viene letta ad alta voce.",
+      "field_talk_track": "Discorso",
+      "field_talk_track_hint": "Cosa dire, un concetto per voce, in ordine.",
+      "field_key_points": "Punti chiave",
+      "field_key_points_hint": "I punti che il pubblico deve ricordare di questo passaggio.",
+      "field_check_in": "Domanda di verifica",
+      "field_check_in_placeholder": "es. Come lo gestite oggi?",
+      "field_check_in_hint": "Una domanda da porre prima di proseguire.",
+      "field_do_hint": "Cosa fare clic o mostrare, in ordine. Aggiungi dove trovarlo e un suggerimento, se utile.",
+      "do_action": "Azione",
+      "do_action_placeholder": "Cosa fare, es. Aprire l'elenco dei criteri",
+      "do_nav": "Dove",
+      "do_nav_placeholder": "Dove trovarlo, es. Impostazioni → Criteri",
+      "do_tip": "Suggerimento",
+      "do_tip_placeholder": "Suggerimento per chi presenta",
+      "add_talk": "Aggiungi riga",
+      "add_point": "Aggiungi punto chiave",
+      "add_do": "Aggiungi azione",
+      "remove_line": "Rimuovi"
     }
   },
   "nudge": {
@@ -5235,7 +5304,12 @@
       "outlook_unknown": "Outlook non ha ancora comunicato il fuso orario della tua casella di posta. Riprova tra un minuto."
     },
     "demos": {
-      "settings_invalid": "Indica se Demo è attivo o disattivo."
+      "settings_invalid": "Indica se Demo è attivo o disattivo.",
+      "disabled": "Le demo sono disattivate. Un amministratore dell'app può attivarle in Admin → Contenuti demo → Impostazioni demo.",
+      "step_invalid": "Controlla il passaggio: servono un titolo e una durata tra 0 e 120 minuti.",
+      "product_not_found": "Quel prodotto non esiste più.",
+      "step_limit": "Questo prodotto ha già il numero massimo di passaggi.",
+      "reorder_mismatch": "I passaggi sono cambiati durante il riordino. Ricarica la pagina e riprova."
     },
     "products": {
       "import_invalid": "Scegli almeno un elemento da importare."

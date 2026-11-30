@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.485.0',
+    date: '2026-11-30',
+    highlights: [
+      { category: 'feature', text: 'Admin → Demo Content has a Demo Steps page (App Admins, while Demos is on). Pick a product and write its demo as ordered steps: what to say, what to do on screen, the key points and a check-in question.' },
+      { category: 'feature', text: 'Each step has a length, a part of the demo (opening, main or closing) and can be marked optional, so a planned demo can be fitted to the meeting. The page adds up the minutes and warns when a product has no opening or closing step.' },
+    ],
+  },
+  {
     version: '1.484.0',
     date: '2026-11-30',
     highlights: [

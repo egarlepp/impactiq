@@ -204,6 +204,7 @@ const PAGE_TREE: PageGroup[] = [
         labelKey: 'admin.categories.demo_content',
         pages: [
           { key: 'admin.demo_settings', labelKey: 'admin.role_mgmt.page.admin_demo_settings' },
+          { key: 'admin.demo_steps', labelKey: 'admin.role_mgmt.page.admin_demo_steps' },
         ],
       },
       {
