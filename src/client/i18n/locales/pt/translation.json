@@ -1933,7 +1933,8 @@
       "terminology": "Terminologia",
       "ai_notes": "Notas de IA",
       "ai_assessments": "Avaliações de IA",
-      "demo_settings": "Configurações de demos"
+      "demo_settings": "Configurações de demos",
+      "demo_steps": "Etapas da demo"
     },
     "role_mgmt": {
       "intro": "Defina quais páginas cada perfil pode acessar. O perfil Admin sempre tem acesso total e não pode ser alterado. As alterações entram em vigor no próximo carregamento da página.",
@@ -2013,7 +2014,8 @@
         "admin_ai_notes": "Admin → Avaliações de IA",
         "activities_ai_assessments": "Aba Avaliações (líderes)",
         "dashboard_ai_assessments": "Painel — Pontuações das avaliações de IA",
-        "admin_demo_settings": "Admin → Configurações de demos"
+        "admin_demo_settings": "Admin → Configurações de demos",
+        "admin_demo_steps": "Admin → Etapas da demo"
       },
       "count_summary": "{{granted}}/{{total}} concedidos a {{role}}"
     },
@@ -4630,6 +4632,73 @@
       "turn_off": "Desativar",
       "turn_off_confirm": "Desativar Demos? Todas as telas de Demos e os campos de demo em Produtos ficam ocultos para todos. Nada é excluído, e ao reativar tudo volta.",
       "building_note": "Demos ainda está em desenvolvimento. Por enquanto, ativá-lo mostra os campos de demo em Admin → Produtos. A página Demos, a Biblioteca de demos e o restante do Conteúdo de demos chegam em versões futuras."
+    },
+    "demo_steps": {
+      "title": "Etapas da demo",
+      "description": "As etapas da demo de cada produto, na ordem em que são apresentadas. Cada etapa diz o que falar, o que fazer na tela e os pontos que devem ficar claros. Ao planejar uma demo, as etapas são escolhidas conforme a duração da reunião: primeiro as obrigatórias e as opcionais se houver tempo.",
+      "no_products": "Ainda não há produtos. Adicione um e depois escreva aqui as etapas da demo.",
+      "open_products": "Abrir Produtos",
+      "product_label": "Produto",
+      "product_option": "{{name}} ({{count}})",
+      "product_status": "Status da demo: {{status}}",
+      "add": "Adicionar etapa",
+      "add_title": "Adicionar uma etapa da demo",
+      "edit_title": "Editar etapa da demo",
+      "empty": "{{name}} ainda não tem etapas de demo.",
+      "empty_hint": "Comece com uma etapa de abertura que dê o contexto, adicione as etapas principais na ordem em que você apresenta e termine com uma etapa de encerramento.",
+      "summary_steps": "Etapas: {{count}}",
+      "summary_total": "{{minutes}} min no total",
+      "summary_required": "{{minutes}} min obrigatórios",
+      "warn_no_opening": "Sem etapa de abertura. Uma demo deste produto começa direto na primeira etapa principal.",
+      "warn_many_openings": "Mais de uma etapa de abertura. Só a primeira é usada.",
+      "warn_no_closing": "Sem etapa de encerramento. Uma demo deste produto termina na última etapa principal.",
+      "warn_many_closings": "Mais de uma etapa de encerramento. Só a primeira é usada.",
+      "role_opening": "Abertura",
+      "role_core": "Principal",
+      "role_closing": "Encerramento",
+      "role_opening_hint": "Inicia a demo. Uma demo que combina produtos abre uma única vez, com a abertura do primeiro produto.",
+      "role_core_hint": "Parte da história principal. São as etapas cortadas ou mantidas conforme a duração da reunião.",
+      "role_closing_hint": "Encerra a demo. Uma demo que combina produtos encerra uma única vez, com o encerramento do primeiro produto.",
+      "minutes": "{{count}} min",
+      "optional": "Opcional",
+      "count_talk": "Roteiro: {{count}}",
+      "count_do": "Na tela: {{count}}",
+      "count_points": "Pontos-chave: {{count}}",
+      "move_up": "Mover para cima",
+      "move_down": "Mover para baixo",
+      "delete_confirm": "Excluir a etapa \"{{title}}\"? Isso não pode ser desfeito.",
+      "section_basics": "Básico",
+      "section_say": "O que dizer",
+      "section_do": "O que fazer na tela",
+      "field_title": "Título",
+      "field_title_placeholder": "ex.: Dar o contexto",
+      "field_minutes": "Minutos",
+      "field_minutes_hint": "Quanto tempo esta etapa costuma levar, de 0 a {{max}}.",
+      "field_role": "Parte da demo",
+      "field_optional": "Etapa opcional",
+      "field_optional_hint": "É a primeira a ser deixada de fora quando a reunião é curta.",
+      "field_icon": "Ícone",
+      "field_icon_color": "Cor do ícone",
+      "field_why": "Por que esta etapa importa",
+      "field_why_hint": "Uma linha para quem apresenta sobre a finalidade desta etapa. Não é lida em voz alta.",
+      "field_talk_track": "Roteiro",
+      "field_talk_track_hint": "O que dizer, uma ideia por entrada, em ordem.",
+      "field_key_points": "Pontos-chave",
+      "field_key_points_hint": "Os pontos que o público deve lembrar desta etapa.",
+      "field_check_in": "Pergunta de verificação",
+      "field_check_in_placeholder": "ex.: Como vocês lidam com isso hoje?",
+      "field_check_in_hint": "Uma pergunta antes de seguir em frente.",
+      "field_do_hint": "O que clicar ou mostrar, em ordem. Adicione onde encontrar e uma dica, se ajudar.",
+      "do_action": "Ação",
+      "do_action_placeholder": "O que fazer, ex.: Abrir a lista de políticas",
+      "do_nav": "Onde",
+      "do_nav_placeholder": "Onde encontrar, ex.: Configurações → Políticas",
+      "do_tip": "Dica",
+      "do_tip_placeholder": "Dica para quem apresenta",
+      "add_talk": "Adicionar linha",
+      "add_point": "Adicionar ponto-chave",
+      "add_do": "Adicionar ação",
+      "remove_line": "Remover"
     }
   },
   "nudge": {
@@ -5215,7 +5284,12 @@
       "outlook_unknown": "O Outlook ainda não informou o fuso horário da sua caixa de correio. Tente novamente em um minuto."
     },
     "demos": {
-      "settings_invalid": "Informe se Demos está ativado ou desativado."
+      "settings_invalid": "Informe se Demos está ativado ou desativado.",
+      "disabled": "As demos estão desativadas. Um administrador do aplicativo pode ativá-las em Admin → Conteúdo de demos → Configurações de demos.",
+      "step_invalid": "Verifique a etapa: ela precisa de um título e de uma duração entre 0 e 120 minutos.",
+      "product_not_found": "Esse produto não existe mais.",
+      "step_limit": "Este produto já tem o número máximo de etapas.",
+      "reorder_mismatch": "As etapas mudaram enquanto você reordenava. Recarregue a página e tente novamente."
     },
     "products": {
       "import_invalid": "Escolha pelo menos um item para importar."

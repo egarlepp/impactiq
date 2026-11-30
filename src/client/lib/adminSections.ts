@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import {
-  Building2, ListChecks, ArrowLeftRight, BellRing, Users, Tags, BarChart3, Palette, Plug, ShieldCheck, Sparkles, CalendarClock, Package, FileClock, Monitor, Upload, DollarSign, Handshake, History, Bookmark, Mail, Clock, Bot, Activity as ActivityIcon, Link2, Gauge, RefreshCw, PlaneTakeoff, HeartPulse, Megaphone, DatabaseBackup, Webhook, SpellCheck, ClipboardCheck, Presentation,
+  Building2, ListChecks, ArrowLeftRight, BellRing, Users, Tags, BarChart3, Palette, Plug, ShieldCheck, Sparkles, CalendarClock, Package, FileClock, Monitor, Upload, DollarSign, Handshake, History, Bookmark, Mail, Clock, Bot, Activity as ActivityIcon, Link2, Gauge, RefreshCw, PlaneTakeoff, HeartPulse, Megaphone, DatabaseBackup, Webhook, SpellCheck, ClipboardCheck, Presentation, ListOrdered,
 } from 'lucide-react'
 import { hasPermission, type CurrentUser } from '../hooks/useCurrentUser.js'
 
@@ -46,8 +46,9 @@ export type Section =
   | 'mcp_activity'
   | 'backup'
   | 'demo_settings'
+  | 'demo_steps'
 
-export const GLOBAL_SECTIONS: Section[] = ['teams', 'theming', 'integrations', 'email_communications', 'role_management', 'demo_data', 'calendars', 'products', 'audit_log', 'login_history', 'crm_sync', 'activity_health', 'capacity_groups', 'cost_groups', 'activity_templates', 'scheduling', 'db_health', 'mcp_server', 'ai_assistant', 'event_webhooks', 'mcp_activity', 'historical_import', 'backup', 'terminology', 'demo_settings']
+export const GLOBAL_SECTIONS: Section[] = ['teams', 'theming', 'integrations', 'email_communications', 'role_management', 'demo_data', 'calendars', 'products', 'audit_log', 'login_history', 'crm_sync', 'activity_health', 'capacity_groups', 'cost_groups', 'activity_templates', 'scheduling', 'db_health', 'mcp_server', 'ai_assistant', 'event_webhooks', 'mcp_activity', 'historical_import', 'backup', 'terminology', 'demo_settings', 'demo_steps']
 
 // Sections only the App Admin can see. Team admins manage day-to-day rules,
 // users, picklists and capacity, but cannot touch SF field mappings, theming,
@@ -60,7 +61,7 @@ export const GLOBAL_SECTIONS: Section[] = ['teams', 'theming', 'integrations', '
 // else is governed by SECTION_TO_PAGE_KEY + hasPermission below.
 // Terminology (v1.446.0) renames Activity Types on every team. Demo Settings
 // (v1.483.0) shows or hides Demos for every team.
-export const APP_ADMIN_ONLY: Section[] = ['teams', 'role_management', 'email_communications', 'historical_import', 'backup', 'ai_assistant', 'event_webhooks', 'terminology', 'demo_settings']
+export const APP_ADMIN_ONLY: Section[] = ['teams', 'role_management', 'email_communications', 'historical_import', 'backup', 'ai_assistant', 'event_webhooks', 'terminology', 'demo_settings', 'demo_steps']
 
 export const SECTION_ICONS: Record<Section, ComponentType<{ className?: string }>> = {
   teams: Building2,
@@ -100,6 +101,7 @@ export const SECTION_ICONS: Record<Section, ComponentType<{ className?: string }
   mcp_activity: ActivityIcon,
   backup: DatabaseBackup,
   demo_settings: Presentation,
+  demo_steps: ListOrdered,
 }
 
 // Old section keys that moved: Workplace → AI Notes is now the Settings tab
@@ -136,7 +138,7 @@ export const ADMIN_CATEGORIES: { key: string; labelKey: string; items: Section[]
   {
     key: 'demo_content',
     labelKey: 'admin.categories.demo_content',
-    items: ['demo_settings'],
+    items: ['demo_settings', 'demo_steps'],
   },
   {
     key: 'integrations_cat',
@@ -205,11 +207,17 @@ export const SECTION_TO_PAGE_KEY: Record<Section, string> = {
   mcp_activity: 'admin.mcp_activity',
   backup: 'admin.backup',
   demo_settings: 'admin.demo_settings',
+  demo_steps: 'admin.demo_steps',
 }
 
 /** Whether this user can open an Admin section: App Admins see everything;
  *  others need the section's Role Management page key, and never get an
  *  APP_ADMIN_ONLY section whatever the matrix says. */
+// Demo Content pages that only show while Demos is on (Demo Settings always
+// shows, since it holds the switch). Admin and the header search hide these
+// with useDemosEnabled().
+export const DEMOS_ONLY_SECTIONS: readonly Section[] = ['demo_steps']
+
 export function canOpenAdminSection(user: CurrentUser | null, key: Section): boolean {
   if (user?.isAppAdmin) return true
   if (APP_ADMIN_ONLY.includes(key)) return false

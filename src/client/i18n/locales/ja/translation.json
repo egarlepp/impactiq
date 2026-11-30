@@ -1933,7 +1933,8 @@
       "terminology": "用語",
       "ai_notes": "AI ノート",
       "ai_assessments": "AI 評価",
-      "demo_settings": "デモ設定"
+      "demo_settings": "デモ設定",
+      "demo_steps": "デモステップ"
     },
     "role_mgmt": {
       "intro": "各ロールがアクセスできるページを定義します。Admin ロールは常に全アクセスで、変更できません。変更は次のページ読み込みで反映されます。",
@@ -2013,7 +2014,8 @@
         "admin_ai_notes": "管理 → AI 評価",
         "activities_ai_assessments": "評価タブ（リーダー）",
         "dashboard_ai_assessments": "ダッシュボード — AI 評価スコア",
-        "admin_demo_settings": "管理 → デモ設定"
+        "admin_demo_settings": "管理 → デモ設定",
+        "admin_demo_steps": "管理 → デモステップ"
       },
       "count_summary": "{{role}} に {{granted}}/{{total}} 付与"
     },
@@ -4630,6 +4632,73 @@
       "turn_off": "オフにする",
       "turn_off_confirm": "デモをオフにしますか？すべてのデモ画面と製品のデモ用項目が全員に対して非表示になります。何も削除されず、再度オンにするとすべて元に戻ります。",
       "building_note": "デモ機能は現在開発中です。現時点では、オンにすると 管理 → 製品 にデモ用の項目が表示されます。デモページ、デモライブラリ、その他のデモコンテンツは今後のリリースで追加されます。"
+    },
+    "demo_steps": {
+      "title": "デモステップ",
+      "description": "各製品のデモのステップを、提示する順番で管理します。各ステップには、話す内容、画面で行う操作、伝えたい要点を記載します。デモを計画すると、会議の長さに合わせてステップが選ばれます。必須のステップが優先され、時間があれば任意のステップが加わります。",
+      "no_products": "まだ製品がありません。先に製品を追加してから、ここでデモステップを作成してください。",
+      "open_products": "製品を開く",
+      "product_label": "製品",
+      "product_option": "{{name}} ({{count}})",
+      "product_status": "デモのステータス: {{status}}",
+      "add": "ステップを追加",
+      "add_title": "デモステップを追加",
+      "edit_title": "デモステップを編集",
+      "empty": "{{name}} にはまだデモステップがありません。",
+      "empty_hint": "状況を説明するオープニングのステップから始め、提示する順にメインのステップを追加し、クロージングのステップで締めくくります。",
+      "summary_steps": "ステップ: {{count}}",
+      "summary_total": "合計 {{minutes}} 分",
+      "summary_required": "必須 {{minutes}} 分",
+      "warn_no_opening": "オープニングのステップがありません。この製品のデモは最初のメインステップから始まります。",
+      "warn_many_openings": "オープニングのステップが複数あります。最初の 1 つだけが使われます。",
+      "warn_no_closing": "クロージングのステップがありません。この製品のデモは最後のメインステップで終わります。",
+      "warn_many_closings": "クロージングのステップが複数あります。最初の 1 つだけが使われます。",
+      "role_opening": "オープニング",
+      "role_core": "メイン",
+      "role_closing": "クロージング",
+      "role_opening_hint": "デモを始めるステップです。複数の製品を組み合わせたデモでは、最初の製品のオープニングだけが使われます。",
+      "role_core_hint": "メインの流れの一部です。会議の長さに合わせて省略または採用されるのはこのステップです。",
+      "role_closing_hint": "デモを終えるステップです。複数の製品を組み合わせたデモでは、最初の製品のクロージングだけが使われます。",
+      "minutes": "{{count}} 分",
+      "optional": "任意",
+      "count_talk": "トーク: {{count}}",
+      "count_do": "画面操作: {{count}}",
+      "count_points": "要点: {{count}}",
+      "move_up": "上へ移動",
+      "move_down": "下へ移動",
+      "delete_confirm": "ステップ「{{title}}」を削除しますか？この操作は元に戻せません。",
+      "section_basics": "基本",
+      "section_say": "話す内容",
+      "section_do": "画面で行う操作",
+      "field_title": "タイトル",
+      "field_title_placeholder": "例: 状況を説明する",
+      "field_minutes": "分",
+      "field_minutes_hint": "このステップに通常かかる時間 (0 ～ {{max}})。",
+      "field_role": "デモ内の位置",
+      "field_optional": "任意のステップ",
+      "field_optional_hint": "会議が短いときは最初に省略されます。",
+      "field_icon": "アイコン",
+      "field_icon_color": "アイコンの色",
+      "field_why": "このステップが重要な理由",
+      "field_why_hint": "このステップの目的を発表者に伝える一文です。読み上げません。",
+      "field_talk_track": "トーク",
+      "field_talk_track_hint": "話す内容を、1 項目に 1 つずつ順番に記載します。",
+      "field_key_points": "要点",
+      "field_key_points_hint": "このステップで聞き手に覚えてほしい点です。",
+      "field_check_in": "確認の質問",
+      "field_check_in_placeholder": "例: 現在はどのように対応していますか？",
+      "field_check_in_hint": "次に進む前に尋ねる質問です。",
+      "field_do_hint": "クリックまたは表示するものを順番に記載します。場所と、役立つ場合はヒントも追加します。",
+      "do_action": "操作",
+      "do_action_placeholder": "行う操作 (例: ポリシー一覧を開く)",
+      "do_nav": "場所",
+      "do_nav_placeholder": "場所 (例: 設定 → ポリシー)",
+      "do_tip": "ヒント",
+      "do_tip_placeholder": "発表者向けのヒント",
+      "add_talk": "行を追加",
+      "add_point": "要点を追加",
+      "add_do": "操作を追加",
+      "remove_line": "削除"
     }
   },
   "nudge": {
@@ -5215,7 +5284,12 @@
       "outlook_unknown": "Outlook からメールボックスのタイムゾーンがまだ届いていません。1 分後にもう一度お試しください。"
     },
     "demos": {
-      "settings_invalid": "デモのオン/オフを指定してください。"
+      "settings_invalid": "デモのオン/オフを指定してください。",
+      "disabled": "デモはオフになっています。アプリ管理者が 管理 → デモコンテンツ → デモ設定 でオンにできます。",
+      "step_invalid": "ステップを確認してください。タイトルと 0 ～ 120 分の長さが必要です。",
+      "product_not_found": "その製品はもう存在しません。",
+      "step_limit": "この製品のステップ数は上限に達しています。",
+      "reorder_mismatch": "並べ替え中にステップが変更されました。ページを再読み込みして、もう一度お試しください。"
     },
     "products": {
       "import_invalid": "インポートする項目を 1 つ以上選択してください。"

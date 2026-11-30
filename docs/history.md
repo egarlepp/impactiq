@@ -3262,3 +3262,10 @@
   then apply, re-reads CriteriaIQ on apply, never deletes, never renames an existing product, and refuses to guess when
   two products could be the same item. Imported products start on no team so they don't flood the Log Activity picker.
   The solution graphic and description are left out for now.
+- **v1.485.0: Demo Steps (Demos phase 2, first slice).** Admin → Demo Content → Demo Steps: the steps of one product's
+  demo in order (table `demo_steps`, migration 0190), each with a length, a role (opening, main, closing), an optional
+  flag, talk track, on-screen actions, key points, a why line and a check-in question. App Admin only, refused while
+  Demos is off (`requireDemosEnabled`), and the page is hidden then (`DEMOS_ONLY_SECTIONS`). Positions are rewritten
+  0..n-1 on every add, delete and reorder rather than enforced by a unique index, so a reorder never trips over itself;
+  a reorder must name exactly the product's steps or it is refused whole. Steps have no status of their own: the
+  product's demo status decides whether its demo is offered.

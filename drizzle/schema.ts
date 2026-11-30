@@ -1820,6 +1820,30 @@ export const products = pgTable('products', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
+// v1.485.0: the steps of one product's demo, in order (Admin → Demo Content →
+// Demo Steps, src/shared/demoSteps.ts). The plan builder picks from them to
+// fit a meeting. Checks and the (product_id, position) index are in migration 0190.
+export const demoSteps = pgTable('demo_steps', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+  title: text('title').notNull(),
+  durationMinutes: integer('duration_minutes').notNull(),
+  optional: boolean('optional').default(false).notNull(),
+  // opening | core | closing: a demo of several products opens and closes once.
+  role: text('role').$type<'opening' | 'core' | 'closing'>().default('core').notNull(),
+  talkTrack: jsonb('talk_track').$type<string[]>().default([]).notNull(),
+  doSteps: jsonb('do_steps').$type<{ action: string; nav: string; tip: string }[]>().default([]).notNull(),
+  keyPoints: jsonb('key_points').$type<string[]>().default([]).notNull(),
+  why: text('why').default('').notNull(),
+  checkIn: text('check_in').default('').notNull(),
+  icon: text('icon'),
+  iconColor: text('icon_color'),
+  updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
 export const productTeams = pgTable('product_teams', {
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),

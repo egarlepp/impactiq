@@ -59,6 +59,12 @@ export const AUDIT_ACTIONS = [
   // v1.484.0: Admin → Products → Import from CriteriaIQ; meta counts what was
   // added, linked and updated.
   'product.criteriaiq_import',
+  // v1.485.0: Admin → Demo Content → Demo Steps. meta names the step and its
+  // product; delete is in DESTRUCTIVE_AUDIT_ACTIONS below.
+  'demo_step.create',
+  'demo_step.update',
+  'demo_step.delete',
+  'demo_step.reorder',
   'integration.crm_provider.update',
   'integration.evaluation_source.update',
   'integration.criteriaiq.save',
@@ -220,6 +226,7 @@ export type AuditAction = typeof AUDIT_ACTIONS[number]
 export const DESTRUCTIVE_AUDIT_ACTIONS: readonly AuditAction[] = [
   'ai_assessment.delete',
   'ai_note_profile.delete',
+  'demo_step.delete',
   'user.delete',
   'user.disable',
   'team.delete',

@@ -1933,7 +1933,8 @@
       "terminology": "Terminologie",
       "ai_notes": "KI-Notizen",
       "ai_assessments": "KI-Bewertungen",
-      "demo_settings": "Demo-Einstellungen"
+      "demo_settings": "Demo-Einstellungen",
+      "demo_steps": "Demo-Schritte"
     },
     "role_mgmt": {
       "intro": "Legen Sie fest, auf welche Seiten jede Rolle zugreifen kann. Die Admin-Rolle hat immer Vollzugriff und kann nicht geändert werden. Änderungen werden beim nächsten Seitenladen wirksam.",
@@ -2013,7 +2014,8 @@
         "admin_ai_notes": "Admin → KI-Bewertungen",
         "activities_ai_assessments": "Tab Bewertungen (Leiter)",
         "dashboard_ai_assessments": "Dashboard — KI-Bewertungsergebnisse",
-        "admin_demo_settings": "Admin → Demo-Einstellungen"
+        "admin_demo_settings": "Admin → Demo-Einstellungen",
+        "admin_demo_steps": "Admin → Demo-Schritte"
       },
       "count_summary": "{{granted}}/{{total}} für {{role}} freigegeben"
     },
@@ -4630,6 +4632,73 @@
       "turn_off": "Ausschalten",
       "turn_off_confirm": "Demos ausschalten? Alle Demos-Bildschirme und die Demo-Felder bei Produkten werden für alle ausgeblendet. Es wird nichts gelöscht, und beim Wiedereinschalten ist alles wieder da.",
       "building_note": "Demos wird noch entwickelt. Derzeit zeigt das Einschalten die Demo-Felder unter Admin → Produkte. Die Seite Demos, die Demo-Bibliothek und die übrigen Demo-Inhalte folgen in späteren Versionen."
+    },
+    "demo_steps": {
+      "title": "Demo-Schritte",
+      "description": "Die Schritte der Demo jedes Produkts in der Reihenfolge, in der sie gezeigt werden. Jeder Schritt enthält, was zu sagen ist, was am Bildschirm zu tun ist und welche Punkte ankommen sollen. Beim Planen einer Demo werden die Schritte passend zur Dauer des Meetings ausgewählt: zuerst die erforderlichen, optionale nur, wenn Zeit bleibt.",
+      "no_products": "Es gibt noch keine Produkte. Legen Sie zuerst eines an und schreiben Sie dann hier seine Demo-Schritte.",
+      "open_products": "Produkte öffnen",
+      "product_label": "Produkt",
+      "product_option": "{{name}} ({{count}})",
+      "product_status": "Demo-Status: {{status}}",
+      "add": "Schritt hinzufügen",
+      "add_title": "Demo-Schritt hinzufügen",
+      "edit_title": "Demo-Schritt bearbeiten",
+      "empty": "{{name}} hat noch keine Demo-Schritte.",
+      "empty_hint": "Beginnen Sie mit einem Eröffnungsschritt, der den Rahmen setzt, fügen Sie die Hauptschritte in der Reihenfolge Ihrer Präsentation hinzu und enden Sie mit einem Abschlussschritt.",
+      "summary_steps": "Schritte: {{count}}",
+      "summary_total": "{{minutes}} Min. insgesamt",
+      "summary_required": "{{minutes}} Min. erforderlich",
+      "warn_no_opening": "Kein Eröffnungsschritt. Eine Demo dieses Produkts beginnt direkt mit dem ersten Hauptschritt.",
+      "warn_many_openings": "Mehr als ein Eröffnungsschritt. Nur der erste wird verwendet.",
+      "warn_no_closing": "Kein Abschlussschritt. Eine Demo dieses Produkts endet mit dem letzten Hauptschritt.",
+      "warn_many_closings": "Mehr als ein Abschlussschritt. Nur der erste wird verwendet.",
+      "role_opening": "Eröffnung",
+      "role_core": "Hauptteil",
+      "role_closing": "Abschluss",
+      "role_opening_hint": "Beginnt die Demo. Eine Demo mit mehreren Produkten wird nur einmal eröffnet, mit der Eröffnung des ersten Produkts.",
+      "role_core_hint": "Teil der Hauptgeschichte. Diese Schritte werden je nach Meetingdauer gekürzt oder behalten.",
+      "role_closing_hint": "Beendet die Demo. Eine Demo mit mehreren Produkten wird nur einmal abgeschlossen, mit dem Abschluss des ersten Produkts.",
+      "minutes": "{{count}} Min.",
+      "optional": "Optional",
+      "count_talk": "Sprechtext: {{count}}",
+      "count_do": "Am Bildschirm: {{count}}",
+      "count_points": "Kernpunkte: {{count}}",
+      "move_up": "Nach oben",
+      "move_down": "Nach unten",
+      "delete_confirm": "Schritt „{{title}}“ löschen? Dies kann nicht rückgängig gemacht werden.",
+      "section_basics": "Grundlagen",
+      "section_say": "Was zu sagen ist",
+      "section_do": "Was am Bildschirm zu tun ist",
+      "field_title": "Titel",
+      "field_title_placeholder": "z. B. Den Rahmen setzen",
+      "field_minutes": "Minuten",
+      "field_minutes_hint": "Wie lange dieser Schritt üblicherweise dauert, 0 bis {{max}}.",
+      "field_role": "Teil der Demo",
+      "field_optional": "Optionaler Schritt",
+      "field_optional_hint": "Wird bei kurzen Meetings zuerst weggelassen.",
+      "field_icon": "Symbol",
+      "field_icon_color": "Symbolfarbe",
+      "field_why": "Warum dieser Schritt wichtig ist",
+      "field_why_hint": "Ein Hinweis für die präsentierende Person, wozu dieser Schritt dient. Wird nicht vorgelesen.",
+      "field_talk_track": "Sprechtext",
+      "field_talk_track_hint": "Was zu sagen ist, ein Gedanke pro Eintrag, in Reihenfolge.",
+      "field_key_points": "Kernpunkte",
+      "field_key_points_hint": "Die Punkte, die das Publikum aus diesem Schritt mitnehmen soll.",
+      "field_check_in": "Rückfrage",
+      "field_check_in_placeholder": "z. B. Wie lösen Sie das heute?",
+      "field_check_in_hint": "Eine Frage, bevor es weitergeht.",
+      "field_do_hint": "Was der Reihe nach angeklickt oder gezeigt wird. Ergänzen Sie, wo es zu finden ist, und bei Bedarf einen Tipp.",
+      "do_action": "Aktion",
+      "do_action_placeholder": "Was zu tun ist, z. B. Richtlinienliste öffnen",
+      "do_nav": "Wo",
+      "do_nav_placeholder": "Wo es zu finden ist, z. B. Einstellungen → Richtlinien",
+      "do_tip": "Tipp",
+      "do_tip_placeholder": "Tipp für die präsentierende Person",
+      "add_talk": "Zeile hinzufügen",
+      "add_point": "Kernpunkt hinzufügen",
+      "add_do": "Aktion hinzufügen",
+      "remove_line": "Entfernen"
     }
   },
   "nudge": {
@@ -5215,7 +5284,12 @@
       "outlook_unknown": "Outlook hat die Zeitzone Ihres Postfachs noch nicht gemeldet. Versuchen Sie es in einer Minute erneut."
     },
     "demos": {
-      "settings_invalid": "Geben Sie an, ob Demos ein- oder ausgeschaltet ist."
+      "settings_invalid": "Geben Sie an, ob Demos ein- oder ausgeschaltet ist.",
+      "disabled": "Demos ist ausgeschaltet. Ein App-Admin kann es unter Admin → Demo-Inhalte → Demo-Einstellungen einschalten.",
+      "step_invalid": "Prüfen Sie den Schritt: Er braucht einen Titel und eine Dauer zwischen 0 und 120 Minuten.",
+      "product_not_found": "Dieses Produkt existiert nicht mehr.",
+      "step_limit": "Dieses Produkt hat bereits die maximale Anzahl an Schritten.",
+      "reorder_mismatch": "Die Schritte haben sich während des Sortierens geändert. Laden Sie die Seite neu und versuchen Sie es erneut."
     },
     "products": {
       "import_invalid": "Wählen Sie mindestens einen Eintrag zum Importieren aus."

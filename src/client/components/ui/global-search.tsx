@@ -13,7 +13,8 @@ import { useTeam } from '../../hooks/useTeam.js'
 import { dashboardHref, visibleDashboardGroups } from '../../lib/dashboardTabs.js'
 import { GUIDE_DISTINCTIONS_ANCHOR, guideCardTypes, guideTypeAnchor } from '../../lib/activityTypeGuide.js'
 import { SETTINGS_PAGE, visibleAppPages } from '../../lib/appPages.js'
-import { ADMIN_CATEGORIES, SECTION_ICONS, canOpenAdminSection } from '../../lib/adminSections.js'
+import { ADMIN_CATEGORIES, DEMOS_ONLY_SECTIONS, SECTION_ICONS, canOpenAdminSection } from '../../lib/adminSections.js'
+import { useDemosEnabled } from '../../store/demos.js'
 import { HOW_TO_USE_SECTIONS, HOW_TO_USE_SECTION_PAGE_KEY, howToUseHref } from '../../lib/howToUse.js'
 
 // v1.420.0: VectorIQ-style global search in the page header. Opens from the
@@ -113,6 +114,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
   const { user } = useCurrentUser()
   const crmCtx = useCrmLabelContext()
+  const demosEnabled = useDemosEnabled()
   const projectsOn = useProjectsEnabled()
   const { active, activityTypes, subtypesByTypeId } = useTeam()
   const canGuide = hasPermission(user, 'guide')
@@ -208,7 +210,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
 
     const adminItems: ResultItem[] = hasPermission(user, 'admin')
       ? ADMIN_CATEGORIES.flatMap((cat) => cat.items
-        .filter((key) => canOpenAdminSection(user, key))
+        .filter((key) => canOpenAdminSection(user, key) && (demosEnabled || !DEMOS_ONLY_SECTIONS.includes(key)))
         .map((key) => ({
           key: `admin:${key}`,
           label: t(`admin.sections.${key}`, { context: crmCtx }),
@@ -261,7 +263,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
       { key: 'help', label: t('search.groups.help'), items: help },
       { key: 'activities', label: t('search.groups.activities'), items: acts },
     ].filter((g) => g.items.length > 0)
-  }, [needle, user, t, crmCtx, activities, projectsOn, canGuide, guideTeamId, activityTypes, subtypesByTypeId, distinctions])
+  }, [needle, user, t, crmCtx, demosEnabled, activities, projectsOn, canGuide, guideTeamId, activityTypes, subtypesByTypeId, distinctions])
 
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups])
   useEffect(() => { setHighlight(0) }, [needle])

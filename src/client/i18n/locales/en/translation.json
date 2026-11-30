@@ -1953,7 +1953,8 @@
       "terminology": "Terminology",
       "ai_notes": "AI Notes",
       "ai_assessments": "AI Assessments",
-      "demo_settings": "Demo Settings"
+      "demo_settings": "Demo Settings",
+      "demo_steps": "Demo Steps"
     },
     "sync_issues": {
       "empty": "No {{crm}} sync issues right now. 🎉",
@@ -2284,7 +2285,8 @@
         "admin_ai_notes": "Admin → AI Assessments",
         "activities_ai_assessments": "Assessments tab (Leaders)",
         "dashboard_ai_assessments": "Dashboard — AI Assessment Scores",
-        "admin_demo_settings": "Admin → Demo Settings"
+        "admin_demo_settings": "Admin → Demo Settings",
+        "admin_demo_steps": "Admin → Demo Steps"
       },
       "count_summary": "{{granted}}/{{total}} granted to {{role}}"
     },
@@ -4650,6 +4652,73 @@
       "turn_off": "Turn off",
       "turn_off_confirm": "Turn Demos off? Every Demos screen and the demo fields on Products are hidden for everyone. Nothing is deleted, and turning it back on brings it all back.",
       "building_note": "Demos is still being built. Today, turning it on shows the demo fields on Admin → Products. The Demos page, the Demo Library and the rest of Demo Content arrive in later releases."
+    },
+    "demo_steps": {
+      "title": "Demo Steps",
+      "description": "The steps of each product's demo, in the order they are presented. Each step says what to say, what to do on screen and the points to land. When someone plans a demo, steps are picked to fit the length of the meeting: required steps first, optional ones if there is time.",
+      "no_products": "There are no products yet. Add one first, then write its demo steps here.",
+      "open_products": "Open Products",
+      "product_label": "Product",
+      "product_option": "{{name}} ({{count}})",
+      "product_status": "Demo status: {{status}}",
+      "add": "Add Step",
+      "add_title": "Add a demo step",
+      "edit_title": "Edit demo step",
+      "empty": "{{name}} has no demo steps yet.",
+      "empty_hint": "Start with an opening step that sets the scene, add the main steps in the order you present them, and finish with a closing step.",
+      "summary_steps": "Steps: {{count}}",
+      "summary_total": "{{minutes}} min in all",
+      "summary_required": "{{minutes}} min required",
+      "warn_no_opening": "No opening step. A demo of this product starts straight in the first main step.",
+      "warn_many_openings": "More than one opening step. Only the first is used.",
+      "warn_no_closing": "No closing step. A demo of this product ends on its last main step.",
+      "warn_many_closings": "More than one closing step. Only the first is used.",
+      "role_opening": "Opening",
+      "role_core": "Main",
+      "role_closing": "Closing",
+      "role_opening_hint": "Starts the demo. A demo that combines products opens once, with the first product's opening.",
+      "role_core_hint": "Part of the main story. These are the steps cut or kept to fit the meeting.",
+      "role_closing_hint": "Ends the demo. A demo that combines products closes once, with the first product's closing.",
+      "minutes": "{{count}} min",
+      "optional": "Optional",
+      "count_talk": "Talk track: {{count}}",
+      "count_do": "On screen: {{count}}",
+      "count_points": "Key points: {{count}}",
+      "move_up": "Move up",
+      "move_down": "Move down",
+      "delete_confirm": "Delete the step \"{{title}}\"? This cannot be undone.",
+      "section_basics": "Basics",
+      "section_say": "What to say",
+      "section_do": "What to do on screen",
+      "field_title": "Title",
+      "field_title_placeholder": "e.g. Set the scene",
+      "field_minutes": "Minutes",
+      "field_minutes_hint": "How long this step usually takes, 0 to {{max}}.",
+      "field_role": "Part of the demo",
+      "field_optional": "Optional step",
+      "field_optional_hint": "Left out first when the meeting is short.",
+      "field_icon": "Icon",
+      "field_icon_color": "Icon Color",
+      "field_why": "Why this step matters",
+      "field_why_hint": "A line for the presenter on what this step is for. Not read out.",
+      "field_talk_track": "Talk track",
+      "field_talk_track_hint": "What to say, one thought per entry, in order.",
+      "field_key_points": "Key points",
+      "field_key_points_hint": "The points the audience should remember from this step.",
+      "field_check_in": "Check-in question",
+      "field_check_in_placeholder": "e.g. How do you handle this today?",
+      "field_check_in_hint": "A question to ask before moving on.",
+      "field_do_hint": "What to click or show, in order. Add where to find it and a tip if it helps.",
+      "do_action": "Action",
+      "do_action_placeholder": "What to do, e.g. Open the policy list",
+      "do_nav": "Where",
+      "do_nav_placeholder": "Where to find it, e.g. Settings → Policies",
+      "do_tip": "Tip",
+      "do_tip_placeholder": "Tip for the presenter",
+      "add_talk": "Add Line",
+      "add_point": "Add Key Point",
+      "add_do": "Add Action",
+      "remove_line": "Remove"
     }
   },
   "nudge": {
@@ -5235,7 +5304,12 @@
       "outlook_unknown": "Outlook hasn't reported your mailbox timezone yet. Try again in a minute."
     },
     "demos": {
-      "settings_invalid": "Send whether Demos is on or off."
+      "settings_invalid": "Send whether Demos is on or off.",
+      "disabled": "Demos is turned off. An App Admin can turn it on under Admin → Demo Content → Demo Settings.",
+      "step_invalid": "Check the step: it needs a title and a length between 0 and 120 minutes.",
+      "product_not_found": "That product no longer exists.",
+      "step_limit": "This product already has the most steps it can hold.",
+      "reorder_mismatch": "The steps changed while you were reordering. Reload the page and try again."
     },
     "products": {
       "import_invalid": "Choose at least one item to import."

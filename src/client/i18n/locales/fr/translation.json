@@ -1933,7 +1933,8 @@
       "terminology": "Terminologie",
       "ai_notes": "Notes IA",
       "ai_assessments": "Évaluations IA",
-      "demo_settings": "Paramètres des démos"
+      "demo_settings": "Paramètres des démos",
+      "demo_steps": "Étapes de démo"
     },
     "role_mgmt": {
       "intro": "Définissez les pages auxquelles chaque rôle peut accéder. Le rôle Administrateur a toujours un accès complet et ne peut pas être modifié. Les changements prennent effet au prochain chargement de page.",
@@ -2013,7 +2014,8 @@
         "admin_ai_notes": "Admin → Évaluations IA",
         "activities_ai_assessments": "Onglet Évaluations (responsables)",
         "dashboard_ai_assessments": "Tableau de bord — Scores des évaluations IA",
-        "admin_demo_settings": "Admin → Paramètres des démos"
+        "admin_demo_settings": "Admin → Paramètres des démos",
+        "admin_demo_steps": "Admin → Étapes de démo"
       },
       "count_summary": "{{granted}}/{{total}} accordés à {{role}}"
     },
@@ -4630,6 +4632,73 @@
       "turn_off": "Désactiver",
       "turn_off_confirm": "Désactiver Démos ? Tous les écrans Démos et les champs de démo des Produits sont masqués pour tout le monde. Rien n'est supprimé, et tout revient à la réactivation.",
       "building_note": "Démos est encore en cours de développement. Pour l'instant, l'activer affiche les champs de démo dans Admin → Produits. La page Démos, la Bibliothèque de démos et le reste du Contenu des démos arriveront dans de prochaines versions."
+    },
+    "demo_steps": {
+      "title": "Étapes de démo",
+      "description": "Les étapes de la démo de chaque produit, dans l'ordre de présentation. Chaque étape indique quoi dire, quoi faire à l'écran et les points à faire passer. Lors de la planification d'une démo, les étapes sont choisies selon la durée de la réunion : les étapes obligatoires d'abord, les facultatives s'il reste du temps.",
+      "no_products": "Il n'y a pas encore de produit. Ajoutez-en un, puis rédigez ici ses étapes de démo.",
+      "open_products": "Ouvrir Produits",
+      "product_label": "Produit",
+      "product_option": "{{name}} ({{count}})",
+      "product_status": "Statut de démo : {{status}}",
+      "add": "Ajouter une étape",
+      "add_title": "Ajouter une étape de démo",
+      "edit_title": "Modifier l'étape de démo",
+      "empty": "{{name}} n'a pas encore d'étapes de démo.",
+      "empty_hint": "Commencez par une étape d'ouverture qui pose le contexte, ajoutez les étapes principales dans l'ordre de présentation et terminez par une étape de clôture.",
+      "summary_steps": "Étapes : {{count}}",
+      "summary_total": "{{minutes}} min au total",
+      "summary_required": "{{minutes}} min obligatoires",
+      "warn_no_opening": "Aucune étape d'ouverture. Une démo de ce produit commence directement par la première étape principale.",
+      "warn_many_openings": "Plusieurs étapes d'ouverture. Seule la première est utilisée.",
+      "warn_no_closing": "Aucune étape de clôture. Une démo de ce produit se termine sur sa dernière étape principale.",
+      "warn_many_closings": "Plusieurs étapes de clôture. Seule la première est utilisée.",
+      "role_opening": "Ouverture",
+      "role_core": "Principale",
+      "role_closing": "Clôture",
+      "role_opening_hint": "Lance la démo. Une démo qui combine plusieurs produits s'ouvre une seule fois, avec l'ouverture du premier produit.",
+      "role_core_hint": "Fait partie du récit principal. Ce sont les étapes retirées ou conservées selon la durée de la réunion.",
+      "role_closing_hint": "Termine la démo. Une démo qui combine plusieurs produits se clôt une seule fois, avec la clôture du premier produit.",
+      "minutes": "{{count}} min",
+      "optional": "Facultative",
+      "count_talk": "Discours : {{count}}",
+      "count_do": "À l'écran : {{count}}",
+      "count_points": "Points clés : {{count}}",
+      "move_up": "Monter",
+      "move_down": "Descendre",
+      "delete_confirm": "Supprimer l'étape « {{title}} » ? Cette action est irréversible.",
+      "section_basics": "Essentiel",
+      "section_say": "Quoi dire",
+      "section_do": "Quoi faire à l'écran",
+      "field_title": "Titre",
+      "field_title_placeholder": "p. ex. Poser le contexte",
+      "field_minutes": "Minutes",
+      "field_minutes_hint": "Durée habituelle de cette étape, de 0 à {{max}}.",
+      "field_role": "Partie de la démo",
+      "field_optional": "Étape facultative",
+      "field_optional_hint": "Retirée en premier quand la réunion est courte.",
+      "field_icon": "Icône",
+      "field_icon_color": "Couleur de l'icône",
+      "field_why": "Pourquoi cette étape compte",
+      "field_why_hint": "Une ligne pour la personne qui présente sur l'utilité de cette étape. Elle n'est pas lue à voix haute.",
+      "field_talk_track": "Discours",
+      "field_talk_track_hint": "Quoi dire, une idée par entrée, dans l'ordre.",
+      "field_key_points": "Points clés",
+      "field_key_points_hint": "Les points que l'auditoire doit retenir de cette étape.",
+      "field_check_in": "Question de validation",
+      "field_check_in_placeholder": "p. ex. Comment gérez-vous cela aujourd'hui ?",
+      "field_check_in_hint": "Une question à poser avant de continuer.",
+      "field_do_hint": "Ce qu'il faut cliquer ou montrer, dans l'ordre. Ajoutez où le trouver et un conseil si utile.",
+      "do_action": "Action",
+      "do_action_placeholder": "Quoi faire, p. ex. Ouvrir la liste des stratégies",
+      "do_nav": "Où",
+      "do_nav_placeholder": "Où le trouver, p. ex. Paramètres → Stratégies",
+      "do_tip": "Conseil",
+      "do_tip_placeholder": "Conseil pour la personne qui présente",
+      "add_talk": "Ajouter une ligne",
+      "add_point": "Ajouter un point clé",
+      "add_do": "Ajouter une action",
+      "remove_line": "Retirer"
     }
   },
   "nudge": {
@@ -5215,7 +5284,12 @@
       "outlook_unknown": "Outlook n'a pas encore indiqué le fuseau horaire de votre boîte aux lettres. Réessayez dans une minute."
     },
     "demos": {
-      "settings_invalid": "Indiquez si Démos est activé ou désactivé."
+      "settings_invalid": "Indiquez si Démos est activé ou désactivé.",
+      "disabled": "Les démos sont désactivées. Un administrateur de l'application peut les activer dans Admin → Contenu des démos → Paramètres des démos.",
+      "step_invalid": "Vérifiez l'étape : elle doit avoir un titre et une durée entre 0 et 120 minutes.",
+      "product_not_found": "Ce produit n'existe plus.",
+      "step_limit": "Ce produit a déjà le nombre maximal d'étapes.",
+      "reorder_mismatch": "Les étapes ont changé pendant le réordonnancement. Rechargez la page et réessayez."
     },
     "products": {
       "import_invalid": "Choisissez au moins un élément à importer."
