@@ -1934,7 +1934,9 @@
       "ai_notes": "Notas de IA",
       "ai_assessments": "Avaliações de IA",
       "demo_settings": "Configurações de demos",
-      "demo_steps": "Etapas da demo"
+      "demo_steps": "Etapas da demo",
+      "demo_discovery": "Perguntas de descoberta",
+      "demo_objections": "Objeções"
     },
     "role_mgmt": {
       "intro": "Defina quais páginas cada perfil pode acessar. O perfil Admin sempre tem acesso total e não pode ser alterado. As alterações entram em vigor no próximo carregamento da página.",
@@ -2015,7 +2017,9 @@
         "activities_ai_assessments": "Aba Avaliações (líderes)",
         "dashboard_ai_assessments": "Painel — Pontuações das avaliações de IA",
         "admin_demo_settings": "Admin → Configurações de demos",
-        "admin_demo_steps": "Admin → Etapas da demo"
+        "admin_demo_steps": "Admin → Etapas da demo",
+        "admin_demo_discovery": "Admin → Perguntas de descoberta",
+        "admin_demo_objections": "Admin → Objeções"
       },
       "count_summary": "{{granted}}/{{total}} concedidos a {{role}}"
     },
@@ -4699,6 +4703,50 @@
       "add_point": "Adicionar ponto-chave",
       "add_do": "Adicionar ação",
       "remove_line": "Remover"
+    },
+    "demo_discovery": {
+      "title": "Perguntas de descoberta",
+      "description": "As perguntas a fazer antes da demo de cada produto. Cada pergunta tem respostas para escolher, e cada resposta diz o que significa para a demo, para que quem apresenta saiba por onde começar e a que ficar atento.",
+      "no_products": "Ainda não há produtos. Adicione um primeiro e depois escreva aqui as perguntas de descoberta.",
+      "add": "Adicionar pergunta",
+      "add_title": "Adicionar uma pergunta de descoberta",
+      "edit_title": "Editar pergunta de descoberta",
+      "empty": "{{name}} ainda não tem perguntas de descoberta.",
+      "empty_hint": "Adicione as poucas perguntas cujas respostas mudam a forma de conduzir a demo. Mantenha-as na ordem em que as faria.",
+      "delete_confirm": "Excluir a pergunta \"{{question}}\"? Esta ação não pode ser desfeita.",
+      "no_options": "Sem respostas",
+      "field_question": "Pergunta",
+      "field_question_placeholder": "ex.: Como vocês lidam com isso hoje?",
+      "field_hint": "Por que perguntar",
+      "field_hint_hint": "Uma linha para quem apresenta sobre o que observar. Não é lida em voz alta.",
+      "field_options": "Respostas",
+      "field_options_hint": "As respostas para escolher, de {{min}} a {{max}}. Para cada uma, diga o que significa para a demo.",
+      "option_label": "Resposta",
+      "option_label_placeholder": "Resposta, ex.: Planilhas",
+      "option_impact_type": "O que significa",
+      "option_impact": "Nota",
+      "option_impact_placeholder": "O que significa para a demo, ex.: Começar pela importação",
+      "impact_ok": "Bom sinal",
+      "impact_warn": "Atenção",
+      "impact_info": "Contexto",
+      "add_option": "Adicionar resposta",
+      "duplicate_options": "Duas respostas têm o mesmo texto. Dê a cada resposta uma redação própria."
+    },
+    "demo_objections": {
+      "title": "Objeções",
+      "description": "As objeções que os compradores levantam sobre cada produto e a resposta a dar. Quem apresenta pode consultá-las ao planejar e durante a demo.",
+      "no_products": "Ainda não há produtos. Adicione um primeiro e depois escreva aqui as objeções.",
+      "add": "Adicionar objeção",
+      "add_title": "Adicionar uma objeção",
+      "edit_title": "Editar objeção",
+      "empty": "{{name}} ainda não tem objeções.",
+      "empty_hint": "Comece pelas que você mais ouve. Escreva a objeção como um comprador a diz e depois a resposta que funciona.",
+      "delete_confirm": "Excluir a objeção \"{{question}}\"? Esta ação não pode ser desfeita.",
+      "field_question": "Objeção",
+      "field_question_placeholder": "ex.: Poderíamos desenvolver isso internamente",
+      "field_question_hint": "Escreva como um comprador a diz.",
+      "field_answer": "Resposta",
+      "field_answer_hint": "O que responder. Curto o bastante para ler de relance."
     }
   },
   "nudge": {
@@ -5289,7 +5337,10 @@
       "step_invalid": "Verifique a etapa: ela precisa de um título e de uma duração entre 0 e 120 minutos.",
       "product_not_found": "Esse produto não existe mais.",
       "step_limit": "Este produto já tem o número máximo de etapas.",
-      "reorder_mismatch": "As etapas mudaram enquanto você reordenava. Recarregue a página e tente novamente."
+      "reorder_mismatch": "A lista mudou enquanto você reordenava. Recarregue a página e tente novamente.",
+      "discovery_invalid": "Verifique a pergunta: ela precisa do texto e de pelo menos duas respostas diferentes (doze no máximo).",
+      "objection_invalid": "Verifique a objeção: ela precisa da objeção e de uma resposta.",
+      "content_limit": "Este produto já tem o máximo de entradas."
     },
     "products": {
       "import_invalid": "Escolha pelo menos um item para importar."

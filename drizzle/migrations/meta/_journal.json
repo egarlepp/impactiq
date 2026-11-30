@@ -1338,6 +1338,13 @@
       "when": 1792600000000,
       "tag": "0190_demo_steps",
       "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1792700000000,
+      "tag": "0191_demo_discovery_objections",
+      "breakpoints": true
     }
   ]
 }

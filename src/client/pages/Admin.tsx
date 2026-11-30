@@ -40,6 +40,8 @@ import { EventWebhooksConfig } from '../components/admin/EventWebhooksConfig.js'
 import { DemoDataConfig } from '../components/admin/DemoDataConfig.js'
 import { DemoSettingsConfig } from '../components/admin/DemoSettingsConfig.js'
 import { DemoStepsConfig } from '../components/admin/DemoStepsConfig.js'
+import { DemoDiscoveryConfig } from '../components/admin/DemoDiscoveryConfig.js'
+import { DemoObjectionsConfig } from '../components/admin/DemoObjectionsConfig.js'
 import { useDemosEnabled, useDemosSettled } from '../store/demos.js'
 import { HolidayCalendarsConfig } from '../components/admin/HolidayCalendarsConfig.js'
 import { FiscalYearConfig } from '../components/admin/FiscalYearConfig.js'
@@ -328,6 +330,8 @@ export default function Admin() {
           {section === 'terminology' && <TerminologyConfig />}
           {section === 'demo_settings' && <DemoSettingsConfig />}
           {section === 'demo_steps' && demosEnabled && <DemoStepsConfig />}
+          {section === 'demo_discovery' && demosEnabled && <DemoDiscoveryConfig />}
+          {section === 'demo_objections' && demosEnabled && <DemoObjectionsConfig />}
           {section === 'activity_templates' && <ActivityTemplatesAdmin />}
           {needsTeamForSection && (
             <p className="py-12 text-center text-sm text-gray-400 dark:text-gray-500">

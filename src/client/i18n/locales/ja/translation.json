@@ -1934,7 +1934,9 @@
       "ai_notes": "AI ノート",
       "ai_assessments": "AI 評価",
       "demo_settings": "デモ設定",
-      "demo_steps": "デモステップ"
+      "demo_steps": "デモステップ",
+      "demo_discovery": "ディスカバリー質問",
+      "demo_objections": "想定される反論"
     },
     "role_mgmt": {
       "intro": "各ロールがアクセスできるページを定義します。Admin ロールは常に全アクセスで、変更できません。変更は次のページ読み込みで反映されます。",
@@ -2015,7 +2017,9 @@
         "activities_ai_assessments": "評価タブ（リーダー）",
         "dashboard_ai_assessments": "ダッシュボード — AI 評価スコア",
         "admin_demo_settings": "管理 → デモ設定",
-        "admin_demo_steps": "管理 → デモステップ"
+        "admin_demo_steps": "管理 → デモステップ",
+        "admin_demo_discovery": "管理 → ディスカバリー質問",
+        "admin_demo_objections": "管理 → 想定される反論"
       },
       "count_summary": "{{role}} に {{granted}}/{{total}} 付与"
     },
@@ -4699,6 +4703,50 @@
       "add_point": "要点を追加",
       "add_do": "操作を追加",
       "remove_line": "削除"
+    },
+    "demo_discovery": {
+      "title": "ディスカバリー質問",
+      "description": "各製品のデモの前に尋ねる質問です。質問ごとに選択できる回答があり、それぞれの回答がデモにとって何を意味するかを示します。プレゼンターは何から始め、何に注意すべきかが分かります。",
+      "no_products": "製品がまだありません。先に製品を追加してから、ここにディスカバリー質問を書いてください。",
+      "add": "質問を追加",
+      "add_title": "ディスカバリー質問を追加",
+      "edit_title": "ディスカバリー質問を編集",
+      "empty": "{{name}} にはまだディスカバリー質問がありません。",
+      "empty_hint": "回答によってデモの進め方が変わる質問を数個だけ追加してください。尋ねる順番に並べます。",
+      "delete_confirm": "質問「{{question}}」を削除しますか？この操作は元に戻せません。",
+      "no_options": "回答なし",
+      "field_question": "質問",
+      "field_question_placeholder": "例：現在はどのように対応していますか？",
+      "field_hint": "尋ねる理由",
+      "field_hint_hint": "プレゼンター向けに、何を聞き取るべきかを書きます。読み上げません。",
+      "field_options": "回答",
+      "field_options_hint": "プレゼンターが選ぶ回答です（{{min}}〜{{max}} 個）。それぞれがデモにとって何を意味するかを書いてください。",
+      "option_label": "回答",
+      "option_label_placeholder": "回答（例：スプレッドシート）",
+      "option_impact_type": "意味",
+      "option_impact": "メモ",
+      "option_impact_placeholder": "デモにとっての意味（例：インポートの手順から始める）",
+      "impact_ok": "良い兆候",
+      "impact_warn": "要注意",
+      "impact_info": "参考情報",
+      "add_option": "回答を追加",
+      "duplicate_options": "同じ文言の回答が 2 つあります。回答ごとに異なる文言にしてください。"
+    },
+    "demo_objections": {
+      "title": "想定される反論",
+      "description": "各製品について購入者から出る反論と、その回答です。プレゼンターは計画時にもデモ中にも参照できます。",
+      "no_products": "製品がまだありません。先に製品を追加してから、ここに反論を書いてください。",
+      "add": "反論を追加",
+      "add_title": "反論を追加",
+      "edit_title": "反論を編集",
+      "empty": "{{name}} にはまだ反論がありません。",
+      "empty_hint": "よく聞くものから始めてください。購入者が言うとおりに反論を書き、次に効果のある回答を書きます。",
+      "delete_confirm": "反論「{{question}}」を削除しますか？この操作は元に戻せません。",
+      "field_question": "反論",
+      "field_question_placeholder": "例：自社で開発できます",
+      "field_question_hint": "購入者が言うとおりに書いてください。",
+      "field_answer": "回答",
+      "field_answer_hint": "返答する内容です。ひと目で読める長さにしてください。"
     }
   },
   "nudge": {
@@ -5289,7 +5337,10 @@
       "step_invalid": "ステップを確認してください。タイトルと 0 ～ 120 分の長さが必要です。",
       "product_not_found": "その製品はもう存在しません。",
       "step_limit": "この製品のステップ数は上限に達しています。",
-      "reorder_mismatch": "並べ替え中にステップが変更されました。ページを再読み込みして、もう一度お試しください。"
+      "reorder_mismatch": "並べ替え中にリストが変更されました。ページを再読み込みして、もう一度お試しください。",
+      "discovery_invalid": "質問を確認してください。質問文と、異なる回答が 2 つ以上（最大 12 個）必要です。",
+      "objection_invalid": "反論を確認してください。反論と回答の両方が必要です。",
+      "content_limit": "この製品には、これ以上項目を追加できません。"
     },
     "products": {
       "import_invalid": "インポートする項目を 1 つ以上選択してください。"

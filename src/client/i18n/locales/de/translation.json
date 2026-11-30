@@ -1934,7 +1934,9 @@
       "ai_notes": "KI-Notizen",
       "ai_assessments": "KI-Bewertungen",
       "demo_settings": "Demo-Einstellungen",
-      "demo_steps": "Demo-Schritte"
+      "demo_steps": "Demo-Schritte",
+      "demo_discovery": "Discovery-Fragen",
+      "demo_objections": "Einwände"
     },
     "role_mgmt": {
       "intro": "Legen Sie fest, auf welche Seiten jede Rolle zugreifen kann. Die Admin-Rolle hat immer Vollzugriff und kann nicht geändert werden. Änderungen werden beim nächsten Seitenladen wirksam.",
@@ -2015,7 +2017,9 @@
         "activities_ai_assessments": "Tab Bewertungen (Leiter)",
         "dashboard_ai_assessments": "Dashboard — KI-Bewertungsergebnisse",
         "admin_demo_settings": "Admin → Demo-Einstellungen",
-        "admin_demo_steps": "Admin → Demo-Schritte"
+        "admin_demo_steps": "Admin → Demo-Schritte",
+        "admin_demo_discovery": "Admin → Discovery-Fragen",
+        "admin_demo_objections": "Admin → Einwände"
       },
       "count_summary": "{{granted}}/{{total}} für {{role}} freigegeben"
     },
@@ -4699,6 +4703,50 @@
       "add_point": "Kernpunkt hinzufügen",
       "add_do": "Aktion hinzufügen",
       "remove_line": "Entfernen"
+    },
+    "demo_discovery": {
+      "title": "Discovery-Fragen",
+      "description": "Die Fragen, die vor der Demo jedes Produkts gestellt werden. Jede Frage hat mehrere Antworten zur Auswahl, und jede Antwort sagt, was sie für die Demo bedeutet. So weiß die präsentierende Person, womit sie beginnt und worauf sie achten muss.",
+      "no_products": "Es gibt noch keine Produkte. Legen Sie zuerst eines an und schreiben Sie dann hier seine Discovery-Fragen.",
+      "add": "Frage hinzufügen",
+      "add_title": "Discovery-Frage hinzufügen",
+      "edit_title": "Discovery-Frage bearbeiten",
+      "empty": "{{name}} hat noch keine Discovery-Fragen.",
+      "empty_hint": "Fügen Sie die wenigen Fragen hinzu, deren Antworten den Ablauf der Demo verändern. Behalten Sie die Reihenfolge bei, in der Sie sie stellen würden.",
+      "delete_confirm": "Frage „{{question}}“ löschen? Dies kann nicht rückgängig gemacht werden.",
+      "no_options": "Keine Antworten",
+      "field_question": "Frage",
+      "field_question_placeholder": "z. B. Wie lösen Sie das heute?",
+      "field_hint": "Warum die Frage",
+      "field_hint_hint": "Ein Hinweis für die präsentierende Person, worauf zu achten ist. Wird nicht vorgelesen.",
+      "field_options": "Antworten",
+      "field_options_hint": "Die Antworten zur Auswahl, {{min}} bis {{max}}. Geben Sie zu jeder an, was sie für die Demo bedeutet.",
+      "option_label": "Antwort",
+      "option_label_placeholder": "Antwort, z. B. Tabellen",
+      "option_impact_type": "Bedeutung",
+      "option_impact": "Hinweis",
+      "option_impact_placeholder": "Was das für die Demo bedeutet, z. B. Mit dem Import beginnen",
+      "impact_ok": "Gutes Zeichen",
+      "impact_warn": "Achtung",
+      "impact_info": "Kontext",
+      "add_option": "Antwort hinzufügen",
+      "duplicate_options": "Zwei Antworten haben denselben Text. Formulieren Sie jede Antwort anders."
+    },
+    "demo_objections": {
+      "title": "Einwände",
+      "description": "Die Einwände, die Käufer zu jedem Produkt vorbringen, und die passende Antwort. Präsentierende können sie bei der Planung und während der Demo nachschlagen.",
+      "no_products": "Es gibt noch keine Produkte. Legen Sie zuerst eines an und schreiben Sie dann hier seine Einwände.",
+      "add": "Einwand hinzufügen",
+      "add_title": "Einwand hinzufügen",
+      "edit_title": "Einwand bearbeiten",
+      "empty": "{{name}} hat noch keine Einwände.",
+      "empty_hint": "Beginnen Sie mit denen, die Sie am häufigsten hören. Schreiben Sie den Einwand so, wie ein Käufer ihn sagt, und dann die Antwort, die funktioniert.",
+      "delete_confirm": "Einwand „{{question}}“ löschen? Dies kann nicht rückgängig gemacht werden.",
+      "field_question": "Einwand",
+      "field_question_placeholder": "z. B. Das könnten wir selbst bauen",
+      "field_question_hint": "Schreiben Sie ihn so, wie ein Käufer ihn sagt.",
+      "field_answer": "Antwort",
+      "field_answer_hint": "Was darauf zu sagen ist. So kurz, dass es auf einen Blick lesbar ist."
     }
   },
   "nudge": {
@@ -5289,7 +5337,10 @@
       "step_invalid": "Prüfen Sie den Schritt: Er braucht einen Titel und eine Dauer zwischen 0 und 120 Minuten.",
       "product_not_found": "Dieses Produkt existiert nicht mehr.",
       "step_limit": "Dieses Produkt hat bereits die maximale Anzahl an Schritten.",
-      "reorder_mismatch": "Die Schritte haben sich während des Sortierens geändert. Laden Sie die Seite neu und versuchen Sie es erneut."
+      "reorder_mismatch": "Die Liste hat sich während des Sortierens geändert. Laden Sie die Seite neu und versuchen Sie es erneut.",
+      "discovery_invalid": "Prüfen Sie die Frage: Sie braucht ihren Text und mindestens zwei unterschiedliche Antworten (höchstens zwölf).",
+      "objection_invalid": "Prüfen Sie den Einwand: Er braucht den Einwand und eine Antwort.",
+      "content_limit": "Dieses Produkt hat bereits die maximale Anzahl an Einträgen."
     },
     "products": {
       "import_invalid": "Wählen Sie mindestens einen Eintrag zum Importieren aus."

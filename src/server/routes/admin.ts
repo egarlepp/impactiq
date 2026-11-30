@@ -27,6 +27,8 @@ import { terminologyRoutes } from './admin/terminology.js'
 import { demosAdminRoutes } from './admin/demos.js'
 import { productsImportRoutes } from './admin/productsImport.js'
 import { demoStepsRoutes } from './admin/demoSteps.js'
+import { demoDiscoveryRoutes } from './admin/demoDiscovery.js'
+import { demoObjectionsRoutes } from './admin/demoObjections.js'
 import { aiNotesAdminRoutes } from './admin/aiNotes.js'
 import { aiAssessmentsAdminRoutes } from './admin/aiAssessments.js'
 
@@ -110,3 +112,5 @@ adminRouter.use(terminologyRoutes)
 adminRouter.use(demosAdminRoutes)
 adminRouter.use(productsImportRoutes)
 adminRouter.use(demoStepsRoutes)
+adminRouter.use(demoDiscoveryRoutes)
+adminRouter.use(demoObjectionsRoutes)

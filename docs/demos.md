@@ -85,9 +85,24 @@ in `DEMOS_ONLY_SECTIONS` (`lib/adminSections.ts`) so Admin and the header search
   Steps are deleted with their product.
 - **The page** warns when a product has no opening or closing step, or more than one (only the first is used).
 
+### Discovery Questions and Objections (v1.486.0)
+
+- **Discovery question** (`src/shared/demoContent.ts`, table `demo_discovery_questions`, migration 0191): the question,
+  an optional "why ask it" line for the presenter, and 2 to 12 answers. Each answer has a label, what it means for the
+  demo (`impactType` `ok` | `warn` | `info`, shown as Good sign / Watch out / Context) and a note. Blank answers are
+  dropped on save; two answers with the same text (case ignored) are refused.
+- **Objection** (table `demo_objections`): what the buyer says and the answer to give. Both are required.
+- **Routes** (`routes/admin/demoDiscovery.ts`, `routes/admin/demoObjections.ts`): the same six as Demo Steps under
+  `/api/admin/demo-discovery-questions` and `/api/admin/demo-objections`. Audited `demo_discovery.*` and
+  `demo_objection.*` (deletes are destructive). At most 100 of each per product (`errors.demos.content_limit`).
+- **Shared pieces for ordered, per-product content.** Server: `services/demos/ordered.ts` (`countForProduct`,
+  `closeGaps`, `applyOrder`, `countsByProduct`). Client: `components/admin/demoContent/` (`useProductContent()` for
+  the product picker and add / edit / delete / reorder, `ProductContentShell` for the page frame). A new page of this
+  kind uses both and supplies only its row and its editor. Demo Steps predates them and has its own copy.
+
 ### Still to build in phase 2
 
-Discovery questions, objections, competitor cards, Rescue Me answers, Demo Roles and pains, plus four fictional products
+Competitor cards, Rescue Me answers, Demo Roles and pains, plus four fictional products
 of sample content in Demo Data.
 
 ## Phases still to build

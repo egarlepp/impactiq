@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.486.0',
+    date: '2026-11-30',
+    highlights: [
+      { category: 'feature', text: 'Admin → Demo Content has a Discovery Questions page (App Admins, while Demos is on): the questions to ask before a product\'s demo, each with answers to pick from and what every answer means for the demo.' },
+      { category: 'feature', text: 'Admin → Demo Content has an Objections page: the pushback buyers raise about a product and the answer to give, kept in the order you choose.' },
+    ],
+  },
+  {
     version: '1.485.0',
     date: '2026-11-30',
     highlights: [
