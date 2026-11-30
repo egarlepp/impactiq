@@ -1938,7 +1938,9 @@
       "demo_discovery": "Discovery-Fragen",
       "demo_objections": "Einwände",
       "demo_competitors": "Wettbewerberkarten",
-      "demo_rescue": "Rescue-Me-Antworten"
+      "demo_rescue": "Rescue-Me-Antworten",
+      "demo_roles": "Demo-Rollen",
+      "demo_pains": "Pain Points"
     },
     "role_mgmt": {
       "intro": "Legen Sie fest, auf welche Seiten jede Rolle zugreifen kann. Die Admin-Rolle hat immer Vollzugriff und kann nicht geändert werden. Änderungen werden beim nächsten Seitenladen wirksam.",
@@ -2023,7 +2025,9 @@
         "admin_demo_discovery": "Admin → Discovery-Fragen",
         "admin_demo_objections": "Admin → Einwände",
         "admin_demo_competitors": "Admin → Wettbewerberkarten",
-        "admin_demo_rescue": "Admin → Rescue-Me-Antworten"
+        "admin_demo_rescue": "Admin → Rescue-Me-Antworten",
+        "admin_demo_roles": "Admin → Demo-Rollen",
+        "admin_demo_pains": "Admin → Pain Points"
       },
       "count_summary": "{{granted}}/{{total}} für {{role}} freigegeben"
     },
@@ -4806,6 +4810,40 @@
       "scope_all": "Alle Produkte",
       "scope_some": "Nur ausgewählte Produkte",
       "no_products": "Es gibt noch keine Produkte."
+    },
+    "demo_roles": {
+      "title": "Demo-Rollen",
+      "description": "Die Personen, die an einem Demo-Termin teilnehmen können, etwa eine Sicherheitsverantwortliche oder ein Einkäufer. Präsentierende haken bei der Planung an, wer teilnimmt. Überschriften halten eine lange Liste übersichtlich.",
+      "count": "Rollen: {{count}}",
+      "add": "Rolle hinzufügen",
+      "empty": "Es gibt noch keine Demo-Rollen.",
+      "empty_hint": "Fügen Sie die Funktionen hinzu, vor denen Sie üblicherweise präsentieren. Ordnen Sie sie unter Überschriften wie Sicherheit, IT oder Finanzen.",
+      "no_group": "Ohne Überschrift",
+      "add_to_group": "Rolle unter dieser Überschrift hinzufügen",
+      "delete_confirm": "Rolle „{{label}}“ löschen? Dies kann nicht rückgängig gemacht werden.",
+      "add_title": "Demo-Rolle hinzufügen",
+      "edit_title": "Demo-Rolle bearbeiten",
+      "field_label": "Rolle",
+      "field_label_placeholder": "z. B. Security-Architektin",
+      "field_group": "Überschrift",
+      "field_group_placeholder": "z. B. Sicherheit",
+      "field_group_hint": "Rollen mit derselben Überschrift werden zusammen aufgeführt. Leer lassen für keine Überschrift."
+    },
+    "demo_pains": {
+      "title": "Pain Points",
+      "description": "Die Probleme, die Käufer gelöst haben möchten. Präsentierende wählen bei der Planung das wichtigste aus. Formulieren Sie jeden Pain Point daher so, wie ein Käufer ihn sagen würde.",
+      "filter_all": "Alle Pain Points",
+      "add": "Pain Point hinzufügen",
+      "orphan_warning": "Pain Points ohne Produkt: {{count}}. Ihr Produkt wurde gelöscht, daher werden sie Präsentierenden nicht angeboten. Bearbeiten Sie jeden, um ein Produkt zu wählen, oder löschen Sie ihn.",
+      "empty": "Es gibt noch keine Pain Points.",
+      "empty_hint": "Fügen Sie die wenigen Probleme hinzu, die Käufer zu Ihnen führen. Pain Points für ein Produkt werden zuerst angeboten, wenn dieses Produkt Teil der Demo ist.",
+      "no_match": "Kein Pain Point passt zu diesem Filter.",
+      "delete_confirm": "Pain Point „{{label}}“ löschen? Dies kann nicht rückgängig gemacht werden.",
+      "add_title": "Pain Point hinzufügen",
+      "edit_title": "Pain Point bearbeiten",
+      "field_label": "Pain Point",
+      "field_label_placeholder": "z. B. Wiederherstellungen dauern Tage",
+      "field_label_hint": "Eine kurze Formulierung in den Worten des Käufers."
     }
   },
   "nudge": {
@@ -5403,7 +5441,11 @@
       "competitor_invalid": "Prüfen Sie die Karte: Sie braucht den Namen des Wettbewerbers, und jeder Punkt braucht eine Überschrift.",
       "competitor_duplicate": "Dieses Produkt hat bereits eine Karte für diesen Wettbewerber.",
       "rescue_invalid": "Prüfen Sie die Antwort: Sie braucht eine Frage, eine Antwort und entweder alle Produkte oder mindestens ein ausgewähltes Produkt.",
-      "rescue_duplicate": "Für diese Frage gibt es bereits eine Antwort."
+      "rescue_duplicate": "Für diese Frage gibt es bereits eine Antwort.",
+      "role_invalid": "Prüfen Sie die Rolle: Sie braucht einen Namen mit höchstens 200 Zeichen.",
+      "role_duplicate": "Es gibt bereits eine Rolle mit diesem Namen.",
+      "pain_invalid": "Prüfen Sie den Pain Point: Er braucht einen Namen und entweder alle Produkte oder mindestens ein ausgewähltes Produkt.",
+      "pain_duplicate": "Es gibt bereits einen Pain Point mit diesem Namen."
     },
     "products": {
       "import_invalid": "Wählen Sie mindestens einen Eintrag zum Importieren aus."

@@ -1905,6 +1905,33 @@ export const demoRescueAnswerProducts = pgTable('demo_rescue_answer_products', {
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
 }, (t) => [primaryKey({ columns: [t.answerId, t.productId] })])
 
+// Demo roles (v1.488.0): who is on the call, grouped under a heading. Picked
+// when planning a demo.
+export const demoRoles = pgTable('demo_roles', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  label: text('label').notNull(),
+  groupLabel: text('group_label').notNull().default(''),
+  updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+// Pains (v1.488.0): the problem a demo is aimed at. Scoped like Rescue Me
+// answers: every product (allProducts) or the ones in demo_pain_products.
+export const demoPains = pgTable('demo_pains', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  label: text('label').notNull(),
+  allProducts: boolean('all_products').notNull().default(true),
+  updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+export const demoPainProducts = pgTable('demo_pain_products', {
+  painId: uuid('pain_id').notNull().references(() => demoPains.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+}, (t) => [primaryKey({ columns: [t.painId, t.productId] })])
+
 export const productTeams = pgTable('product_teams', {
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),

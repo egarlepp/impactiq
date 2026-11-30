@@ -2,11 +2,12 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
-import { demoRescueAnswerProducts, demoRescueAnswers, products } from '../../../../drizzle/schema.js'
+import { demoRescueAnswerProducts, demoRescueAnswers } from '../../../../drizzle/schema.js'
 import { requireAppAdmin } from '../../middleware/rbac.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
+import { scopeProductIds } from '../../services/demos/productScope.js'
 import {
   DEMO_QUESTION_MAX, RESCUE_ANSWERS_MAX, RESCUE_ANSWER_MAX, RESCUE_KEYWORDS_MAX, RESCUE_KEYWORD_MAX, cleanRescueKeywords,
   type DemoRescueAnswer,
@@ -72,19 +73,6 @@ async function questionTaken(question: string, exceptId?: string): Promise<boole
   const rows = await db.select({ id: demoRescueAnswers.id }).from(demoRescueAnswers)
     .where(exceptId ? and(same, ne(demoRescueAnswers.id, exceptId)) : same).limit(1)
   return rows.length > 0
-}
-
-/**
- * The product ids to link: none for an answer for every product, else the
- * named ones without repeats. 'none' when it names no product, 'missing' when
- * one of them does not exist.
- */
-async function scopeProductIds(allProducts: boolean, ids: readonly string[]): Promise<string[] | 'none' | 'missing'> {
-  if (allProducts) return []
-  const unique = [...new Set(ids)]
-  if (unique.length === 0) return 'none'
-  const found = await db.select({ id: products.id }).from(products).where(inArray(products.id, unique))
-  return found.length === unique.length ? unique : 'missing'
 }
 
 demoRescueRoutes.get('/demo-rescue-answers', ...gate, async (_req, res) => {

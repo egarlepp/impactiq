@@ -1938,7 +1938,9 @@
       "demo_discovery": "Preguntas de descubrimiento",
       "demo_objections": "Objeciones",
       "demo_competitors": "Fichas de competidores",
-      "demo_rescue": "Respuestas Rescue Me"
+      "demo_rescue": "Respuestas Rescue Me",
+      "demo_roles": "Roles de demo",
+      "demo_pains": "Problemas del cliente"
     },
     "role_mgmt": {
       "intro": "Defina a qué páginas puede acceder cada rol. El rol Admin siempre tiene acceso completo y no se puede cambiar. Los cambios se aplican en la próxima carga de página.",
@@ -2023,7 +2025,9 @@
         "admin_demo_discovery": "Admin → Preguntas de descubrimiento",
         "admin_demo_objections": "Admin → Objeciones",
         "admin_demo_competitors": "Admin → Fichas de competidores",
-        "admin_demo_rescue": "Admin → Respuestas Rescue Me"
+        "admin_demo_rescue": "Admin → Respuestas Rescue Me",
+        "admin_demo_roles": "Admin → Roles de demo",
+        "admin_demo_pains": "Admin → Problemas del cliente"
       },
       "count_summary": "{{granted}}/{{total}} concedidos a {{role}}"
     },
@@ -4806,6 +4810,40 @@
       "scope_all": "Todos los productos",
       "scope_some": "Solo los productos que elija",
       "no_products": "Todavía no hay productos."
+    },
+    "demo_roles": {
+      "title": "Roles de demo",
+      "description": "Las personas que pueden asistir a una demo, como un responsable de seguridad o un comprador. Quien presenta marca quién asiste al planificar la demo. Los encabezados hacen que una lista larga sea fácil de recorrer.",
+      "count": "Roles: {{count}}",
+      "add": "Añadir rol",
+      "empty": "Todavía no hay roles de demo.",
+      "empty_hint": "Añada los cargos ante los que suele presentar. Agrúpelos bajo encabezados como Seguridad, TI o Finanzas.",
+      "no_group": "Sin encabezado",
+      "add_to_group": "Añadir un rol bajo este encabezado",
+      "delete_confirm": "¿Eliminar el rol \"{{label}}\"? Esta acción no se puede deshacer.",
+      "add_title": "Añadir un rol de demo",
+      "edit_title": "Editar rol de demo",
+      "field_label": "Rol",
+      "field_label_placeholder": "p. ej. Arquitecto de seguridad",
+      "field_group": "Encabezado",
+      "field_group_placeholder": "p. ej. Seguridad",
+      "field_group_hint": "Los roles con el mismo encabezado se muestran juntos. Déjelo vacío para no usar encabezado."
+    },
+    "demo_pains": {
+      "title": "Problemas del cliente",
+      "description": "Los problemas que los compradores quieren resolver. Quien presenta elige el principal al planificar la demo, así que redacte cada problema como lo diría un comprador.",
+      "filter_all": "Todos los problemas",
+      "add": "Añadir problema",
+      "orphan_warning": "Problemas sin producto: {{count}}. Su producto se eliminó, así que no se ofrecen a quien presenta. Edite cada uno para elegir un producto, o elimínelo.",
+      "empty": "Todavía no hay problemas del cliente.",
+      "empty_hint": "Añada los pocos problemas que traen a los compradores hasta usted. Los problemas escritos para un producto se ofrecen primero cuando ese producto forma parte de la demo.",
+      "no_match": "Ningún problema coincide con este filtro.",
+      "delete_confirm": "¿Eliminar el problema \"{{label}}\"? Esta acción no se puede deshacer.",
+      "add_title": "Añadir un problema",
+      "edit_title": "Editar problema",
+      "field_label": "Problema",
+      "field_label_placeholder": "p. ej. Las restauraciones tardan días",
+      "field_label_hint": "Una frase corta, con las palabras del comprador."
     }
   },
   "nudge": {
@@ -5403,7 +5441,11 @@
       "competitor_invalid": "Revise la ficha: necesita el nombre del competidor y cada punto necesita un titular.",
       "competitor_duplicate": "Este producto ya tiene una ficha para ese competidor.",
       "rescue_invalid": "Revise la respuesta: necesita una pregunta, una respuesta y todos los productos o al menos un producto elegido.",
-      "rescue_duplicate": "Ya existe una respuesta para esa pregunta."
+      "rescue_duplicate": "Ya existe una respuesta para esa pregunta.",
+      "role_invalid": "Revise el rol: necesita un nombre de 200 caracteres como máximo.",
+      "role_duplicate": "Ya existe un rol con ese nombre.",
+      "pain_invalid": "Revise el problema: necesita un nombre y todos los productos o al menos un producto elegido.",
+      "pain_duplicate": "Ya existe un problema con ese nombre."
     },
     "products": {
       "import_invalid": "Elige al menos un elemento para importar."

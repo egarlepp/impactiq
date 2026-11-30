@@ -1352,6 +1352,13 @@
       "when": 1792800000000,
       "tag": "0192_demo_competitors_rescue",
       "breakpoints": true
+    },
+    {
+      "idx": 193,
+      "version": "7",
+      "when": 1792900000000,
+      "tag": "0193_demo_roles_pains",
+      "breakpoints": true
     }
   ]
 }

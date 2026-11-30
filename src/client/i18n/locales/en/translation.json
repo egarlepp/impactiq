@@ -1958,7 +1958,9 @@
       "demo_discovery": "Discovery Questions",
       "demo_objections": "Objections",
       "demo_competitors": "Competitor Cards",
-      "demo_rescue": "Rescue Me Answers"
+      "demo_rescue": "Rescue Me Answers",
+      "demo_roles": "Demo Roles",
+      "demo_pains": "Pains"
     },
     "sync_issues": {
       "empty": "No {{crm}} sync issues right now. 🎉",
@@ -2294,7 +2296,9 @@
         "admin_demo_discovery": "Admin → Discovery Questions",
         "admin_demo_objections": "Admin → Objections",
         "admin_demo_competitors": "Admin → Competitor Cards",
-        "admin_demo_rescue": "Admin → Rescue Me Answers"
+        "admin_demo_rescue": "Admin → Rescue Me Answers",
+        "admin_demo_roles": "Admin → Demo Roles",
+        "admin_demo_pains": "Admin → Pains"
       },
       "count_summary": "{{granted}}/{{total}} granted to {{role}}"
     },
@@ -4826,6 +4830,40 @@
       "scope_all": "Every product",
       "scope_some": "Only the products I choose",
       "no_products": "There are no products yet."
+    },
+    "demo_roles": {
+      "title": "Demo Roles",
+      "description": "The people who can be on a demo call, such as a security lead or a buyer. A presenter ticks who is attending when planning a demo. Headings keep a long list easy to scan.",
+      "count": "Roles: {{count}}",
+      "add": "Add Role",
+      "empty": "There are no demo roles yet.",
+      "empty_hint": "Add the job titles you usually present to. Put them under headings such as Security, IT or Finance.",
+      "no_group": "No heading",
+      "add_to_group": "Add a role under this heading",
+      "delete_confirm": "Delete the role \"{{label}}\"? This cannot be undone.",
+      "add_title": "Add a demo role",
+      "edit_title": "Edit demo role",
+      "field_label": "Role",
+      "field_label_placeholder": "e.g. Security architect",
+      "field_group": "Heading",
+      "field_group_placeholder": "e.g. Security",
+      "field_group_hint": "Roles with the same heading are listed together. Leave empty for no heading."
+    },
+    "demo_pains": {
+      "title": "Pains",
+      "description": "The problems buyers want solved. A presenter picks the main one when planning a demo, so word each pain the way a buyer would say it.",
+      "filter_all": "All pains",
+      "add": "Add Pain",
+      "orphan_warning": "Pains not on any product: {{count}}. Their product was deleted, so presenters are not offered them. Edit each one to pick a product, or delete it.",
+      "empty": "There are no pains yet.",
+      "empty_hint": "Add the handful of problems that bring buyers to you. Pains written for a product are offered first when that product is in the demo.",
+      "no_match": "No pain matches this filter.",
+      "delete_confirm": "Delete the pain \"{{label}}\"? This cannot be undone.",
+      "add_title": "Add a pain",
+      "edit_title": "Edit pain",
+      "field_label": "Pain",
+      "field_label_placeholder": "e.g. Restores take days",
+      "field_label_hint": "A short phrase, in the buyer's words."
     }
   },
   "nudge": {
@@ -5423,7 +5461,11 @@
       "competitor_invalid": "Check the card: it needs the competitor's name, and every point needs a headline.",
       "competitor_duplicate": "This product already has a card for that competitor.",
       "rescue_invalid": "Check the answer: it needs a question, an answer, and either every product or at least one chosen product.",
-      "rescue_duplicate": "There is already an answer for that question."
+      "rescue_duplicate": "There is already an answer for that question.",
+      "role_invalid": "Check the role: it needs a name of 200 characters or fewer.",
+      "role_duplicate": "There is already a role with that name.",
+      "pain_invalid": "Check the pain: it needs a name, and either every product or at least one chosen product.",
+      "pain_duplicate": "There is already a pain with that name."
     },
     "products": {
       "import_invalid": "Choose at least one item to import."
