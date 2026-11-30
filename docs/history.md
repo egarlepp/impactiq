@@ -3297,3 +3297,8 @@
   is gone from both cards. On suggested cards the Edit and Non-Activity buttons became icon-only, with the label in the
   `title` and `aria-label` (`activity.suggested.edit_hint`, `activity.non_activity.mark_icon_hint`); Mark as Activity,
   Approve and Approve with template keep their labels.
+- **v1.490.0: Sample demo content in Demo Data (Demos phase 2, 5th slice).** Demo Data fills four of its six products
+  with a full demo (steps, discovery questions, objections, competitor cards) and adds demo roles, pains and Rescue Me
+  answers (`services/demo/demoContentFixtures.ts`). Roles, pains and answers have no team to cascade from, so the seed
+  records the ids it created in `system_settings.demo_content_seed` and removal deletes only those; a name match was
+  rejected because it would delete a row an admin made with the same name. v1.489.0 was taken by a parallel PR.
