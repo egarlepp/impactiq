@@ -670,7 +670,8 @@
       "unmatched_hint": "No keyword rule matched and no default activity type is configured. Pick a type when you approve it, or set a default in Admin → Activity Types.",
       "by_user_keyword": "Your keyword",
       "by_user_keyword_hint": "Marked Non-Activity by one of your own keywords in My Settings — click for details",
-      "view_my_keywords": "Edit my Non-Activity keywords"
+      "view_my_keywords": "Edit my Non-Activity keywords",
+      "edit_hint": "Edit this meeting before approving it"
     },
     "non_activity": {
       "mark": "Non-Activity",
@@ -683,7 +684,8 @@
       "type_none": "None",
       "approve_disabled": "Marked as Non-Activity — restore to Activity to approve",
       "form_banner_title": "This meeting is marked as Non-Activity",
-      "form_banner_body": "Mark it as an Activity to approve and save it as a logged activity."
+      "form_banner_body": "Mark it as an Activity to approve and save it as a logged activity.",
+      "mark_icon_hint": "Mark as Non-Activity: remove it from the list and gray it out on the calendar"
     },
     "private_meeting": {
       "title": "Private meeting",
@@ -1035,6 +1037,11 @@
         "team_over_budget": "This team's monthly AI Notes limit is used up.",
         "demo_data": "Demo data can't be scored."
       }
+    },
+    "time_rail": {
+      "aria": "{{start}} to {{end}}, {{hours}} hours",
+      "until": "to {{time}}",
+      "hours": "{{hours}}h"
     }
   },
   "calendar": {
