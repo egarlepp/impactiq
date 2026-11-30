@@ -1932,7 +1932,8 @@
       "event_webhooks": "イベント Webhook",
       "terminology": "用語",
       "ai_notes": "AI ノート",
-      "ai_assessments": "AI 評価"
+      "ai_assessments": "AI 評価",
+      "demo_settings": "デモ設定"
     },
     "role_mgmt": {
       "intro": "各ロールがアクセスできるページを定義します。Admin ロールは常に全アクセスで、変更できません。変更は次のページ読み込みで反映されます。",
@@ -2011,7 +2012,8 @@
         "activities_ai_notes": "AI ノートタブ",
         "admin_ai_notes": "管理 → AI 評価",
         "activities_ai_assessments": "評価タブ（リーダー）",
-        "dashboard_ai_assessments": "ダッシュボード — AI 評価スコア"
+        "dashboard_ai_assessments": "ダッシュボード — AI 評価スコア",
+        "admin_demo_settings": "管理 → デモ設定"
       },
       "count_summary": "{{role}} に {{granted}}/{{total}} 付与"
     },
@@ -3427,7 +3429,45 @@
       "active": "有効",
       "teams": "チーム",
       "empty": "製品がありません。",
-      "delete_confirm": "\"{{name}}\" を削除しますか？"
+      "delete_confirm": "\"{{name}}\" を削除しますか？",
+      "abbreviation_placeholder": "例: VLT",
+      "icon_label": "製品画像（PNG、SVG、BMP、1 MB まで）",
+      "icon_bad_type": "このファイル形式には対応していません。PNG、SVG、BMP を使用してください。",
+      "icon_too_large": "ファイルが大きすぎます。上限は 1 MB です。",
+      "icon_remove": "削除",
+      "demo_intro": "デモがオンです。各製品にデモの詳細とデモステータスが追加されます。デモの計画時に選択できるのは公開済みの製品のみです。",
+      "demo_status_filter": "デモステータス",
+      "demo_status_all": "すべて",
+      "demo_status_draft": "下書き",
+      "demo_status_published": "公開済み",
+      "demo_status_retired": "廃止",
+      "demo_status": "デモステータス",
+      "demo_publish": "デモ用に公開",
+      "demo_unpublish": "公開を取り消す（下書きに戻す）",
+      "demo_retire": "デモから廃止",
+      "demo_restore": "下書きとして復元",
+      "demo_retire_confirm": "「{{name}}」をデモから廃止しますか？デモの計画時に選択できなくなります。活動には影響せず、後で復元できます。",
+      "demo_mark_reviewed": "デモコンテンツを確認済みにする",
+      "demo_reviewed_on": "{{date}} に確認",
+      "demo_never_reviewed": "未確認",
+      "demo_review_hint": "デモコンテンツは 180 日間誰も確認していない場合に警告が表示されます。",
+      "demo_filter_empty": "このデモステータスの製品はありません。",
+      "demo_section": "デモの詳細",
+      "demo_section_hint": "デモ機能でのみ使用されます。CRM には送信されません。",
+      "family": "製品ファミリー",
+      "family_placeholder": "例: Acme Vault",
+      "family_hint": "「Acme Vault」とそのコンポーネント「クラウド」「オンプレミス」のように、1 つの製品を部分ごとにデモする場合は、製品ファミリーとコンポーネントを使用します。それ以外は両方とも空欄にしてください。",
+      "module_label": "コンポーネント",
+      "module_label_placeholder": "例: クラウド",
+      "tagline": "キャッチコピー",
+      "tagline_placeholder": "製品の役割を 1 行で",
+      "closing_question": "締めくくりの質問",
+      "closing_question_hint": "デモの最後に発表者が尋ねる質問です。",
+      "resonated_options": "「最も響いた点」の選択肢",
+      "resonated_options_hint": "1 行に 1 つ。発表者がデモのまとめの際にこの中から選びます。",
+      "demo_icon": "アイコン",
+      "demo_icon_color": "アイコンの色",
+      "demo_icon_hint": "アイコンは製品に画像がない場合に使用されます。"
     },
     "fiscal": {
       "title": "会計年度カレンダーの設定",
@@ -3732,7 +3772,8 @@
       "integrations": "連携",
       "appearance": "外観",
       "monitoring": "モニタリングと監査",
-      "demo": "デモ"
+      "demo": "サンプルデータ",
+      "demo_content": "デモコンテンツ"
     },
     "sales_team_alignment": {
       "description": "各 ImpactIQ ユーザーが支援している {{crm}} のアカウントオーナーマネージャー（営業リーダー）とアカウントオーナー（営業担当）を割り当てます。Sales Team Breakdown ダッシュボードに反映されます。",
@@ -4558,6 +4599,19 @@
       "optional": "任意",
       "missing": "未入力: {{fields}}",
       "all_required_filled": "必須項目はすべて入力済み"
+    },
+    "demo_settings": {
+      "title": "デモ設定",
+      "description": "デモ機能では、カレンダーの会議に合わせてデモを計画し、発表中は手順に沿って進め、終了後に活動へまとめることができます。このスイッチはすべてのチームに適用されます。",
+      "switch_label": "デモ",
+      "switch_hint_on": "オン。各ユーザーはアクセス権のあるデモ画面を表示でき、製品にはデモ用の項目が表示されます。",
+      "switch_hint_off": "オフ。すべてのデモ画面と製品のデモ用項目が非表示になります。保存済みの内容は削除されません。",
+      "on": "オン",
+      "off": "オフ",
+      "turn_on": "オンにする",
+      "turn_off": "オフにする",
+      "turn_off_confirm": "デモをオフにしますか？すべてのデモ画面と製品のデモ用項目が全員に対して非表示になります。何も削除されず、再度オンにするとすべて元に戻ります。",
+      "building_note": "デモ機能は現在開発中です。現時点では、オンにすると 管理 → 製品 にデモ用の項目が表示されます。デモページ、デモライブラリ、その他のデモコンテンツは今後のリリースで追加されます。"
     }
   },
   "nudge": {
@@ -5140,6 +5194,9 @@
     "timezone": {
       "invalid": "一覧からタイムゾーンを選んでください。",
       "outlook_unknown": "Outlook からメールボックスのタイムゾーンがまだ届いていません。1 分後にもう一度お試しください。"
+    },
+    "demos": {
+      "settings_invalid": "デモのオン/オフを指定してください。"
     }
   },
   "updates": {

@@ -1952,7 +1952,8 @@
       "event_webhooks": "Event Webhooks",
       "terminology": "Terminology",
       "ai_notes": "AI Notes",
-      "ai_assessments": "AI Assessments"
+      "ai_assessments": "AI Assessments",
+      "demo_settings": "Demo Settings"
     },
     "sync_issues": {
       "empty": "No {{crm}} sync issues right now. 🎉",
@@ -2282,7 +2283,8 @@
         "activities_ai_notes": "AI Notes tab",
         "admin_ai_notes": "Admin → AI Assessments",
         "activities_ai_assessments": "Assessments tab (Leaders)",
-        "dashboard_ai_assessments": "Dashboard — AI Assessment Scores"
+        "dashboard_ai_assessments": "Dashboard — AI Assessment Scores",
+        "admin_demo_settings": "Admin → Demo Settings"
       },
       "count_summary": "{{granted}}/{{total}} granted to {{role}}"
     },
@@ -3665,7 +3667,45 @@
       "active": "Active",
       "teams": "team(s)",
       "empty": "No products yet.",
-      "delete_confirm": "Delete \"{{name}}\"?"
+      "delete_confirm": "Delete \"{{name}}\"?",
+      "abbreviation_placeholder": "e.g. VLT",
+      "icon_label": "Product image (PNG, SVG or BMP, up to 1 MB)",
+      "icon_bad_type": "That file type isn't supported. Use PNG, SVG or BMP.",
+      "icon_too_large": "That file is too large. The limit is 1 MB.",
+      "icon_remove": "Remove",
+      "demo_intro": "Demos is on: each product also has demo details and a demo status. Only published products are offered when someone plans a demo.",
+      "demo_status_filter": "Demo Status",
+      "demo_status_all": "All",
+      "demo_status_draft": "Draft",
+      "demo_status_published": "Published",
+      "demo_status_retired": "Retired",
+      "demo_status": "Demo status",
+      "demo_publish": "Publish for demos",
+      "demo_unpublish": "Unpublish (back to draft)",
+      "demo_retire": "Retire from demos",
+      "demo_restore": "Restore as a draft",
+      "demo_retire_confirm": "Retire \"{{name}}\" from demos? It is no longer offered when planning a demo. Activities are not affected, and you can restore it later.",
+      "demo_mark_reviewed": "Mark demo content as reviewed",
+      "demo_reviewed_on": "Reviewed {{date}}",
+      "demo_never_reviewed": "Not reviewed yet",
+      "demo_review_hint": "Demo content is flagged when nobody has reviewed it for 180 days.",
+      "demo_filter_empty": "No products with this demo status.",
+      "demo_section": "Demo details",
+      "demo_section_hint": "Used by Demos only. None of this is sent to the CRM.",
+      "family": "Product family",
+      "family_placeholder": "e.g. Acme Vault",
+      "family_hint": "Use Product family and Component when one product is demoed in parts, such as \"Acme Vault\" with the components \"Cloud\" and \"On-premises\". Leave both empty otherwise.",
+      "module_label": "Component",
+      "module_label_placeholder": "e.g. Cloud",
+      "tagline": "Tagline",
+      "tagline_placeholder": "One line on what the product does",
+      "closing_question": "Closing question",
+      "closing_question_hint": "What the presenter asks at the end of the demo.",
+      "resonated_options": "\"What resonated most?\" choices",
+      "resonated_options_hint": "One per line. The presenter picks from these when wrapping up a demo.",
+      "demo_icon": "Icon",
+      "demo_icon_color": "Icon Color",
+      "demo_icon_hint": "The icon is used when the product has no image."
     },
     "fiscal": {
       "title": "Fiscal Year Calendar Configuration",
@@ -3752,7 +3792,8 @@
       "integrations": "Integrations",
       "appearance": "Appearance",
       "monitoring": "Monitoring & Audit",
-      "demo": "Demo"
+      "demo": "Sample Data",
+      "demo_content": "Demo Content"
     },
     "sales_team_alignment": {
       "description": "Assign each ImpactIQ user the {{crm}} Account Owner Managers (sales leaders) and Account Owners (sales reps) they support. Drives the Sales Team Breakdown dashboard.",
@@ -4578,6 +4619,19 @@
       "optional": "optional",
       "missing": "Missing: {{fields}}",
       "all_required_filled": "All required fields filled"
+    },
+    "demo_settings": {
+      "title": "Demo Settings",
+      "description": "Demos lets people plan a demo for a calendar meeting, follow it step by step while they present, and wrap it up into the activity. This switch applies to every team.",
+      "switch_label": "Demos",
+      "switch_hint_on": "On. People see the Demos screens they have access to, and Products shows its demo fields.",
+      "switch_hint_off": "Off. Every Demos screen and the demo fields on Products are hidden. Nothing already saved is removed.",
+      "on": "On",
+      "off": "Off",
+      "turn_on": "Turn on",
+      "turn_off": "Turn off",
+      "turn_off_confirm": "Turn Demos off? Every Demos screen and the demo fields on Products are hidden for everyone. Nothing is deleted, and turning it back on brings it all back.",
+      "building_note": "Demos is still being built. Today, turning it on shows the demo fields on Admin → Products. The Demos page, the Demo Library and the rest of Demo Content arrive in later releases."
     }
   },
   "nudge": {
@@ -5160,6 +5214,9 @@
     "timezone": {
       "invalid": "Pick a timezone from the list.",
       "outlook_unknown": "Outlook hasn't reported your mailbox timezone yet. Try again in a minute."
+    },
+    "demos": {
+      "settings_invalid": "Send whether Demos is on or off."
     }
   },
   "changelog": {

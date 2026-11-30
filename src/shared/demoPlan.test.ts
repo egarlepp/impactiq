@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest'
+import {
+  MAX_MEETING_MINUTES, MIN_MEETING_MINUTES, buildDemoPlan, guessStepRole, meetingMinutesBetween, reserveMinutesFor,
+  type PlanStepInput, type StepRole,
+} from './demoPlan.js'
+
+let n = 0
+const step = (productId: string, position: number, durationMinutes: number, role: StepRole = 'core', optional = false): PlanStepInput => ({
+  id: `s${++n}`,
+  productId,
+  position,
+  title: `${productId}-${position}`,
+  durationMinutes,
+  optional,
+  role,
+})
+
+// Two products, each with an opening, three main steps and a closing.
+const a = [step('a', 0, 3, 'opening'), step('a', 1, 5), step('a', 2, 5), step('a', 3, 4, 'core', true), step('a', 4, 3, 'closing')]
+const b = [step('b', 0, 3, 'opening'), step('b', 1, 4), step('b', 2, 6), step('b', 3, 5), step('b', 4, 2, 'closing')]
+const titles = (steps: PlanStepInput[]) => steps.map((s) => s.title)
+
+describe('buildDemoPlan', () => {
+  it('runs one product as is when there is no meeting length', () => {
+    const plan = buildDemoPlan(['a'], a, null)
+    expect(titles(plan.steps)).toEqual(['a-0', 'a-1', 'a-2', 'a-3', 'a-4'])
+    expect(plan.cut).toEqual([])
+    expect(plan).toMatchObject({ budgetMinutes: null, reserveMinutes: 0, plannedMinutes: 20 })
+  })
+
+  it('uses one opening and one closing, from the first product picked', () => {
+    const plan = buildDemoPlan(['b', 'a'], [...a, ...b], null)
+    expect(titles(plan.steps)).toEqual(['b-0', 'b-1', 'b-2', 'b-3', 'a-1', 'a-2', 'a-3', 'b-4'])
+    expect(plan.cut.map((c) => [c.step.title, c.reason])).toEqual([
+      ['a-0', 'duplicate'],
+      ['a-4', 'duplicate'],
+    ])
+  })
+
+  it('fits the meeting: keeps time for discovery, required steps first, products taking turns', () => {
+    // 30 min meeting: 25 min for steps, 6 of them on the opening and closing. Turns: a-1 (11), b-1 (15),
+    // a-2 (20), b-2 would make 26 so it's left out, b-3 (25). The optional a-3 no longer fits.
+    const plan = buildDemoPlan(['a', 'b'], [...a, ...b], 30)
+    expect(plan).toMatchObject({ meetingMinutes: 30, reserveMinutes: 5, budgetMinutes: 25, plannedMinutes: 25 })
+    expect(titles(plan.steps)).toEqual(['a-0', 'a-1', 'a-2', 'b-1', 'b-3', 'a-4'])
+    expect(plan.cut.filter((c) => c.reason === 'time').map((c) => c.step.title)).toEqual(['a-3', 'b-2'])
+  })
+
+  it('gives every product its first steps before any gets its last', () => {
+    const plan = buildDemoPlan(['a', 'b'], [...a, ...b], 30)
+    expect(plan.steps.some((s) => s.productId === 'b' && s.role === 'core')).toBe(true)
+  })
+
+  it('keeps everything when the meeting is long enough', () => {
+    const plan = buildDemoPlan(['a', 'b'], [...a, ...b], 120)
+    expect(plan.cut.filter((c) => c.reason === 'time')).toEqual([])
+    expect(plan.plannedMinutes).toBe(3 + 5 + 5 + 4 + 4 + 6 + 5 + 3)
+  })
+
+  it('drops optional steps before required ones', () => {
+    const plan = buildDemoPlan(['a'], a, 30)
+    expect(plan.cut).toEqual([])
+    const tight = buildDemoPlan(['a'], [...a, step('a', 5, 6)], 30)
+    expect(tight.cut.map((c) => c.step.title)).toEqual(['a-3'])
+  })
+
+  it('plans a meeting of any length, such as a 45 or 40 minute invite', () => {
+    // 45 min: 8 kept back, 37 for steps, and all 35 minutes of steps fit.
+    const plan = buildDemoPlan(['a', 'b'], [...a, ...b], 45)
+    expect(plan).toMatchObject({ meetingMinutes: 45, reserveMinutes: 8, budgetMinutes: 37, plannedMinutes: 35 })
+    expect(plan.cut.filter((c) => c.reason === 'time')).toEqual([])
+    // 40 min: 7 kept back, 33 for steps, so the optional a-3 (which would make 35) is left out.
+    const shorter = buildDemoPlan(['a', 'b'], [...a, ...b], 40)
+    expect(shorter).toMatchObject({ reserveMinutes: 7, budgetMinutes: 33, plannedMinutes: 31 })
+    expect(shorter.cut.filter((c) => c.reason === 'time').map((c) => c.step.title)).toEqual(['a-3'])
+  })
+
+  it('clamps a meeting length outside the allowed range', () => {
+    expect(buildDemoPlan(['a'], a, 2).meetingMinutes).toBe(MIN_MEETING_MINUTES)
+    expect(buildDemoPlan(['a'], a, 100_000).meetingMinutes).toBe(MAX_MEETING_MINUTES)
+  })
+
+  it('ignores a product picked twice', () => {
+    expect(titles(buildDemoPlan(['a', 'a'], a, null).steps)).toEqual(['a-0', 'a-1', 'a-2', 'a-3', 'a-4'])
+  })
+})
+
+describe('reserveMinutesFor', () => {
+  it('keeps a sixth of the meeting, between 5 and 30 minutes', () => {
+    expect([30, 60, 90, 120].map(reserveMinutesFor)).toEqual([5, 10, 15, 20])
+    expect(reserveMinutesFor(45)).toBe(8)
+    expect(reserveMinutesFor(15)).toBe(5)
+    expect(reserveMinutesFor(480)).toBe(30)
+  })
+
+  it('never keeps more than half of a very short meeting', () => {
+    expect(reserveMinutesFor(8)).toBe(4)
+  })
+})
+
+describe('meetingMinutesBetween', () => {
+  it('reads the length off a calendar meeting', () => {
+    expect(meetingMinutesBetween('2026-12-01T15:00:00Z', '2026-12-01T15:45:00Z')).toBe(45)
+    expect(meetingMinutesBetween(new Date('2026-12-01T15:00:00Z'), new Date('2026-12-01T16:00:00Z'))).toBe(60)
+  })
+
+  it('answers null for a meeting with no usable length, and clamps the rest', () => {
+    expect(meetingMinutesBetween('2026-12-01T15:00:00Z', '2026-12-01T15:00:00Z')).toBeNull()
+    expect(meetingMinutesBetween('nope', '2026-12-01T15:00:00Z')).toBeNull()
+    expect(meetingMinutesBetween('2026-12-01T15:00:00Z', '2026-12-01T15:03:00Z')).toBe(MIN_MEETING_MINUTES)
+    expect(meetingMinutesBetween('2026-12-01T00:00:00Z', '2026-12-03T00:00:00Z')).toBe(MAX_MEETING_MINUTES)
+  })
+})
+
+describe('guessStepRole', () => {
+  it('opens with the first step and closes with a closing-sounding last step', () => {
+    expect(guessStepRole(0, 5, 'Introduction')).toBe('opening')
+    expect(guessStepRole(4, 5, 'Close and Next Steps')).toBe('closing')
+    expect(guessStepRole(4, 5, 'Agent Monitoring and Wrap-Up')).toBe('closing')
+    expect(guessStepRole(4, 5, 'Reports')).toBe('core')
+    expect(guessStepRole(0, 1, 'Only step')).toBe('core')
+  })
+})

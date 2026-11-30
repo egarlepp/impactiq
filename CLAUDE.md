@@ -5,7 +5,7 @@
 > here are LOCKED unless explicitly overridden by the human in the current session.
 >
 > Long write-ups live in `docs/`: `docs/history.md` (every release), `docs/crm-providers.md` (CRM layer,
-> HubSpot, CriteriaIQ), `docs/salesforce-details.md`, `docs/features.md`. Read the one for the area you touch.
+> HubSpot, CriteriaIQ), `docs/salesforce-details.md`, `docs/features.md`, `docs/demos.md` (Demos). Read the one for the area you touch.
 >
 > GitHub Repo: https://github.com/egarlepp/impactiq
 
@@ -1488,6 +1488,13 @@ All team-scoped screens require an active team; global sections live under Globa
 - **Announcements** *(v1.349+)* — team-scoped broadcast messages. See §14c below for the full model.
 - **Terminology** *(v1.446+, App Admin only)* — the org's word for an evaluation (§7).
 
+**Demo Content** *(v1.483+)* — Demos, built in phases; read `docs/demos.md` before working on it.
+- **Demo Settings** (App Admin only) — the one on/off switch (`system_settings.demos_settings`, off by default for now).
+  Every Demos screen checks `useDemosEnabled()` and every Demos route `isDemosEnabled()` (`services/demos/settings.ts`).
+- Products (Workplace) carries the demo fields and a `demo_status` (draft / published / retired) that is separate from
+  `is_active`: only published products are offered when planning a demo. Keep "Products" as the name; no Solutions rename.
+- The Admin category holding Demo Data is "Sample Data" (key `demo`), so it isn't confused with Demos.
+
 **Monitoring** *(App Admin only)*
 
 Admin submenu categories are collapsible/expandable; only "Monitoring & Audit" is expanded by default, and **App Health** is its first item and the default section shown when opening Admin.
@@ -2019,6 +2026,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: November 2026 — v1.482.2 (the remaining 48 CodeQL alerts cleared: `logSafe()` for logged request values, `lib/records.ts` helpers instead of dynamic keys, `microsoftIdentityUrl()` for tenant URLs, linear-time trimming in `lib/strings.ts`; PR scans now cover the whole codebase. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: November 2026 — v1.483.0 (Demos phase 1: the on/off switch, demo fields and demo status on Products, and the plan builder in `src/shared/demoPlan.ts`; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

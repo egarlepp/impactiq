@@ -200,6 +200,13 @@ const PAGE_TREE: PageGroup[] = [
         ],
       },
       {
+        key: 'demo_content',
+        labelKey: 'admin.categories.demo_content',
+        pages: [
+          { key: 'admin.demo_settings', labelKey: 'admin.role_mgmt.page.admin_demo_settings' },
+        ],
+      },
+      {
         key: 'integrations',
         labelKey: 'admin.categories.integrations',
         pages: [

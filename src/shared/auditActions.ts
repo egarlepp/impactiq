@@ -51,6 +51,11 @@ export const AUDIT_ACTIONS = [
   'integration.crm_features.update',
   // v1.446.0: Admin → Workplace → Terminology; meta says what was renamed.
   'terminology.update',
+  // v1.483.0: Demos. The on/off switch (Admin → Demo Content → Demo Settings)
+  // and a product's demo status (draft / published / retired) or review stamp.
+  'demos.settings.update',
+  'product.demo_status.update',
+  'product.demo_reviewed',
   'integration.crm_provider.update',
   'integration.evaluation_source.update',
   'integration.criteriaiq.save',

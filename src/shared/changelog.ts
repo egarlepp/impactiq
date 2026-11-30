@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.483.0',
+    date: '2026-11-30',
+    highlights: [
+      { category: 'feature', text: 'Demos is starting to arrive in ImpactIQ. Admin → Demo Content → Demo Settings has one switch for it (off for now, App Admins only). The Demos page itself comes in later releases.' },
+      { category: 'feature', text: 'With Demos on, Admin → Products shows demo details for each product (tagline, product family and component, closing question, "What resonated most?" choices, an icon) and a demo status: Draft, Published or Retired, with Publish, Unpublish, Retire and Mark reviewed on each row.' },
+      { category: 'improvement', text: 'The Admin category that holds Demo Data is now called Sample Data, so it is not mistaken for Demos.' },
+    ],
+  },
+  {
     version: '1.482.2',
     date: '2026-11-27',
     highlights: [

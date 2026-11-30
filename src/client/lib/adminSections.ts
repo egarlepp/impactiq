@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import {
-  Building2, ListChecks, ArrowLeftRight, BellRing, Users, Tags, BarChart3, Palette, Plug, ShieldCheck, Sparkles, CalendarClock, Package, FileClock, Monitor, Upload, DollarSign, Handshake, History, Bookmark, Mail, Clock, Bot, Activity as ActivityIcon, Link2, Gauge, RefreshCw, PlaneTakeoff, HeartPulse, Megaphone, DatabaseBackup, Webhook, SpellCheck, ClipboardCheck,
+  Building2, ListChecks, ArrowLeftRight, BellRing, Users, Tags, BarChart3, Palette, Plug, ShieldCheck, Sparkles, CalendarClock, Package, FileClock, Monitor, Upload, DollarSign, Handshake, History, Bookmark, Mail, Clock, Bot, Activity as ActivityIcon, Link2, Gauge, RefreshCw, PlaneTakeoff, HeartPulse, Megaphone, DatabaseBackup, Webhook, SpellCheck, ClipboardCheck, Presentation,
 } from 'lucide-react'
 import { hasPermission, type CurrentUser } from '../hooks/useCurrentUser.js'
 
@@ -45,8 +45,9 @@ export type Section =
   | 'event_webhooks'
   | 'mcp_activity'
   | 'backup'
+  | 'demo_settings'
 
-export const GLOBAL_SECTIONS: Section[] = ['teams', 'theming', 'integrations', 'email_communications', 'role_management', 'demo_data', 'calendars', 'products', 'audit_log', 'login_history', 'crm_sync', 'activity_health', 'capacity_groups', 'cost_groups', 'activity_templates', 'scheduling', 'db_health', 'mcp_server', 'ai_assistant', 'event_webhooks', 'mcp_activity', 'historical_import', 'backup', 'terminology']
+export const GLOBAL_SECTIONS: Section[] = ['teams', 'theming', 'integrations', 'email_communications', 'role_management', 'demo_data', 'calendars', 'products', 'audit_log', 'login_history', 'crm_sync', 'activity_health', 'capacity_groups', 'cost_groups', 'activity_templates', 'scheduling', 'db_health', 'mcp_server', 'ai_assistant', 'event_webhooks', 'mcp_activity', 'historical_import', 'backup', 'terminology', 'demo_settings']
 
 // Sections only the App Admin can see. Team admins manage day-to-day rules,
 // users, picklists and capacity, but cannot touch SF field mappings, theming,
@@ -57,8 +58,9 @@ export const GLOBAL_SECTIONS: Section[] = ['teams', 'theming', 'integrations', '
 // can never see even if the Role Management matrix would grant it, because
 // they'd let a team_admin escalate their own or a peer's access. Everything
 // else is governed by SECTION_TO_PAGE_KEY + hasPermission below.
-// Terminology (v1.446.0) renames Activity Types on every team.
-export const APP_ADMIN_ONLY: Section[] = ['teams', 'role_management', 'email_communications', 'historical_import', 'backup', 'ai_assistant', 'event_webhooks', 'terminology']
+// Terminology (v1.446.0) renames Activity Types on every team. Demo Settings
+// (v1.483.0) shows or hides Demos for every team.
+export const APP_ADMIN_ONLY: Section[] = ['teams', 'role_management', 'email_communications', 'historical_import', 'backup', 'ai_assistant', 'event_webhooks', 'terminology', 'demo_settings']
 
 export const SECTION_ICONS: Record<Section, ComponentType<{ className?: string }>> = {
   teams: Building2,
@@ -97,6 +99,7 @@ export const SECTION_ICONS: Record<Section, ComponentType<{ className?: string }
   event_webhooks: Webhook,
   mcp_activity: ActivityIcon,
   backup: DatabaseBackup,
+  demo_settings: Presentation,
 }
 
 // Old section keys that moved: Workplace → AI Notes is now the Settings tab
@@ -127,6 +130,13 @@ export const ADMIN_CATEGORIES: { key: string; labelKey: string; items: Section[]
     key: 'workplace',
     labelKey: 'admin.categories.workplace',
     items: ['calendars', 'products', 'terminology', 'flight_deck', 'announcements'],
+  },
+  // v1.483.0: Demos. The content pages (demo steps, discovery questions and
+  // so on) join this category as they are built.
+  {
+    key: 'demo_content',
+    labelKey: 'admin.categories.demo_content',
+    items: ['demo_settings'],
   },
   {
     key: 'integrations_cat',
@@ -194,6 +204,7 @@ export const SECTION_TO_PAGE_KEY: Record<Section, string> = {
   event_webhooks: 'admin.event_webhooks',
   mcp_activity: 'admin.mcp_activity',
   backup: 'admin.backup',
+  demo_settings: 'admin.demo_settings',
 }
 
 /** Whether this user can open an Admin section: App Admins see everything;
