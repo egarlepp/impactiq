@@ -174,3 +174,60 @@ export function searchRescueAnswers<T extends Pick<DemoRescueAnswer, 'keywords' 
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
 }
+
+// --- Demo roles and pains (v1.488.0) -----------------------------------------
+
+/** Who is on the call. Picked when planning a demo; `groupLabel` is the heading it is listed under ('' = none). */
+export interface DemoRole {
+  id: string
+  label: string
+  groupLabel: string
+  updatedAt: string
+}
+
+/**
+ * The problem a demo is aimed at. It is for every product (`allProducts`) or
+ * for the products in `productIds`; one with neither is not offered.
+ */
+export interface DemoPain {
+  id: string
+  label: string
+  allProducts: boolean
+  productIds: string[]
+  updatedAt: string
+}
+
+export const DEMO_LABEL_MAX = 200
+export const DEMO_ROLE_GROUP_MAX = 100
+export const DEMO_ROLES_MAX = 300
+export const DEMO_PAINS_MAX = 500
+
+const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' })
+
+/** Roles under their headings: headings A to Z, roles A to Z inside each, and roles with no heading last. */
+export function groupDemoRoles<T extends Pick<DemoRole, 'label' | 'groupLabel'>>(roles: readonly T[]): { group: string; roles: T[] }[] {
+  const groups = new Map<string, { group: string; roles: T[] }>()
+  for (const role of roles) {
+    const group = role.groupLabel.trim()
+    const key = group.toLowerCase()
+    const entry = groups.get(key) ?? { group, roles: [] }
+    entry.roles.push(role)
+    groups.set(key, entry)
+  }
+  return [...groups.values()]
+    .map((g) => ({ group: g.group, roles: [...g.roles].sort((a, b) => byText(a.label, b.label)) }))
+    .sort((a, b) => (a.group === '' ? 1 : b.group === '' ? -1 : byText(a.group, b.group)))
+}
+
+/**
+ * The pains to offer for a demo of these products: the ones written for any of
+ * them first, then the ones for every product, each A to Z. A pain left with no
+ * product is never offered.
+ */
+export function painsForProducts<T extends Pick<DemoPain, 'label' | 'allProducts' | 'productIds'>>(pains: readonly T[], productIds: readonly string[]): T[] {
+  const wanted = new Set(productIds)
+  const specific = pains.filter((p) => !p.allProducts && p.productIds.some((id) => wanted.has(id)))
+  const general = pains.filter((p) => p.allProducts)
+  const sort = (list: T[]) => [...list].sort((a, b) => byText(a.label, b.label))
+  return [...sort(specific), ...sort(general)]
+}

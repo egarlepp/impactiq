@@ -1938,7 +1938,9 @@
       "demo_discovery": "Questions de découverte",
       "demo_objections": "Objections",
       "demo_competitors": "Fiches concurrents",
-      "demo_rescue": "Réponses Rescue Me"
+      "demo_rescue": "Réponses Rescue Me",
+      "demo_roles": "Rôles de démo",
+      "demo_pains": "Problèmes clients"
     },
     "role_mgmt": {
       "intro": "Définissez les pages auxquelles chaque rôle peut accéder. Le rôle Administrateur a toujours un accès complet et ne peut pas être modifié. Les changements prennent effet au prochain chargement de page.",
@@ -2023,7 +2025,9 @@
         "admin_demo_discovery": "Admin → Questions de découverte",
         "admin_demo_objections": "Admin → Objections",
         "admin_demo_competitors": "Admin → Fiches concurrents",
-        "admin_demo_rescue": "Admin → Réponses Rescue Me"
+        "admin_demo_rescue": "Admin → Réponses Rescue Me",
+        "admin_demo_roles": "Admin → Rôles de démo",
+        "admin_demo_pains": "Admin → Problèmes clients"
       },
       "count_summary": "{{granted}}/{{total}} accordés à {{role}}"
     },
@@ -4806,6 +4810,40 @@
       "scope_all": "Tous les produits",
       "scope_some": "Seulement les produits choisis",
       "no_products": "Il n'y a pas encore de produit."
+    },
+    "demo_roles": {
+      "title": "Rôles de démo",
+      "description": "Les personnes qui peuvent assister à une démo, par exemple un responsable sécurité ou un acheteur. La personne qui présente coche les participants lors de la préparation. Les rubriques rendent une longue liste facile à parcourir.",
+      "count": "Rôles : {{count}}",
+      "add": "Ajouter un rôle",
+      "empty": "Il n'y a pas encore de rôles de démo.",
+      "empty_hint": "Ajoutez les fonctions devant lesquelles vous présentez habituellement. Classez-les sous des rubriques comme Sécurité, IT ou Finance.",
+      "no_group": "Sans rubrique",
+      "add_to_group": "Ajouter un rôle sous cette rubrique",
+      "delete_confirm": "Supprimer le rôle « {{label}} » ? Cette action est irréversible.",
+      "add_title": "Ajouter un rôle de démo",
+      "edit_title": "Modifier le rôle de démo",
+      "field_label": "Rôle",
+      "field_label_placeholder": "p. ex. Architecte sécurité",
+      "field_group": "Rubrique",
+      "field_group_placeholder": "p. ex. Sécurité",
+      "field_group_hint": "Les rôles ayant la même rubrique sont listés ensemble. Laissez vide pour aucune rubrique."
+    },
+    "demo_pains": {
+      "title": "Problèmes clients",
+      "description": "Les problèmes que les acheteurs veulent résoudre. La personne qui présente choisit le principal lors de la préparation : formulez donc chaque problème comme un acheteur le dirait.",
+      "filter_all": "Tous les problèmes",
+      "add": "Ajouter un problème",
+      "orphan_warning": "Problèmes sans produit : {{count}}. Leur produit a été supprimé, ils ne sont donc pas proposés. Modifiez chacun pour choisir un produit, ou supprimez-le.",
+      "empty": "Il n'y a pas encore de problèmes clients.",
+      "empty_hint": "Ajoutez les quelques problèmes qui amènent les acheteurs vers vous. Les problèmes rédigés pour un produit sont proposés en premier quand ce produit fait partie de la démo.",
+      "no_match": "Aucun problème ne correspond à ce filtre.",
+      "delete_confirm": "Supprimer le problème « {{label}} » ? Cette action est irréversible.",
+      "add_title": "Ajouter un problème client",
+      "edit_title": "Modifier le problème client",
+      "field_label": "Problème",
+      "field_label_placeholder": "p. ex. Les restaurations prennent des jours",
+      "field_label_hint": "Une formule courte, avec les mots de l'acheteur."
     }
   },
   "nudge": {
@@ -5403,7 +5441,11 @@
       "competitor_invalid": "Vérifiez la fiche : il faut le nom du concurrent, et chaque point doit avoir un titre.",
       "competitor_duplicate": "Ce produit a déjà une fiche pour ce concurrent.",
       "rescue_invalid": "Vérifiez la réponse : il faut une question, une réponse, et soit tous les produits, soit au moins un produit choisi.",
-      "rescue_duplicate": "Il existe déjà une réponse pour cette question."
+      "rescue_duplicate": "Il existe déjà une réponse pour cette question.",
+      "role_invalid": "Vérifiez le rôle : il lui faut un nom de 200 caractères au plus.",
+      "role_duplicate": "Il existe déjà un rôle portant ce nom.",
+      "pain_invalid": "Vérifiez le problème : il faut un nom, et soit tous les produits, soit au moins un produit choisi.",
+      "pain_duplicate": "Il existe déjà un problème portant ce nom."
     },
     "products": {
       "import_invalid": "Choisissez au moins un élément à importer."

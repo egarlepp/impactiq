@@ -3282,3 +3282,10 @@
   answer into an answer for everything the moment its product was deleted. Replaced with an explicit `all_products` flag:
   an answer whose products are all gone is kept, flagged on the admin page and not offered. Search is plain word matching
   (`searchRescueAnswers()`), deliberately not an AI call, so it is free and works with the AI Assistant off.
+- **v1.488.0: Demo Roles and Pains (Demos phase 2, fourth slice).** Two pages under Admin → Demo Content (migration 0193).
+  Roles are a flat list with an optional heading and are sorted A to Z instead of ordered by hand: one less thing to
+  maintain, at the cost of not being able to put the most common role first. Pains reuse the Rescue Me scope rule, so
+  the scope check and the form field were pulled out (`productScope.ts`, `ProductScopeField.tsx`) and Rescue Me Answers
+  moved onto them. Found while adding the audit actions: the delete actions from v1.486.0 and v1.487.0 had been pasted
+  into `AUDIT_ACTIONS` a second time instead of into `DESTRUCTIVE_AUDIT_ACTIONS`, so Audit Log did not count them as
+  destructive. Lesson: after a scripted insert next to a repeated anchor line, check which occurrence it landed on.

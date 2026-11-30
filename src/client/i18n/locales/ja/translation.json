@@ -1938,7 +1938,9 @@
       "demo_discovery": "ディスカバリー質問",
       "demo_objections": "想定される反論",
       "demo_competitors": "競合カード",
-      "demo_rescue": "Rescue Me 回答"
+      "demo_rescue": "Rescue Me 回答",
+      "demo_roles": "デモの参加者ロール",
+      "demo_pains": "課題"
     },
     "role_mgmt": {
       "intro": "各ロールがアクセスできるページを定義します。Admin ロールは常に全アクセスで、変更できません。変更は次のページ読み込みで反映されます。",
@@ -2023,7 +2025,9 @@
         "admin_demo_discovery": "管理 → ディスカバリー質問",
         "admin_demo_objections": "管理 → 想定される反論",
         "admin_demo_competitors": "管理 → 競合カード",
-        "admin_demo_rescue": "管理 → Rescue Me 回答"
+        "admin_demo_rescue": "管理 → Rescue Me 回答",
+        "admin_demo_roles": "管理 → デモの参加者ロール",
+        "admin_demo_pains": "管理 → 課題"
       },
       "count_summary": "{{role}} に {{granted}}/{{total}} 付与"
     },
@@ -4806,6 +4810,40 @@
       "scope_all": "すべての製品",
       "scope_some": "選択した製品のみ",
       "no_products": "まだ製品がありません。"
+    },
+    "demo_roles": {
+      "title": "デモの参加者ロール",
+      "description": "セキュリティ責任者や購買担当者など、デモに参加する可能性のある人です。プレゼンターはデモの計画時に参加者にチェックを入れます。見出しを付けると、長いリストも見やすくなります。",
+      "count": "ロール：{{count}}",
+      "add": "ロールを追加",
+      "empty": "まだデモの参加者ロールがありません。",
+      "empty_hint": "普段プレゼンする相手の役職を追加してください。セキュリティ、IT、財務などの見出しの下にまとめます。",
+      "no_group": "見出しなし",
+      "add_to_group": "この見出しにロールを追加",
+      "delete_confirm": "ロール「{{label}}」を削除しますか？この操作は元に戻せません。",
+      "add_title": "デモの参加者ロールを追加",
+      "edit_title": "デモの参加者ロールを編集",
+      "field_label": "ロール",
+      "field_label_placeholder": "例：セキュリティアーキテクト",
+      "field_group": "見出し",
+      "field_group_placeholder": "例：セキュリティ",
+      "field_group_hint": "同じ見出しのロールはまとめて表示されます。見出しが不要な場合は空欄にしてください。"
+    },
+    "demo_pains": {
+      "title": "課題",
+      "description": "購入者が解決したい問題です。プレゼンターはデモの計画時に主な課題を 1 つ選ぶため、購入者が言うとおりの言葉で書いてください。",
+      "filter_all": "すべての課題",
+      "add": "課題を追加",
+      "orphan_warning": "製品に紐づいていない課題：{{count}} 件。製品が削除されたため、プレゼンターには表示されません。それぞれ編集して製品を選ぶか、削除してください。",
+      "empty": "まだ課題がありません。",
+      "empty_hint": "購入者が相談に来るきっかけとなる問題をいくつか追加してください。特定の製品向けの課題は、その製品がデモに含まれるときに先に表示されます。",
+      "no_match": "このフィルターに一致する課題はありません。",
+      "delete_confirm": "課題「{{label}}」を削除しますか？この操作は元に戻せません。",
+      "add_title": "課題を追加",
+      "edit_title": "課題を編集",
+      "field_label": "課題",
+      "field_label_placeholder": "例：復元に何日もかかる",
+      "field_label_hint": "購入者の言葉による短い表現にしてください。"
     }
   },
   "nudge": {
@@ -5403,7 +5441,11 @@
       "competitor_invalid": "カードを確認してください。競合名が必要で、各ポイントには見出しが必要です。",
       "competitor_duplicate": "この製品には、その競合のカードが既にあります。",
       "rescue_invalid": "回答を確認してください。質問と回答、そして「すべての製品」または 1 つ以上の製品の選択が必要です。",
-      "rescue_duplicate": "その質問への回答は既にあります。"
+      "rescue_duplicate": "その質問への回答は既にあります。",
+      "role_invalid": "ロールを確認してください。200 文字以内の名前が必要です。",
+      "role_duplicate": "その名前のロールは既にあります。",
+      "pain_invalid": "課題を確認してください。名前と、「すべての製品」または 1 つ以上の製品の選択が必要です。",
+      "pain_duplicate": "その名前の課題は既にあります。"
     },
     "products": {
       "import_invalid": "インポートする項目を 1 つ以上選択してください。"

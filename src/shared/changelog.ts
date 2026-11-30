@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.488.0',
+    date: '2026-11-30',
+    highlights: [
+      { category: 'feature', text: 'Admin → Demo Content has a Demo Roles page (App Admins, while Demos is on): the people who can be on a demo call, grouped under headings such as Security or IT.' },
+      { category: 'feature', text: 'Admin → Demo Content has a Pains page: the problems buyers want solved, each for every product or only the ones you choose.' },
+      { category: 'fix', text: 'Audit Log now counts deleting a discovery question, objection, competitor card or Rescue Me answer as a destructive action.' },
+    ],
+  },
+  {
     version: '1.487.0',
     date: '2026-11-30',
     highlights: [

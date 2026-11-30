@@ -118,9 +118,25 @@ in `DEMOS_ONLY_SECTIONS` (`lib/adminSections.ts`) so Admin and the header search
   answer, scoped to one product, best three. No AI call, so it costs nothing and works with the AI Assistant off. The
   presenter view (phase 4) calls this; nothing reads it yet.
 
+### Demo Roles and Pains (v1.488.0)
+
+- **Demo role** (table `demo_roles`, migration 0193): who can be on the call. A label and an optional heading
+  (`group_label`, '' = none). Not tied to a product and not ordered by hand: `groupDemoRoles()` sorts headings and
+  roles A to Z, roles with no heading last. Labels are unique, case ignored. Routes `/api/admin/demo-roles`
+  (`routes/admin/demoRoles.ts`), audited `demo_role.*`.
+- **Pain** (tables `demo_pains`, `demo_pain_products`): the problem a demo is aimed at. Scoped exactly like a Rescue
+  Me answer (`all_products` or linked products, never widened when a product is deleted). `painsForProducts()` gives
+  the list to offer for a demo: pains written for one of its products first, then the ones for every product. Routes
+  `/api/admin/demo-pains` (`routes/admin/demoPains.ts`), audited `demo_pain.*`.
+- **Shared scope pieces.** Server: `scopeProductIds()` (`services/demos/productScope.ts`). Client:
+  `demoContent/ProductScopeField.tsx` (`ProductScopeField`, `ProductScopePills`, `scopeIsSet`). Rescue Me Answers and
+  Pains both use them; a new "every product or chosen products" item does too.
+- The v1.486.0 and v1.487.0 delete actions (`demo_discovery`, `demo_objection`, `demo_competitor`, `demo_rescue`) were
+  listed twice in `AUDIT_ACTIONS` and missing from `DESTRUCTIVE_AUDIT_ACTIONS`; fixed here.
+
 ### Still to build in phase 2
 
-Demo Roles and pains, plus four fictional products of sample content in Demo Data.
+Four fictional products of sample content in Demo Data.
 
 ## Phases still to build
 3. **Demos page** under Work, Plan a Demo / Start a Demo on demo-type activities (a "This is a demo type" checkbox on

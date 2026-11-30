@@ -64,3 +64,33 @@ describe('Rescue Me answers', () => {
     expect(searchRescueAnswers(all, 'p2', 'pricing and audit log retention', 1)).toHaveLength(1)
   })
 })
+
+describe('demo roles and pains', () => {
+  it('groups roles under headings, with no-heading roles last', async () => {
+    const { groupDemoRoles } = await import('./demoContent.js')
+    const groups = groupDemoRoles([
+      { label: 'Procurement lead', groupLabel: '' },
+      { label: 'Security architect', groupLabel: 'Security' },
+      { label: 'IT director', groupLabel: 'IT' },
+      { label: 'CISO', groupLabel: 'security ' },
+    ])
+    expect(groups.map((g) => [g.group, g.roles.map((r) => r.label)])).toEqual([
+      ['IT', ['IT director']],
+      ['Security', ['CISO', 'Security architect']],
+      ['', ['Procurement lead']],
+    ])
+  })
+
+  it('offers product pains first, then pains for every product, and never an orphan', async () => {
+    const { painsForProducts } = await import('./demoContent.js')
+    const pains = [
+      { label: 'Too many tools', allProducts: true, productIds: [] },
+      { label: 'Slow restores', allProducts: false, productIds: ['vault'] },
+      { label: 'Audit findings', allProducts: false, productIds: ['vault', 'shield'] },
+      { label: 'Lost with its product', allProducts: false, productIds: [] },
+      { label: 'Alert noise', allProducts: false, productIds: ['shield'] },
+    ]
+    expect(painsForProducts(pains, ['vault']).map((p) => p.label)).toEqual(['Audit findings', 'Slow restores', 'Too many tools'])
+    expect(painsForProducts(pains, []).map((p) => p.label)).toEqual(['Too many tools'])
+  })
+})
