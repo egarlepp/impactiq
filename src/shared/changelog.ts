@@ -23,6 +23,14 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    version: '1.489.0',
+    date: '2026-11-30',
+    highlights: [
+      { category: 'improvement', text: 'Activity cards show the time in a column on the left, like a calendar: the start time in large type, the end time under it and the hours in the activity type\'s colour.' },
+      { category: 'improvement', text: 'On suggested meetings, Edit and Non-Activity are now icon buttons; hover over one to see what it does.' },
+    ],
+  },
+  {
     version: '1.488.0',
     date: '2026-11-30',
     highlights: [

@@ -3289,6 +3289,14 @@
   moved onto them. Found while adding the audit actions: the delete actions from v1.486.0 and v1.487.0 had been pasted
   into `AUDIT_ACTIONS` a second time instead of into `DESTRUCTIVE_AUDIT_ACTIONS`, so Audit Log did not count them as
   destructive. Lesson: after a scripted insert next to a repeated anchor line, check which occurrence it landed on.
+- **v1.489.0 (activity card time rail)** — the time on activity cards was a 12px grey line at the bottom of the card, easy to
+  miss. Eric picked option C of five mockups: an agenda-style column on the left of both the suggested card and the
+  approved card (`components/activities/TimeRail.tsx`), start time large and bold, end time under it, hours as a pill in
+  the activity type's colour (neutral grey for private meetings and no type, light greys on a Non-Activity card). A
+  trailing AM/PM is split off and drawn small; 24-hour and other locale shapes are shown whole. The old footer time line
+  is gone from both cards. On suggested cards the Edit and Non-Activity buttons became icon-only, with the label in the
+  `title` and `aria-label` (`activity.suggested.edit_hint`, `activity.non_activity.mark_icon_hint`); Mark as Activity,
+  Approve and Approve with template keep their labels.
 - **v1.490.0: Sample demo content in Demo Data (Demos phase 2, 5th slice).** Demo Data fills four of its six products
   with a full demo (steps, discovery questions, objections, competitor cards) and adds demo roles, pains and Rescue Me
   answers (`services/demo/demoContentFixtures.ts`). Roles, pains and answers have no team to cascade from, so the seed
