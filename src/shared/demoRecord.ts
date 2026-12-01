@@ -117,11 +117,49 @@ export interface DemoActivityRef {
   status: 'draft' | 'submitted'
 }
 
-/** Other demos the caller can see for the same Opportunity and the same Account. */
-export interface DemoHistory {
-  opportunity: { name: string; demos: DemoSummary[] } | null
-  account: { name: string; demos: DemoSummary[] } | null
+/** One activity in a demo's History. A private meeting's name is never sent. */
+export interface DemoHistoryActivity {
+  id: string
+  title: string | null
+  typeName: string
+  typeIcon: string | null
+  typeColor: string | null
+  start: string
+  effortHours: number
+  ownerName: string
+  /** True when the activity is the caller's own, so it can be opened in the weekly view. */
+  isOwner: boolean
+  /** The demo planned from this activity, when the caller can see it. */
+  demoId: string | null
+  /** The activity this demo was planned from. */
+  isCurrent: boolean
 }
+
+/** The activities on one Opportunity, or the ones linked straight to the Account. Names only; ids stay on the activity. */
+export interface DemoHistoryGroup {
+  kind: 'opportunity' | 'account'
+  name: string | null
+  /** The Opportunity's stage as last refreshed from the CRM. */
+  stage: string | null
+  /** The group this demo's own activity is in. */
+  isCurrent: boolean
+  hours: number
+  activities: DemoHistoryActivity[]
+}
+
+/**
+ * The activities ImpactIQ knows for the Opportunity this demo is for and for
+ * the rest of its Account, grouped by Opportunity. Only activities the caller
+ * may read (submitted ones in teams they can see, and their own).
+ */
+export interface DemoHistory {
+  opportunity: { name: string } | null
+  account: { name: string } | null
+  groups: DemoHistoryGroup[]
+}
+
+/** The most activities one History request returns (newest first). */
+export const DEMO_HISTORY_MAX = 500
 
 /**
  * One of the presenter's My Notes notes, as the attach picker lists it and as

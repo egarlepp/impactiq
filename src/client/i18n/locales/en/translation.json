@@ -6173,9 +6173,9 @@
       "planned": "Planned",
       "starting_soon": "Starts soon",
       "in_progress": "In progress",
-      "completed": "Completed",
       "abandoned": "Abandoned",
-      "needs_review": "Needs review"
+      "needs_review": "Needs review",
+      "reviewed": "Reviewed"
     },
     "list": {
       "scope_label": "Show",
@@ -6190,12 +6190,13 @@
       "by_review": "Needs review: {{count}}",
       "group_today": "Today",
       "group_week": "This week",
-      "group_all": "All time",
       "group_upcoming": "Upcoming",
       "group_needs_review": "Needs review",
       "group_past": "Reviewed",
       "review_hint": "A demo needs a review once its meeting has ended. Open it and record the outcome on the Review tab.",
-      "review_empty": "Nothing is waiting for a review."
+      "review_empty": "Nothing is waiting for a review.",
+      "group_quarter": "This quarter · {{quarter}}",
+      "group_other": "Other quarters and no time"
     },
     "form": {
       "section_meeting": "The meeting",
@@ -6267,7 +6268,9 @@
       "discovery_title": "Discovery questions",
       "closing_title": "Closing question",
       "objections_title": "Likely objections",
-      "competitors_title": "Competitors"
+      "competitors_title": "Competitors",
+      "expand_all": "Expand all",
+      "collapse_all": "Collapse all"
     },
     "activity": {
       "plan": "Plan a Demo",
@@ -6388,10 +6391,15 @@
       "source_hint": "Taken from the linked activity, as last refreshed from {{crm}}."
     },
     "history": {
-      "none": "No other demos yet.",
       "empty": "No history for this demo yet.",
-      "empty_hint": "Other demos for the same record show here once this demo's activity is linked to a record in {{crm}}.",
-      "account_hint": "Demos for this account that are not on the record above."
+      "empty_hint": "Activities for the same record show here once this demo's activity is linked to a record in {{crm}}.",
+      "this_demo": "This demo",
+      "has_demo": "Demo",
+      "account_direct": "Directly on the account",
+      "group_summary_one": "{{count}} activity · {{hours}} h",
+      "group_summary_other": "{{count}} activities · {{hours}} h",
+      "mode_one_hint": "Activities logged in ImpactIQ for the record this demo is for.",
+      "mode_all_hint": "Every activity logged in ImpactIQ for this account, grouped by the record it is on. Only records with activities show."
     },
     "notes_tab": {
       "empty": "No notes on this demo.",

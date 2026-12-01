@@ -6173,9 +6173,9 @@
       "planned": "Planejada",
       "starting_soon": "Começa em breve",
       "in_progress": "Em andamento",
-      "completed": "Concluída",
       "abandoned": "Abandonada",
-      "needs_review": "Precisa de revisão"
+      "needs_review": "Precisa de revisão",
+      "reviewed": "Revisada"
     },
     "list": {
       "scope_label": "Mostrar",
@@ -6190,12 +6190,13 @@
       "by_review": "Precisam de revisão: {{count}}",
       "group_today": "Hoje",
       "group_week": "Esta semana",
-      "group_all": "Todo o período",
       "group_upcoming": "Próximas",
       "group_needs_review": "Precisam de revisão",
       "group_past": "Revisadas",
       "review_hint": "Uma demo precisa de revisão quando a reunião termina. Abra-a e registre o resultado na aba Revisão.",
-      "review_empty": "Nada aguardando revisão."
+      "review_empty": "Nada aguardando revisão.",
+      "group_quarter": "Este trimestre · {{quarter}}",
+      "group_other": "Outros trimestres e sem horário"
     },
     "form": {
       "section_meeting": "A reunião",
@@ -6267,7 +6268,9 @@
       "discovery_title": "Perguntas de descoberta",
       "closing_title": "Pergunta de encerramento",
       "objections_title": "Objeções prováveis",
-      "competitors_title": "Concorrentes"
+      "competitors_title": "Concorrentes",
+      "expand_all": "Expandir tudo",
+      "collapse_all": "Recolher tudo"
     },
     "activity": {
       "plan": "Planejar uma demo",
@@ -6388,10 +6391,15 @@
       "source_hint": "Obtido da atividade vinculada, conforme a última atualização de {{crm}}."
     },
     "history": {
-      "none": "Ainda não há outras demos.",
-      "empty": "Esta demo ainda não tem histórico.",
-      "empty_hint": "As outras demos do mesmo registro aparecem aqui quando a atividade desta demo está vinculada a um registro em {{crm}}.",
-      "account_hint": "Demos desta conta que não estão no registro acima."
+      "empty": "Ainda não há histórico para esta demo.",
+      "empty_hint": "As atividades do mesmo registro aparecem aqui quando a atividade desta demo estiver vinculada a um registro no {{crm}}.",
+      "this_demo": "Esta demo",
+      "has_demo": "Demo",
+      "account_direct": "Diretamente na conta",
+      "group_summary_one": "{{count}} atividade · {{hours}} h",
+      "group_summary_other": "{{count}} atividades · {{hours}} h",
+      "mode_one_hint": "Atividades registradas no ImpactIQ para o registro a que esta demo se refere.",
+      "mode_all_hint": "Todas as atividades registradas no ImpactIQ para esta conta, agrupadas por registro. Só aparecem registros com atividades."
     },
     "notes_tab": {
       "empty": "Esta demo não tem notas.",

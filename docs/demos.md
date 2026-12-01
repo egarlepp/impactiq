@@ -235,8 +235,9 @@ Phase 2 is complete with this.
   in tabs, and a context rail. Each pane scrolls by itself; below 768px one pane shows at a time, and below `xl` the rail
   moves under the tabs. The open tab, the team filter and the board are in the URL (`?tab=`, `?scope=team`,
   `?view=board`). On a wide screen the first demo opens by itself.
-- **List** (`DemoSideList.tsx`): grouped Today / This week / All time (folded) by default, or by status (Upcoming, Needs
-  review, Reviewed folded). Under My Demos a third toggle shows only the demos waiting for a review; it is red with a
+- **List** (`DemoSideList.tsx`): grouped Today / This week / This quarter (v1.496.0: the fiscal quarter, folded by month,
+  the current month open) / Other quarters and no time (folded) by default, or by status (Upcoming, Needs review,
+  Reviewed folded, each heading in its color with an icon). A demo with an outcome reads "Reviewed" everywhere. Under My Demos a third toggle shows only the demos waiting for a review; it is red with a
   count when there are any. The Show filter (My Demos / My Team's Demos) is offered to anyone on a team.
 - **Needs review** is never stored: `demoNeedsReview()` (`src/shared/demoBoard.ts`) is a demo that is not completed or
   abandoned and whose meeting has ended. That file also holds the grouping, the board columns and `demoMetrics()`; all
@@ -247,9 +248,13 @@ Phase 2 is complete with this.
   meeting length. The Metrics checkbox hides them (localStorage, per browser). They cover the demos in the list, so they
   follow the Show filter.
 - **Tabs** (`DemoTabs.tsx`, `DemoRunSheet.tsx`, `DemoReviewTab.tsx`): Overview (facts, who is on the call from the
-  chosen roles, the plan), Run sheet (what prints), Lifecycle (before / during / after), Projects (the Project on the
-  linked activity), History (other demos on the same Opportunity and the same Account, `GET /api/demos/:id/history`,
-  matched through the linked activities), Review and Notes.
+  chosen roles, the plan), Run sheet (what prints; v1.496.0: each section and each step folds, and folded content still
+  prints), Lifecycle (before / during / after), Projects (the Project on the linked activity), History, Review and Notes.
+- **History** (v1.496.0, `GET /api/demos/:id/history`, `DemoHistory` in `demoRecord.ts`): the activities ImpactIQ has for
+  the demo's Opportunity, or for the whole Account with one folding group per Opportunity (plus one for activities
+  linked straight to the Account). Matched through the linked activity's `crm_what_id` / `crm_account_id`. An activity
+  is listed only when it is submitted and in a team the caller can see, or is the caller's own; a private meeting's
+  name is never sent; `demoId` is set only for a demo the caller can open. Up to `DEMO_HISTORY_MAX` (500), newest first.
 - **Review** (`src/shared/demoReview.ts`, migration 0197, `PATCH /api/demos/:id/review`, owner only): an outcome
   (`landed_well`, `mixed`, `did_not_land`, `no_show`, `rescheduled`), a summary, the next step and up to 20 follow-ups
   (text, done, due day). Setting an outcome sets `status = completed` and `reviewed_at`; clearing it puts the demo back to

@@ -1,20 +1,20 @@
-import type { ComponentType, ReactNode } from 'react'
+import { useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import {
-  AlertTriangle, Building2, CalendarClock, CheckCircle2, Circle, ClipboardCheck, Clock, FlaskConical, Flame, History, ListChecks, Pencil,
-  PlayCircle, Scissors, StickyNote, Target, User, Users,
+  AlertTriangle, Building2, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, Circle, ClipboardCheck, Clock, Flag, FlaskConical, Flame, History, ListChecks, Lock,
+  MapPin, Pencil, PlayCircle, Presentation, Scissors, StickyNote, Tag, Target, User, Users,
 } from 'lucide-react'
 import { Button, buttonVariants } from '../ui/button.js'
-import { DynamicIcon } from '../ui/icon-picker.js'
+import { DynamicIcon, getIconComponent } from '../ui/icon-picker.js'
 import { MarkdownProse } from '../ui/markdown-prose.js'
 import { Spinner } from '../ui/spinner.js'
 import { cn } from '../../lib/utils.js'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
-import { demoPhase, type DemoDetail, type DemoHistory, type DemoSummary } from '../../../shared/demoRecord.js'
+import { demoPhase, type DemoDetail, type DemoHistory, type DemoHistoryActivity, type DemoHistoryGroup, type DemoSummary } from '../../../shared/demoRecord.js'
 import { followUpProgress } from '../../../shared/demoReview.js'
 import { NoteTitle } from './DemoNotePicker.js'
-import { CARD, DemoStatusPill, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDemoDay, formatDemoTime } from './demoUi.js'
+import { CARD, INFO_PILL, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDemoDay, formatDemoTime, localDay } from './demoUi.js'
 
 // The Demos page's tabs other than the run sheet and the review: Overview,
 // Lifecycle, Projects, History and Notes. Each reads the demo the page already
@@ -206,51 +206,116 @@ export function DemoProjectsTab({ demo }: { demo: DemoDetail }) {
   )
 }
 
-function HistoryList({ icon: IconC, title, hint, demos, hrefFor }: { icon: Icon; title: string; hint?: string; demos: DemoSummary[]; hrefFor: (id: string) => string }) {
+type HistoryMode = 'opportunity' | 'account'
+
+function HistoryRow({ activity: a, hrefFor }: { activity: DemoHistoryActivity; hrefFor: (id: string) => string }) {
   const { t, i18n } = useTranslation()
+  const body = (
+    <>
+      <span className="flex flex-wrap items-center gap-2">
+        {getIconComponent(a.typeIcon)
+          ? <DynamicIcon name={a.typeIcon} className="h-4 w-4 shrink-0" style={a.typeColor ? { color: a.typeColor } : undefined} />
+          : <CalendarClock className="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" />}
+        <span className="inline-flex min-w-0 items-center gap-1 break-words text-sm font-semibold text-gray-900 dark:text-gray-100">
+          {a.title === null && <Lock className="h-3.5 w-3.5 shrink-0 text-gray-400" />}{a.title ?? t('private_meeting.title')}
+        </span>
+        <span className={MUTED_PILL}><Tag className="h-3 w-3" />{a.typeName}</span>
+        {a.isCurrent
+          ? <span className={INFO_PILL}><MapPin className="h-3 w-3" />{t('demos.history.this_demo')}</span>
+          : a.demoId && <span className={INFO_PILL}><Presentation className="h-3 w-3" />{t('demos.history.has_demo')}</span>}
+      </span>
+      <span className="text-xs text-gray-500 dark:text-gray-400">
+        {formatDemoTime(a.start, i18n.language)} · {a.ownerName} · {t('demos.metrics.hours_value', { hours: a.effortHours.toLocaleString(i18n.language, { maximumFractionDigits: 2 }) })}
+      </span>
+    </>
+  )
+  const box = 'flex flex-col gap-1 rounded-md border border-gray-200 p-2.5 dark:border-gray-700'
+  const linked = cn(box, 'transition-colors hover:border-indigo-300 dark:hover:border-indigo-600')
+  // Another demo opens that demo; the caller's own activity opens in the weekly view.
+  if (a.demoId && !a.isCurrent) return <Link to={hrefFor(a.demoId)} className={linked}>{body}</Link>
+  if (a.isOwner) return <Link to={`/?openActivityId=${a.id}&startDate=${localDay(a.start)}`} className={linked}>{body}</Link>
+  return <div className={cn(box, a.isCurrent && 'border-indigo-200 bg-indigo-50/50 dark:border-indigo-800 dark:bg-indigo-950/30')}>{body}</div>
+}
+
+function HistoryGroup({ group, foldable, hrefFor }: { group: DemoHistoryGroup; foldable: boolean; hrefFor: (id: string) => string }) {
+  const { t, i18n } = useTranslation()
+  const [open, setOpen] = useState(true)
+  const Kind = group.kind === 'opportunity' ? Target : Building2
+  const head = (
+    <>
+      {foldable && (open ? <ChevronDown className="h-4 w-4 shrink-0 text-gray-400" /> : <ChevronRight className="h-4 w-4 shrink-0 text-gray-400" />)}
+      <Kind className={ACCENT} />
+      <span className="min-w-0 break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{group.name || t('demos.sheet.not_set')}</span>
+      {group.kind === 'account' && <span className={MUTED_PILL}><Building2 className="h-3 w-3" />{t('demos.history.account_direct')}</span>}
+      {group.isCurrent && <span className={INFO_PILL}><MapPin className="h-3 w-3" />{t('demos.history.this_demo')}</span>}
+      {group.stage && <span className={MUTED_PILL}><Flag className="h-3 w-3" />{group.stage}</span>}
+      <span className="ml-auto shrink-0 text-xs font-normal text-gray-500 dark:text-gray-400">
+        {t('demos.history.group_summary', { count: group.activities.length, hours: group.hours.toLocaleString(i18n.language, { maximumFractionDigits: 1 }) })}
+      </span>
+    </>
+  )
   return (
-    <section className={CARD}>
-      <h3 className={cn(SECTION_TITLE, hint && 'mb-1')}><IconC className={ACCENT} /><span className="min-w-0 break-words">{title}</span></h3>
-      {hint && <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">{hint}</p>}
-      {demos.length === 0 ? <p className={MUTED}>{t('demos.history.none')}</p> : (
-        <ul className="flex flex-col gap-2">
-          {demos.map((d) => (
-            <li key={d.id}>
-              <Link to={hrefFor(d.id)} className="flex flex-col gap-1 rounded-md border border-gray-200 p-2.5 transition-colors hover:border-indigo-300 dark:border-gray-700 dark:hover:border-indigo-600">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{d.title}</span>
-                  <DemoStatusPill demo={d} />
-                  {d.outcome && <span className={MUTED_PILL}><ClipboardCheck className="h-3 w-3" />{t(`demos.review.outcome.${d.outcome}`)}</span>}
-                </span>
-                <span className="text-xs text-gray-500 dark:text-gray-400">
-                  {d.scheduledStart ? formatDemoTime(d.scheduledStart, i18n.language) : t('demos.no_time')} · {d.ownerName}
-                </span>
-                {d.products.length > 0 && <span className="flex flex-wrap gap-1">{d.products.map((p) => <ProductPill key={p.id} product={p} />)}</span>}
-              </Link>
-            </li>
-          ))}
+    <div className="rounded-md border border-gray-200 dark:border-gray-700">
+      {foldable
+        ? <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full flex-wrap items-center gap-2 px-3 py-2 text-left">{head}</button>
+        : <div className="flex flex-wrap items-center gap-2 px-3 py-2">{head}</div>}
+      {(open || !foldable) && (
+        <ul className="flex flex-col gap-2 border-t border-gray-200 p-2 dark:border-gray-700">
+          {group.activities.map((a) => <li key={a.id}><HistoryRow activity={a} hrefFor={hrefFor} /></li>)}
         </ul>
       )}
-    </section>
+    </div>
   )
 }
 
-/** Other demos for the same Opportunity and the same Account. */
+/**
+ * The activities ImpactIQ knows for this demo's Opportunity, or for all of
+ * its Account with each Opportunity as a group that folds.
+ */
 export function DemoHistoryTab({ history, hrefFor }: { history: DemoHistory | null; hrefFor: (id: string) => string }) {
   const { t } = useTranslation()
   const crmCtx = useCrmLabelContext()
+  const [picked, setPicked] = useState<HistoryMode>('opportunity')
   if (!history) return <div className="flex justify-center p-10"><Spinner /></div>
-  if (!history.opportunity && !history.account) return <Empty icon={History} title={t('demos.history.empty')} hint={t('demos.history.empty_hint')} />
-  return (
-    <div className="flex flex-col gap-3">
-      {history.opportunity && <HistoryList icon={Target} title={`${t('sf.opportunity', { context: crmCtx })}: ${history.opportunity.name}`} demos={history.opportunity.demos} hrefFor={hrefFor} />}
-      {history.account && (
-        <HistoryList
-          icon={Building2} title={`${t('sf.account', { context: crmCtx })}: ${history.account.name}`} demos={history.account.demos} hrefFor={hrefFor}
-          hint={history.opportunity ? t('demos.history.account_hint') : undefined}
-        />
+  if (history.groups.length === 0) return <Empty icon={History} title={t('demos.history.empty')} hint={t('demos.history.empty_hint')} />
+  // Both views only make sense when the demo is on an Opportunity that has an Account.
+  const canSwitch = !!history.opportunity && !!history.account
+  const mode: HistoryMode = canSwitch ? picked : history.opportunity ? 'opportunity' : 'account'
+  const groups = mode === 'opportunity' ? history.groups.filter((g) => g.isCurrent) : history.groups
+  const opportunity = t('sf.opportunity', { context: crmCtx })
+  const account = t('sf.account', { context: crmCtx })
+  const option = (key: HistoryMode, IconC: Icon, label: string, hint: string) => (
+    <button
+      type="button" onClick={() => setPicked(key)} aria-pressed={mode === key} title={hint}
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors',
+        mode === key
+          ? 'border-indigo-300 bg-indigo-50 font-semibold text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300'
+          : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700',
       )}
-    </div>
+    >
+      <IconC className="h-3.5 w-3.5" />{label}
+    </button>
+  )
+  return (
+    <section className={CARD}>
+      <div className="mb-1 flex flex-wrap items-center gap-2">
+        <h3 className={cn(SECTION_TITLE, 'mb-0 min-w-0 flex-1')}>
+          <History className={ACCENT} />
+          <span className="min-w-0 break-words">{mode === 'opportunity' ? `${opportunity}: ${history.opportunity?.name ?? ''}` : `${account}: ${history.account?.name ?? ''}`}</span>
+        </h3>
+        {canSwitch && (
+          <span className="inline-flex gap-1">
+            {option('opportunity', Target, opportunity, t('demos.history.mode_one_hint'))}
+            {option('account', Building2, account, t('demos.history.mode_all_hint'))}
+          </span>
+        )}
+      </div>
+      <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">{t(mode === 'opportunity' ? 'demos.history.mode_one_hint' : 'demos.history.mode_all_hint')}</p>
+      <div className="flex flex-col gap-2">
+        {groups.map((g, i) => <HistoryGroup key={`${mode}-${i}`} group={g} foldable={mode === 'account'} hrefFor={hrefFor} />)}
+      </div>
+    </section>
   )
 }
 

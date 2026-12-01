@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle, ArrowLeft, BarChart3, ClipboardCheck, Eye, FlaskConical, History, LayoutDashboard, ListChecks, PanelsTopLeft, Pencil, Plus,
-  Presentation, Printer, Route, SquareKanban, StickyNote, Trash2, User,
+  Presentation, Printer, Route, SquareKanban, StickyNote, Trash2, User, Users,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { useIsMobile } from '../../hooks/useIsMobile.js'
@@ -59,6 +59,8 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
   // Bumped when a follow-up is ticked in the rail, so the Review form starts again from what was saved.
   const [railSaves, setRailSaves] = useState(0)
 
+  // The quarter card and the list's quarter group follow the fiscal calendar set in Admin.
+  const fiscal = useFiscalConfig()
   const board = isLeader && search.get('view') === 'board'
   const scope: 'mine' | 'team' = board || (canSeeTeam && search.get('scope') === 'team') ? 'team' : 'mine'
   const wantsTeam = search.get('scope') === 'team' || search.get('view') === 'board'
@@ -96,7 +98,7 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
     if (!selectedId || tab !== 'history') return
     let cancelled = false
     void api.get<DemoHistory>(`/api/demos/${encodeURIComponent(selectedId)}/history`).then((res) => {
-      if (!cancelled) setHistory({ id: selectedId, data: res.data ?? { opportunity: null, account: null } })
+      if (!cancelled) setHistory({ id: selectedId, data: res.data ?? { opportunity: null, account: null, groups: [] } })
     })
     return () => { cancelled = true }
   }, [selectedId, tab])
@@ -118,9 +120,9 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
   // On a wide screen the first demo opens by itself, so the middle pane is never empty.
   const firstId = useMemo(() => {
     if (!demos || demos.length === 0) return null
-    const g = groupDemosByDate(demos)
-    return (g.today[0] ?? g.week[0] ?? g.all[0])?.id ?? null
-  }, [demos])
+    const g = groupDemosByDate(demos, new Date(), fiscal)
+    return (g.today[0] ?? g.week[0] ?? g.quarter[0]?.demos[0] ?? g.other[0])?.id ?? null
+  }, [demos, fiscal])
   useEffect(() => {
     if (selectedId || isMobile || board || !firstId) return
     navigate(hrefFor(firstId), { replace: true })
@@ -150,8 +152,7 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
   }
 
   const reviewCount = demos ? demos.filter((d) => d.isOwner && demoNeedsReview(d)).length : 0
-  // The quarter card follows the fiscal calendar set in Admin, like the header's quarter countdown.
-  const fiscal = useFiscalConfig()
+  const quarterLabel = fiscalLabelOf(new Date(), fiscal)
   const metrics = useMemo(() => demoMetrics(demos ?? [], new Date(), fiscal), [demos, fiscal])
   const viewToggle = (on: boolean, Icon: ComponentType<{ className?: string }>, label: string, change: Record<string, string | null>) => (
     <button type="button" onClick={() => setParams(change)} aria-pressed={on} title={label} aria-label={label} className={cn(TOGGLE, on ? TOGGLE_ON : TOGGLE_OFF)}>
@@ -167,10 +168,10 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
           labelIcon={Eye}
           value={scope}
           onChange={(v) => setParams({ scope: v === 'team' ? 'team' : null })}
-          options={[{ value: 'mine', label: t('demos.list.scope_mine') }, { value: 'team', label: t('demos.list.scope_team') }]}
+          options={[{ value: 'mine', label: t('demos.list.scope_mine'), icon: User }, { value: 'team', label: t('demos.list.scope_team'), icon: Users }]}
         />
       )}
-      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+      <label className="inline-flex cursor-pointer items-center gap-1.5 px-1 py-1 text-xs text-gray-700 dark:text-gray-300">
         <input type="checkbox" checked={showMetrics} onChange={(e) => toggleMetrics(e.target.checked)} className="h-3.5 w-3.5 rounded border-gray-300 text-indigo-600 dark:border-gray-600 dark:bg-gray-900" />
         <BarChart3 className="h-3.5 w-3.5" />{t('demos.metrics.show')}
       </label>
@@ -203,7 +204,9 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
         <section className={cn(CARD, 'pb-0 print:hidden')}>
           <div className="flex flex-wrap items-start gap-2">
             <div className="min-w-0 flex-1">
-              <h2 className="break-words text-lg font-semibold text-gray-900 dark:text-gray-100">{demo.title}</h2>
+              <h2 className="flex items-start gap-2 text-lg font-semibold text-gray-900 dark:text-gray-100">
+                <Presentation className="mt-1 h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" /><span className="min-w-0 break-words">{demo.title}</span>
+              </h2>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 <DemoStatusPill demo={demo} />
                 {!demo.isOwner && <span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"><User className="h-3 w-3" />{demo.ownerName}</span>}
@@ -253,13 +256,13 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
   }
 
   const list = demos && (
-    <DemoSideList demos={demos} selectedId={selectedId} scope={scope} group={scope === 'team' && group === 'review' ? 'date' : group} onGroup={setGroup} reviewCount={reviewCount} hrefFor={hrefFor} />
+    <DemoSideList demos={demos} selectedId={selectedId} scope={scope} group={scope === 'team' && group === 'review' ? 'date' : group} onGroup={setGroup} reviewCount={reviewCount} hrefFor={hrefFor} fiscal={fiscal} quarterLabel={quarterLabel} />
   )
 
   return (
     <div className="flex flex-col gap-3 md:h-full md:min-h-0 print:h-auto!">
       {controls}
-      {showMetrics && demos && !(isMobile && selectedId) && <DemoMetricCards metrics={metrics} quarterLabel={fiscalLabelOf(new Date(), fiscal)} />}
+      {showMetrics && demos && !(isMobile && selectedId) && <DemoMetricCards metrics={metrics} quarterLabel={quarterLabel} />}
       {listError && <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(listError, { defaultValue: listError })}</span></div>}
       {!demos ? <div className="flex justify-center p-10"><Spinner /></div>
         : board ? <DemoBoard demos={demos} hrefFor={hrefFor} />

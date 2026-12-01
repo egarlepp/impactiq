@@ -1525,6 +1525,8 @@ All team-scoped screens require an active team; global sections live under Globa
   `demoNeedsReview()`, never a stored status; grouping and metric cards are worked out on the client from the list.
   Teammates read each other's demos, writes and `PATCH /:id/review` stay owner-only. Anything taken from the linked
   activity (hours, Opportunity, Account, Project) is sent only when that activity is submitted or the caller's own.
+  *(v1.496+)* History lists activities by Opportunity (`DemoHistory`): keep its read rule (submitted in a team the
+  caller can see, or their own) in any change. Date grouping takes the fiscal calendar (`groupDemosByDate(demos, now, fiscal)`).
 - *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/admin/productsImport.ts`, mapping in
   `src/shared/criteriaiqImport.ts`): preview then apply, matched by `products.criteriaiq_ref`, never deletes or renames.
 
@@ -2059,6 +2061,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.495.1 (Demos page as a three-pane workspace with a review and a leaders' board, board columns with colored top borders; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.496.0 (Demos page round two: History by Opportunity or Account, This quarter by month, folding run sheet; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

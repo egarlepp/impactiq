@@ -4,7 +4,7 @@ import { and, asc, desc, eq, inArray, ne, or, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import {
   demoCompetitorCards, demoDiscoveryQuestions, demoObjections, demoPainProducts, demoPains, demoProducts,
-  activities, activityNotes, demoNotes, demoRoles, demoSteps, demos, productTeams, products, users,
+  activities, activityNotes, demoNotes, demoRoles, demoSteps, demos, productTeams, products, teamActivityTypes, users,
 } from '../../../drizzle/schema.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
 import { requireDemosEnabled } from '../middleware/demos.js'
@@ -15,8 +15,8 @@ import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoPain
 import type { DemoStep } from '../../shared/demoSteps.js'
 import {
   cleanDemoRoles, cleanExpectedOutcomes, DEMO_ATTACHED_NOTES_MAX, DEMO_LIST_MAX, DEMO_NOTE_CHOICES_MAX, DEMO_NOTE_SNIPPET_MAX, DEMO_NOTES_MAX, DEMO_OUTCOME_OTHER_MAX, DEMO_ROLES_PER_DEMO_MAX,
-  DEMO_TITLE_MAX, EXPECTED_OUTCOME_KEYS,
-  type DemoActivityLink, type DemoActivityRef, type DemoDetail, type DemoHistory, type DemoNoteRef, type DemoPlanningOptions, type DemoProductRef, type DemoProjectRef, type DemoSummary,
+  DEMO_HISTORY_MAX, DEMO_TITLE_MAX, EXPECTED_OUTCOME_KEYS,
+  type DemoActivityLink, type DemoActivityRef, type DemoDetail, type DemoHistory, type DemoHistoryGroup, type DemoNoteRef, type DemoPlanningOptions, type DemoProductRef, type DemoProjectRef, type DemoSummary,
 } from '../../shared/demoRecord.js'
 import {
   cleanFollowUps, DEMO_FOLLOW_UP_TEXT_MAX, DEMO_FOLLOW_UPS_MAX, DEMO_NEXT_STEP_MAX, DEMO_OUTCOME_KEYS, DEMO_OUTCOME_SUMMARY_MAX, isDemoOutcomeKey,
@@ -381,18 +381,21 @@ async function linkedActivity(row: DemoRow, callerId: string): Promise<{ activit
   }
 }
 
-// GET /api/demos/:id/history — other demos the caller can see for the same
-// Opportunity and the same Account, matched through the linked activities.
+// GET /api/demos/:id/history — the activities ImpactIQ knows for this demo's
+// Opportunity and for the rest of its Account, grouped by Opportunity. Only
+// activities the caller may read: submitted ones in teams they can see, and
+// their own.
 demosRouter.get('/:id/history', async (req, res) => {
   const row = await readableDemo(req, res)
   if (!row) return
-  const empty: DemoHistory = { opportunity: null, account: null }
+  const me = req.user!.id
+  const empty: DemoHistory = { opportunity: null, account: null, groups: [] }
   if (!row.activityId) { res.json({ data: empty, error: null, meta: {} }); return }
   const [own] = await db.select({
     userId: activities.userId, status: activities.status, whatId: activities.crmWhatId, whatType: activities.crmWhatType, whatName: activities.crmWhatName,
     accountId: activities.crmAccountId, accountName: activities.crmAccountName,
   }).from(activities).where(eq(activities.id, row.activityId)).limit(1)
-  if (!own || (own.status !== 'submitted' && own.userId !== req.user!.id)) { res.json({ data: empty, error: null, meta: {} }); return }
+  if (!own || (own.status !== 'submitted' && own.userId !== me)) { res.json({ data: empty, error: null, meta: {} }); return }
   // An activity linked straight to an Account has the Account as its "what".
   const accountId = own.accountId ?? (own.whatType === 'Account' ? own.whatId : null)
   const accountName = own.accountName ?? (own.whatType === 'Account' ? own.whatName : null)
@@ -402,24 +405,57 @@ demosRouter.get('/:id/history', async (req, res) => {
     ...(accountId ? [eq(activities.crmAccountId, accountId), eq(activities.crmWhatId, accountId)] : []),
   ]
   if (matches.length === 0) { res.json({ data: empty, error: null, meta: {} }); return }
-  const teams = readableDemoTeams(accessOf(req))
-  const found = await db.select({ demo: demos, whatId: activities.crmWhatId, activityStatus: activities.status, activityUserId: activities.userId })
-    .from(demos)
-    .innerJoin(activities, eq(activities.id, demos.activityId))
+  const teams = await getAccessibleTeamIds(me)
+  const found = await db.select({
+    id: activities.id, userId: activities.userId, title: activities.title, isPrivateMeeting: activities.isPrivateMeeting,
+    start: activities.startDatetime, effortHours: activities.effortHours,
+    whatId: activities.crmWhatId, whatType: activities.crmWhatType, whatName: activities.crmWhatName, stage: activities.salesStage,
+    typeName: teamActivityTypes.name, typeIcon: teamActivityTypes.icon, typeColor: teamActivityTypes.color,
+    ownerName: users.displayName,
+  }).from(activities)
+    .innerJoin(teamActivityTypes, eq(teamActivityTypes.id, activities.activityTypeId))
+    .innerJoin(users, eq(users.id, activities.userId))
     .where(and(
-      ne(demos.id, row.id),
       or(...matches),
-      teams === 'all' ? undefined : or(eq(demos.userId, req.user!.id), inArray(demos.teamId, teams.length > 0 ? teams : [row.teamId])),
+      eq(activities.isArchived, false),
+      or(eq(activities.userId, me), teams.length > 0 ? and(eq(activities.status, 'submitted'), inArray(activities.teamId, teams)) : undefined),
     ))
-    .orderBy(sql`coalesce(${demos.scheduledStart}, ${demos.createdAt}) desc`)
-    .limit(DEMO_LIST_MAX)
-  // The link itself is only shown once the other activity is submitted (or is the caller's own).
-  const visible = found.filter((f) => canSeeDemo(accessOf(req), req.user!.id, f.demo) && (f.activityStatus === 'submitted' || f.activityUserId === req.user!.id))
-  const summaries = await summarize(visible.map((f) => f.demo), req.user!.id)
-  const onOpportunity = new Set(visible.filter((f) => opportunityId && f.whatId === opportunityId).map((f) => f.demo.id))
+    .orderBy(desc(activities.startDatetime))
+    .limit(DEMO_HISTORY_MAX)
+  // The demo planned from each activity, for the ones the caller can open.
+  const linked = found.length === 0 ? [] : await db.select({ id: demos.id, activityId: demos.activityId, userId: demos.userId, teamId: demos.teamId })
+    .from(demos).where(inArray(demos.activityId, found.map((f) => f.id)))
+  const demoOf = new Map(linked.filter((d) => canSeeDemo(accessOf(req), me, d)).map((d) => [d.activityId, d.id]))
+
+  const byKey = new Map<string, DemoHistoryGroup>()
+  for (const f of found) {
+    const onOpportunity = f.whatType === 'Opportunity' && !!f.whatId
+    const key = onOpportunity ? `o:${f.whatId}` : 'account'
+    const group = byKey.get(key) ?? {
+      kind: onOpportunity ? 'opportunity' as const : 'account' as const,
+      name: onOpportunity ? f.whatName : accountName,
+      stage: null,
+      isCurrent: onOpportunity ? f.whatId === opportunityId : opportunityId === null,
+      hours: 0,
+      activities: [],
+    }
+    // Newest first, so the first stage seen is the latest one.
+    if (onOpportunity && group.stage === null) group.stage = f.stage
+    group.hours = Math.round((group.hours + Number(f.effortHours)) * 100) / 100
+    group.activities.push({
+      id: f.id, title: f.isPrivateMeeting ? null : f.title, typeName: f.typeName, typeIcon: f.typeIcon, typeColor: f.typeColor,
+      start: f.start.toISOString(), effortHours: Number(f.effortHours), ownerName: f.ownerName, isOwner: f.userId === me,
+      demoId: demoOf.get(f.id) ?? null, isCurrent: f.id === row.activityId,
+    })
+    byKey.set(key, group)
+  }
+  // This demo's own group first, then the other Opportunities by their latest activity, then the Account's own.
+  const rank = (g: DemoHistoryGroup): number => (g.isCurrent ? 0 : g.kind === 'opportunity' ? 1 : 2)
+  const groups = [...byKey.values()].sort((x, y) => rank(x) - rank(y) || y.activities[0]!.start.localeCompare(x.activities[0]!.start))
   const data: DemoHistory = {
-    opportunity: opportunityId ? { name: own.whatName ?? '', demos: summaries.filter((d) => onOpportunity.has(d.id)) } : null,
-    account: accountId ? { name: accountName ?? '', demos: summaries.filter((d) => !onOpportunity.has(d.id)) } : null,
+    opportunity: opportunityId ? { name: own.whatName ?? '' } : null,
+    account: accountId ? { name: accountName ?? '' } : null,
+    groups,
   }
   res.json({ data, error: null, meta: {} })
 })

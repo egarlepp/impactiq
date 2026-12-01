@@ -3349,3 +3349,11 @@
   on `main` too.
 - **v1.495.1** — Demos team board: each column gets a 4px top border in the color its heading already used
   (`COLUMN[key].top` in `DemoBoard.tsx`: sky, amber, rose, emerald, with a lighter shade in dark mode). Styling only.
+- **v1.496.0** — Demos page, second round of Eric's feedback. History (`GET /api/demos/:id/history`) changed shape: it
+  now returns activities, not demos, grouped by Opportunity (`DemoHistoryGroup`), read with the weekly view's rule
+  (submitted ones in `getAccessibleTeamIds()`, plus the caller's own), private meeting names never sent, and a `demoId`
+  only for a demo the caller can open. The tab switches between this Opportunity and the whole Account. The list's
+  "All time" became "This quarter" by month (`groupDemosByDate(demos, now, fiscal)`, fiscal calendar), with demos from
+  other quarters and without a time in a last folded group so none become unreachable. The run sheet's sections and
+  steps fold with CSS only (`hidden print:block`), so paper still gets everything. Status wording: `completed` reads
+  "Reviewed" (the stored status is unchanged).

@@ -45,6 +45,13 @@ export function fromLocalInput(value: string): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString()
 }
 
+/** The day (yyyy-MM-dd, the reader's own) an activity starts on, for the weekly view's deep link. */
+export function localDay(iso: string): string {
+  const d = new Date(iso)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 /** A local day (yyyy-MM-dd) in the reader's language. */
 export function formatDemoDay(day: string, language: string): string {
   const [y, m, d] = day.split('-').map(Number)
@@ -55,7 +62,7 @@ export function formatDemoDay(day: string, language: string): string {
 /** Where a demo stands: reviewed, needs review, starting soon or planned. */
 export function DemoStatusPill({ demo }: { demo: Pick<DemoSummary, 'status' | 'scheduledStart' | 'meetingMinutes'> }) {
   const { t } = useTranslation()
-  if (demo.status === 'completed') return <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.status.completed')}</span>
+  if (demo.status === 'completed') return <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.status.reviewed')}</span>
   if (demo.status === 'abandoned') return <span className={MUTED_PILL}><XCircle className="h-3 w-3" />{t('demos.status.abandoned')}</span>
   if (demoNeedsReview(demo)) return <span className={REVIEW_PILL}><ClipboardCheck className="h-3 w-3" />{t('demos.status.needs_review')}</span>
   if (demo.status === 'in_progress') return <span className={INFO_PILL}><PlayCircle className="h-3 w-3" />{t('demos.status.in_progress')}</span>
