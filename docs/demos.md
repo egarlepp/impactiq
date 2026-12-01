@@ -339,6 +339,8 @@ all of its demo content, to read and search without planning a demo.
   the same item (a step, a question, an objection, a card, an answer). A search that matches the product's own name,
   tagline, type or component keeps the whole product. Products with nothing left drop off the list; the rest show a
   match count.
+- **How to Use ImpactIQ** has a Demos section (`how_to_use.demos_*`, `howToUseSections()` hides it while Demos is off);
+  the header's ? on `/demos` and `/demo-library` opens it. Keep it in step when a phase changes what users do.
 - **Navigation:** one `APP_PAGES` entry (`needsDemos`, page key `demos`), so the sidebar and global search list it only
   while Demos is on. Sample content comes from the Demo Data fixtures that already exist.
 

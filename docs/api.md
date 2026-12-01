@@ -613,6 +613,41 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | GET | `/api/dashboards/won-without-poc` | session |
 | GET | `/api/dashboards/wow-delta` | session |
 
+> The three Demos files below need a session, the Demos switch on and the `demos` page key (`routes/demos.ts`); who may read or change a demo is in `services/demos/access.ts`. The Admin → Demo Content routes live in `routes/admin/demo*.ts` under `/api/admin`. See `docs/demos.md`.
+
+## `demoLibrary.ts` (1 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/demos/library` | session |
+
+## `demoTemplates.ts` (4 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/demos/templates` | session |
+| POST | `/api/demos/templates` | session |
+| PATCH | `/api/demos/templates/:id` | session |
+| DELETE | `/api/demos/templates/:id` | session |
+
+## `demos.ts` (13 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/demos` | session |
+| POST | `/api/demos` | session |
+| GET | `/api/demos/:id` | session |
+| PATCH | `/api/demos/:id` | session |
+| DELETE | `/api/demos/:id` | session |
+| GET | `/api/demos/:id/assessment` | session |
+| PATCH | `/api/demos/:id/assessment/leader` | session |
+| POST | `/api/demos/:id/assessment/run` | session |
+| GET | `/api/demos/:id/history` | session |
+| PATCH | `/api/demos/:id/review` | session |
+| GET | `/api/demos/activity/:activityId` | session |
+| GET | `/api/demos/notes` | session |
+| GET | `/api/demos/options` | session |
+
 ## `flightDeck.ts` (3 endpoints)
 
 | Method | Path | Auth |

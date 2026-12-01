@@ -15,7 +15,7 @@ import { GUIDE_DISTINCTIONS_ANCHOR, guideCardTypes, guideTypeAnchor } from '../.
 import { SETTINGS_PAGE, visibleAppPages } from '../../lib/appPages.js'
 import { ADMIN_CATEGORIES, DEMOS_ONLY_SECTIONS, SECTION_ICONS, canOpenAdminSection } from '../../lib/adminSections.js'
 import { useDemosEnabled } from '../../store/demos.js'
-import { HOW_TO_USE_SECTIONS, HOW_TO_USE_SECTION_PAGE_KEY, howToUseHref } from '../../lib/howToUse.js'
+import { HOW_TO_USE_SECTION_PAGE_KEY, howToUseHref, howToUseSections } from '../../lib/howToUse.js'
 
 // v1.420.0: VectorIQ-style global search in the page header. Opens from the
 // search button or Ctrl/Cmd+K. Pages, dashboards, Admin sections, the Guide
@@ -228,7 +228,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     // The manual's sections, matched on their title or their text. A section
     // about a page the user can't open is left out.
     const help: ResultItem[] = canGuide
-      ? HOW_TO_USE_SECTIONS
+      ? howToUseSections(demosEnabled)
         .filter(({ id }) => {
           const pageKey = HOW_TO_USE_SECTION_PAGE_KEY[id]
           return !pageKey || hasPermission(user, pageKey)

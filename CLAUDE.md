@@ -1524,6 +1524,7 @@ All team-scoped screens require an active team; global sections live under Globa
 - *(v1.499+)* **Demo Library** (Learn, `pages/DemoLibrary.tsx`, `GET /api/demos/library`, `src/shared/demoLibrary.ts`):
   read only, published products only, search on the client (`filterLibraryProduct()`, no AI call). It draws a product
   with `DemoSheetSections` from `DemoRunSheet.tsx`; a new kind of demo content goes in that component and in the route.
+  A change to what users do in Demos also updates How to Use's Demos section (`how_to_use.demos_body`, seven locales) and the README.
 - *(v1.495+)* **Demos page layout and the review** (`demos/DemoWorkspace.tsx`, `src/shared/demoBoard.ts`,
   `src/shared/demoReview.ts`): three panes, tabs in `?tab=`, leaders' board in `?view=board`. "Needs review" is
   `demoNeedsReview()`, never a stored status; grouping and metric cards are worked out on the client from the list.

@@ -24,7 +24,7 @@ function ImpactCard({ label, value, Icon, color }: {
       </div>
       <div className="min-w-0 flex-1">
         <p className={`text-xs font-semibold uppercase tracking-wide ${c.text}`}>{label}</p>
-        <p className={`mt-1 text-xl font-bold leading-tight ${c.text}`}>{value}</p>
+        <div className={`mt-1 text-xl font-bold leading-tight ${c.text}`}>{value}</div>
       </div>
       <Icon className={`pointer-events-none absolute -right-2 -top-2 h-16 w-16 opacity-30 ${c.watermark}`} />
     </div>
