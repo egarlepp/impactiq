@@ -10,13 +10,13 @@ import { followUpProgress } from '../../../shared/demoReview.js'
 import { DemoStatusPill, MUTED_PILL, OK_PILL, ProductPill, formatDemoTime } from './demoUi.js'
 
 // The leaders' board: the team's demos in four columns (Planning, Ready, Needs
-// review, Reviewed). A card opens a drawer with the demo at a glance.
+// review, Reviewed), each with a top border in its own color. A card opens a drawer with the demo at a glance.
 
-const COLUMN: Record<DemoBoardColumn, { icon: ComponentType<{ className?: string }>; head: string }> = {
-  planning: { icon: PencilRuler, head: 'text-sky-700 dark:text-sky-300' },
-  ready: { icon: PlayCircle, head: 'text-amber-700 dark:text-amber-300' },
-  needs_review: { icon: ClipboardCheck, head: 'font-bold text-rose-700 dark:text-rose-400' },
-  reviewed: { icon: CheckCircle2, head: 'text-emerald-700 dark:text-emerald-300' },
+const COLUMN: Record<DemoBoardColumn, { icon: ComponentType<{ className?: string }>; head: string; top: string }> = {
+  planning: { icon: PencilRuler, head: 'text-sky-700 dark:text-sky-300', top: 'border-t-sky-500 dark:border-t-sky-400' },
+  ready: { icon: PlayCircle, head: 'text-amber-700 dark:text-amber-300', top: 'border-t-amber-500 dark:border-t-amber-400' },
+  needs_review: { icon: ClipboardCheck, head: 'font-bold text-rose-700 dark:text-rose-400', top: 'border-t-rose-500 dark:border-t-rose-400' },
+  reviewed: { icon: CheckCircle2, head: 'text-emerald-700 dark:text-emerald-300', top: 'border-t-emerald-500 dark:border-t-emerald-400' },
 }
 
 const LABEL = 'text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'
@@ -91,7 +91,7 @@ export function DemoBoard({ demos, hrefFor }: { demos: DemoSummary[]; hrefFor: (
         {DEMO_BOARD_COLUMNS.map((key) => {
           const Icon = COLUMN[key].icon
           return (
-            <section key={key} className="flex min-h-0 flex-col rounded-lg border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800/50">
+            <section key={key} className={cn('flex min-h-0 flex-col rounded-lg border border-t-4 border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800/50', COLUMN[key].top)}>
               <h3 className={cn('flex items-center gap-1.5 border-b border-gray-200 px-3 py-2 text-sm font-semibold dark:border-gray-700', COLUMN[key].head)}>
                 <Icon className="h-4 w-4" />{t(`demos.board.${key}`)}
                 <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-gray-700 dark:bg-gray-900 dark:text-gray-200">{groups[key].length}</span>
