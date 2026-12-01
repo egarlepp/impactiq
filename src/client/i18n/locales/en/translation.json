@@ -5486,7 +5486,9 @@
       "demo_not_editable": "This demo has already been run, so its plan can no longer be changed.",
       "activity_not_available": "That activity is not yours or belongs to another team, so a demo cannot be planned from it.",
       "activity_has_demo": "A demo is already planned from this activity.",
-      "note_not_available": "One of those notes is not yours, so it cannot be attached to this demo."
+      "note_not_available": "One of those notes is not yours, so it cannot be attached to this demo.",
+      "template_invalid": "That template could not be saved. Check the name and the choices on the form.",
+      "template_limit": "This list already holds the most templates it can. Delete one first."
     },
     "products": {
       "import_invalid": "Choose at least one item to import."
@@ -6038,7 +6040,9 @@
       "notes_chat": "When off: the Ask My Notes panel is hidden.",
       "activity_ai_notes": "When off: existing AI Notes stay readable, but new ones can't be generated.",
       "activity_ai_assessments": "When off: no new scores are made and Run assessment is refused; past scores stay on the dashboard."
-    }
+    },
+    "define_assessments": "Define Assessments",
+    "define_assessments_hint": "Criteria, weights and which activity types each assessment runs on are set under Activities & Rules → AI Assessments."
   },
   "not_found": {
     "title": "Page not found",
@@ -6277,6 +6281,36 @@
       "no_match": "No note matches.",
       "hint": "Your newest notes are listed. Up to {{max}} per demo.",
       "private": "Private"
+    },
+    "templates": {
+      "pick_label": "Start from a Template",
+      "pick_empty": "No templates yet",
+      "pick_none": "No template",
+      "group_personal": "My templates",
+      "group_team": "Team templates",
+      "group_system": "System templates",
+      "save_as": "Save as Template",
+      "manage": "Manage Templates",
+      "hint": "A template fills in the products, meeting length, pain, who is in the room, expected outcomes and prep notes. You can change anything after.",
+      "applied": "From template: {{name}}",
+      "kept_length": "Meeting length kept from the activity",
+      "skipped": "Not available to this team, left out: {{names}}",
+      "saved": "Template saved",
+      "update_existing": "Update \"{{name}}\"",
+      "save_new": "Save as a new template",
+      "name_label": "Template name",
+      "name_placeholder": "e.g. First look for an operations team",
+      "scope_label": "Who can use it",
+      "scope_personal": "Only me",
+      "scope_team": "My team",
+      "scope_system": "Everyone (system)",
+      "save": "Save Template",
+      "save_hint": "A template keeps the choices on this form. It never keeps the meeting time, the linked activity or attached notes.",
+      "delete_confirm": "Delete the template \"{{name}}\"? Demos already planned from it are not changed.",
+      "rename": "Rename",
+      "delete": "Delete",
+      "products_count_one": "{{count}} product",
+      "products_count_other": "{{count}} products"
     }
   }
 }

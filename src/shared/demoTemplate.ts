@@ -1,0 +1,86 @@
+// Demo Templates (docs/demos.md): what the Plan a Demo form chooses, kept so a
+// demo can start from it. A template is personal (only its owner), a team's
+// (everyone on the team; its leaders manage it) or system-wide (every team;
+// App Admins manage it). A template never holds the meeting time, the activity
+// or attached notes: those belong to one demo.
+import type { DemoPain } from './demoContent.js'
+import { painsForProducts } from './demoContent.js'
+import type { DemoProductRef, ExpectedOutcomeKey } from './demoRecord.js'
+
+export const DEMO_TEMPLATE_SCOPES = ['personal', 'team', 'system'] as const
+export type DemoTemplateScope = (typeof DEMO_TEMPLATE_SCOPES)[number]
+
+export const DEMO_TEMPLATE_NAME_MAX = 120
+export const DEMO_TEMPLATE_DESCRIPTION_MAX = 300
+/** The most templates one person, one team or the system can keep. */
+export const DEMO_TEMPLATES_PER_SCOPE_MAX = 50
+
+export interface DemoTemplate {
+  id: string
+  scope: DemoTemplateScope
+  /** The team of a team template; null for personal and system ones. */
+  teamId: string | null
+  teamName: string | null
+  name: string
+  description: string
+  /** The products in the order chosen. One deleted since is gone from the list. */
+  products: DemoProductRef[]
+  meetingMinutes: number | null
+  painId: string | null
+  roles: string[]
+  expectedOutcomes: ExpectedOutcomeKey[]
+  expectedOutcomeOther: string
+  notes: string
+  /** True when the caller may change or delete it. */
+  canManage: boolean
+  updatedAt: string
+}
+
+/** What a template sets on the Plan a Demo form. */
+export interface DemoTemplateChoices {
+  productIds: string[]
+  meetingMinutes: number | null
+  painId: string | null
+  roles: string[]
+  expectedOutcomes: ExpectedOutcomeKey[]
+  expectedOutcomeOther: string
+  notes: string
+  /** Template products the team cannot plan with (retired, or another team's): left out. */
+  skippedProducts: string[]
+}
+
+/**
+ * A template's choices for one team's form. Products the team cannot plan
+ * with are left out and named in skippedProducts; a pain that does not apply
+ * to the products that remain is dropped. keepMinutes is the meeting length
+ * to keep instead of the template's (a demo planned from a meeting keeps the
+ * meeting's own length).
+ */
+export function demoTemplateChoices(
+  template: Pick<DemoTemplate, 'products' | 'meetingMinutes' | 'painId' | 'roles' | 'expectedOutcomes' | 'expectedOutcomeOther' | 'notes'>,
+  plannableProductIds: readonly string[],
+  pains: readonly DemoPain[],
+  maxProducts: number,
+  keepMinutes?: number | null,
+): DemoTemplateChoices {
+  const usable = template.products.filter((p) => plannableProductIds.includes(p.id))
+  const productIds = usable.slice(0, maxProducts).map((p) => p.id)
+  const skippedProducts = template.products.filter((p) => !productIds.includes(p.id)).map((p) => p.name)
+  const painOk = template.painId !== null && painsForProducts([...pains], productIds).some((p) => p.id === template.painId)
+  return {
+    productIds,
+    meetingMinutes: keepMinutes !== undefined ? keepMinutes : template.meetingMinutes,
+    painId: painOk ? template.painId : null,
+    roles: [...template.roles],
+    expectedOutcomes: [...template.expectedOutcomes],
+    expectedOutcomeOther: template.expectedOutcomes.includes('other') ? template.expectedOutcomeOther : '',
+    notes: template.notes,
+    skippedProducts,
+  }
+}
+
+/** Templates in the order the picker lists them: personal, then team, then system; each by name. */
+export function sortDemoTemplates<T extends Pick<DemoTemplate, 'scope' | 'name'>>(list: readonly T[]): T[] {
+  return [...list].sort((a, b) =>
+    DEMO_TEMPLATE_SCOPES.indexOf(a.scope) - DEMO_TEMPLATE_SCOPES.indexOf(b.scope) || a.name.localeCompare(b.name))
+}

@@ -5466,7 +5466,9 @@
       "demo_not_editable": "Cette démo a déjà été réalisée, son plan ne peut plus être modifié.",
       "activity_not_available": "Cette activité n'est pas la vôtre ou appartient à une autre équipe, une démo ne peut donc pas être planifiée à partir d'elle.",
       "activity_has_demo": "Une démo est déjà planifiée à partir de cette activité.",
-      "note_not_available": "L'une de ces notes n'est pas la vôtre, elle ne peut donc pas être jointe à cette démo."
+      "note_not_available": "L'une de ces notes n'est pas la vôtre, elle ne peut donc pas être jointe à cette démo.",
+      "template_invalid": "Ce modèle n'a pas pu être enregistré. Vérifiez le nom et les choix du formulaire.",
+      "template_limit": "Cette liste contient déjà le nombre maximal de modèles. Supprimez-en un d'abord."
     },
     "products": {
       "import_invalid": "Choisissez au moins un élément à importer."
@@ -6038,7 +6040,9 @@
       "notes_chat": "Désactivé : le panneau Interroger mes notes est masqué.",
       "activity_ai_notes": "Désactivé : les notes IA existantes restent lisibles, mais aucune nouvelle ne peut être générée.",
       "activity_ai_assessments": "Désactivé : aucun nouveau score n'est calculé et Lancer l'évaluation est refusé ; les scores passés restent sur le tableau de bord."
-    }
+    },
+    "define_assessments": "Définir les évaluations",
+    "define_assessments_hint": "Les critères, les pondérations et les types d'activité de chaque évaluation se définissent dans Activités et règles → Évaluations IA."
   },
   "not_found": {
     "title": "Page introuvable",
@@ -6277,6 +6281,36 @@
       "no_match": "Aucune note ne correspond.",
       "hint": "Vos notes les plus récentes sont listées. Jusqu'à {{max}} par démo.",
       "private": "Privée"
+    },
+    "templates": {
+      "pick_label": "Partir d'un modèle",
+      "pick_empty": "Aucun modèle pour l'instant",
+      "pick_none": "Aucun modèle",
+      "group_personal": "Mes modèles",
+      "group_team": "Modèles de l'équipe",
+      "group_system": "Modèles système",
+      "save_as": "Enregistrer comme modèle",
+      "manage": "Gérer les modèles",
+      "hint": "Un modèle remplit les produits, la durée de la réunion, le problème, les participants, les résultats attendus et les notes de préparation. Vous pouvez tout modifier ensuite.",
+      "applied": "Depuis le modèle : {{name}}",
+      "kept_length": "Durée de réunion conservée depuis l'activité",
+      "skipped": "Indisponible pour cette équipe, ignoré : {{names}}",
+      "saved": "Modèle enregistré",
+      "update_existing": "Mettre à jour « {{name}} »",
+      "save_new": "Enregistrer comme nouveau modèle",
+      "name_label": "Nom du modèle",
+      "name_placeholder": "p. ex. Premier aperçu pour une équipe opérations",
+      "scope_label": "Qui peut l'utiliser",
+      "scope_personal": "Moi uniquement",
+      "scope_team": "Mon équipe",
+      "scope_system": "Tout le monde (système)",
+      "save": "Enregistrer le modèle",
+      "save_hint": "Un modèle conserve les choix de ce formulaire. Il ne conserve jamais l'heure de la réunion, l'activité liée ni les notes jointes.",
+      "delete_confirm": "Supprimer le modèle « {{name}} » ? Les démos déjà planifiées à partir de celui-ci ne sont pas modifiées.",
+      "rename": "Renommer",
+      "delete": "Supprimer",
+      "products_count_one": "{{count}} produit",
+      "products_count_other": "{{count}} produits"
     }
   }
 }

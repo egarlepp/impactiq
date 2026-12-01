@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.494.0',
+    date: '2026-12-01',
+    highlights: [
+      { category: 'feature', text: 'Demo Templates: Plan a Demo can start from a template that fills in the products, meeting length, pain, who is in the room, expected outcomes and prep notes. Save the form as a template for yourself; leaders can save one for their team and App Admins one for everyone.' },
+      { category: 'feature', text: 'Demo Data adds sample team templates, so Plan a Demo has something to start from.' },
+      { category: 'improvement', text: 'The AI Assistant page links AI Assessments to where they are defined (Admin, Activities & Rules, AI Assessments).' },
+    ],
+  },
+  {
     version: '1.493.0',
     date: '2026-12-01',
     highlights: [

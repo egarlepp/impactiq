@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import {
   Activity,
   AlertCircle,
@@ -574,6 +575,11 @@ export function AiAssistantConfig() {
                     <p className="text-sm text-gray-800 dark:text-gray-200">{t(`ai_assistant.features.${f}`)}</p>
                     <p className="text-xs text-gray-600 dark:text-gray-300">{t(`ai_assistant.feature_about.${f}`)}</p>
                     <p className={`text-xs ${on ? 'text-gray-500 dark:text-gray-400' : 'font-medium text-amber-700 dark:text-amber-400'}`}>{t(`ai_assistant.feature_off_effect.${f}`)}</p>
+                    {f === 'activity_ai_assessments' && (
+                      <Link to="/admin?section=ai_assessments" title={t('ai_assistant.define_assessments_hint')} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+                        <ClipboardCheck className="h-3.5 w-3.5" />{t('ai_assistant.define_assessments')}
+                      </Link>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

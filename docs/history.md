@@ -3326,3 +3326,9 @@
   demos with notes attached, since the Demos page was empty on a sample install. Work in the sidebar is now Activities,
   Demos, Scheduling, My Notes. Not in this slice: the Outlook meeting picker, the ad hoc calendar block, the button on
   suggested meetings, and the Demo Library.
+- **v1.494.0** Demo Templates. Plan a Demo starts from a template holding everything chosen on the form (products,
+  length, pain, roles, expected outcomes, prep notes): personal, team (leaders manage) or system (App Admins manage),
+  saved and managed on the form itself instead of a separate admin page, since the form is where the choices are made.
+  A demo does not record its template, so editing one never changes planned demos. Products a team cannot plan with are
+  left out on apply and named. Demo Data seeds four team templates. The AI Assistant page's AI Assessments row now links
+  to Admin → Activities & Rules → AI Assessments: the editor already existed but nothing on that page pointed to it.

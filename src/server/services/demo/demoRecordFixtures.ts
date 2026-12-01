@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray } from 'drizzle-orm'
 import { db } from '../../db/index.js'
-import { activities, activityNotes, demoNotes, demoPains, demoProducts, demos, teamActivityTypes } from '../../../../drizzle/schema.js'
+import { activities, activityNotes, demoNotes, demoPains, demoProducts, demos, demoTemplateProducts, demoTemplates, teamActivityTypes } from '../../../../drizzle/schema.js'
 import { MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../../shared/demoPlan.js'
 import type { ExpectedOutcomeKey } from '../../../shared/demoRecord.js'
 
@@ -195,4 +195,45 @@ export async function attachDemoRecordNotes(teamId: string, now: Date = new Date
   }
   if (rows.length > 0) await db.insert(demoNotes).values(rows)
   return rows.length
+}
+
+/** Team templates for Plan a Demo (v1.494.0): name, description, length and which fixture's choices they hold. */
+export const DEMO_TEMPLATE_FIXTURES: { name: string; description: string; minutes: number; fixture: number }[] = [
+  { name: 'First look: intake and ownership', description: 'A first demo for an operations team that routes requests by hand.', minutes: 45, fixture: 0 },
+  { name: 'Reporting deep dive', description: 'Boards and measures for finance and operations.', minutes: 60, fixture: 1 },
+  { name: 'Security review', description: 'Access reviews and the leaver flow for a security team.', minutes: 60, fixture: 2 },
+  { name: 'Executive briefing', description: 'One workflow and one board in thirty minutes.', minutes: 30, fixture: 4 },
+]
+
+/**
+ * Sample team templates for the demo team, so Plan a Demo has something to
+ * start from. They belong to the team, so they go with it on Remove.
+ * Returns how many it made.
+ */
+export async function seedDemoTemplates(opts: { teamId: string; adminUserId: string; productIdByName: ReadonlyMap<string, string> }): Promise<number> {
+  const { teamId, adminUserId, productIdByName } = opts
+  const painByLabel = new Map((await db.select({ id: demoPains.id, label: demoPains.label }).from(demoPains)).map((p) => [p.label.toLowerCase(), p.id]))
+  let made = 0
+  for (const item of DEMO_TEMPLATE_FIXTURES) {
+    const fixture = DEMO_RECORD_FIXTURES[item.fixture]
+    if (!fixture) continue
+    const productIds = fixture.products.map((n) => productIdByName.get(n)).filter((id): id is string => !!id)
+    if (productIds.length === 0) continue
+    const [row] = await db.insert(demoTemplates).values({
+      scope: 'team',
+      teamId,
+      name: item.name,
+      description: item.description,
+      meetingMinutes: item.minutes,
+      painId: fixture.pain ? painByLabel.get(fixture.pain.toLowerCase()) ?? null : null,
+      roles: fixture.roles,
+      expectedOutcomes: fixture.outcomes,
+      notes: fixture.notes,
+      createdBy: adminUserId,
+    }).returning({ id: demoTemplates.id })
+    if (!row) continue
+    await db.insert(demoTemplateProducts).values(productIds.map((productId, position) => ({ templateId: row.id, productId, position })))
+    made += 1
+  }
+  return made
 }

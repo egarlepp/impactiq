@@ -47,7 +47,7 @@ import { buildDemoGong, DEMO_GONG_MODEL, removeDemoGong, seedDemoGong } from './
 import { buildDemoAssessmentScores, removeDemoAssessments, seedDemoAssessments, seedDemoAssessmentScores } from './assessmentFixtures.js'
 import { seedDemoNoteProfiles } from './profileFixtures.js'
 import { removeDemoContent, seedDemoContent } from './demoContentFixtures.js'
-import { attachDemoRecordNotes, seedDemoRecords } from './demoRecordFixtures.js'
+import { attachDemoRecordNotes, seedDemoRecords, seedDemoTemplates } from './demoRecordFixtures.js'
 import { getCrmProviderId } from '../crm/providerSetting.js'
 import { getEffectiveCrmFeatures } from '../crm/features.js'
 import { HUBSPOT_PROJECTS_OBJECT_TYPE_ID } from '../../../shared/hubspot.js'
@@ -909,6 +909,8 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
     }),
     now,
   })
+  // Team templates for Plan a Demo (v1.494.0).
+  await seedDemoTemplates({ teamId, adminUserId, productIdByName: demoProductIdByName })
 
   // Ticket snapshots and Non-Activity marks need the inserted rows.
   const ticketRows = exceptions.tickets

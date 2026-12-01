@@ -17,6 +17,8 @@ import {
   type DemoActivityLink, type DemoNoteRef, type DemoPlanningOptions, type DemoSummary, type ExpectedOutcomeKey,
 } from '../../../shared/demoRecord.js'
 import { DemoNotePicker } from './DemoNotePicker.js'
+import { DemoTemplateBar } from './DemoTemplateBar.js'
+import { demoTemplateChoices, type DemoTemplate } from '../../../shared/demoTemplate.js'
 import { CARD, ERROR_BOX, INFO_PILL, MUTED_PILL, OK_PILL, ProductIcon, WARN_PILL, fromLocalInput, toLocalInput } from './demoUi.js'
 
 // Plan a Demo, and the same form to change a planned demo. The products, the
@@ -52,6 +54,8 @@ export function DemoPlanForm({ teamId, demo, activity }: {
   const [noteIds, setNoteIds] = useState<string[]>(demo?.attachedNotes?.map((n) => n.id) ?? [])
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  const [template, setTemplate] = useState<DemoTemplate | null>(null)
+  const [templateSkipped, setTemplateSkipped] = useState<string[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -84,6 +88,24 @@ export function DemoPlanForm({ teamId, demo, activity }: {
   const toggleProduct = (id: string) => setProductIds((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]))
   const toggleRole = (label: string) => setRoles((list) => (list.includes(label) ? list.filter((x) => x !== label) : [...list, label]))
   const toggleOutcome = (key: ExpectedOutcomeKey) => setOutcomes((list) => (list.includes(key) ? list.filter((x) => x !== key) : [...list, key]))
+
+  // Starting from a template replaces the form's choices. A demo planned from
+  // a meeting keeps the meeting's own length; the name, time and attached
+  // notes are never a template's.
+  function applyTemplate(next: DemoTemplate | null) {
+    setTemplate(next)
+    setTemplateSkipped([])
+    if (!next || !options) return
+    const c = demoTemplateChoices(next, options.products.map((p) => p.id), options.pains, MAX_DEMO_PRODUCTS, activity ? activity.meetingMinutes : undefined)
+    setProductIds(c.productIds)
+    setMinutes(c.meetingMinutes)
+    setPainId(c.painId)
+    setRoles(c.roles)
+    setOutcomes(c.expectedOutcomes)
+    setOutcomeOther(c.expectedOutcomeOther)
+    setNotes(c.notes)
+    setTemplateSkipped(c.skippedProducts)
+  }
 
   const minutesValid = minutes === null || (Number.isInteger(minutes) && minutes >= MIN_MEETING_MINUTES && minutes <= MAX_MEETING_MINUTES)
   const missing = [
@@ -128,6 +150,17 @@ export function DemoPlanForm({ teamId, demo, activity }: {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="flex flex-col gap-4 lg:col-span-2">
+          <DemoTemplateBar
+            teamId={teamId}
+            applied={template}
+            skipped={templateSkipped}
+            keptLength={!!template && !!activity}
+            onApply={applyTemplate}
+            current={() => ({
+              productIds, meetingMinutes: minutesValid ? minutes : null, painId: painGone ? null : painId, roles,
+              expectedOutcomes: outcomes, expectedOutcomeOther: outcomes.includes('other') ? outcomeOther.trim() : '', notes,
+            })}
+          />
           <section className={CARD}>
             <h2 className={SECTION_TITLE}><Target className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.form.section_meeting')}</h2>
             <div className="flex flex-col gap-3">

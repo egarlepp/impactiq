@@ -131,8 +131,16 @@ describe('demo data', () => {
     const customItems = (await testDb.select().from(schema.activityAiNoteItems)).filter((i) => i.section.startsWith('c_'))
     expect(customItems.every((i) => i.sectionMeta !== null)).toBe(true)
 
+    // Team templates for Plan a Demo (v1.494.0), each with products.
+    const templates = await testDb.select().from(schema.demoTemplates)
+    expect(templates.length).toBeGreaterThan(0)
+    expect(templates.every((tpl) => tpl.scope === 'team' && tpl.teamId === demoTeam!.id)).toBe(true)
+    const templateProducts = await testDb.select().from(schema.demoTemplateProducts)
+    expect(new Set(templateProducts.map((tp) => tp.templateId)).size).toBe(templates.length)
+
     const removed = await gen.removeDemoData()
     expect(removed.teams).toBe(1)
+    expect(await testDb.select().from(schema.demoTemplates)).toHaveLength(0)
     expect(removed.users).toBe(3)
     expect(removed.activities).toBe(result.activitiesCreated)
     expect(await testDb.select().from(schema.teams).where(eq(schema.teams.slug, gen.DEMO_TEAM_SLUG))).toHaveLength(0)

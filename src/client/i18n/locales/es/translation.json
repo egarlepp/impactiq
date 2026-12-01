@@ -5466,7 +5466,9 @@
       "demo_not_editable": "Esta demo ya se ha realizado, así que su plan ya no se puede cambiar.",
       "activity_not_available": "Esa actividad no es tuya o pertenece a otro equipo, así que no se puede planificar una demo a partir de ella.",
       "activity_has_demo": "Ya hay una demo planificada a partir de esta actividad.",
-      "note_not_available": "Una de esas notas no es tuya, así que no se puede adjuntar a esta demo."
+      "note_not_available": "Una de esas notas no es tuya, así que no se puede adjuntar a esta demo.",
+      "template_invalid": "No se pudo guardar esa plantilla. Revisa el nombre y las opciones del formulario.",
+      "template_limit": "Esta lista ya tiene el máximo de plantillas. Elimina una primero."
     },
     "products": {
       "import_invalid": "Elige al menos un elemento para importar."
@@ -6038,7 +6040,9 @@
       "notes_chat": "Desactivado: el panel Preguntar a mis notas se oculta.",
       "activity_ai_notes": "Desactivado: las Notas IA existentes siguen visibles, pero no se pueden generar nuevas.",
       "activity_ai_assessments": "Desactivado: no se calculan nuevas puntuaciones y Ejecutar evaluación se rechaza; las puntuaciones anteriores siguen en el panel."
-    }
+    },
+    "define_assessments": "Definir evaluaciones",
+    "define_assessments_hint": "Los criterios, los pesos y los tipos de actividad de cada evaluación se definen en Actividades y reglas → Evaluaciones de IA."
   },
   "not_found": {
     "title": "Página no encontrada",
@@ -6277,6 +6281,36 @@
       "no_match": "Ninguna nota coincide.",
       "hint": "Se listan tus notas más recientes. Hasta {{max}} por demo.",
       "private": "Privada"
+    },
+    "templates": {
+      "pick_label": "Empezar desde una plantilla",
+      "pick_empty": "Aún no hay plantillas",
+      "pick_none": "Sin plantilla",
+      "group_personal": "Mis plantillas",
+      "group_team": "Plantillas del equipo",
+      "group_system": "Plantillas del sistema",
+      "save_as": "Guardar como plantilla",
+      "manage": "Gestionar plantillas",
+      "hint": "Una plantilla rellena los productos, la duración de la reunión, el problema, quién asiste, los resultados esperados y las notas de preparación. Después puedes cambiar cualquier cosa.",
+      "applied": "Desde la plantilla: {{name}}",
+      "kept_length": "Se mantiene la duración de la actividad",
+      "skipped": "No disponible para este equipo, omitido: {{names}}",
+      "saved": "Plantilla guardada",
+      "update_existing": "Actualizar «{{name}}»",
+      "save_new": "Guardar como plantilla nueva",
+      "name_label": "Nombre de la plantilla",
+      "name_placeholder": "p. ej. Primer vistazo para un equipo de operaciones",
+      "scope_label": "Quién puede usarla",
+      "scope_personal": "Solo yo",
+      "scope_team": "Mi equipo",
+      "scope_system": "Todos (sistema)",
+      "save": "Guardar plantilla",
+      "save_hint": "Una plantilla conserva las opciones de este formulario. Nunca conserva la hora de la reunión, la actividad vinculada ni las notas adjuntas.",
+      "delete_confirm": "¿Eliminar la plantilla «{{name}}»? Las demos ya planificadas con ella no cambian.",
+      "rename": "Renombrar",
+      "delete": "Eliminar",
+      "products_count_one": "{{count}} producto",
+      "products_count_other": "{{count}} productos"
     }
   }
 }

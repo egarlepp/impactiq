@@ -5466,7 +5466,9 @@
       "demo_not_editable": "Diese Demo wurde bereits durchgeführt, ihr Plan kann nicht mehr geändert werden.",
       "activity_not_available": "Diese Aktivität gehört nicht Ihnen oder zu einem anderen Team, daher kann daraus keine Demo geplant werden.",
       "activity_has_demo": "Für diese Aktivität ist bereits eine Demo geplant.",
-      "note_not_available": "Eine dieser Notizen gehört nicht Ihnen und kann daher nicht an diese Demo angehängt werden."
+      "note_not_available": "Eine dieser Notizen gehört nicht Ihnen und kann daher nicht an diese Demo angehängt werden.",
+      "template_invalid": "Diese Vorlage konnte nicht gespeichert werden. Prüfen Sie den Namen und die Auswahl im Formular.",
+      "template_limit": "Diese Liste enthält bereits die maximale Anzahl an Vorlagen. Löschen Sie zuerst eine."
     },
     "products": {
       "import_invalid": "Wählen Sie mindestens einen Eintrag zum Importieren aus."
@@ -6038,7 +6040,9 @@
       "notes_chat": "Wenn aus: Der Bereich „Meine Notizen fragen“ wird ausgeblendet.",
       "activity_ai_notes": "Wenn aus: Vorhandene KI-Notizen bleiben lesbar, neue können aber nicht erstellt werden.",
       "activity_ai_assessments": "Wenn aus: Es werden keine neuen Ergebnisse berechnet und „Bewertung ausführen“ wird abgelehnt; frühere Ergebnisse bleiben im Dashboard."
-    }
+    },
+    "define_assessments": "Bewertungen definieren",
+    "define_assessments_hint": "Kriterien, Gewichtungen und die Aktivitätstypen jeder Bewertung werden unter Aktivitäten & Regeln → KI-Bewertungen festgelegt."
   },
   "not_found": {
     "title": "Seite nicht gefunden",
@@ -6277,6 +6281,36 @@
       "no_match": "Keine passende Notiz.",
       "hint": "Ihre neuesten Notizen werden aufgelistet. Bis zu {{max}} pro Demo.",
       "private": "Privat"
+    },
+    "templates": {
+      "pick_label": "Mit einer Vorlage beginnen",
+      "pick_empty": "Noch keine Vorlagen",
+      "pick_none": "Keine Vorlage",
+      "group_personal": "Meine Vorlagen",
+      "group_team": "Teamvorlagen",
+      "group_system": "Systemvorlagen",
+      "save_as": "Als Vorlage speichern",
+      "manage": "Vorlagen verwalten",
+      "hint": "Eine Vorlage füllt Produkte, Besprechungsdauer, Problem, Teilnehmerrollen, erwartete Ergebnisse und Vorbereitungsnotizen aus. Danach können Sie alles ändern.",
+      "applied": "Aus Vorlage: {{name}}",
+      "kept_length": "Besprechungsdauer aus der Aktivität beibehalten",
+      "skipped": "Für dieses Team nicht verfügbar, ausgelassen: {{names}}",
+      "saved": "Vorlage gespeichert",
+      "update_existing": "„{{name}}“ aktualisieren",
+      "save_new": "Als neue Vorlage speichern",
+      "name_label": "Vorlagenname",
+      "name_placeholder": "z. B. Erster Einblick für ein Operations-Team",
+      "scope_label": "Wer sie nutzen kann",
+      "scope_personal": "Nur ich",
+      "scope_team": "Mein Team",
+      "scope_system": "Alle (System)",
+      "save": "Vorlage speichern",
+      "save_hint": "Eine Vorlage behält die Auswahl in diesem Formular. Besprechungszeit, verknüpfte Aktivität und angehängte Notizen werden nie gespeichert.",
+      "delete_confirm": "Vorlage „{{name}}“ löschen? Bereits damit geplante Demos bleiben unverändert.",
+      "rename": "Umbenennen",
+      "delete": "Löschen",
+      "products_count_one": "{{count}} Produkt",
+      "products_count_other": "{{count}} Produkte"
     }
   }
 }

@@ -1976,6 +1976,33 @@ export const demoNotes = pgTable('demo_notes', {
   position: integer('position').notNull(),
 }, (t) => [primaryKey({ columns: [t.demoId, t.noteId] })])
 
+// v1.494.0: Demo Templates (src/shared/demoTemplate.ts). What Plan a Demo
+// chooses, kept to start a demo from. scope 'personal' has an owner, 'team' a
+// team, 'system' neither (the check is in migration 0196).
+export const demoTemplates = pgTable('demo_templates', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  scope: text('scope').$type<'personal' | 'team' | 'system'>().notNull(),
+  ownerId: uuid('owner_id').references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
+  teamId: uuid('team_id').references((): AnyPgColumn => teams.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  meetingMinutes: integer('meeting_minutes'),
+  painId: uuid('pain_id').references((): AnyPgColumn => demoPains.id, { onDelete: 'set null' }),
+  roles: text('roles').array().notNull().default([]),
+  expectedOutcomes: text('expected_outcomes').array().notNull().default([]),
+  expectedOutcomeOther: text('expected_outcome_other').notNull().default(''),
+  notes: text('notes').notNull().default(''),
+  createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+export const demoTemplateProducts = pgTable('demo_template_products', {
+  templateId: uuid('template_id').notNull().references(() => demoTemplates.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+}, (t) => [primaryKey({ columns: [t.templateId, t.productId] })])
+
 export const productTeams = pgTable('product_teams', {
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
