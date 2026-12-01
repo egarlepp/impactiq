@@ -3344,4 +3344,6 @@
   metrics are worked out on the client from the list (`src/shared/demoBoard.ts`; the quarter card follows the fiscal
   calendar set in Admin, as Eric asked), so there is no metrics endpoint to keep
   in step. Not in this release: the demo AI assessment (coaching and the leader's score), live CriteriaIQ criteria on the
-  Projects tab and attendee names from the Outlook meeting.
+  Projects tab and attendee names from the Outlook meeting. The lockfile also moves `websocket-driver` (pulled in by
+  jsforce) from 0.7.5 to 0.8.3 for three denial-of-service advisories, which had started failing the dependency audit
+  on `main` too.
