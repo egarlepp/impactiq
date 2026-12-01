@@ -20,6 +20,7 @@ import {
 } from '../../shared/demoReview.js'
 import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
 import { demoTemplatesRouter, readableDemoTemplate } from './demoTemplates.js'
+import { demoLibraryRouter } from './demoLibrary.js'
 import { rateLimit } from '../middleware/rate-limit.js'
 import { GongError } from '../services/gong/client.js'
 import { buildDemoAssessmentView, runDemoAssessment, setDemoLeaderScore } from '../services/demos/assessment.js'
@@ -45,6 +46,8 @@ async function requireDemosPage(req: Request, res: Response, next: NextFunction)
 demosRouter.use(requireDemosEnabled, requireDemosPage)
 // Demo Templates: behind the same switch and page key, and ahead of /:id.
 demosRouter.use('/templates', demoTemplatesRouter)
+// The Demo Library: the same switch and page key, also ahead of /:id.
+demosRouter.use('/library', demoLibraryRouter)
 
 const accessOf = (req: Request): DemosAccess => (req as DemosRequest).demosAccess!
 

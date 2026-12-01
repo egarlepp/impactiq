@@ -657,6 +657,12 @@ Values: `team`, `subteam`, `user`
 | `key` | `text` | ✓ | — |  | PK |
 | `value` | `jsonb` | — | — |  |  |
 
+### `criteriaiq_webhook_receipts`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `signature` | `text` | ✓ | — |  | PK |
+
 ### `criteriaiq_evaluation_links`
 
 | Column | Type | Nullable | Default | FK | Notes |
@@ -676,6 +682,106 @@ Values: `team`, `subteam`, `user`
 | `last_name` | `text` | ✓ | — |  |  |
 | `archived` | `boolean` | — | ✓ |  |  |
 
+### `gong_users`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `text` | ✓ | — |  | PK |
+| `email` | `text` | ✓ | — |  |  |
+| `first_name` | `text` | ✓ | — |  |  |
+| `last_name` | `text` | ✓ | — |  |  |
+| `title` | `text` | ✓ | — |  |  |
+| `active` | `boolean` | — | ✓ |  |  |
+
+### `gong_calls`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `text` | ✓ | — |  | PK |
+| `workspace_id` | `text` | ✓ | — |  |  |
+| `title` | `text` | ✓ | — |  |  |
+| `url` | `text` | ✓ | — |  |  |
+
+### `activity_gong_calls`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `activity_id` | `uuid` | — | — | `activities.id` (on delete: cascade) |  |
+
+### `activity_ai_notes`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `activity_id` | `uuid` | — | — | `activities.id` (on delete: cascade) |  |
+
+### `activity_ai_note_items`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `ai_note_id` | `uuid` | — | — | `activityAiNotes.id` (on delete: cascade) |  |
+
+### `ai_note_profiles`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `team_id` | `uuid` | — | — | `teams.id` (on delete: cascade) |  |
+
+### `ai_assessments`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `team_id` | `uuid` | ✓ | — | `teams.id` (on delete: set null) |  |
+
+### `ai_assessment_teams`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `assessment_id` | `uuid` | — | — | `aiAssessments.id` (on delete: cascade) |  |
+
+### `ai_assessment_criteria`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `assessment_id` | `uuid` | — | — | `aiAssessments.id` (on delete: cascade) |  |
+
+### `ai_assessment_assignments`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `team_id` | `uuid` | — | — | `teams.id` (on delete: cascade) |  |
+
+### `activity_ai_assessment_scores`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `activity_id` | `uuid` | — | — | `activities.id` (on delete: cascade) |  |
+
+### `gong_link_dismissals`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `activity_id` | `uuid` | — | — | `activities.id` (on delete: cascade) |  |
+
+### `gong_webhook_receipts`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `token_hash` | `text` | ✓ | — |  | PK |
+
+### `gong_transcript_cache`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `gong_call_id` | `text` | — | — |  | PK |
+
 ### `ai_providers`
 
 | Column | Type | Nullable | Default | FK | Notes |
@@ -693,7 +799,7 @@ Values: `team`, `subteam`, `user`
 | `region` | `text` | ✓ | — |  |  |
 | `access_key_id` | `text` | ✓ | — |  |  |
 | `resource` | `text` | ✓ | — |  |  |
-| `organization` | `text` | ✓ | — |  |  |
+| `organization` | `text` | — | ✓ |  |  |
 
 ### `ai_feature_routes`
 
@@ -715,6 +821,32 @@ Values: `team`, `subteam`, `user`
 | Column | Type | Nullable | Default | FK | Notes |
 |--------|------|----------|---------|----|----|
 | `id` | `uuid` | ✓ | ✓ |  | PK |
+| `team_id` | `uuid` | — | — | `teams.id` (on delete: cascade) |  |
+
+### `event_webhooks`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `name` | `text` | — | — |  |  |
+| `url` | `text` | — | — |  |  |
+| `secret_encrypted` | `text` | — | — |  |  |
+| `events` | `text` | — | ✓ |  |  |
+| `allow_private_network` | `boolean` | — | ✓ |  |  |
+| `is_active` | `boolean` | — | ✓ |  |  |
+| `created_by` | `uuid` | ✓ | — | `users.id` (on delete: set null) |  |
+
+### `event_webhook_deliveries`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `webhook_id` | `uuid` | — | — | `eventWebhooks.id` (on delete: cascade) |  |
+
+### `event_webhook_anomaly_scans`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
 | `team_id` | `uuid` | — | — | `teams.id` (on delete: cascade) |  |
 
 ### `user_notification_prefs`
@@ -785,6 +917,118 @@ Values: `team`, `subteam`, `user`
 | `space` | `text` | ✓ | — |  |  |
 | `abbreviation` | `text` | ✓ | — |  |  |
 | `is_active` | `boolean` | — | ✓ |  |  |
+| `family` | `text` | ✓ | — |  |  |
+| `module_label` | `text` | — | ✓ |  |  |
+| `resonated_options` | `jsonb` | — | ✓ |  |  |
+| `icon_color` | `text` | — | ✓ |  |  |
+
+### `demo_steps`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `product_id` | `uuid` | — | — | `products.id` (on delete: cascade) |  |
+
+### `demo_discovery_questions`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `product_id` | `uuid` | — | — | `products.id` (on delete: cascade) |  |
+
+### `demo_objections`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `product_id` | `uuid` | — | — | `products.id` (on delete: cascade) |  |
+
+### `demo_competitor_cards`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `product_id` | `uuid` | — | — | `products.id` (on delete: cascade) |  |
+
+### `demo_rescue_answers`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `question` | `text` | — | — |  |  |
+| `answer` | `text` | — | — |  |  |
+| `keywords` | `text` | — | ✓ |  |  |
+| `all_products` | `boolean` | — | ✓ |  |  |
+| `updated_by` | `uuid` | ✓ | — |  |  |
+
+### `demo_rescue_answer_products`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `answer_id` | `uuid` | — | — | `demoRescueAnswers.id` (on delete: cascade) |  |
+
+### `demo_roles`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `label` | `text` | — | — |  |  |
+| `group_label` | `text` | — | ✓ |  |  |
+| `updated_by` | `uuid` | ✓ | — |  |  |
+
+### `demo_pains`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `label` | `text` | — | — |  |  |
+| `all_products` | `boolean` | — | ✓ |  |  |
+| `updated_by` | `uuid` | ✓ | — |  |  |
+
+### `demo_pain_products`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `pain_id` | `uuid` | — | — | `demoPains.id` (on delete: cascade) |  |
+
+### `demos`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `user_id` | `uuid` | — | — |  |  |
+
+### `demo_products`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `demo_id` | `uuid` | — | — | `demos.id` (on delete: cascade) |  |
+
+### `demo_notes`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `demo_id` | `uuid` | — | — | `demos.id` (on delete: cascade) |  |
+
+### `demo_assessments`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `demo_id` | `uuid` | ✓ | — | `demos.id` (on delete: cascade) | PK |
+
+### `demo_templates`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `scope` | `text` | — | — |  |  |
+| `owner_id` | `uuid` | ✓ | — |  |  |
+
+### `demo_template_products`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `template_id` | `uuid` | — | — | `demoTemplates.id` (on delete: cascade) |  |
 
 ### `product_teams`
 
@@ -867,6 +1111,24 @@ Values: `team`, `subteam`, `user`
 |--------|------|----------|---------|----|----|
 | `id` | `uuid` | ✓ | ✓ | `users.id` (on delete: cascade) | PK |
 
+### `email_deliveries`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | ✓ | ✓ |  | PK |
+| `category` | `text` | — | — |  |  |
+| `recipient` | `text` | — | — |  |  |
+| `subject` | `text` | — | — |  |  |
+| `transport` | `text` | — | — |  |  |
+| `status` | `text` | — | — |  |  |
+| `error` | `text` | ✓ | — |  |  |
+
+### `integration_status`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `integration` | `text` | ✓ | — |  | PK |
+
 ### `work_week_change_requests`
 
 | Column | Type | Nullable | Default | FK | Notes |
@@ -897,7 +1159,7 @@ Values: `team`, `subteam`, `user`
 | `description` | `text` | ✓ | — |  |  |
 | `is_active` | `boolean` | — | ✓ |  |  |
 | `subject_template` | `text` | ✓ | — |  |  |
-| `body_template` | `text` | ✓ | — |  |  |
+| `body_template` | `text` | — | ✓ |  |  |
 
 ### `password_reset_tokens`
 

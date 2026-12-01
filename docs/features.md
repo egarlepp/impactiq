@@ -710,3 +710,10 @@ ImpactIQ to a new install, or keep an offline copy.
   re-enter integration secrets. Preview warns when the fingerprints differ.
 - Pending uploads are in-process memory (token → temp file), per admin, 30-minute TTL,
   matching the app's existing single-instance assumptions (in-memory rate limiter).
+
+## Demos *(v1.483+)*
+
+Guided demos (plan, run sheet, templates, review, team board, AI coaching, Demo Library, and the Admin → Demo Content
+pages) have their own write-up: [`docs/demos.md`](demos.md). It lists what each phase shipped, the rules that hold for
+every phase, and what is still to build. The user-facing walkthrough is the **Planning and running demos** section of
+How to Use ImpactIQ (`how_to_use.demos_body`, shown only while Demos is on).

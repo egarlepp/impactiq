@@ -5,6 +5,7 @@ import express from 'express'
 import { eq } from 'drizzle-orm'
 import type { AddressInfo } from 'node:net'
 import type { TestDb } from '../db/testDb.js'
+import type { DemoLibraryProduct } from '../../shared/demoLibrary.js'
 import type { DemoActivityLink, DemoDetail, DemoNoteRef, DemoPlanningOptions, DemoSummary } from '../../shared/demoRecord.js'
 
 vi.mock('../db/index.js', async () => {
@@ -147,6 +148,45 @@ describe('planning options', () => {
   it('refuses a team the caller is not on', async () => {
     expect((await call(ids.rep, 'GET', `/options?teamId=${ids.otherTeam}`)).status).toBe(403)
     expect((await call(ids.rep, 'GET', '/options?teamId=nope')).status).toBe(400)
+  })
+})
+
+describe('the Demo Library', () => {
+  it('sends the team\'s published products with all of their demo content', async () => {
+    const [everywhere] = await testDb.insert(schema.demoRescueAnswers).values({ question: 'Does it work offline?', answer: 'Yes, it syncs later.', keywords: ['offline'] }).returning()
+    const [shieldOnly] = await testDb.insert(schema.demoRescueAnswers).values({ question: 'Which policies ship?', answer: 'Forty templates.', allProducts: false }).returning()
+    await testDb.insert(schema.demoRescueAnswerProducts).values({ answerId: shieldOnly!.id, productId: ids.shield })
+    // Its products were deleted: kept, but offered for no product.
+    const [orphan] = await testDb.insert(schema.demoRescueAnswers).values({ question: 'Left behind?', answer: 'Not offered.', allProducts: false }).returning()
+
+    const res = await call<DemoLibraryProduct[]>(ids.rep, 'GET', `/library?teamId=${ids.team}`)
+    expect(res.status).toBe(200)
+    expect(res.json.data.map((p) => p.name)).toEqual(['Acme Shield', 'Acme Vault'])
+    const vault = res.json.data.find((p) => p.id === ids.vault)!
+    const shield = res.json.data.find((p) => p.id === ids.shield)!
+    // Every step, optional ones included: the library is not cut to a meeting.
+    expect(vault.steps.map((s) => s.title)).toEqual(['Vault welcome', 'Vault restore', 'Vault reports', 'Vault close'])
+    expect(vault.closingQuestion).toBe('Does this cover what you need to restore?')
+    expect(vault.discovery.map((q) => q.question)).toEqual(['How do you restore today?'])
+    expect(vault.competitors.map((c) => c.competitor)).toEqual(['Globex'])
+    expect(vault.objections).toEqual([])
+    expect(shield.objections.map((o) => o.question)).toEqual(['Too costly?'])
+    expect(vault.rescue.map((r) => r.id)).toEqual([everywhere!.id])
+    expect(shield.rescue.map((r) => r.id).sort()).toEqual([everywhere!.id, shieldOnly!.id].sort())
+    expect(res.json.data.flatMap((p) => p.rescue).some((r) => r.id === orphan!.id)).toBe(false)
+    await testDb.delete(schema.demoRescueAnswers)
+  })
+
+  it('refuses a team the caller is not on, a bad team id, and everything while Demos is off', async () => {
+    expect((await call(ids.rep, 'GET', `/library?teamId=${ids.otherTeam}`)).status).toBe(403)
+    expect((await call(ids.rep, 'GET', '/library?teamId=nope')).status).toBe(400)
+    expect((await call(ids.rep, 'GET', '/library')).status).toBe(400)
+    expect((await call(ids.outsider, 'GET', `/library?teamId=${ids.team}`)).status).toBe(403)
+    const other = await call<DemoLibraryProduct[]>(ids.otherLeader, 'GET', `/library?teamId=${ids.otherTeam}`)
+    expect(other.json.data.map((p) => p.name)).toEqual(['Acme Elsewhere'])
+    await setDemos(false)
+    expect((await call(ids.rep, 'GET', `/library?teamId=${ids.team}`)).json.error).toBe('errors.demos.disabled')
+    await setDemos(true)
   })
 })
 

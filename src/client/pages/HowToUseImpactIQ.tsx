@@ -4,7 +4,8 @@ import { Link, useLocation } from 'react-router-dom'
 import { BookOpenCheck, ArrowLeft } from 'lucide-react'
 import { PageHeader } from '../components/ui/page-header.js'
 import { MarkdownProse } from '../components/ui/markdown-prose.js'
-import { HOW_TO_USE_SECTIONS } from '../lib/howToUse.js'
+import { howToUseSections } from '../lib/howToUse.js'
+import { useDemosEnabled } from '../store/demos.js'
 
 // v1.367.0: a standalone, app-wide "user manual" — distinct from Guide.tsx,
 // which only documents per-Activity-Type "when to use this type" content.
@@ -27,12 +28,15 @@ export default function HowToUseImpactIQ() {
   // section (#howto-<id>). A client-side navigation doesn't scroll to the
   // hash on its own, so do it once the section has rendered.
   const { hash } = useLocation()
+  const demosEnabled = useDemosEnabled()
+  const sections = howToUseSections(demosEnabled)
   useEffect(() => {
     if (!hash) return
     const id = decodeURIComponent(hash.slice(1))
     const frame = requestAnimationFrame(() => { document.getElementById(id)?.scrollIntoView({ block: 'start' }) })
     return () => cancelAnimationFrame(frame)
-  }, [hash])
+  // demosEnabled: the Demos section renders only once the Demos setting has loaded.
+  }, [hash, demosEnabled])
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -78,7 +82,7 @@ export default function HowToUseImpactIQ() {
               {t('how_to_use.toc_title', 'On this page')}
             </h2>
             <nav className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-              {HOW_TO_USE_SECTIONS.map(({ id, icon: Icon }) => (
+              {sections.map(({ id, icon: Icon }) => (
                 <a
                   key={id}
                   href={`#howto-${id}`}
@@ -91,7 +95,7 @@ export default function HowToUseImpactIQ() {
             </nav>
           </div>
 
-          {HOW_TO_USE_SECTIONS.map(({ id, icon: Icon }) => (
+          {sections.map(({ id, icon: Icon }) => (
             <section
               key={id}
               id={`howto-${id}`}

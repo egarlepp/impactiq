@@ -1521,6 +1521,10 @@ All team-scoped screens require an active team; global sections live under Globa
   personal, team (leaders manage) or system (App Admins manage), managed on the Plan a Demo form. A new choice on that
   form goes in the template too; apply through `demoTemplateChoices()`. *(v1.498+)* A demo keeps its template's id and name
   (`demos.template_id` / `template_name`) only to show `DemoTemplateMark` on its cards; its choices never follow the template.
+- *(v1.499+)* **Demo Library** (Learn, `pages/DemoLibrary.tsx`, `GET /api/demos/library`, `src/shared/demoLibrary.ts`):
+  read only, published products only, search on the client (`filterLibraryProduct()`, no AI call). It draws a product
+  with `DemoSheetSections` from `DemoRunSheet.tsx`; a new kind of demo content goes in that component and in the route.
+  A change to what users do in Demos also updates How to Use's Demos section (`how_to_use.demos_body`, seven locales) and the README.
 - *(v1.495+)* **Demos page layout and the review** (`demos/DemoWorkspace.tsx`, `src/shared/demoBoard.ts`,
   `src/shared/demoReview.ts`): three panes, tabs in `?tab=`, leaders' board in `?view=board`. "Needs review" is
   `demoNeedsReview()`, never a stored status; grouping and metric cards are worked out on the client from the list.
@@ -2066,6 +2070,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.498.0 (Demos: run sheet jump icons, the template icon on demo cards, the demo icon on team board cards; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.499.0 (Demos: the Demo Library under Learn, with search; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

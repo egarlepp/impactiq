@@ -1113,11 +1113,19 @@ export default function WeeklyView() {
                         isToday && 'border-blue-300 dark:border-blue-800',
                       )}
                     >
-                      <button
-                        type="button"
+                      {/* A div, not a button: the PTO button sits inside it, and a button cannot hold another button. */}
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        aria-expanded={!collapsed}
                         onClick={() => toggleDay(iso)}
+                        onKeyDown={(e) => {
+                          if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
+                          e.preventDefault()
+                          toggleDay(iso)
+                        }}
                         className={cn(
-                          'flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-gray-200 bg-gray-50 px-3 py-2.5 text-left md:flex-nowrap md:px-4 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800/60 dark:hover:bg-gray-800',
+                          'flex w-full cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-gray-200 bg-gray-50 px-3 py-2.5 text-left md:flex-nowrap md:px-4 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800/60 dark:hover:bg-gray-800',
                           isToday && 'bg-blue-50 dark:bg-blue-950/30',
                         )}
                       >
@@ -1158,7 +1166,7 @@ export default function WeeklyView() {
                             {totalHours.toFixed(1)}h
                           </span>
                         </span>
-                      </button>
+                      </div>
                       {!collapsed && (
                         <div className="p-3">
                           {items.length === 0 && daySuggestions.length === 0 ? (

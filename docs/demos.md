@@ -321,11 +321,33 @@ plus levels, scores and a place for their own overall score.
 - **Template mark** on every demo card: see Demo Templates above. Demo Data marks some sample demos as planned from a
   sample template (`seedDemoTemplates()`).
 
+### Demo Library (v1.499.0)
+
+A page under Learn (`/demo-library`, `pages/DemoLibrary.tsx`), below the Guide: every published product of the team with
+all of its demo content, to read and search without planning a demo.
+
+- **Route:** `GET /api/demos/library?teamId=` (`routes/demoLibrary.ts`, mounted in `routes/demos.ts` ahead of `/:id`,
+  so behind the Demos switch and the `demos` page key). Read only. Sends the team's published products (never draft or
+  retired ones) with every step, discovery question, objection, competitor card, the closing question and the Rescue Me
+  answers that apply (for every product, or linked to that one; an answer left with no product is not sent). 403 for a
+  team the caller cannot see.
+- **Page:** products on the left under their type, the chosen product on the right, drawn by `DemoSheetSections`
+  (exported from `DemoRunSheet.tsx`, the same sections, jump icons and fold button as a demo's run sheet, plus a Rescue
+  Me section). Unlike a run sheet nothing is cut to a meeting length. The product and the search are in the URL
+  (`?product=&q=`). Under All Teams the page shows the person's default team, like Plan a Demo.
+- **Search** (`src/shared/demoLibrary.ts`, `filterLibraryProduct()`): on the client, no AI call. Every word must be in
+  the same item (a step, a question, an objection, a card, an answer). A search that matches the product's own name,
+  tagline, type or component keeps the whole product. Products with nothing left drop off the list; the rest show a
+  match count.
+- **How to Use ImpactIQ** has a Demos section (`how_to_use.demos_*`, `howToUseSections()` hides it while Demos is off);
+  the header's ? on `/demos` and `/demo-library` opens it. Keep it in step when a phase changes what users do.
+- **Navigation:** one `APP_PAGES` entry (`needsDemos`, page key `demos`), so the sidebar and global search list it only
+  while Demos is on. Sample content comes from the Demo Data fixtures that already exist.
+
 ### Still to build in phase 3
 
 - Picking the Outlook meeting (its length becomes the meeting length) and the ad hoc demo's own calendar block.
 - The demo button on suggested meetings that are not logged as an activity yet.
-- The Demo Library under Learn.
 
 ## Phases still to build
 4. **Running a demo:** the presenter view for one monitor (floating mini window) and two or more (pop-out window), and

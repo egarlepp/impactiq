@@ -1,13 +1,14 @@
 import { useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  AlertTriangle, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Clock, Flame, HelpCircle, Info, ListChecks, MessageCircleQuestion,
+  AlertTriangle, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Clock, Flame, HelpCircle, Info, LifeBuoy, ListChecks, MessageCircleQuestion,
   Scissors, ShieldQuestion, Swords, Target, User, Users,
 } from 'lucide-react'
 import { DynamicIcon } from '../ui/icon-picker.js'
 import { cn } from '../../lib/utils.js'
-import type { DiscoveryImpactType } from '../../../shared/demoContent.js'
-import type { DemoDetail } from '../../../shared/demoRecord.js'
+import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoRescueAnswer, DiscoveryImpactType } from '../../../shared/demoContent.js'
+import type { DemoDetail, DemoProductRef } from '../../../shared/demoRecord.js'
+import type { DemoStep } from '../../../shared/demoSteps.js'
 import { MarkdownProse } from '../ui/markdown-prose.js'
 import { NoteTitle } from './DemoNotePicker.js'
 import { CARD, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDemoTime } from './demoUi.js'
@@ -31,7 +32,7 @@ const IMPACT: Record<DiscoveryImpactType, { icon: typeof Info; className: string
   info: { icon: Info, className: 'text-sky-600 dark:text-sky-400' },
 }
 
-type SectionKey = 'steps' | 'discovery' | 'closing' | 'objections' | 'competitors'
+type SectionKey = 'steps' | 'discovery' | 'closing' | 'objections' | 'competitors' | 'rescue'
 const sectionDomId = (key: SectionKey) => `demo-sheet-${key}`
 const ICON_BUTTON = 'inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-600 transition-colors hover:bg-gray-100 hover:text-indigo-700 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-indigo-300'
 
@@ -53,26 +54,44 @@ function Section({ id, icon: Icon, title, open, onToggle, actions, className, ch
   )
 }
 
-export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
-  const { t, i18n } = useTranslation()
-  const productName = new Map(demo.products.map((p) => [p.id, p.name]))
-  const several = demo.products.length > 1
+/** What the sections show: a planned demo's fitted steps, or everything a product has (the Demo Library). */
+export interface DemoSheetContent {
+  products: Pick<DemoProductRef, 'id' | 'name'>[]
+  steps: DemoStep[]
+  discovery: DemoDiscoveryQuestion[]
+  closingQuestions: { productId: string; productName: string; question: string }[]
+  objections: DemoObjection[]
+  competitors: DemoCompetitorCard[]
+  /** Rescue Me answers; only the Demo Library lists them. */
+  rescue?: Pick<DemoRescueAnswer, 'id' | 'question' | 'answer'>[]
+}
+
+/**
+ * The folding sections of a run sheet under a bar of jump icons. `stepsHead`
+ * and `stepsFoot` go above and below the steps (a plan's pills and what was cut);
+ * `emptySteps` replaces the line shown when there is no step; null leaves the
+ * steps section out instead (a library search that found no step).
+ */
+export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }: { content: DemoSheetContent; stepsHead?: ReactNode; stepsFoot?: ReactNode; emptySteps?: string | null }) {
+  const { t } = useTranslation()
+  const productName = new Map(content.products.map((p) => [p.id, p.name]))
+  const several = content.products.length > 1
+  const rescue = content.rescue ?? []
   // Steps the reader has folded, by id.
   const [foldedSteps, setFoldedSteps] = useState<ReadonlySet<string>>(new Set())
   // Sections the reader has folded.
   const [foldedSections, setFoldedSections] = useState<ReadonlySet<SectionKey>>(new Set())
   const toggleStep = (id: string) => setFoldedSteps((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next })
-  const allFolded = demo.plan.steps.length > 0 && demo.plan.steps.every((x) => foldedSteps.has(x.id))
-  const timeCut = demo.plan.cut.filter((c) => c.reason === 'time')
-  const outcomes = demo.expectedOutcomes.map((k) => (k === 'other' && demo.expectedOutcomeOther ? demo.expectedOutcomeOther : t(`demos.outcome.${k}`)))
-
+  const allFolded = content.steps.length > 0 && content.steps.every((x) => foldedSteps.has(x.id))
+  const showSteps = content.steps.length > 0 || emptySteps !== null
   // The sections this demo has, in page order: the bar on top lists the same ones.
   const sections: { key: SectionKey; icon: ComponentType<{ className?: string }>; title: string }[] = [
-    { key: 'steps', icon: ListChecks, title: t('demos.sheet.steps_title') },
-    ...(demo.discovery.length > 0 ? [{ key: 'discovery' as const, icon: MessageCircleQuestion, title: t('demos.sheet.discovery_title') }] : []),
-    ...(demo.closingQuestions.length > 0 ? [{ key: 'closing' as const, icon: Target, title: t('demos.sheet.closing_title') }] : []),
-    ...(demo.objections.length > 0 ? [{ key: 'objections' as const, icon: ShieldQuestion, title: t('demos.sheet.objections_title') }] : []),
-    ...(demo.competitors.length > 0 ? [{ key: 'competitors' as const, icon: Swords, title: t('demos.sheet.competitors_title') }] : []),
+    ...(showSteps ? [{ key: 'steps' as const, icon: ListChecks, title: t('demos.sheet.steps_title') }] : []),
+    ...(content.discovery.length > 0 ? [{ key: 'discovery' as const, icon: MessageCircleQuestion, title: t('demos.sheet.discovery_title') }] : []),
+    ...(content.closingQuestions.length > 0 ? [{ key: 'closing' as const, icon: Target, title: t('demos.sheet.closing_title') }] : []),
+    ...(content.objections.length > 0 ? [{ key: 'objections' as const, icon: ShieldQuestion, title: t('demos.sheet.objections_title') }] : []),
+    ...(content.competitors.length > 0 ? [{ key: 'competitors' as const, icon: Swords, title: t('demos.sheet.competitors_title') }] : []),
+    ...(rescue.length > 0 ? [{ key: 'rescue' as const, icon: LifeBuoy, title: t('demos.library.rescue_title') }] : []),
   ]
   const allSectionsFolded = sections.every((x) => foldedSections.has(x.key))
   const toggleSection = (key: SectionKey) => setFoldedSections((prev) => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next })
@@ -85,17 +104,8 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
   const sectionsLabel = t(allSectionsFolded ? 'demos.sheet.expand_sections' : 'demos.sheet.collapse_sections')
   const stepsLabel = t(allFolded ? 'demos.sheet.expand_all' : 'demos.sheet.collapse_all')
 
-  const facts: { icon: typeof Info; label: string; value: string }[] = [
-    { icon: CalendarClock, label: t('demos.sheet.when'), value: demo.scheduledStart ? formatDemoTime(demo.scheduledStart, i18n.language) : t('demos.no_time') },
-    { icon: Clock, label: t('demos.sheet.length'), value: demo.meetingMinutes === null ? t('demos.no_length') : t('demos.minutes', { count: demo.meetingMinutes }) },
-    { icon: Users, label: t('demos.form.field_roles'), value: demo.roles.join(', ') || t('demos.sheet.not_set') },
-    { icon: Flame, label: t('demos.form.field_pain'), value: demo.painLabel ?? t('demos.sheet.not_set') },
-    { icon: Target, label: t('demos.form.field_outcomes'), value: outcomes.join('; ') || t('demos.sheet.not_set') },
-    ...(demo.isOwner ? [] : [{ icon: User, label: t('demos.sheet.owner'), value: demo.ownerName }]),
-  ]
-
   return (
-    <div className="flex w-full flex-col gap-4">
+    <>
       <nav aria-label={t('demos.sheet.jump_label')} className="sticky top-0 z-10 flex flex-wrap items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 shadow-sm dark:border-gray-700 dark:bg-gray-800 print:hidden">
         {sections.map((x) => {
           const label = t('demos.sheet.jump_to', { section: x.title })
@@ -112,64 +122,26 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
           {allSectionsFolded ? <ChevronsUpDown className="h-4 w-4" /> : <ChevronsDownUp className="h-4 w-4" />}
         </button>
       </nav>
-      <section className={cn(CARD, 'hidden print:block')}>
-        <p className={LABEL}>{t('demos.sheet.kicker')}</p>
-        <h2 className="mt-1 break-words text-xl font-semibold text-gray-900 dark:text-gray-100">{demo.title}</h2>
-        <div className="mt-2 flex flex-wrap gap-1">{demo.products.map((p) => <ProductPill key={p.id} product={p} />)}</div>
-        <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
-          {facts.map((f) => (
-            <div key={f.label} className="flex items-start gap-2">
-              <f.icon className="mt-0.5 h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" />
-              <div className="min-w-0">
-                <dt className={LABEL}>{f.label}</dt>
-                <dd className={cn(BODY, 'break-words')}>{f.value}</dd>
-              </div>
-            </div>
-          ))}
-        </dl>
-        {demo.notes.trim() && (
-          <div className="mt-3 border-t border-gray-200 pt-3 dark:border-gray-700">
-            <p className={LABEL}>{t('demos.form.field_notes')}</p>
-            <p className={cn(BODY, 'mt-1 whitespace-pre-wrap break-words')}>{demo.notes}</p>
-          </div>
-        )}
-        {demo.attachedNotes.length > 0 && (
-          <div className="mt-3 border-t border-gray-200 pt-3 dark:border-gray-700">
-            <p className={LABEL}>{t('demos.notes.field')}</p>
-            <ul className="mt-1.5 flex flex-col gap-2">
-              {demo.attachedNotes.map((n) => (
-                <li key={n.id} className="rounded-md border border-gray-200 p-2.5 dark:border-gray-700 print:break-inside-avoid">
-                  <NoteTitle note={n} />
-                  <MarkdownProse className={cn(BODY, 'mt-1 break-words')}>{n.body}</MarkdownProse>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
 
+      {showSteps && (
       <Section
         {...sectionProps('steps')} icon={ListChecks} title={t('demos.sheet.steps_title')}
-        actions={demo.plan.steps.length > 1 && (
+        actions={content.steps.length > 1 && (
           <button
             type="button" title={stepsLabel} aria-label={stepsLabel} className={cn(ICON_BUTTON, 'print:hidden')}
-            onClick={() => setFoldedSteps(allFolded ? new Set() : new Set(demo.plan.steps.map((x) => x.id)))}
+            onClick={() => setFoldedSteps(allFolded ? new Set() : new Set(content.steps.map((x) => x.id)))}
           >
             {allFolded ? <ChevronsUpDown className="h-4 w-4" /> : <ChevronsDownUp className="h-4 w-4" />}
           </button>
         )}
       >
-        {demo.plan.steps.length === 0 ? (
-          <div className={WARN_PILL}><AlertTriangle className="h-3 w-3" />{t('demos.form.plan_no_steps')}</div>
+        {content.steps.length === 0 ? (
+          <div className={WARN_PILL}><AlertTriangle className="h-3 w-3" />{emptySteps ?? t('demos.form.plan_no_steps')}</div>
         ) : (
           <>
-            <div className="mb-3 flex flex-wrap gap-1">
-              <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.plan.steps_minutes', { count: demo.plan.steps.length, minutes: demo.plan.plannedMinutes })}</span>
-              {demo.plan.meetingMinutes !== null && <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('demos.plan.reserve', { minutes: demo.plan.reserveMinutes })}</span>}
-              {timeCut.length > 0 && <span className={WARN_PILL}><Scissors className="h-3 w-3" />{t('demos.plan.cut_count', { count: timeCut.length })}</span>}
-            </div>
+            {stepsHead}
             <ol className="flex flex-col gap-3">
-              {demo.plan.steps.map((s, i) => (
+              {content.steps.map((s, i) => (
                 <li key={s.id} className="break-inside-avoid rounded-md border border-gray-200 p-3 dark:border-gray-700">
                   <button type="button" onClick={() => toggleStep(s.id)} aria-expanded={!foldedSteps.has(s.id)} className="flex w-full flex-wrap items-center gap-2 text-left">
                     {foldedSteps.has(s.id) ? <ChevronRight className="h-4 w-4 shrink-0 text-gray-400 print:hidden" /> : <ChevronDown className="h-4 w-4 shrink-0 text-gray-400 print:hidden" />}
@@ -217,20 +189,16 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
                 </li>
               ))}
             </ol>
-            {timeCut.length > 0 && (
-              <div className="mt-3 break-inside-avoid border-t border-gray-200 pt-3 dark:border-gray-700">
-                <p className={LABEL}>{t('demos.plan.cut_title')}</p>
-                <p className={cn(BODY, 'mt-1')}>{timeCut.map((c) => `${c.step.title} (${t('demos.minutes', { count: c.step.durationMinutes })})`).join(' · ')}</p>
-              </div>
-            )}
+            {stepsFoot}
           </>
         )}
       </Section>
+      )}
 
-      {demo.discovery.length > 0 && (
+      {content.discovery.length > 0 && (
         <Section {...sectionProps('discovery')} icon={MessageCircleQuestion} title={t('demos.sheet.discovery_title')}>
           <ul className="flex flex-col gap-3">
-            {demo.discovery.map((q) => (
+            {content.discovery.map((q) => (
               <li key={q.id} className="break-inside-avoid">
                 <p className={cn(BODY, 'font-medium')}>{q.question}{several && <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">{productName.get(q.productId)}</span>}</p>
                 {q.hint && <p className="text-xs text-gray-500 dark:text-gray-400">{q.hint}</p>}
@@ -251,10 +219,10 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
         </Section>
       )}
 
-      {demo.closingQuestions.length > 0 && (
+      {content.closingQuestions.length > 0 && (
         <Section {...sectionProps('closing')} icon={Target} title={t('demos.sheet.closing_title')} className="break-inside-avoid">
           <ul className="flex flex-col gap-2">
-            {demo.closingQuestions.map((c) => (
+            {content.closingQuestions.map((c) => (
               <li key={c.productId} className={BODY}>
                 <span className="italic">{c.question}</span>
                 {several && <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">{c.productName}</span>}
@@ -264,10 +232,10 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
         </Section>
       )}
 
-      {demo.objections.length > 0 && (
+      {content.objections.length > 0 && (
         <Section {...sectionProps('objections')} icon={ShieldQuestion} title={t('demos.sheet.objections_title')}>
           <dl className="flex flex-col gap-3">
-            {demo.objections.map((o) => (
+            {content.objections.map((o) => (
               <div key={o.id} className="break-inside-avoid">
                 <dt className={cn(BODY, 'font-medium')}>{o.question}{several && <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">{productName.get(o.productId)}</span>}</dt>
                 <dd className="mt-0.5 whitespace-pre-wrap text-sm text-gray-600 dark:text-gray-300">{o.answer}</dd>
@@ -277,10 +245,10 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
         </Section>
       )}
 
-      {demo.competitors.length > 0 && (
+      {content.competitors.length > 0 && (
         <Section {...sectionProps('competitors')} icon={Swords} title={t('demos.sheet.competitors_title')}>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {demo.competitors.map((c) => (
+            {content.competitors.map((c) => (
               <div key={c.id} className="break-inside-avoid rounded-md border border-gray-200 p-3 dark:border-gray-700">
                 <p className={cn(BODY, 'font-semibold')}>{c.competitor}{several && <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">{productName.get(c.productId)}</span>}</p>
                 <ul className="mt-1 flex flex-col gap-1">
@@ -296,6 +264,91 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
           </div>
         </Section>
       )}
+
+      {rescue.length > 0 && (
+        <Section {...sectionProps('rescue')} icon={LifeBuoy} title={t('demos.library.rescue_title')}>
+          <dl className="flex flex-col gap-3">
+            {rescue.map((r) => (
+              <div key={r.id} className="break-inside-avoid">
+                <dt className={cn(BODY, 'font-medium')}>{r.question}</dt>
+                <dd className="mt-0.5 whitespace-pre-wrap text-sm text-gray-600 dark:text-gray-300">{r.answer}</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+      )}
+    </>
+  )
+}
+
+export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
+  const { t, i18n } = useTranslation()
+  const timeCut = demo.plan.cut.filter((c) => c.reason === 'time')
+  const outcomes = demo.expectedOutcomes.map((k) => (k === 'other' && demo.expectedOutcomeOther ? demo.expectedOutcomeOther : t(`demos.outcome.${k}`)))
+
+  const facts: { icon: typeof Info; label: string; value: string }[] = [
+    { icon: CalendarClock, label: t('demos.sheet.when'), value: demo.scheduledStart ? formatDemoTime(demo.scheduledStart, i18n.language) : t('demos.no_time') },
+    { icon: Clock, label: t('demos.sheet.length'), value: demo.meetingMinutes === null ? t('demos.no_length') : t('demos.minutes', { count: demo.meetingMinutes }) },
+    { icon: Users, label: t('demos.form.field_roles'), value: demo.roles.join(', ') || t('demos.sheet.not_set') },
+    { icon: Flame, label: t('demos.form.field_pain'), value: demo.painLabel ?? t('demos.sheet.not_set') },
+    { icon: Target, label: t('demos.form.field_outcomes'), value: outcomes.join('; ') || t('demos.sheet.not_set') },
+    ...(demo.isOwner ? [] : [{ icon: User, label: t('demos.sheet.owner'), value: demo.ownerName }]),
+  ]
+
+  return (
+    <div className="flex w-full flex-col gap-4">
+      <section className={cn(CARD, 'hidden print:block')}>
+        <p className={LABEL}>{t('demos.sheet.kicker')}</p>
+        <h2 className="mt-1 break-words text-xl font-semibold text-gray-900 dark:text-gray-100">{demo.title}</h2>
+        <div className="mt-2 flex flex-wrap gap-1">{demo.products.map((p) => <ProductPill key={p.id} product={p} />)}</div>
+        <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+          {facts.map((f) => (
+            <div key={f.label} className="flex items-start gap-2">
+              <f.icon className="mt-0.5 h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" />
+              <div className="min-w-0">
+                <dt className={LABEL}>{f.label}</dt>
+                <dd className={cn(BODY, 'break-words')}>{f.value}</dd>
+              </div>
+            </div>
+          ))}
+        </dl>
+        {demo.notes.trim() && (
+          <div className="mt-3 border-t border-gray-200 pt-3 dark:border-gray-700">
+            <p className={LABEL}>{t('demos.form.field_notes')}</p>
+            <p className={cn(BODY, 'mt-1 whitespace-pre-wrap break-words')}>{demo.notes}</p>
+          </div>
+        )}
+        {demo.attachedNotes.length > 0 && (
+          <div className="mt-3 border-t border-gray-200 pt-3 dark:border-gray-700">
+            <p className={LABEL}>{t('demos.notes.field')}</p>
+            <ul className="mt-1.5 flex flex-col gap-2">
+              {demo.attachedNotes.map((n) => (
+                <li key={n.id} className="rounded-md border border-gray-200 p-2.5 dark:border-gray-700 print:break-inside-avoid">
+                  <NoteTitle note={n} />
+                  <MarkdownProse className={cn(BODY, 'mt-1 break-words')}>{n.body}</MarkdownProse>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+
+      <DemoSheetSections
+        content={{ products: demo.products, steps: demo.plan.steps, discovery: demo.discovery, closingQuestions: demo.closingQuestions, objections: demo.objections, competitors: demo.competitors }}
+        stepsHead={(
+            <div className="mb-3 flex flex-wrap gap-1">
+              <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.plan.steps_minutes', { count: demo.plan.steps.length, minutes: demo.plan.plannedMinutes })}</span>
+              {demo.plan.meetingMinutes !== null && <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('demos.plan.reserve', { minutes: demo.plan.reserveMinutes })}</span>}
+              {timeCut.length > 0 && <span className={WARN_PILL}><Scissors className="h-3 w-3" />{t('demos.plan.cut_count', { count: timeCut.length })}</span>}
+            </div>
+        )}
+        stepsFoot={timeCut.length > 0 && (
+              <div className="mt-3 break-inside-avoid border-t border-gray-200 pt-3 dark:border-gray-700">
+                <p className={LABEL}>{t('demos.plan.cut_title')}</p>
+                <p className={cn(BODY, 'mt-1')}>{timeCut.map((c) => `${c.step.title} (${t('demos.minutes', { count: c.step.durationMinutes })})`).join(' · ')}</p>
+              </div>
+        )}
+      />
     </div>
   )
 }

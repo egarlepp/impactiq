@@ -43,6 +43,14 @@ Its business case should answer five leadership questions:
 
 ![My Notes split-pane explorer with a note open](docs/screenshots/05-my-notes.png)
 
+**Demos**: plan a demo, run it from a run sheet fitted to the meeting, then review it.
+
+![Demos page with the demo list, a demo's run sheet and its linked activity](docs/screenshots/06-demos.png)
+
+**Demo Library**: every published product's full demo, with search.
+
+![Demo Library with the product list and a product's demo steps](docs/screenshots/07-demo-library.png)
+
 ## Feature Highlights
 
 ### CRM: Salesforce or HubSpot (v1.383+)
@@ -78,6 +86,18 @@ Its business case should answer five leadership questions:
 - **Pending deleted-Outlook-meeting indicators** (v1.363+) — a red dot on the month heatmap and a red day number on the week Outlook panel flag a day with an activity still awaiting Keep/Delete review, so the exception queue is visible without opening it
 - **Markdown help icon** (v1.351+) — every notes field (Notes drawer, Log Activity's inline Notes, My Notes) has a click-to-open cheat-sheet popover showing bold/italic/headings/lists/links/code/blockquotes rendered live through the same Markdown pipeline a saved note uses, plus a tip that a single Enter is enough for a line break
 - **In-app "How to Use ImpactIQ" guide** (v1.367+) — a full onboarding manual reachable from the Guide page's top banner, covering the whole app for every role: the weekly workflow, Salesforce linking, nudges/notifications, leader dashboards, admin orientation, My Settings, and an FAQ
+
+### Demos (v1.483+)
+Guided demos, built into ImpactIQ. An App Admin turns the feature on or off under Admin → Demo Content → Demo Settings; while it is off, nothing about Demos shows. Full write-up in [docs/demos.md](docs/demos.md).
+- **Plan a Demo** — pick products, the meeting length, who is on the call, the pain to focus on and the outcomes you expect. The plan is built from each product's demo steps and drops optional steps so it fits the meeting. Start from the Demos page or from the demo button on an activity whose type is marked as a demo type; your own notes from My Notes can be attached
+- **Run sheet** — steps (say, do, land, check in), discovery questions, the closing question, likely objections and competitor cards, with jump icons, fold all and a print layout
+- **Demo Templates** (v1.494+) — personal, team (leaders manage) or system (App Admins manage); a demo planned from one shows a template icon on its cards
+- **Review, History and the Team board** (v1.495+) — a demo needs a review once its meeting has ended (outcome, summary, next step, follow-ups); History lists the activities on the same Opportunity; leaders get a board of their teams' demos. Teammates read each other's demos, only the owner changes one
+- **Coaching** (v1.497+) — the presenter runs an AI assessment on the call's transcript, on an explicit click and under the AI Assistant's monthly budget. The presenter gets coaching; scores and the leader's own overall score go to leaders only. The transcript is never stored
+- **Demo Library** (v1.499+) — under Learn: every published product's steps, discovery questions, objections, competitor cards and Rescue Me answers, with a search that runs in the browser (no AI call)
+- **Demo Content** (Admin) — Demo Steps, Discovery Questions, Objections, Competitor Cards, Rescue Me Answers, Demo Roles and Pains per product; a product has a demo status (draft / published / retired) and only published products can be planned. Products can be imported from CriteriaIQ
+- **Sample content** — Demo Data seeds four fictional products with full demos, templates and planned demos
+- Not built yet: the presenter view, Rescue Me during a live demo, and call transcript providers beyond Gong (see the phases in docs/demos.md)
 
 ### Leader Dashboards (10 groups, 20+ tabs)
 - **Capacity**: team heatmap, this-week capacity, capacity trend
@@ -433,6 +453,7 @@ impactiq/
 │   │   │   ├── calendar/      # Outlook calendar panel
 │   │   │   ├── salesforce/    # CRM lookup, drill-downs (Salesforce and HubSpot)
 │   │   │   ├── leader/        # Leader dashboards (15 tabs)
+│   │   │   ├── demos/         # Demos page, plan form, run sheet, templates, coaching
 │   │   │   ├── admin/         # Admin sections (audit, login history, slack, import…)
 │   │   │   └── settings/      # My Settings sections (templates, api keys, sessions…)
 │   │   ├── pages/             # Top-level page components
@@ -449,6 +470,7 @@ impactiq/
 │   │       ├── salesforce/    # JSForce client, write-back, contacts, safe SOQL
 │   │       ├── hubspot/       # HubSpot client, rate limiter, owners, search, write-back, jobs
 │   │       ├── criteriaiq/    # CriteriaIQ client + Projects source setting
+│   │       ├── demos/         # Demos switch, access rules, AI assessment
 │   │       ├── outlook/       # Graph client, sync, event store
 │   │       ├── slack/         # Slack Web API wrapper
 │   │       ├── ai/            # AI providers, gateway, classification
