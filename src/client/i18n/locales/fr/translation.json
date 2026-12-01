@@ -5472,6 +5472,17 @@
     },
     "products": {
       "import_invalid": "Choisissez au moins un élément à importer."
+    },
+    "demo_assessment": {
+      "demo_data": "Les démos d'exemple ont un coaching d'exemple. Lancez-le sur l'une de vos démos.",
+      "team_off": "L'IA est désactivée pour cette équipe. Un administrateur d'équipe peut l'activer dans Admin → Activités et règles → Évaluations IA → Paramètres.",
+      "unavailable": "L'assistant IA est désactivé ou n'a pas de fournisseur pour le coaching de démo.",
+      "over_budget": "L'assistant IA a atteint le budget de ce mois.",
+      "team_over_budget": "Votre équipe a atteint sa limite d'IA pour ce mois.",
+      "no_transcript": "Aucun enregistrement d'appel lié n'a de transcription à lire.",
+      "too_short": "C'est trop court pour être une transcription. Collez ou importez l'appel entier.",
+      "failed": "L'IA n'a pas renvoyé de coaching exploitable. Réessayez.",
+      "not_run": "Le coaching n'a pas encore été lancé pour cette démo."
     }
   },
   "updates": {
@@ -5998,7 +6009,8 @@
       "notes_chat": "Interroger mes notes",
       "connection_test": "Test de connexion",
       "activity_ai_notes": "Notes IA",
-      "activity_ai_assessments": "Évaluations IA"
+      "activity_ai_assessments": "Évaluations IA",
+      "demo_assessment": "Coaching de démo"
     },
     "statuses": {
       "ok": "OK",
@@ -6031,7 +6043,8 @@
       "note_link_suggest": "Repère les noms d'entreprises et d'affaires dans une note pour trouver les enregistrements {{crm}} à lier. Le panneau Suggestions de liens IA dans Mes notes.",
       "notes_chat": "Répond aux questions à partir des notes de la personne, avec citations. Le panneau Interroger mes notes dans Mes notes.",
       "activity_ai_notes": "Rédige des notes à partir de la transcription Gong d'un appel. L'onglet Notes IA du panneau d'activité et la vue IA de Mes notes.",
-      "activity_ai_assessments": "Note la transcription d'un appel selon les évaluations attribuées à son type d'activité. L'onglet Évaluations du panneau d'activité (responsables) et le tableau de bord Scores des évaluations IA."
+      "activity_ai_assessments": "Note la transcription d'un appel selon les évaluations attribuées à son type d'activité. L'onglet Évaluations du panneau d'activité (responsables) et le tableau de bord Scores des évaluations IA.",
+      "demo_assessment": "Lit la transcription d'une démo et rédige un coaching pour la personne qui présente, ainsi que des niveaux et des scores pour ses responsables, selon les évaluations attribuées aux types de démo. L'onglet Coaching de la page Démos."
     },
     "feature_off_effect": {
       "activity_classify": "Désactivé : les réunions sont typées par les règles de mots-clés, les mots-clés Non-activité de chaque personne et le type par défaut de l'équipe ; le reste affiche Aucune correspondance.",
@@ -6039,7 +6052,8 @@
       "note_link_suggest": "Désactivé : les suggestions de liens fonctionnent toujours, par simple correspondance de mots au lieu de l'IA.",
       "notes_chat": "Désactivé : le panneau Interroger mes notes est masqué.",
       "activity_ai_notes": "Désactivé : les notes IA existantes restent lisibles, mais aucune nouvelle ne peut être générée.",
-      "activity_ai_assessments": "Désactivé : aucun nouveau score n'est calculé et Lancer l'évaluation est refusé ; les scores passés restent sur le tableau de bord."
+      "activity_ai_assessments": "Désactivé : aucun nouveau score n'est calculé et Lancer l'évaluation est refusé ; les scores passés restent sur le tableau de bord.",
+      "demo_assessment": "Désactivé : aucun nouveau coaching de démo ne peut être lancé ; le coaching déjà rédigé reste lisible."
     },
     "define_assessments": "Définir les évaluations",
     "define_assessments_hint": "Les critères, les pondérations et les types d'activité de chaque évaluation se définissent dans Activités et règles → Évaluations IA."
@@ -6346,6 +6360,7 @@
       "projects": "Projets",
       "history": "Historique",
       "review": "Revue",
+      "coaching": "Coaching",
       "notes": "Notes"
     },
     "overview": {
@@ -6459,6 +6474,75 @@
     },
     "workspace": {
       "pick": "Choisissez une démo dans la liste."
+    },
+    "coaching": {
+      "run_title": "Obtenir un coaching sur cette démo",
+      "rerun_title": "Relancer avec une nouvelle transcription",
+      "run_hint": "Collez ou importez la transcription de la démo. L'IA la lit une fois et rédige ce que vous avez fait, ce qu'il faut améliorer la prochaine fois et ce qui a pu vous échapper.",
+      "assigned": "Évalué selon : {{names}}",
+      "none_assigned": "Aucune évaluation n'est attribuée au type d'activité de cette démo ; vous n'obtenez donc qu'un coaching général.",
+      "paste_placeholder": "Collez la transcription ici, ou importez un fichier .txt, .vtt ou .srt",
+      "paste_label": "Transcription",
+      "clear": "Effacer",
+      "chars": "{{used}} caractères sur {{max}}",
+      "not_stored": "La transcription est lue une fois et n'est pas conservée",
+      "file_too_large": "Ce fichier est trop volumineux pour être une transcription.",
+      "upload": "Importer un fichier",
+      "run": "Lancer le coaching",
+      "rerun": "Relancer",
+      "running": "Lecture de la transcription…",
+      "use_calls": "Utiliser les enregistrements d'appel liés ({{calls}})",
+      "use_calls_hint": "Lit les transcriptions des enregistrements d'appel liés à l'activité de cette démo.",
+      "blocked": {
+        "demo_data": "Les démos d'exemple ont un coaching d'exemple. Le coaching se lance sur vos propres démos.",
+        "team_off": "L'IA est désactivée pour cette équipe. Un administrateur d'équipe peut l'activer dans Admin → Activités et règles → Évaluations IA → Paramètres.",
+        "unavailable": "L'assistant IA est désactivé ou n'a pas de fournisseur pour le coaching de démo. Un administrateur de l'application le configure dans Admin → Intégrations → Assistant IA.",
+        "over_budget": "L'assistant IA a atteint le budget de ce mois. Le coaching revient le 1er.",
+        "team_over_budget": "Votre équipe a atteint sa limite d'IA pour ce mois."
+      },
+      "hidden_title": "Le coaching est privé",
+      "hidden_hint": "Seuls {{name}} et ses responsables lisent le coaching de cette démo.",
+      "presenter_note": "Ce coaching est pour vous. Vous voyez ce qui s'est passé et comment progresser, jamais un score. Vos responsables voient le même coaching avec les scores.",
+      "leader_note_banner": "Seuls les responsables voient les niveaux et les scores. {{name}} voit le même coaching sans eux.",
+      "empty_title": "Pas encore de coaching",
+      "empty_leader_hint": "Le coaching apparaît dès que {{name}} le lance sur la transcription de la démo.",
+      "summary_title": "Ce qui s'est passé",
+      "summary_empty": "Aucun résumé n'a été rédigé.",
+      "source_calls": "À partir des enregistrements d'appel liés",
+      "source_file": "À partir de {{name}}",
+      "source_paste": "À partir d'une transcription collée",
+      "run_by": "Lancé par {{name}}, {{when}}",
+      "someone": "quelqu'un",
+      "ai_written": "Rédigé par l'IA. Comparez-le à vos souvenirs.",
+      "truncated": "La transcription était trop longue pour être lue en entier ; la fin de l'appel n'est pas couverte.",
+      "strengths_title": "Ce qui a bien marché",
+      "improvements_title": "Ce qu'il faut améliorer",
+      "missed_title": "Ce qui a pu vous échapper",
+      "points_empty": "Rien à signaler ici.",
+      "criteria_title": "Par critère",
+      "level": "Niveau {{level}} sur 5",
+      "not_observed": "Non observé",
+      "weight": "Poids {{weight}}",
+      "score": "Score {{score}}",
+      "score_hint": "Sur 100. Les critères non observés pendant l'appel comptent pour zéro.",
+      "score_observed": "Observé {{score}}",
+      "score_observed_none": "Observé —",
+      "score_observed_hint": "Sur 100, sur les critères pour lesquels l'appel a montré des éléments.",
+      "not_observed_count": "{{missing}} sur {{total}} non observés",
+      "leader_title": "Votre score global",
+      "leader_hint": "Seuls les responsables le voient. La personne qui présente ne le voit jamais.",
+      "leader_score": {
+        "1": "Bien en dessous des attentes",
+        "2": "En dessous des attentes",
+        "3": "Conforme aux attentes",
+        "4": "Au-dessus des attentes",
+        "5": "Remarquable"
+      },
+      "leader_score_none": "Pas encore noté",
+      "leader_note": "Note du responsable",
+      "leader_note_placeholder": "Ce qui vous a marqué, et ce que vous voulez voir la prochaine fois",
+      "leader_save": "Enregistrer le score",
+      "leader_by": "Noté par {{name}}, {{when}}"
     }
   }
 }

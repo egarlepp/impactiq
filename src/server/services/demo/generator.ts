@@ -48,6 +48,7 @@ import { buildDemoAssessmentScores, removeDemoAssessments, seedDemoAssessments, 
 import { seedDemoNoteProfiles } from './profileFixtures.js'
 import { removeDemoContent, seedDemoContent } from './demoContentFixtures.js'
 import { attachDemoRecordNotes, seedDemoRecords, seedDemoTemplates } from './demoRecordFixtures.js'
+import { seedDemoCoaching } from './demoCoachingFixtures.js'
 import { getCrmProviderId } from '../crm/providerSetting.js'
 import { getEffectiveCrmFeatures } from '../crm/features.js'
 import { HUBSPOT_PROJECTS_OBJECT_TYPE_ID } from '../../../shared/hubspot.js'
@@ -1004,6 +1005,10 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
       rnd: seededRandom(DEMO_SEED ^ 0xa55e),
     }))
   }
+
+  // Sample coaching on the reviewed sample demos (v1.497.0), scored against
+  // the assessment assigned to the Demo type when there is one.
+  await seedDemoCoaching({ teamId, adminUserId })
 
   // 6. Sales Team Alignment fixtures — 5 fake managers + 15 fake owners,
   // each demo person aligned to a subset — and the owner cache, so Sales

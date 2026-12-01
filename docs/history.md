@@ -3357,3 +3357,13 @@
   other quarters and without a time in a last folded group so none become unreachable. The run sheet's sections and
   steps fold with CSS only (`hidden print:block`), so paper still gets everything. Status wording: `completed` reads
   "Reviewed" (the stored status is unchanged).
+- **v1.497.0** — Demo AI assessment, the Coaching tab on a demo (`docs/demos.md`). One explicit run by the presenter reads
+  a transcript (pasted, uploaded, or the Gong calls linked to the demo's activity) and writes both facets the owner asked
+  for: coaching for the presenter (summary, what went well, what to do better, what was missed, and a rationale and tip
+  per criterion) and a 1-5 level per criterion for leaders, against the AI Assessments assigned to the demo's activity
+  type (or to the team's demo types for a demo with no activity). ImpactIQ computes the scores, as for activity
+  assessments. New table `demo_assessments` (migration 0198), new AI feature `demo_assessment`. Decisions: the transcript
+  is not stored (no retention policy needed, but a rerun needs the transcript again); only the presenter runs it; the
+  presenter never gets a level, weight or score (`presentDemoRubrics()` strips them on the server); teammates get
+  `visible: false`; the leader's overall score is 1-5 with a note, leaders only, and survives a rerun. Upload size is
+  capped at 200,000 characters so it fits the app's 256 KB JSON limit; over 120,000 it is condensed in at most four parts.

@@ -23,6 +23,12 @@ import {
 } from '../../shared/demoReview.js'
 import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
 import { demoTemplatesRouter } from './demoTemplates.js'
+import { rateLimit } from '../middleware/rate-limit.js'
+import { GongError } from '../services/gong/client.js'
+import { buildDemoAssessmentView, runDemoAssessment, setDemoLeaderScore } from '../services/demos/assessment.js'
+import {
+  DEMO_ASSESSMENT_SOURCES, DEMO_LEADER_NOTE_MAX, DEMO_LEADER_SCORES, DEMO_TRANSCRIPT_MAX_CHARS, DEMO_TRANSCRIPT_NAME_MAX,
+} from '../../shared/demoAssessment.js'
 
 // The Demos page (docs/demos.md, phase 3): plan a demo and open its run sheet.
 // Every route is refused while Demos is off and needs Role Management's
@@ -483,6 +489,62 @@ demosRouter.patch('/:id/review', async (req, res) => {
   const [updated] = await db.update(demos).set({ ...changes, ...outcomeChange, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()
   const [summary] = await summarize([updated!], req.user!.id)
   res.json({ data: summary, error: null, meta: {} })
+})
+
+// The demo AI assessment (the Coaching tab, services/demos/assessment.ts).
+// The presenter reads the coaching; leaders also read the levels and scores
+// and give their own overall score; a teammate gets visible: false.
+const assessmentRunSchema = z.discriminatedUnion('source', [
+  z.object({
+    source: z.literal(DEMO_ASSESSMENT_SOURCES[0]),
+    transcript: z.string().min(1).max(DEMO_TRANSCRIPT_MAX_CHARS),
+    fileName: z.string().trim().max(DEMO_TRANSCRIPT_NAME_MAX).nullable().default(null),
+  }),
+  z.object({ source: z.literal(DEMO_ASSESSMENT_SOURCES[1]) }),
+])
+const leaderScoreSchema = z.object({
+  score: z.number().int().min(DEMO_LEADER_SCORES[0]).max(DEMO_LEADER_SCORES[DEMO_LEADER_SCORES.length - 1]!).nullable().optional(),
+  note: z.string().trim().max(DEMO_LEADER_NOTE_MAX).optional(),
+}).refine((v) => v.score !== undefined || v.note !== undefined)
+// Each run is one or more AI calls: a few a minute per person is plenty.
+const assessmentRunLimit = rateLimit({ windowMs: 60_000, max: 4, keyFn: (req) => req.user!.id })
+
+// GET /api/demos/:id/assessment
+demosRouter.get('/:id/assessment', async (req, res) => {
+  const row = await readableDemo(req, res)
+  if (!row) return
+  res.json({ data: await buildDemoAssessmentView(req.user!.id, row), error: null, meta: {} })
+})
+
+// POST /api/demos/:id/assessment/run — the presenter runs it on an uploaded
+// or pasted transcript, or on the call recordings linked to the demo's
+// activity. The transcript is read and not stored.
+demosRouter.post('/:id/assessment/run', assessmentRunLimit, async (req, res) => {
+  const row = await readableDemo(req, res)
+  if (!row) return
+  if (row.userId !== req.user!.id) { res.status(403).json(forbidden); return }
+  const parsed = assessmentRunSchema.safeParse(req.body)
+  if (!parsed.success) { res.status(400).json(invalid); return }
+  let result
+  try {
+    result = await runDemoAssessment(req.user!.id, row, parsed.data)
+  } catch (err) {
+    if (err instanceof GongError) { res.status(502).json({ data: null, error: err.code, meta: {} }); return }
+    throw err
+  }
+  if (!result.ok) { res.status(result.status).json({ data: null, error: result.error, meta: {} }); return }
+  res.json({ data: await buildDemoAssessmentView(req.user!.id, row), error: null, meta: {} })
+})
+
+// PATCH /api/demos/:id/assessment/leader — a leader's own overall score and note.
+demosRouter.patch('/:id/assessment/leader', async (req, res) => {
+  const row = await readableDemo(req, res)
+  if (!row) return
+  const parsed = leaderScoreSchema.safeParse(req.body)
+  if (!parsed.success) { res.status(400).json(invalid); return }
+  const result = await setDemoLeaderScore(req.user!.id, row, parsed.data)
+  if (!result.ok) { res.status(result.status).json({ data: null, error: result.error, meta: {} }); return }
+  res.json({ data: await buildDemoAssessmentView(req.user!.id, row), error: null, meta: {} })
 })
 
 // GET /api/demos/:id — the demo, its plan and the content to prepare from.

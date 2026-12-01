@@ -42,7 +42,7 @@ export const ASSESSMENT_SYSTEM_PROMPT = [
   'Return every criterion of every rubric exactly once, using its label (for example "A1.K2").',
 ].join('\n')
 
-function rubricText(rubric: PromptRubric, label: string): string {
+export function rubricText(rubric: PromptRubric, label: string): string {
   const lines = [`## Rubric ${label}: ${rubric.name}`]
   if (rubric.description) lines.push(rubric.description)
   rubric.criteria.forEach((c, i) => {

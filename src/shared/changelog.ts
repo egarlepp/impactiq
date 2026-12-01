@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.497.0',
+    date: '2026-12-01',
+    highlights: [
+      { category: 'feature', text: 'Demos have a Coaching tab. The presenter pastes or uploads the demo\'s transcript (or uses the call recordings linked to its activity) and AI writes what they did, what to do better next time and what they may have missed.' },
+      { category: 'feature', text: 'Coaching is assessed against the AI Assessments assigned to the demo\'s activity type. Leaders also see a level per criterion and the scores, and give their own overall score. The presenter never sees a level or a score, and teammates see none of it.' },
+      { category: 'security', text: 'A demo transcript is read once and never stored. Coaching runs only on the presenter\'s click, under the AI Assistant budget and the team\'s AI limit, and has its own on/off switch on the AI Assistant page.' },
+      { category: 'improvement', text: 'Demo Data adds sample coaching to the reviewed sample demos.' },
+    ],
+  },
+  {
     version: '1.496.0',
     date: '2026-12-01',
     highlights: [

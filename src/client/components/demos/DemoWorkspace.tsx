@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ComponentType } from 'r
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  AlertCircle, ArrowLeft, BarChart3, ClipboardCheck, Eye, FlaskConical, History, LayoutDashboard, ListChecks, PanelsTopLeft, Pencil, Plus,
+  AlertCircle, ArrowLeft, BarChart3, ClipboardCheck, Eye, FlaskConical, GraduationCap, History, LayoutDashboard, ListChecks, PanelsTopLeft, Pencil, Plus,
   Presentation, Printer, Route, SquareKanban, StickyNote, Trash2, User, Users,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
@@ -17,6 +17,7 @@ import type { DemoDetail, DemoHistory, DemoSummary } from '../../../shared/demoR
 import { DemoBoard } from './DemoBoard.js'
 import { DemoContextRail } from './DemoContextRail.js'
 import { DemoMetricCards } from './DemoMetricCards.js'
+import { DemoCoachingTab } from './DemoCoachingTab.js'
 import { DemoReviewTab } from './DemoReviewTab.js'
 import { DemoRunSheet } from './DemoRunSheet.js'
 import { DemoSideList, type DemoListGroup } from './DemoSideList.js'
@@ -33,9 +34,9 @@ const TOGGLE_OFF = 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark
 const TOGGLE_ON = 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300'
 
 const TAB_ICON: Record<DemoTab, ComponentType<{ className?: string }>> = {
-  overview: LayoutDashboard, runsheet: ListChecks, lifecycle: Route, projects: FlaskConical, history: History, review: ClipboardCheck, notes: StickyNote,
+  overview: LayoutDashboard, runsheet: ListChecks, lifecycle: Route, projects: FlaskConical, history: History, review: ClipboardCheck, coaching: GraduationCap, notes: StickyNote,
 }
-const TAB_ORDER: readonly DemoTab[] = ['overview', 'runsheet', 'lifecycle', 'projects', 'history', 'review', 'notes']
+const TAB_ORDER: readonly DemoTab[] = ['overview', 'runsheet', 'lifecycle', 'projects', 'history', 'review', 'coaching', 'notes']
 
 function readShowMetrics(): boolean {
   try { return window.localStorage.getItem(METRICS_KEY) !== '0' } catch { return true }
@@ -220,7 +221,7 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
             </div>
           </div>
           <div role="tablist" aria-label={demo.title} className="-mx-1 mt-3 flex gap-1 overflow-x-auto">
-            {TAB_ORDER.map((key) => {
+            {TAB_ORDER.filter((key) => key !== 'coaching' || demo.isOwner || isLeader).map((key) => {
               const Icon = TAB_ICON[key]
               const flag = key === 'review' && needsReview
               return (
@@ -248,6 +249,7 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
           {tab === 'projects' && <DemoProjectsTab demo={demo} />}
           {tab === 'history' && <DemoHistoryTab history={history && history.id === demo.id ? history.data : null} hrefFor={hrefFor} />}
           {tab === 'review' && <DemoReviewTab key={railSaves} demo={demo} onSaved={onSaved} />}
+          {tab === 'coaching' && <DemoCoachingTab demo={demo} />}
           {tab === 'notes' && <DemoNotesTab demo={demo} />}
         </div>
         <div className="xl:hidden"><DemoContextRail demo={demo} onReview={() => setTab('review')} onSaved={onRailSaved} /></div>

@@ -1527,6 +1527,10 @@ All team-scoped screens require an active team; global sections live under Globa
   activity (hours, Opportunity, Account, Project) is sent only when that activity is submitted or the caller's own.
   *(v1.496+)* History lists activities by Opportunity (`DemoHistory`): keep its read rule (submitted in a team the
   caller can see, or their own) in any change. Date grouping takes the fiscal calendar (`groupDemosByDate(demos, now, fiscal)`).
+- *(v1.497+)* **Demo AI assessment, the Coaching tab** (`services/demos/assessment.ts`, `src/shared/demoAssessment.ts`,
+  table `demo_assessments`, AI feature `demo_assessment`): the presenter runs it on a transcript, which is never stored.
+  The presenter gets coaching only; levels, scores and the leader's overall score go only to leaders
+  (`presentDemoRubrics()`, `leadsAssessmentTeam()`), and teammates get nothing. Keep that split in any change.
 - *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/admin/productsImport.ts`, mapping in
   `src/shared/criteriaiqImport.ts`): preview then apply, matched by `products.criteriaiq_ref`, never deletes or renames.
 
@@ -2061,6 +2065,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.496.0 (Demos page round two: History by Opportunity or Account, This quarter by month, folding run sheet; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.497.0 (Demo AI assessment: the Coaching tab on a demo, coaching for the presenter and scores for leaders; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

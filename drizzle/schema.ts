@@ -1982,6 +1982,33 @@ export const demoNotes = pgTable('demo_notes', {
   position: integer('position').notNull(),
 }, (t) => [primaryKey({ columns: [t.demoId, t.noteId] })])
 
+// v1.497.0: the demo AI assessment (src/shared/demoAssessment.ts). One per
+// demo: the coaching its presenter reads, the rubric results only leaders
+// see, and the leader's own overall score. The transcript itself is never
+// stored; a rerun replaces the analysis and keeps the leader's score.
+export const demoAssessments = pgTable('demo_assessments', {
+  demoId: uuid('demo_id').primaryKey().references(() => demos.id, { onDelete: 'cascade' }),
+  teamId: uuid('team_id').references((): AnyPgColumn => teams.id, { onDelete: 'set null' }),
+  source: text('source').$type<'upload' | 'calls'>().notNull(),
+  // The uploaded file's name, when there was one.
+  sourceName: text('source_name'),
+  sourceChars: integer('source_chars').notNull().default(0),
+  truncated: boolean('truncated').notNull().default(false),
+  // DemoAnalysis
+  analysis: jsonb('analysis').notNull().default({}),
+  // DemoRubricResult[]
+  rubrics: jsonb('rubrics').notNull().default([]),
+  providerId: uuid('provider_id').references((): AnyPgColumn => aiProviders.id, { onDelete: 'set null' }),
+  model: text('model'),
+  runBy: uuid('run_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  runAt: timestamp('run_at', { withTimezone: true }).defaultNow().notNull(),
+  // The leader's overall score (1-5) and note. Leaders only.
+  leaderScore: integer('leader_score'),
+  leaderNote: text('leader_note').notNull().default(''),
+  leaderScoredBy: uuid('leader_scored_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  leaderScoredAt: timestamp('leader_scored_at', { withTimezone: true }),
+})
+
 // v1.494.0: Demo Templates (src/shared/demoTemplate.ts). What Plan a Demo
 // chooses, kept to start a demo from. scope 'personal' has an owner, 'team' a
 // team, 'system' neither (the check is in migration 0196).

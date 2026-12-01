@@ -266,8 +266,44 @@ Phase 2 is complete with this.
   review, Reviewed; a card opens a drawer built from the list row, with a link to the demo.
 - **Demo Data**: each person's newest sample demo from a past activity is left needing review; the older ones get an
   outcome, a summary and follow-ups (`DEMO_REVIEW_FIXTURES`).
-- **Not built yet**: the demo AI assessment (transcript-based coaching for the presenter, scores and an overall score
-  for leaders), live CriteriaIQ criteria on the Projects tab (phase 5), attendee names (needs the Outlook meeting link).
+- **Not built yet**: live CriteriaIQ criteria on the Projects tab (phase 5), attendee names (needs the Outlook meeting link).
+
+### Demo AI assessment: the Coaching tab (v1.497.0)
+
+One run, two readers. The presenter gives the demo a transcript and gets coaching; their leaders get the same coaching
+plus levels, scores and a place for their own overall score.
+
+- **Files**: `src/shared/demoAssessment.ts` (types, limits, `presentDemoRubrics()`, `cleanTranscriptText()`),
+  `services/demos/assessmentPrompt.ts` (pure: prompt, JSON schema, `chunkPlainText()`, `parseDemoAssessmentAnswer()`),
+  `services/demos/assessment.ts` (view, run, leader score), routes in `routes/demos.ts`, `components/demos/DemoCoachingTab.tsx`.
+- **What is assessed**: the AI Assessments (Admin → Activities & Rules → AI Assessments) assigned to the linked
+  activity's type and Subtype, exactly as for an activity (`assessmentsForActivity()`). A demo with no activity uses the
+  type-wide assignments on the team's demo types (`assessmentsForDemoTypes()`). With none assigned the run still writes
+  general coaching, with no criteria and no scores. The demo's plan (products, pain, roles, expected outcomes) goes into
+  the prompt so the AI can say what was planned and never covered.
+- **Transcript**: pasted text or a `.txt` / `.vtt` / `.srt` file read in the browser (caption numbering and timing are
+  stripped), or the Gong calls linked to the demo's activity while that activity is still the presenter's own. From
+  `DEMO_TRANSCRIPT_MIN_CHARS` (200) to `DEMO_TRANSCRIPT_MAX_CHARS` (200,000, which fits the 256 KB JSON limit). Over
+  120,000 characters it is condensed in at most four parts first. **The transcript is never stored**: only the coaching,
+  short quotes, the file name and the character count are. A rerun needs the transcript again.
+- **Stored** in `demo_assessments` (migration 0198, one row per demo, goes with the demo): `analysis` (summary,
+  strengths, improvements, missed), `rubrics` (a snapshot per assessment: criteria with level, rationale, coaching,
+  quotes, and both scores from `computeAssessmentScores()`), and the leader's `leader_score` (1-5) and `leader_note`. A
+  rerun replaces the analysis and rubrics and keeps the leader's score.
+- **Who reads what** (`buildDemoAssessmentView()`):
+  - the presenter: the coaching, and per criterion the rationale, the tip and whether it was observed. Never a level,
+    weight or score, and never the leader's score (`presentDemoRubrics(…, false)` leaves them out of the response);
+  - a leader of the demo's team with Role Management's `activities.ai_assessments` grant, or an App Admin, when the demo
+    is not their own (`leadsAssessmentTeam()`): everything, and `PATCH /:id/assessment/leader`;
+  - a teammate who can open the demo: `visible: false`.
+- **Running it** (`POST /:id/assessment/run`, presenter only, 4 a minute): through `runAi()` as feature
+  `demo_assessment` (its own switch on the AI Assistant page), charged to the demo's team, refused when the team's AI
+  switch is off (`team_off`), the app or team is over budget, or the team is the Demo Data team (`demo_data`). Nothing
+  runs in the background.
+- **Demo Data** (`services/demo/demoCoachingFixtures.ts`): each reviewed sample demo gets coaching that fits its outcome,
+  scored against whatever assessment is assigned to the demo team's Demo type; a few carry a leader score.
+- **Not built**: leaders cannot run it or score before a run exists; no dashboard over demo scores (phase 7); other
+  transcript providers come with Call Transcripts (phase 6).
 
 ### Still to build in phase 3
 

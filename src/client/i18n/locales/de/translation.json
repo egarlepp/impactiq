@@ -5472,6 +5472,17 @@
     },
     "products": {
       "import_invalid": "Wählen Sie mindestens einen Eintrag zum Importieren aus."
+    },
+    "demo_assessment": {
+      "demo_data": "Beispiel-Demos enthalten Beispiel-Coaching. Starten Sie es für eine eigene Demo.",
+      "team_off": "KI ist für dieses Team ausgeschaltet. Ein Team-Admin kann sie unter Admin → Aktivitäten & Regeln → KI-Bewertungen → Einstellungen einschalten.",
+      "unavailable": "Der KI-Assistent ist aus oder hat keinen Anbieter für Demo-Coaching.",
+      "over_budget": "Der KI-Assistent hat das Budget dieses Monats erreicht.",
+      "team_over_budget": "Ihr Team hat sein KI-Limit für diesen Monat erreicht.",
+      "no_transcript": "Keine verknüpfte Anrufaufzeichnung hat ein lesbares Transkript.",
+      "too_short": "Das ist zu kurz für ein Transkript. Fügen Sie den gesamten Anruf ein oder laden Sie ihn hoch.",
+      "failed": "Die KI hat kein verwertbares Coaching geliefert. Versuchen Sie es erneut.",
+      "not_run": "Für diese Demo wurde noch kein Coaching gestartet."
     }
   },
   "updates": {
@@ -5998,7 +6009,8 @@
       "notes_chat": "Meine Notizen fragen",
       "connection_test": "Verbindungstest",
       "activity_ai_notes": "KI-Notizen",
-      "activity_ai_assessments": "KI-Bewertungen"
+      "activity_ai_assessments": "KI-Bewertungen",
+      "demo_assessment": "Demo-Coaching"
     },
     "statuses": {
       "ok": "OK",
@@ -6031,7 +6043,8 @@
       "note_link_suggest": "Erkennt Firmen- und Dealnamen in einer Notiz, um passende {{crm}}-Datensätze zum Verknüpfen zu finden. Der Bereich „KI-Verknüpfungsvorschläge“ unter „Meine Notizen“.",
       "notes_chat": "Beantwortet Fragen aus den eigenen Notizen einer Person, mit Quellenangaben. Der Bereich „Meine Notizen fragen“ unter „Meine Notizen“.",
       "activity_ai_notes": "Schreibt Notizen aus dem Gong-Transkript eines Anrufs. Der Tab „KI-Notizen“ im Aktivitätsbereich und die KI-Ansicht unter „Meine Notizen“.",
-      "activity_ai_assessments": "Bewertet ein Anruftranskript anhand der Bewertungen, die seinem Aktivitätstyp zugewiesen sind. Der Tab „Bewertungen“ im Aktivitätsbereich (Leiter) und das Dashboard „KI-Bewertungsergebnisse“."
+      "activity_ai_assessments": "Bewertet ein Anruftranskript anhand der Bewertungen, die seinem Aktivitätstyp zugewiesen sind. Der Tab „Bewertungen“ im Aktivitätsbereich (Leiter) und das Dashboard „KI-Bewertungsergebnisse“.",
+      "demo_assessment": "Liest das Transkript einer Demo und schreibt Coaching für die vortragende Person sowie Stufen und Bewertungen für deren Leiter, anhand der Assessments, die Demo-Typen zugewiesen sind. Der Tab „Coaching“ auf der Seite „Demos“."
     },
     "feature_off_effect": {
       "activity_classify": "Wenn aus: Termine werden über Schlüsselwortregeln, die Nicht-Aktivitäts-Schlüsselwörter jeder Person und den Standardtyp des Teams typisiert; alles andere zeigt „Keine Übereinstimmung“.",
@@ -6039,7 +6052,8 @@
       "note_link_suggest": "Wenn aus: Verknüpfungsvorschläge funktionieren weiter, mit einfachem Wortabgleich statt KI.",
       "notes_chat": "Wenn aus: Der Bereich „Meine Notizen fragen“ wird ausgeblendet.",
       "activity_ai_notes": "Wenn aus: Vorhandene KI-Notizen bleiben lesbar, neue können aber nicht erstellt werden.",
-      "activity_ai_assessments": "Wenn aus: Es werden keine neuen Ergebnisse berechnet und „Bewertung ausführen“ wird abgelehnt; frühere Ergebnisse bleiben im Dashboard."
+      "activity_ai_assessments": "Wenn aus: Es werden keine neuen Ergebnisse berechnet und „Bewertung ausführen“ wird abgelehnt; frühere Ergebnisse bleiben im Dashboard.",
+      "demo_assessment": "Wenn aus: Es kann kein neues Demo-Coaching gestartet werden; bereits geschriebenes Coaching bleibt lesbar."
     },
     "define_assessments": "Bewertungen definieren",
     "define_assessments_hint": "Kriterien, Gewichtungen und die Aktivitätstypen jeder Bewertung werden unter Aktivitäten & Regeln → KI-Bewertungen festgelegt."
@@ -6346,6 +6360,7 @@
       "projects": "Projekte",
       "history": "Verlauf",
       "review": "Überprüfung",
+      "coaching": "Coaching",
       "notes": "Notizen"
     },
     "overview": {
@@ -6459,6 +6474,75 @@
     },
     "workspace": {
       "pick": "Wählen Sie eine Demo aus der Liste."
+    },
+    "coaching": {
+      "run_title": "Coaching für diese Demo erhalten",
+      "rerun_title": "Mit neuem Transkript erneut starten",
+      "run_hint": "Fügen Sie das Transkript der Demo ein oder laden Sie es hoch. Die KI liest es einmal und schreibt, was Sie getan haben, was Sie beim nächsten Mal besser machen können und was Ihnen entgangen sein könnte.",
+      "assigned": "Bewertet anhand von: {{names}}",
+      "none_assigned": "Dem Aktivitätstyp dieser Demo ist kein Assessment zugewiesen, daher erhalten Sie nur allgemeines Coaching.",
+      "paste_placeholder": "Transkript hier einfügen oder eine .txt-, .vtt- oder .srt-Datei hochladen",
+      "paste_label": "Transkript",
+      "clear": "Leeren",
+      "chars": "{{used}} von {{max}} Zeichen",
+      "not_stored": "Das Transkript wird einmal gelesen und nicht gespeichert",
+      "file_too_large": "Diese Datei ist zu groß für ein Transkript.",
+      "upload": "Datei hochladen",
+      "run": "Coaching starten",
+      "rerun": "Erneut starten",
+      "running": "Transkript wird gelesen…",
+      "use_calls": "Verknüpfte Anrufaufzeichnungen verwenden ({{calls}})",
+      "use_calls_hint": "Liest die Transkripte der Anrufaufzeichnungen, die mit der Aktivität dieser Demo verknüpft sind.",
+      "blocked": {
+        "demo_data": "Beispiel-Demos enthalten Beispiel-Coaching. Coaching läuft für Ihre eigenen Demos.",
+        "team_off": "KI ist für dieses Team ausgeschaltet. Ein Team-Admin kann sie unter Admin → Aktivitäten & Regeln → KI-Bewertungen → Einstellungen einschalten.",
+        "unavailable": "Der KI-Assistent ist aus oder hat keinen Anbieter für Demo-Coaching. Ein App-Admin richtet ihn unter Admin → Integrationen → KI-Assistent ein.",
+        "over_budget": "Der KI-Assistent hat das Budget dieses Monats erreicht. Coaching ist ab dem 1. wieder verfügbar.",
+        "team_over_budget": "Ihr Team hat sein KI-Limit für diesen Monat erreicht."
+      },
+      "hidden_title": "Coaching ist privat",
+      "hidden_hint": "Nur {{name}} und die zuständigen Leiter lesen das Coaching zu dieser Demo.",
+      "presenter_note": "Dieses Coaching ist für Sie. Sie sehen, was passiert ist und wie Sie besser werden, aber nie eine Bewertung. Ihre Leiter sehen dasselbe Coaching mit Bewertungen.",
+      "leader_note_banner": "Nur Leiter sehen die Stufen und Bewertungen. {{name}} sieht dasselbe Coaching ohne sie.",
+      "empty_title": "Noch kein Coaching",
+      "empty_leader_hint": "Das Coaching erscheint, sobald {{name}} es für das Transkript der Demo startet.",
+      "summary_title": "Was passiert ist",
+      "summary_empty": "Es wurde keine Zusammenfassung geschrieben.",
+      "source_calls": "Aus verknüpften Anrufaufzeichnungen",
+      "source_file": "Aus {{name}}",
+      "source_paste": "Aus einem eingefügten Transkript",
+      "run_by": "Gestartet von {{name}}, {{when}}",
+      "someone": "jemand",
+      "ai_written": "Von KI geschrieben. Gleichen Sie es mit Ihrer Erinnerung ab.",
+      "truncated": "Das Transkript war zu lang, um es ganz zu lesen; das Ende des Anrufs ist nicht abgedeckt.",
+      "strengths_title": "Was gut lief",
+      "improvements_title": "Was besser werden kann",
+      "missed_title": "Was Ihnen entgangen sein könnte",
+      "points_empty": "Hier gibt es nichts anzumerken.",
+      "criteria_title": "Nach Kriterium",
+      "level": "Stufe {{level}} von 5",
+      "not_observed": "Nicht beobachtet",
+      "weight": "Gewicht {{weight}}",
+      "score": "Bewertung {{score}}",
+      "score_hint": "Von 100. Kriterien, die im Anruf nicht beobachtet wurden, zählen als null.",
+      "score_observed": "Beobachtet {{score}}",
+      "score_observed_none": "Beobachtet —",
+      "score_observed_hint": "Von 100, über die Kriterien, für die der Anruf Belege zeigte.",
+      "not_observed_count": "{{missing}} von {{total}} nicht beobachtet",
+      "leader_title": "Ihre Gesamtbewertung",
+      "leader_hint": "Das sehen nur Leiter. Die vortragende Person sieht es nie.",
+      "leader_score": {
+        "1": "Deutlich unter den Erwartungen",
+        "2": "Unter den Erwartungen",
+        "3": "Erfüllt die Erwartungen",
+        "4": "Über den Erwartungen",
+        "5": "Herausragend"
+      },
+      "leader_score_none": "Noch nicht bewertet",
+      "leader_note": "Notiz des Leiters",
+      "leader_note_placeholder": "Was aufgefallen ist und was Sie beim nächsten Mal sehen möchten",
+      "leader_save": "Bewertung speichern",
+      "leader_by": "Bewertet von {{name}}, {{when}}"
     }
   }
 }
