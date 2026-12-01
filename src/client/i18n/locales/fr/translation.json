@@ -76,7 +76,8 @@
       "learn": "Apprendre",
       "admin": "Administration"
     },
-    "demos": "Démos"
+    "demos": "Démos",
+    "demo_library": "Bibliothèque de démos"
   },
   "settings": {
     "title": "Mes paramètres",
@@ -6549,6 +6550,22 @@
       "leader_note_placeholder": "Ce qui vous a marqué, et ce que vous voulez voir la prochaine fois",
       "leader_save": "Enregistrer le score",
       "leader_by": "Noté par {{name}}, {{when}}"
+    },
+    "library": {
+      "subtitle": "La démo de chaque produit publié : étapes, questions de découverte, objections, fiches concurrents et réponses Rescue Me.",
+      "rescue_title": "Réponses Rescue Me",
+      "search_placeholder": "Rechercher dans la bibliothèque",
+      "search_clear": "Effacer la recherche",
+      "no_results": "Rien dans la bibliothèque ne correspond à cette recherche.",
+      "products_label": "Produits",
+      "no_type": "Autres",
+      "matches_one": "{{count}} résultat",
+      "matches_other": "{{count}} résultats",
+      "steps_count_one": "{{count}} étape",
+      "steps_count_other": "{{count}} étapes",
+      "filtered_one": "{{count}} élément correspond à « {{query}} ».",
+      "filtered_other": "{{count}} éléments correspondent à « {{query}} ».",
+      "no_steps": "Ce produit n'a pas encore d'étapes de démo."
     }
   }
 }

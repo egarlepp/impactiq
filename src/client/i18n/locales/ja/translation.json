@@ -76,7 +76,8 @@
       "learn": "学ぶ",
       "admin": "管理"
     },
-    "demos": "デモ"
+    "demos": "デモ",
+    "demo_library": "デモライブラリ"
   },
   "settings": {
     "title": "マイ設定",
@@ -6549,6 +6550,22 @@
       "leader_note_placeholder": "印象に残ったことと、次回見たいこと",
       "leader_save": "スコアを保存",
       "leader_by": "{{name}} が採点、{{when}}"
+    },
+    "library": {
+      "subtitle": "公開済みの各製品のデモ: ステップ、ディスカバリー質問、反論、競合カード、Rescue Me の回答。",
+      "rescue_title": "Rescue Me の回答",
+      "search_placeholder": "ライブラリを検索",
+      "search_clear": "検索をクリア",
+      "no_results": "この検索に一致するものはライブラリにありません。",
+      "products_label": "製品",
+      "no_type": "その他",
+      "matches_one": "{{count}} 件一致",
+      "matches_other": "{{count}} 件一致",
+      "steps_count_one": "{{count}} ステップ",
+      "steps_count_other": "{{count}} ステップ",
+      "filtered_one": "「{{query}}」に一致する {{count}} 件を表示しています。",
+      "filtered_other": "「{{query}}」に一致する {{count}} 件を表示しています。",
+      "no_steps": "この製品にはまだデモのステップがありません。"
     }
   }
 }

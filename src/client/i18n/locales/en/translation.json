@@ -76,7 +76,8 @@
       "learn": "Learn",
       "admin": "Admin"
     },
-    "demos": "Demos"
+    "demos": "Demos",
+    "demo_library": "Demo Library"
   },
   "settings": {
     "title": "My Settings",
@@ -6549,6 +6550,22 @@
       "leader_note_placeholder": "What stood out, and what you want to see next time",
       "leader_save": "Save Score",
       "leader_by": "Scored by {{name}}, {{when}}"
+    },
+    "library": {
+      "subtitle": "Every published product's demo: steps, discovery questions, objections, competitor cards and Rescue Me answers.",
+      "rescue_title": "Rescue Me answers",
+      "search_placeholder": "Search the library",
+      "search_clear": "Clear search",
+      "no_results": "Nothing in the library matches that search.",
+      "products_label": "Products",
+      "no_type": "Other",
+      "matches_one": "{{count}} match",
+      "matches_other": "{{count}} matches",
+      "steps_count_one": "{{count}} step",
+      "steps_count_other": "{{count}} steps",
+      "filtered_one": "Showing {{count}} item that matches \"{{query}}\".",
+      "filtered_other": "Showing {{count}} items that match \"{{query}}\".",
+      "no_steps": "This product has no demo steps yet."
     }
   }
 }

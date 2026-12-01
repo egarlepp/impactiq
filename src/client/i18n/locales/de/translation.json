@@ -76,7 +76,8 @@
       "learn": "Lernen",
       "admin": "Verwaltung"
     },
-    "demos": "Demos"
+    "demos": "Demos",
+    "demo_library": "Demo-Bibliothek"
   },
   "settings": {
     "title": "Meine Einstellungen",
@@ -6549,6 +6550,22 @@
       "leader_note_placeholder": "Was aufgefallen ist und was Sie beim nächsten Mal sehen möchten",
       "leader_save": "Bewertung speichern",
       "leader_by": "Bewertet von {{name}}, {{when}}"
+    },
+    "library": {
+      "subtitle": "Die Demo jedes veröffentlichten Produkts: Schritte, Discovery-Fragen, Einwände, Wettbewerberkarten und Rescue-Me-Antworten.",
+      "rescue_title": "Rescue-Me-Antworten",
+      "search_placeholder": "Bibliothek durchsuchen",
+      "search_clear": "Suche löschen",
+      "no_results": "Nichts in der Bibliothek passt zu dieser Suche.",
+      "products_label": "Produkte",
+      "no_type": "Sonstige",
+      "matches_one": "{{count}} Treffer",
+      "matches_other": "{{count}} Treffer",
+      "steps_count_one": "{{count}} Schritt",
+      "steps_count_other": "{{count}} Schritte",
+      "filtered_one": "{{count}} Eintrag passt zu „{{query}}“.",
+      "filtered_other": "{{count}} Einträge passen zu „{{query}}“.",
+      "no_steps": "Dieses Produkt hat noch keine Demo-Schritte."
     }
   }
 }

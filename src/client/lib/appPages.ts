@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarClock, LayoutDashboard, NotebookPen, History, LifeBuoy, Presentation, Settings, SlidersHorizontal, type LucideIcon } from 'lucide-react'
+import { CalendarDays, CalendarClock, LayoutDashboard, LibraryBig, NotebookPen, History, LifeBuoy, Presentation, Settings, SlidersHorizontal, type LucideIcon } from 'lucide-react'
 import { hasPermission, type CurrentUser } from '../hooks/useCurrentUser.js'
 
 // v1.420.0: the app's top-level pages, shared by the sidebar (nav.tsx) and the
@@ -39,6 +39,8 @@ export const APP_PAGES: AppPage[] = [
   // v1.255.0: in-app reference for when to use each activity type. Seeded
   // granted for every role in migration 0128.
   { to: '/guide', labelKey: 'nav.guide', icon: LifeBuoy, pageKey: 'guide', section: 'learn' },
+  // v1.499.0: the Demo Library (docs/demos.md), under the Guide. Same page key and switch as Demos.
+  { to: '/demo-library', labelKey: 'nav.demo_library', icon: LibraryBig, pageKey: 'demos', section: 'learn', needsDemos: true },
   { to: '/admin', labelKey: 'nav.admin', icon: Settings, pageKey: 'admin', section: 'admin' },
 ]
 

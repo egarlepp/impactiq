@@ -24,6 +24,7 @@ const Admin = lazy(() => import('./pages/Admin.js'))
 const Settings = lazy(() => import('./pages/Settings.js'))
 const MyNotes = lazy(() => import('./pages/MyNotes.js'))
 const Demos = lazy(() => import('./pages/Demos.js'))
+const DemoLibrary = lazy(() => import('./pages/DemoLibrary.js'))
 const MyHistory = lazy(() => import('./pages/MyHistory.js'))
 const Guide = lazy(() => import('./pages/Guide.js'))
 const HowToUseImpactIQ = lazy(() => import('./pages/HowToUseImpactIQ.js'))
@@ -285,6 +286,7 @@ export default function App() {
                       <Route path="/demos/new" element={<Demos view="new" />} />
                       <Route path="/demos/:id" element={<Demos view="sheet" />} />
                       <Route path="/demos/:id/edit" element={<Demos view="edit" />} />
+                      <Route path="/demo-library" element={<DemoLibrary />} />
                       <Route path="/my-history" element={<MyHistory />} />
                       <Route path="/guide" element={<Guide />} />
                       <Route path="/guide/how-to-use" element={<HowToUseImpactIQ />} />

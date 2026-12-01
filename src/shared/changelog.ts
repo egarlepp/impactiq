@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.499.0',
+    date: '2026-12-01',
+    highlights: [
+      { category: 'feature', text: 'Demo Library, under Learn: every published product\'s demo in one place (steps, discovery questions, closing question, objections, competitor cards and Rescue Me answers), to read before you plan a demo.' },
+      { category: 'feature', text: 'Search the Demo Library: type a few words to see only the steps, questions and answers that contain them, with a match count beside each product.' },
+    ],
+  },
+  {
     version: '1.498.0',
     date: '2026-12-01',
     highlights: [

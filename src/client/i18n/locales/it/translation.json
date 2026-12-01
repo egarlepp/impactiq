@@ -76,7 +76,8 @@
       "learn": "Impara",
       "admin": "Amministrazione"
     },
-    "demos": "Demo"
+    "demos": "Demo",
+    "demo_library": "Libreria demo"
   },
   "settings": {
     "title": "Le mie impostazioni",
@@ -6549,6 +6550,22 @@
       "leader_note_placeholder": "Cosa ti ha colpito e cosa vuoi vedere la prossima volta",
       "leader_save": "Salva punteggio",
       "leader_by": "Valutato da {{name}}, {{when}}"
+    },
+    "library": {
+      "subtitle": "La demo di ogni prodotto pubblicato: passaggi, domande di discovery, obiezioni, schede dei concorrenti e risposte Rescue Me.",
+      "rescue_title": "Risposte Rescue Me",
+      "search_placeholder": "Cerca nella libreria",
+      "search_clear": "Cancella ricerca",
+      "no_results": "Nulla nella libreria corrisponde a questa ricerca.",
+      "products_label": "Prodotti",
+      "no_type": "Altro",
+      "matches_one": "{{count}} risultato",
+      "matches_other": "{{count}} risultati",
+      "steps_count_one": "{{count}} passaggio",
+      "steps_count_other": "{{count}} passaggi",
+      "filtered_one": "{{count}} elemento corrisponde a «{{query}}».",
+      "filtered_other": "{{count}} elementi corrispondono a «{{query}}».",
+      "no_steps": "Questo prodotto non ha ancora passaggi demo."
     }
   }
 }
