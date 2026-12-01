@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.498.0',
+    date: '2026-12-01',
+    highlights: [
+      { category: 'improvement', text: 'A demo\'s run sheet has a row of icons on top that jump to each section (steps, discovery questions, closing question, objections, competitors), and one button that folds or opens every section. Expand all in Steps is now an icon.' },
+      { category: 'improvement', text: 'A demo planned from a Demo Template shows a template icon on its cards (the list, the demo itself and the team board); hover it for the template\'s name.' },
+      { category: 'fix', text: 'Team board cards show the demo icon beside the demo\'s name, like the list.' },
+    ],
+  },
+  {
     version: '1.497.0',
     date: '2026-12-01',
     highlights: [

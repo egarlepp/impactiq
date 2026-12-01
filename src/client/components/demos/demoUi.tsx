@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { CalendarClock, CheckCircle2, ClipboardCheck, Package, PlayCircle, XCircle } from 'lucide-react'
+import { CalendarClock, CheckCircle2, ClipboardCheck, LayoutTemplate, Package, PlayCircle, XCircle } from 'lucide-react'
 import { DynamicIcon, getIconComponent } from '../ui/icon-picker.js'
 import { demoPhase, type DemoProductRef, type DemoSummary } from '../../../shared/demoRecord.js'
 import { demoNeedsReview } from '../../../shared/demoBoard.js'
@@ -68,4 +68,16 @@ export function DemoStatusPill({ demo }: { demo: Pick<DemoSummary, 'status' | 's
   if (demo.status === 'in_progress') return <span className={INFO_PILL}><PlayCircle className="h-3 w-3" />{t('demos.status.in_progress')}</span>
   if (demoPhase(demo.scheduledStart, demo.meetingMinutes) === 'start') return <span className={WARN_PILL}><PlayCircle className="h-3 w-3" />{t('demos.status.starting_soon')}</span>
   return <span className={INFO_PILL}><CalendarClock className="h-3 w-3" />{t('demos.status.planned')}</span>
+}
+
+/** The mark on a demo planned from a Demo Template; the template's name shows on hover. Nothing when none was used. */
+export function DemoTemplateMark({ demo, className = 'h-3.5 w-3.5' }: { demo: Pick<DemoSummary, 'templateName'>; className?: string }) {
+  const { t } = useTranslation()
+  if (!demo.templateName) return null
+  const label = t('demos.templates.used', { name: demo.templateName })
+  return (
+    <span role="img" title={label} aria-label={label} className="inline-flex shrink-0 text-violet-600 dark:text-violet-400">
+      <LayoutTemplate className={className} aria-hidden="true" />
+    </span>
+  )
 }

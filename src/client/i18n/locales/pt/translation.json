@@ -5468,7 +5468,8 @@
       "activity_has_demo": "Já existe uma demo planejada a partir desta atividade.",
       "note_not_available": "Uma dessas notas não é sua, portanto não pode ser anexada a esta demo.",
       "template_invalid": "Não foi possível salvar esse modelo. Verifique o nome e as escolhas do formulário.",
-      "template_limit": "Esta lista já tem o máximo de modelos. Exclua um primeiro."
+      "template_limit": "Esta lista já tem o máximo de modelos. Exclua um primeiro.",
+      "template_not_available": "Esse modelo não está disponível para você."
     },
     "products": {
       "import_invalid": "Escolha pelo menos um item para importar."
@@ -6284,7 +6285,11 @@
       "objections_title": "Objeções prováveis",
       "competitors_title": "Concorrentes",
       "expand_all": "Expandir tudo",
-      "collapse_all": "Recolher tudo"
+      "collapse_all": "Recolher tudo",
+      "jump_label": "Seções do roteiro",
+      "jump_to": "Ir para {{section}}",
+      "expand_sections": "Expandir todas as seções",
+      "collapse_sections": "Recolher todas as seções"
     },
     "activity": {
       "plan": "Planejar uma demo",
@@ -6336,7 +6341,8 @@
       "rename": "Renomear",
       "delete": "Excluir",
       "products_count_one": "{{count}} produto",
-      "products_count_other": "{{count}} produtos"
+      "products_count_other": "{{count}} produtos",
+      "used": "Planejada a partir do modelo \"{{name}}\""
     },
     "metrics": {
       "show": "Métricas",

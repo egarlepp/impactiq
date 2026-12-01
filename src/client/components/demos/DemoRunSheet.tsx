@@ -4,7 +4,6 @@ import {
   AlertTriangle, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Clock, Flame, HelpCircle, Info, ListChecks, MessageCircleQuestion,
   Scissors, ShieldQuestion, Swords, Target, User, Users,
 } from 'lucide-react'
-import { Button } from '../ui/button.js'
 import { DynamicIcon } from '../ui/icon-picker.js'
 import { cn } from '../../lib/utils.js'
 import type { DiscoveryImpactType } from '../../../shared/demoContent.js'
@@ -17,7 +16,8 @@ import { CARD, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDemoTime } fro
 // fit the meeting and the content to prepare from. Prints as a page to take
 // along; the card with the meeting's facts shows only on paper, since the page
 // has them on Overview. Every section folds, and so does each step; paper
-// always gets everything, folded or not.
+// always gets everything, folded or not. A bar of icons on top jumps to a
+// section (the sheet can be long) and folds or opens all of them at once.
 
 const SECTION_TITLE = 'flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100'
 /** Folded content stays in the page so it still prints. */
@@ -31,19 +31,22 @@ const IMPACT: Record<DiscoveryImpactType, { icon: typeof Info; className: string
   info: { icon: Info, className: 'text-sky-600 dark:text-sky-400' },
 }
 
+type SectionKey = 'steps' | 'discovery' | 'closing' | 'objections' | 'competitors'
+const sectionDomId = (key: SectionKey) => `demo-sheet-${key}`
+const ICON_BUTTON = 'inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-600 transition-colors hover:bg-gray-100 hover:text-indigo-700 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-indigo-300'
+
 /** A run sheet card that folds from its title. */
-function Section({ icon: Icon, title, actions, className, children }: {
-  icon: ComponentType<{ className?: string }>; title: string; actions?: (open: boolean) => ReactNode; className?: string; children: ReactNode
+function Section({ id, icon: Icon, title, open, onToggle, actions, className, children }: {
+  id: string; icon: ComponentType<{ className?: string }>; title: string; open: boolean; onToggle: () => void; actions?: ReactNode; className?: string; children: ReactNode
 }) {
-  const [open, setOpen] = useState(true)
   return (
-    <section className={cn(CARD, className)}>
+    <section id={id} className={cn(CARD, 'scroll-mt-12', className)}>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={cn(SECTION_TITLE, 'min-w-0 flex-1 text-left')}>
+        <button type="button" onClick={onToggle} aria-expanded={open} className={cn(SECTION_TITLE, 'min-w-0 flex-1 text-left')}>
           {open ? <ChevronDown className="h-4 w-4 shrink-0 text-gray-400 print:hidden" /> : <ChevronRight className="h-4 w-4 shrink-0 text-gray-400 print:hidden" />}
           <Icon className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />{title}
         </button>
-        {actions?.(open)}
+        {open && actions}
       </div>
       <div className={cn('mt-3', !open && FOLDED)}>{children}</div>
     </section>
@@ -56,10 +59,31 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
   const several = demo.products.length > 1
   // Steps the reader has folded, by id.
   const [foldedSteps, setFoldedSteps] = useState<ReadonlySet<string>>(new Set())
+  // Sections the reader has folded.
+  const [foldedSections, setFoldedSections] = useState<ReadonlySet<SectionKey>>(new Set())
   const toggleStep = (id: string) => setFoldedSteps((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next })
   const allFolded = demo.plan.steps.length > 0 && demo.plan.steps.every((x) => foldedSteps.has(x.id))
   const timeCut = demo.plan.cut.filter((c) => c.reason === 'time')
   const outcomes = demo.expectedOutcomes.map((k) => (k === 'other' && demo.expectedOutcomeOther ? demo.expectedOutcomeOther : t(`demos.outcome.${k}`)))
+
+  // The sections this demo has, in page order: the bar on top lists the same ones.
+  const sections: { key: SectionKey; icon: ComponentType<{ className?: string }>; title: string }[] = [
+    { key: 'steps', icon: ListChecks, title: t('demos.sheet.steps_title') },
+    ...(demo.discovery.length > 0 ? [{ key: 'discovery' as const, icon: MessageCircleQuestion, title: t('demos.sheet.discovery_title') }] : []),
+    ...(demo.closingQuestions.length > 0 ? [{ key: 'closing' as const, icon: Target, title: t('demos.sheet.closing_title') }] : []),
+    ...(demo.objections.length > 0 ? [{ key: 'objections' as const, icon: ShieldQuestion, title: t('demos.sheet.objections_title') }] : []),
+    ...(demo.competitors.length > 0 ? [{ key: 'competitors' as const, icon: Swords, title: t('demos.sheet.competitors_title') }] : []),
+  ]
+  const allSectionsFolded = sections.every((x) => foldedSections.has(x.key))
+  const toggleSection = (key: SectionKey) => setFoldedSections((prev) => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next })
+  const sectionProps = (key: SectionKey) => ({ id: sectionDomId(key), open: !foldedSections.has(key), onToggle: () => toggleSection(key) })
+  // Opens the section if it is folded, then scrolls to it once it has its full height.
+  const jumpTo = (key: SectionKey) => {
+    setFoldedSections((prev) => { if (!prev.has(key)) return prev; const next = new Set(prev); next.delete(key); return next })
+    window.requestAnimationFrame(() => document.getElementById(sectionDomId(key))?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+  const sectionsLabel = t(allSectionsFolded ? 'demos.sheet.expand_sections' : 'demos.sheet.collapse_sections')
+  const stepsLabel = t(allFolded ? 'demos.sheet.expand_all' : 'demos.sheet.collapse_all')
 
   const facts: { icon: typeof Info; label: string; value: string }[] = [
     { icon: CalendarClock, label: t('demos.sheet.when'), value: demo.scheduledStart ? formatDemoTime(demo.scheduledStart, i18n.language) : t('demos.no_time') },
@@ -72,6 +96,22 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
 
   return (
     <div className="flex w-full flex-col gap-4">
+      <nav aria-label={t('demos.sheet.jump_label')} className="sticky top-0 z-10 flex flex-wrap items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 shadow-sm dark:border-gray-700 dark:bg-gray-800 print:hidden">
+        {sections.map((x) => {
+          const label = t('demos.sheet.jump_to', { section: x.title })
+          return (
+            <button key={x.key} type="button" onClick={() => jumpTo(x.key)} title={label} aria-label={label} className={ICON_BUTTON}>
+              <x.icon className="h-4 w-4" />
+            </button>
+          )
+        })}
+        <button
+          type="button" title={sectionsLabel} aria-label={sectionsLabel} className={cn(ICON_BUTTON, 'ml-auto')}
+          onClick={() => setFoldedSections(allSectionsFolded ? new Set() : new Set(sections.map((x) => x.key)))}
+        >
+          {allSectionsFolded ? <ChevronsUpDown className="h-4 w-4" /> : <ChevronsDownUp className="h-4 w-4" />}
+        </button>
+      </nav>
       <section className={cn(CARD, 'hidden print:block')}>
         <p className={LABEL}>{t('demos.sheet.kicker')}</p>
         <h2 className="mt-1 break-words text-xl font-semibold text-gray-900 dark:text-gray-100">{demo.title}</h2>
@@ -109,11 +149,14 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
       </section>
 
       <Section
-        icon={ListChecks} title={t('demos.sheet.steps_title')}
-        actions={(open) => open && demo.plan.steps.length > 1 && (
-          <Button type="button" size="sm" variant="ghost" className="print:hidden" onClick={() => setFoldedSteps(allFolded ? new Set() : new Set(demo.plan.steps.map((x) => x.id)))}>
-            {allFolded ? <ChevronsUpDown className="h-3.5 w-3.5" /> : <ChevronsDownUp className="h-3.5 w-3.5" />}{t(allFolded ? 'demos.sheet.expand_all' : 'demos.sheet.collapse_all')}
-          </Button>
+        {...sectionProps('steps')} icon={ListChecks} title={t('demos.sheet.steps_title')}
+        actions={demo.plan.steps.length > 1 && (
+          <button
+            type="button" title={stepsLabel} aria-label={stepsLabel} className={cn(ICON_BUTTON, 'print:hidden')}
+            onClick={() => setFoldedSteps(allFolded ? new Set() : new Set(demo.plan.steps.map((x) => x.id)))}
+          >
+            {allFolded ? <ChevronsUpDown className="h-4 w-4" /> : <ChevronsDownUp className="h-4 w-4" />}
+          </button>
         )}
       >
         {demo.plan.steps.length === 0 ? (
@@ -185,7 +228,7 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
       </Section>
 
       {demo.discovery.length > 0 && (
-        <Section icon={MessageCircleQuestion} title={t('demos.sheet.discovery_title')}>
+        <Section {...sectionProps('discovery')} icon={MessageCircleQuestion} title={t('demos.sheet.discovery_title')}>
           <ul className="flex flex-col gap-3">
             {demo.discovery.map((q) => (
               <li key={q.id} className="break-inside-avoid">
@@ -209,7 +252,7 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
       )}
 
       {demo.closingQuestions.length > 0 && (
-        <Section icon={Target} title={t('demos.sheet.closing_title')} className="break-inside-avoid">
+        <Section {...sectionProps('closing')} icon={Target} title={t('demos.sheet.closing_title')} className="break-inside-avoid">
           <ul className="flex flex-col gap-2">
             {demo.closingQuestions.map((c) => (
               <li key={c.productId} className={BODY}>
@@ -222,7 +265,7 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
       )}
 
       {demo.objections.length > 0 && (
-        <Section icon={ShieldQuestion} title={t('demos.sheet.objections_title')}>
+        <Section {...sectionProps('objections')} icon={ShieldQuestion} title={t('demos.sheet.objections_title')}>
           <dl className="flex flex-col gap-3">
             {demo.objections.map((o) => (
               <div key={o.id} className="break-inside-avoid">
@@ -235,7 +278,7 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
       )}
 
       {demo.competitors.length > 0 && (
-        <Section icon={Swords} title={t('demos.sheet.competitors_title')}>
+        <Section {...sectionProps('competitors')} icon={Swords} title={t('demos.sheet.competitors_title')}>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {demo.competitors.map((c) => (
               <div key={c.id} className="break-inside-avoid rounded-md border border-gray-200 p-3 dark:border-gray-700">

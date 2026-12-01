@@ -5468,7 +5468,8 @@
       "activity_has_demo": "このアクティビティからは既にデモが計画されています。",
       "note_not_available": "そのノートの中にあなたのものではないものがあるため、このデモに添付できません。",
       "template_invalid": "そのテンプレートを保存できませんでした。名前とフォームの選択内容を確認してください。",
-      "template_limit": "この一覧のテンプレート数は上限に達しています。先に 1 つ削除してください。"
+      "template_limit": "この一覧のテンプレート数は上限に達しています。先に 1 つ削除してください。",
+      "template_not_available": "そのテンプレートは利用できません。"
     },
     "products": {
       "import_invalid": "インポートする項目を 1 つ以上選択してください。"
@@ -6284,7 +6285,11 @@
       "objections_title": "想定される反論",
       "competitors_title": "競合",
       "expand_all": "すべて展開",
-      "collapse_all": "すべて折りたたむ"
+      "collapse_all": "すべて折りたたむ",
+      "jump_label": "進行表のセクション",
+      "jump_to": "{{section}}へ移動",
+      "expand_sections": "すべてのセクションを展開",
+      "collapse_sections": "すべてのセクションを折りたたむ"
     },
     "activity": {
       "plan": "デモを計画",
@@ -6336,7 +6341,8 @@
       "rename": "名前を変更",
       "delete": "削除",
       "products_count_one": "製品 {{count}} 件",
-      "products_count_other": "製品 {{count}} 件"
+      "products_count_other": "製品 {{count}} 件",
+      "used": "テンプレート「{{name}}」から計画"
     },
     "metrics": {
       "show": "指標",

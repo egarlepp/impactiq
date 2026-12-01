@@ -56,6 +56,8 @@ export function DemoPlanForm({ teamId, demo, activity }: {
   const [formError, setFormError] = useState<string | null>(null)
   const [template, setTemplate] = useState<DemoTemplate | null>(null)
   const [templateSkipped, setTemplateSkipped] = useState<string[]>([])
+  // Whether a template was picked or cleared on this visit; an untouched edit keeps the demo's own.
+  const [templateTouched, setTemplateTouched] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -94,6 +96,7 @@ export function DemoPlanForm({ teamId, demo, activity }: {
   // notes are never a template's.
   function applyTemplate(next: DemoTemplate | null) {
     setTemplate(next)
+    setTemplateTouched(true)
     setTemplateSkipped([])
     if (!next || !options) return
     const c = demoTemplateChoices(next, options.products.map((p) => p.id), options.pains, MAX_DEMO_PRODUCTS, activity ? activity.meetingMinutes : undefined)
@@ -133,6 +136,7 @@ export function DemoPlanForm({ teamId, demo, activity }: {
       expectedOutcomeOther: outcomes.includes('other') ? outcomeOther.trim() : '',
       notes,
       noteIds,
+      ...(demo && !templateTouched ? {} : { templateId: template?.id ?? null }),
     }
     const res = demo
       ? await api.patch<DemoSummary>(`/api/demos/${demo.id}`, body)

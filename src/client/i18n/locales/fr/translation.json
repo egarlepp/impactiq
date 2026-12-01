@@ -5468,7 +5468,8 @@
       "activity_has_demo": "Une démo est déjà planifiée à partir de cette activité.",
       "note_not_available": "L'une de ces notes n'est pas la vôtre, elle ne peut donc pas être jointe à cette démo.",
       "template_invalid": "Ce modèle n'a pas pu être enregistré. Vérifiez le nom et les choix du formulaire.",
-      "template_limit": "Cette liste contient déjà le nombre maximal de modèles. Supprimez-en un d'abord."
+      "template_limit": "Cette liste contient déjà le nombre maximal de modèles. Supprimez-en un d'abord.",
+      "template_not_available": "Ce modèle n'est pas disponible pour vous."
     },
     "products": {
       "import_invalid": "Choisissez au moins un élément à importer."
@@ -6284,7 +6285,11 @@
       "objections_title": "Objections probables",
       "competitors_title": "Concurrents",
       "expand_all": "Tout développer",
-      "collapse_all": "Tout réduire"
+      "collapse_all": "Tout réduire",
+      "jump_label": "Sections du déroulé",
+      "jump_to": "Aller à {{section}}",
+      "expand_sections": "Développer toutes les sections",
+      "collapse_sections": "Réduire toutes les sections"
     },
     "activity": {
       "plan": "Planifier une démo",
@@ -6336,7 +6341,8 @@
       "rename": "Renommer",
       "delete": "Supprimer",
       "products_count_one": "{{count}} produit",
-      "products_count_other": "{{count}} produits"
+      "products_count_other": "{{count}} produits",
+      "used": "Planifiée à partir du modèle « {{name}} »"
     },
     "metrics": {
       "show": "Indicateurs",

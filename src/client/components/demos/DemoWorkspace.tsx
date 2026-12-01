@@ -22,7 +22,7 @@ import { DemoReviewTab } from './DemoReviewTab.js'
 import { DemoRunSheet } from './DemoRunSheet.js'
 import { DemoSideList, type DemoListGroup } from './DemoSideList.js'
 import { DemoHistoryTab, DemoLifecycleTab, DemoNotesTab, DemoOverviewTab, DemoProjectsTab, isDemoTab, type DemoTab } from './DemoTabs.js'
-import { CARD, DemoStatusPill, ERROR_BOX, ProductPill } from './demoUi.js'
+import { CARD, DemoStatusPill, DemoTemplateMark, ERROR_BOX, ProductPill } from './demoUi.js'
 
 // The Demos page (v1.495.0): the demos in a list on the left, the chosen demo
 // in tabs in the middle and what it is for on the right. Leaders can switch to
@@ -206,7 +206,7 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
           <div className="flex flex-wrap items-start gap-2">
             <div className="min-w-0 flex-1">
               <h2 className="flex items-start gap-2 text-lg font-semibold text-gray-900 dark:text-gray-100">
-                <Presentation className="mt-1 h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" /><span className="min-w-0 break-words">{demo.title}</span>
+                <Presentation className="mt-1 h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" /><span className="min-w-0 break-words">{demo.title}</span><span className="mt-1"><DemoTemplateMark demo={demo} className="h-4 w-4" /></span>
               </h2>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 <DemoStatusPill demo={demo} />

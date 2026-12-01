@@ -224,8 +224,14 @@ Phase 2 is complete with this.
   Template (new, or update the applied one) and Manage Templates (rename, delete). There is no separate admin page.
   Applying goes through `demoTemplateChoices()`: products the team cannot plan with are left out and named, a pain that
   no longer applies is dropped, and a demo planned from an activity keeps the activity's meeting length.
-- A template is a starting point only: a demo does not remember which template it came from, so changing or deleting a
-  template never changes a planned demo.
+- A template is a starting point only: changing or deleting a template never changes a planned demo's choices.
+- *(v1.498.0)* A demo remembers which template its plan was started from, for display only: `demos.template_id`
+  (set null when the template is deleted) and `demos.template_name` (migration 0199). Plan a Demo sends `templateId`
+  on create, and on an edit only when a template was picked or cleared on that visit; the server takes it only when
+  the caller can read that template (`readableDemoTemplate()`, else `errors.demos.template_not_available`). Renaming a
+  template updates the name on its demos; a deleted template leaves the last name. `DemoSummary.templateName` drives
+  `DemoTemplateMark` (`demoUi.tsx`): a template icon with the name on hover, on the list cards, the demo's header, the
+  team board cards and the board's drawer. Anyone who can read the demo reads the name, a personal template's included.
 - **Demo Data** seeds four team templates for the demo team (`seedDemoTemplates()`, `demoRecordFixtures.ts`).
 - The AI Assistant page's AI Assessments row links to Admin → Activities & Rules → AI Assessments, where they are defined.
 
@@ -304,6 +310,16 @@ plus levels, scores and a place for their own overall score.
   scored against whatever assessment is assigned to the demo team's Demo type; a few carry a leader score.
 - **Not built**: leaders cannot run it or score before a run exists; no dashboard over demo scores (phase 7); other
   transcript providers come with Call Transcripts (phase 6).
+
+### Run sheet shortcuts and card icons (v1.498.0)
+
+- **Run sheet** (`DemoRunSheet.tsx`): a bar on top (sticky, not printed) with one icon per section the demo has; an
+  icon opens that section if it is folded and scrolls to it. The last button folds or opens every section. Section
+  fold state lives in `DemoRunSheet`, not in each `Section`. Expand all / Collapse all in Steps is icon-only. All of
+  them keep `title` and `aria-label`.
+- **Team board cards** lead with the demo icon, like the list's cards.
+- **Template mark** on every demo card: see Demo Templates above. Demo Data marks some sample demos as planned from a
+  sample template (`seedDemoTemplates()`).
 
 ### Still to build in phase 3
 

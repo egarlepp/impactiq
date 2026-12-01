@@ -1964,6 +1964,10 @@ export const demos = pgTable('demos', {
   nextStep: text('next_step').notNull().default(''),
   followUps: jsonb('follow_ups').$type<{ id: string; text: string; done: boolean; due: string | null }[]>().notNull().default([]),
   reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  // The Demo Template the plan was started from (v1.498.0), with its name as
+  // it was then, so the demo's cards still say so after the template is gone.
+  templateId: uuid('template_id').references((): AnyPgColumn => demoTemplates.id, { onDelete: 'set null' }),
+  templateName: text('template_name'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })

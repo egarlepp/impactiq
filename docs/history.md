@@ -3367,3 +3367,4 @@
   presenter never gets a level, weight or score (`presentDemoRubrics()` strips them on the server); teammates get
   `visible: false`; the leader's overall score is 1-5 with a note, leaders only, and survives a rerun. Upload size is
   capped at 200,000 characters so it fits the app's 256 KB JSON limit; over 120,000 it is condensed in at most four parts.
+- **v1.498.0** Demos page round three, from Eric's review of the board and the run sheet. Team board cards lead with the demo icon. The run sheet gets a sticky icon bar that jumps to each section and folds or opens all of them (section fold state moved up into `DemoRunSheet`), and Expand all in Steps became icon-only. A demo now keeps the id and name of the Demo Template it was planned from (migration 0199), which reverses v1.494.0's "a demo never stores its template": the link is display-only (`DemoTemplateMark`), the name follows a rename and outlives a delete, and anyone who can read the demo reads the name.

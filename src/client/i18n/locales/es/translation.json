@@ -5468,7 +5468,8 @@
       "activity_has_demo": "Ya hay una demo planificada a partir de esta actividad.",
       "note_not_available": "Una de esas notas no es tuya, así que no se puede adjuntar a esta demo.",
       "template_invalid": "No se pudo guardar esa plantilla. Revisa el nombre y las opciones del formulario.",
-      "template_limit": "Esta lista ya tiene el máximo de plantillas. Elimina una primero."
+      "template_limit": "Esta lista ya tiene el máximo de plantillas. Elimina una primero.",
+      "template_not_available": "Esa plantilla no está disponible para ti."
     },
     "products": {
       "import_invalid": "Elige al menos un elemento para importar."
@@ -6284,7 +6285,11 @@
       "objections_title": "Objeciones probables",
       "competitors_title": "Competidores",
       "expand_all": "Expandir todo",
-      "collapse_all": "Contraer todo"
+      "collapse_all": "Contraer todo",
+      "jump_label": "Secciones del guion",
+      "jump_to": "Ir a {{section}}",
+      "expand_sections": "Expandir todas las secciones",
+      "collapse_sections": "Contraer todas las secciones"
     },
     "activity": {
       "plan": "Planificar una demo",
@@ -6336,7 +6341,8 @@
       "rename": "Renombrar",
       "delete": "Eliminar",
       "products_count_one": "{{count}} producto",
-      "products_count_other": "{{count}} productos"
+      "products_count_other": "{{count}} productos",
+      "used": "Planificada a partir de la plantilla «{{name}}»"
     },
     "metrics": {
       "show": "Métricas",

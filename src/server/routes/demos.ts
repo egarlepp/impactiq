@@ -2,10 +2,7 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import { z } from 'zod'
 import { and, asc, desc, eq, inArray, ne, or, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import {
-  demoCompetitorCards, demoDiscoveryQuestions, demoObjections, demoPainProducts, demoPains, demoProducts,
-  activities, activityNotes, demoNotes, demoRoles, demoSteps, demos, productTeams, products, teamActivityTypes, users,
-} from '../../../drizzle/schema.js'
+import { activities, activityNotes, demoCompetitorCards, demoDiscoveryQuestions, demoNotes, demoObjections, demoPainProducts, demoPains, demoProducts, demoRoles, demoSteps, demos, productTeams, products, teamActivityTypes, users } from '../../../drizzle/schema.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
 import { requireDemosEnabled } from '../middleware/demos.js'
 import { canSeeDemo, demosAccess, leadsAnyTeam, readableDemoTeams, seesTeamDemos, type DemosAccess } from '../services/demos/access.js'
@@ -22,7 +19,7 @@ import {
   cleanFollowUps, DEMO_FOLLOW_UP_TEXT_MAX, DEMO_FOLLOW_UPS_MAX, DEMO_NEXT_STEP_MAX, DEMO_OUTCOME_KEYS, DEMO_OUTCOME_SUMMARY_MAX, isDemoOutcomeKey,
 } from '../../shared/demoReview.js'
 import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
-import { demoTemplatesRouter } from './demoTemplates.js'
+import { demoTemplatesRouter, readableDemoTemplate } from './demoTemplates.js'
 import { rateLimit } from '../middleware/rate-limit.js'
 import { GongError } from '../services/gong/client.js'
 import { buildDemoAssessmentView, runDemoAssessment, setDemoLeaderScore } from '../services/demos/assessment.js'
@@ -76,9 +73,11 @@ const createSchema = z.object({
   expectedOutcomeOther: expectedOutcomeOther.default(''),
   notes: notes.default(''),
   noteIds: noteIds.default([]),
+  // The Demo Template the plan was started from, if any.
+  templateId: uuid.nullable().default(null),
 })
 const patchSchema = z.object({
-  title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, expectedOutcomes, expectedOutcomeOther, notes, noteIds,
+  title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, expectedOutcomes, expectedOutcomeOther, notes, noteIds, templateId: uuid.nullable(),
 }).partial()
 
 // What came of the demo (the Review tab). Every field is optional, so ticking
@@ -102,6 +101,7 @@ const productUnavailable = { data: null, error: 'errors.demos.product_not_availa
 const activityUnavailable = { data: null, error: 'errors.demos.activity_not_available', meta: {} }
 const noteUnavailable = { data: null, error: 'errors.demos.note_not_available', meta: {} }
 const painMissing = { data: null, error: 'errors.demos.pain_not_found', meta: {} }
+const templateUnavailable = { data: null, error: 'errors.demos.template_not_available', meta: {} }
 
 type DemoRow = typeof demos.$inferSelect
 
@@ -171,6 +171,7 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     nextStep: r.nextStep,
     followUps: cleanFollowUps(r.followUps),
     reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : null,
+    templateName: r.templateName,
     effortHours: a ? Number(a.effortHours) : null,
     crm: a && (a.whatName || a.accountName) ? { whatType: a.whatType, whatName: a.whatName, accountName: a.accountName } : null,
     createdAt: r.createdAt.toISOString(),
@@ -342,6 +343,8 @@ demosRouter.post('/', async (req, res) => {
   }
   const attach = [...new Set(body.noteIds)]
   if (!(await ownsNotes(req.user!.id, attach))) { res.status(400).json(noteUnavailable); return }
+  const template = body.templateId ? await readableDemoTemplate(body.templateId, req.user!.id) : null
+  if (body.templateId && !template) { res.status(400).json(templateUnavailable); return }
   const outcomes = cleanExpectedOutcomes(body.expectedOutcomes)
   const row = await db.transaction(async (tx) => {
     const [created] = await tx.insert(demos).values({
@@ -357,6 +360,8 @@ demosRouter.post('/', async (req, res) => {
       expectedOutcomes: outcomes,
       expectedOutcomeOther: outcomes.includes('other') ? body.expectedOutcomeOther : '',
       notes: body.notes,
+      templateId: template?.id ?? null,
+      templateName: template?.name ?? null,
     }).returning()
     await tx.insert(demoProducts).values(ids.map((productId, position) => ({ demoId: created!.id, productId, position })))
     if (attach.length > 0) await tx.insert(demoNotes).values(attach.map((noteId, position) => ({ demoId: created!.id, noteId, position })))
@@ -619,6 +624,9 @@ demosRouter.patch('/:id', async (req, res) => {
   }
   const attach = body.noteIds === undefined ? null : [...new Set(body.noteIds)]
   if (attach && !(await ownsNotes(req.user!.id, attach))) { res.status(400).json(noteUnavailable); return }
+  // Sent only when the form started again from a template, or cleared it.
+  const template = body.templateId ? await readableDemoTemplate(body.templateId, req.user!.id) : null
+  if (body.templateId && !template) { res.status(400).json(templateUnavailable); return }
   const outcomes = body.expectedOutcomes === undefined ? undefined : cleanExpectedOutcomes(body.expectedOutcomes)
   const keepsOther = (outcomes ?? cleanExpectedOutcomes(row.expectedOutcomes)).includes('other')
   const changes = definedEntries({
@@ -631,6 +639,8 @@ demosRouter.patch('/:id', async (req, res) => {
     expectedOutcomes: outcomes,
     expectedOutcomeOther: keepsOther ? body.expectedOutcomeOther : '',
     notes: body.notes,
+    templateId: body.templateId === undefined ? undefined : template?.id ?? null,
+    templateName: body.templateId === undefined ? undefined : template?.name ?? null,
   })
   const updated = await db.transaction(async (tx) => {
     const [next] = await tx.update(demos).set({ ...changes, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()

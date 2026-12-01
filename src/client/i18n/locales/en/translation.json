@@ -5488,7 +5488,8 @@
       "activity_has_demo": "A demo is already planned from this activity.",
       "note_not_available": "One of those notes is not yours, so it cannot be attached to this demo.",
       "template_invalid": "That template could not be saved. Check the name and the choices on the form.",
-      "template_limit": "This list already holds the most templates it can. Delete one first."
+      "template_limit": "This list already holds the most templates it can. Delete one first.",
+      "template_not_available": "That template is not available to you."
     },
     "products": {
       "import_invalid": "Choose at least one item to import."
@@ -6284,7 +6285,11 @@
       "objections_title": "Likely objections",
       "competitors_title": "Competitors",
       "expand_all": "Expand all",
-      "collapse_all": "Collapse all"
+      "collapse_all": "Collapse all",
+      "jump_label": "Run sheet sections",
+      "jump_to": "Go to {{section}}",
+      "expand_sections": "Expand all sections",
+      "collapse_sections": "Collapse all sections"
     },
     "activity": {
       "plan": "Plan a Demo",
@@ -6336,7 +6341,8 @@
       "rename": "Rename",
       "delete": "Delete",
       "products_count_one": "{{count}} product",
-      "products_count_other": "{{count}} products"
+      "products_count_other": "{{count}} products",
+      "used": "Planned from the template \"{{name}}\""
     },
     "metrics": {
       "show": "Metrics",

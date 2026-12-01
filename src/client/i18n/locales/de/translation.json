@@ -5468,7 +5468,8 @@
       "activity_has_demo": "Für diese Aktivität ist bereits eine Demo geplant.",
       "note_not_available": "Eine dieser Notizen gehört nicht Ihnen und kann daher nicht an diese Demo angehängt werden.",
       "template_invalid": "Diese Vorlage konnte nicht gespeichert werden. Prüfen Sie den Namen und die Auswahl im Formular.",
-      "template_limit": "Diese Liste enthält bereits die maximale Anzahl an Vorlagen. Löschen Sie zuerst eine."
+      "template_limit": "Diese Liste enthält bereits die maximale Anzahl an Vorlagen. Löschen Sie zuerst eine.",
+      "template_not_available": "Diese Vorlage steht Ihnen nicht zur Verfügung."
     },
     "products": {
       "import_invalid": "Wählen Sie mindestens einen Eintrag zum Importieren aus."
@@ -6284,7 +6285,11 @@
       "objections_title": "Wahrscheinliche Einwände",
       "competitors_title": "Wettbewerber",
       "expand_all": "Alle aufklappen",
-      "collapse_all": "Alle zuklappen"
+      "collapse_all": "Alle zuklappen",
+      "jump_label": "Abschnitte des Ablaufplans",
+      "jump_to": "Zu {{section}} springen",
+      "expand_sections": "Alle Abschnitte ausklappen",
+      "collapse_sections": "Alle Abschnitte einklappen"
     },
     "activity": {
       "plan": "Demo planen",
@@ -6336,7 +6341,8 @@
       "rename": "Umbenennen",
       "delete": "Löschen",
       "products_count_one": "{{count}} Produkt",
-      "products_count_other": "{{count}} Produkte"
+      "products_count_other": "{{count}} Produkte",
+      "used": "Aus der Vorlage „{{name}}“ geplant"
     },
     "metrics": {
       "show": "Kennzahlen",

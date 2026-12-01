@@ -1519,7 +1519,8 @@ All team-scoped screens require an active team; global sections live under Globa
   App Admins. Demo Data's planned demos are in `services/demo/demoRecordFixtures.ts`.
 - *(v1.494+)* **Demo Templates** (`routes/demoTemplates.ts`, `src/shared/demoTemplate.ts`, `demos/DemoTemplateBar.tsx`):
   personal, team (leaders manage) or system (App Admins manage), managed on the Plan a Demo form. A new choice on that
-  form goes in the template too; apply through `demoTemplateChoices()`. A demo never stores its template.
+  form goes in the template too; apply through `demoTemplateChoices()`. *(v1.498+)* A demo keeps its template's id and name
+  (`demos.template_id` / `template_name`) only to show `DemoTemplateMark` on its cards; its choices never follow the template.
 - *(v1.495+)* **Demos page layout and the review** (`demos/DemoWorkspace.tsx`, `src/shared/demoBoard.ts`,
   `src/shared/demoReview.ts`): three panes, tabs in `?tab=`, leaders' board in `?view=board`. "Needs review" is
   `demoNeedsReview()`, never a stored status; grouping and metric cards are worked out on the client from the list.
@@ -2065,6 +2066,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.497.0 (Demo AI assessment: the Coaching tab on a demo, coaching for the presenter and scores for leaders; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.498.0 (Demos: run sheet jump icons, the template icon on demo cards, the demo icon on team board cards; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

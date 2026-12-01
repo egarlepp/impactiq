@@ -449,6 +449,31 @@ describe('demo templates', () => {
     expect((await call(ids.rep, 'DELETE', `/templates/${id}`)).status).toBe(404)
   })
 
+  it('remembers the template a demo was planned from, by name', async () => {
+    type D = import('../../shared/demoRecord.js').DemoSummary
+    const tpl = await call<T>(ids.rep, 'POST', '/templates', { scope: 'personal', name: 'Remembered', ...choices() })
+    const plain = await call<D>(ids.rep, 'POST', '/', { teamId: ids.team, title: 'No template', productIds: [ids.shield] })
+    expect(plain.json.data.templateName).toBeNull()
+    const made = await call<D>(ids.rep, 'POST', '/', { teamId: ids.team, title: 'From a template', productIds: [ids.shield], templateId: tpl.json.data.id })
+    expect(made.status).toBe(201)
+    expect(made.json.data.templateName).toBe('Remembered')
+    // Someone else's personal template, or an unknown one, is refused.
+    for (const who of [ids.peer, ids.leader]) {
+      expect((await call(who, 'POST', '/', { teamId: ids.team, title: 'Theirs', productIds: [ids.shield], templateId: tpl.json.data.id })).json.error).toBe('errors.demos.template_not_available')
+    }
+    expect((await call(ids.rep, 'PATCH', `/${plain.json.data.id}`, { templateId: crypto.randomUUID() })).json.error).toBe('errors.demos.template_not_available')
+    // A change that does not name a template keeps it; naming one sets it; null clears it.
+    expect((await call<D>(ids.rep, 'PATCH', `/${made.json.data.id}`, { title: 'Renamed demo' })).json.data.templateName).toBe('Remembered')
+    expect((await call<D>(ids.rep, 'PATCH', `/${plain.json.data.id}`, { templateId: tpl.json.data.id })).json.data.templateName).toBe('Remembered')
+    expect((await call<D>(ids.rep, 'PATCH', `/${plain.json.data.id}`, { templateId: null })).json.data.templateName).toBeNull()
+    // A teammate reading the demo sees the name; a rename shows; a deleted template keeps the last name it had.
+    expect((await call<D>(ids.peer, 'GET', `/${made.json.data.id}`)).json.data.templateName).toBe('Remembered')
+    await call(ids.rep, 'PATCH', `/templates/${tpl.json.data.id}`, { name: 'Renamed template' })
+    expect((await call<D>(ids.rep, 'GET', `/${made.json.data.id}`)).json.data.templateName).toBe('Renamed template')
+    await call(ids.rep, 'DELETE', `/templates/${tpl.json.data.id}`)
+    expect((await call<D>(ids.rep, 'GET', `/${made.json.data.id}`)).json.data.templateName).toBe('Renamed template')
+  })
+
   it('is refused while Demos is off', async () => {
     await setDemos(false)
     expect((await call(ids.rep, 'GET', '/templates')).json.error).toBe('errors.demos.disabled')

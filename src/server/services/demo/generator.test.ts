@@ -137,6 +137,12 @@ describe('demo data', () => {
     expect(templates.every((tpl) => tpl.scope === 'team' && tpl.teamId === demoTeam!.id)).toBe(true)
     const templateProducts = await testDb.select().from(schema.demoTemplateProducts)
     expect(new Set(templateProducts.map((tp) => tp.templateId)).size).toBe(templates.length)
+    // Some sample demos were planned from a template and some were not (v1.498.0).
+    const seededDemos = await testDb.select().from(schema.demos)
+    const fromTemplate = seededDemos.filter((d) => d.templateId !== null)
+    expect(fromTemplate.length).toBeGreaterThan(0)
+    expect(fromTemplate.length).toBeLessThan(seededDemos.length)
+    expect(fromTemplate.every((d) => templates.some((tpl) => tpl.id === d.templateId && tpl.name === d.templateName))).toBe(true)
 
     const removed = await gen.removeDemoData()
     expect(removed.teams).toBe(1)

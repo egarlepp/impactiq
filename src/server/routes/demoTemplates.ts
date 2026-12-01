@@ -2,7 +2,7 @@ import { Router, type Request } from 'express'
 import { z } from 'zod'
 import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import { demoPains, demoTemplateProducts, demoTemplates, products, teams } from '../../../drizzle/schema.js'
+import { demoPains, demos, demoTemplateProducts, demoTemplates, products, teams } from '../../../drizzle/schema.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
 import type { DemosAccess } from '../services/demos/access.js'
 import { definedEntries } from '../lib/records.js'
@@ -126,15 +126,19 @@ async function painExists(painId: string | null): Promise<boolean> {
   return !!row
 }
 
+/** The template with that id when that person may read it (their own, their teams', or a system one); otherwise null. */
+export async function readableDemoTemplate(id: string, userId: string): Promise<TemplateRow | null> {
+  const [row] = await db.select().from(demoTemplates).where(eq(demoTemplates.id, id)).limit(1)
+  if (!row) return null
+  if (row.scope === 'personal') return row.ownerId === userId ? row : null
+  if (row.scope === 'team') return row.teamId && (await getAccessibleTeamIds(userId)).includes(row.teamId) ? row : null
+  return row
+}
+
 /** The template when the caller may read it; otherwise null (answered as not found). */
 async function readable(req: Request): Promise<TemplateRow | null> {
   const id = uuid.safeParse(req.params['id'])
-  if (!id.success) return null
-  const [row] = await db.select().from(demoTemplates).where(eq(demoTemplates.id, id.data)).limit(1)
-  if (!row) return null
-  if (row.scope === 'personal') return row.ownerId === req.user!.id ? row : null
-  if (row.scope === 'team') return row.teamId && (await getAccessibleTeamIds(req.user!.id)).includes(row.teamId) ? row : null
-  return row
+  return id.success ? readableDemoTemplate(id.data, req.user!.id) : null
 }
 
 // GET /api/demos/templates?teamId= — the caller's own templates, the system
@@ -238,6 +242,8 @@ demoTemplatesRouter.patch('/:id', async (req, res) => {
       await tx.delete(demoTemplateProducts).where(eq(demoTemplateProducts.templateId, row.id))
       if (ids.length > 0) await tx.insert(demoTemplateProducts).values(ids.map((productId, position) => ({ templateId: row.id, productId, position })))
     }
+    // Demos planned from it carry its name (their cards show it), so a rename reaches them.
+    if (body.name !== undefined && body.name !== row.name) await tx.update(demos).set({ templateName: body.name }).where(eq(demos.templateId, row.id))
     return next!
   })
   const [template] = await toTemplates([updated], access, req.user!.id)
