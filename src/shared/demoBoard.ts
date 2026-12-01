@@ -35,9 +35,15 @@ export function weekBounds(now: Date): { start: number; end: number } {
   return { start: Math.min(start, today), end }
 }
 
-export function quarterBounds(now: Date): { start: number; end: number } {
-  const q = Math.floor(now.getMonth() / 3) * 3
-  return { start: new Date(now.getFullYear(), q, 1).getTime(), end: new Date(now.getFullYear(), q + 3, 1).getTime() }
+/** The fiscal calendar set in Admin (Workplace, Fiscal Year): calendar quarters, or three-month blocks from a start month. */
+export interface DemoQuarterConfig { mode: 'calendar' | 'fiscal'; startMonth: number }
+
+/** The quarter "now" falls in, under the app's fiscal calendar (calendar quarters when none is given). */
+export function quarterBounds(now: Date, cfg?: DemoQuarterConfig): { start: number; end: number } {
+  const first = cfg && cfg.mode === 'fiscal' && cfg.startMonth >= 1 && cfg.startMonth <= 12 ? cfg.startMonth - 1 : 0
+  const intoYear = (now.getMonth() - first + 12) % 12
+  const startMonth = now.getMonth() - (intoYear % 3)
+  return { start: new Date(now.getFullYear(), startMonth, 1).getTime(), end: new Date(now.getFullYear(), startMonth + 3, 1).getTime() }
 }
 
 /** Soonest first for what is still to come, newest first for what has passed; demos with no time last. */
@@ -109,7 +115,7 @@ export interface DemoMetrics {
   completedToday: number
   /** Hours of demos whose meeting falls in this week (Monday to Sunday). */
   hoursThisWeek: number
-  /** Demos whose meeting falls in this calendar quarter, and their hours. */
+  /** Demos whose meeting falls in this quarter of the app's fiscal calendar, and their hours. */
   quarterDemos: number
   quarterHours: number
 }
@@ -121,10 +127,10 @@ export function demoHours(d: Pick<DemoSummary, 'effortHours' | 'meetingMinutes'>
   return d.effortHours ?? (d.meetingMinutes ?? 0) / 60
 }
 
-export function demoMetrics(demos: readonly Measured[], now: Date = new Date()): DemoMetrics {
+export function demoMetrics(demos: readonly Measured[], now: Date = new Date(), fiscal?: DemoQuarterConfig): DemoMetrics {
   const today = dayStart(now)
   const week = weekBounds(now)
-  const quarter = quarterBounds(now)
+  const quarter = quarterBounds(now, fiscal)
   const m: DemoMetrics = { upcoming: 0, minutesToNext: null, needsReview: 0, completedToday: 0, hoursThisWeek: 0, quarterDemos: 0, quarterHours: 0 }
   for (const d of demos) {
     const ms = startMs(d)

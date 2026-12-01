@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { demoBoardColumn, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, weekBounds } from './demoBoard.js'
+import { demoBoardColumn, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, quarterBounds, weekBounds } from './demoBoard.js'
 import { cleanFollowUps, followUpProgress } from './demoReview.js'
 import type { DemoSummary } from './demoRecord.js'
 
@@ -70,3 +70,26 @@ describe('demoReview', () => {
     expect(followUpProgress([{ done: true }, { done: false }])).toEqual({ done: 1, total: 2 })
   })
 })
+
+describe('quarterBounds with the fiscal calendar', () => {
+  const day = (y: number, m: number, d: number) => new Date(y, m - 1, d).getTime()
+  it('uses calendar quarters when no fiscal year is set', () => {
+    expect(quarterBounds(new Date(2026, 11, 1))).toEqual({ start: day(2026, 10, 1), end: day(2027, 1, 1) })
+    expect(quarterBounds(new Date(2026, 11, 1), { mode: 'calendar', startMonth: 2 })).toEqual({ start: day(2026, 10, 1), end: day(2027, 1, 1) })
+  })
+  it('follows a fiscal year that starts in another month', () => {
+    // Fiscal year from February: quarters are Feb-Apr, May-Jul, Aug-Oct, Nov-Jan.
+    const feb = { mode: 'fiscal' as const, startMonth: 2 }
+    expect(quarterBounds(new Date(2026, 11, 1), feb)).toEqual({ start: day(2026, 11, 1), end: day(2027, 2, 1) })
+    expect(quarterBounds(new Date(2027, 0, 15), feb)).toEqual({ start: day(2026, 11, 1), end: day(2027, 2, 1) })
+    expect(quarterBounds(new Date(2026, 1, 1), feb)).toEqual({ start: day(2026, 2, 1), end: day(2026, 5, 1) })
+  })
+  it('counts only demos inside the fiscal quarter', () => {
+    const demo = (iso: string) => ({ status: 'completed' as const, scheduledStart: iso, meetingMinutes: 60, reviewedAt: null, effortHours: null })
+    const now = new Date(2026, 11, 1, 12)
+    const list = [demo(new Date(2026, 9, 20, 10).toISOString()), demo(new Date(2026, 10, 20, 10).toISOString())]
+    expect(demoMetrics(list, now).quarterDemos).toBe(2)
+    expect(demoMetrics(list, now, { mode: 'fiscal', startMonth: 2 }).quarterDemos).toBe(1)
+  })
+})
+

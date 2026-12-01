@@ -18,7 +18,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '1.495.0',
     date: '2026-12-01',
     highlights: [
-      { category: 'feature', text: 'The Demos page is now a three-pane workspace: your demos on the left (Today, This week, All time, or grouped by status), the chosen demo in tabs in the middle (Overview, Run sheet, Lifecycle, Projects, History, Review, Notes) and what it is for on the right. Metric cards sit on top and can be hidden.' },
+      { category: 'feature', text: 'The Demos page is now a three-pane workspace: your demos on the left (Today, This week, All time, or grouped by status), the chosen demo in tabs in the middle (Overview, Run sheet, Lifecycle, Projects, History, Review, Notes) and what it is for on the right. Metric cards sit on top and can be hidden; the quarter card follows the fiscal calendar set in Admin.' },
       { category: 'feature', text: 'Review a demo after its meeting: pick an outcome, write a summary and the next step, and track follow-ups. A demo whose meeting has ended shows as Needs review, with a red count on the list, until you do.' },
       { category: 'feature', text: 'Leaders get a team board (Planning, Ready, Needs review, Reviewed) with a drawer for each demo.' },
       { category: 'security', text: 'Teammates can now open each other\'s demos (read only), through "My Team\'s Demos". Only the owner can change, review or delete a demo, and a private note attached to one is still shown only to its author and App Admins.' },

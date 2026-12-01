@@ -242,7 +242,8 @@ Phase 2 is complete with this.
   abandoned and whose meeting has ended. That file also holds the grouping, the board columns and `demoMetrics()`; all
   of it runs on the client over the list the page already has, in the reader's timezone.
 - **Metric cards** (`DemoMetricCards.tsx`, App Health tile style): Upcoming, Until next demo, Needs review, Completed
-  today, Hours this week, This quarter (calendar quarter). A demo's hours are the linked activity's effort, else the
+  today, Hours this week, This quarter (the quarter of the fiscal calendar set in Admin → Workplace → Calendars, read with
+  `useFiscalConfig()` like the header's quarter countdown, and named on the card). A demo's hours are the linked activity's effort, else the
   meeting length. The Metrics checkbox hides them (localStorage, per browser). They cover the demos in the list, so they
   follow the Show filter.
 - **Tabs** (`DemoTabs.tsx`, `DemoRunSheet.tsx`, `DemoReviewTab.tsx`): Overview (facts, who is on the call from the

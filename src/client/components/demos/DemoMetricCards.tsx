@@ -46,7 +46,7 @@ function Card({ icon: Icon, tone, value, label, small }: { icon: ComponentType<{
   )
 }
 
-export function DemoMetricCards({ metrics }: { metrics: DemoMetrics }) {
+export function DemoMetricCards({ metrics, quarterLabel }: { metrics: DemoMetrics; /** The current quarter's name under the app's fiscal calendar, e.g. "Q4 FY26". */ quarterLabel: string }) {
   const { t } = useTranslation()
   const hours = (n: number) => t('demos.metrics.hours_value', { hours: n.toLocaleString(undefined, { maximumFractionDigits: 1 }) })
   const next = metrics.minutesToNext
@@ -62,7 +62,7 @@ export function DemoMetricCards({ metrics }: { metrics: DemoMetrics }) {
       <Card icon={ClipboardCheck} tone={metrics.needsReview > 0 ? 'alert' : 'ok'} value={String(metrics.needsReview)} label={t('demos.metrics.needs_review')} />
       <Card icon={CheckCircle2} tone="ok" value={String(metrics.completedToday)} label={t('demos.metrics.completed_today')} />
       <Card icon={Clock} tone="plain" value={hours(metrics.hoursThisWeek)} label={t('demos.metrics.hours_week')} />
-      <Card icon={BarChart3} tone="plain" small value={t('demos.metrics.quarter_value', { count: metrics.quarterDemos, hours: hours(metrics.quarterHours) })} label={t('demos.metrics.quarter')} />
+      <Card icon={BarChart3} tone="plain" small value={t('demos.metrics.quarter_value', { count: metrics.quarterDemos, hours: hours(metrics.quarterHours) })} label={`${t('demos.metrics.quarter')} · ${quarterLabel}`} />
     </div>
   )
 }

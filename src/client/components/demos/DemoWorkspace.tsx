@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { useIsMobile } from '../../hooks/useIsMobile.js'
+import { fiscalLabelOf, useFiscalConfig } from '../../hooks/useFiscalConfig.js'
 import { Button, buttonVariants } from '../ui/button.js'
 import { SingleSelect } from '../ui/single-select.js'
 import { Spinner } from '../ui/spinner.js'
@@ -149,7 +150,9 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
   }
 
   const reviewCount = demos ? demos.filter((d) => d.isOwner && demoNeedsReview(d)).length : 0
-  const metrics = useMemo(() => demoMetrics(demos ?? []), [demos])
+  // The quarter card follows the fiscal calendar set in Admin, like the header's quarter countdown.
+  const fiscal = useFiscalConfig()
+  const metrics = useMemo(() => demoMetrics(demos ?? [], new Date(), fiscal), [demos, fiscal])
   const viewToggle = (on: boolean, Icon: ComponentType<{ className?: string }>, label: string, change: Record<string, string | null>) => (
     <button type="button" onClick={() => setParams(change)} aria-pressed={on} title={label} aria-label={label} className={cn(TOGGLE, on ? TOGGLE_ON : TOGGLE_OFF)}>
       <Icon className="h-4 w-4" />
@@ -256,7 +259,7 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
   return (
     <div className="flex flex-col gap-3 md:h-full md:min-h-0 print:h-auto!">
       {controls}
-      {showMetrics && demos && !(isMobile && selectedId) && <DemoMetricCards metrics={metrics} />}
+      {showMetrics && demos && !(isMobile && selectedId) && <DemoMetricCards metrics={metrics} quarterLabel={fiscalLabelOf(new Date(), fiscal)} />}
       {listError && <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(listError, { defaultValue: listError })}</span></div>}
       {!demos ? <div className="flex justify-center p-10"><Spinner /></div>
         : board ? <DemoBoard demos={demos} hrefFor={hrefFor} />
