@@ -75,7 +75,8 @@
       "insights": "Analisi",
       "learn": "Impara",
       "admin": "Amministrazione"
-    }
+    },
+    "demos": "Demo"
   },
   "settings": {
     "title": "Le mie impostazioni",
@@ -2054,7 +2055,8 @@
         "admin_demo_competitors": "Admin → Schede concorrenti",
         "admin_demo_rescue": "Admin → Risposte Rescue Me",
         "admin_demo_roles": "Admin → Ruoli demo",
-        "admin_demo_pains": "Admin → Problemi del cliente"
+        "admin_demo_pains": "Admin → Problemi del cliente",
+        "demos": "Demo"
       },
       "count_summary": "{{granted}}/{{total}} concessi a {{role}}"
     },
@@ -5473,7 +5475,11 @@
       "role_invalid": "Controlla il ruolo: serve un nome di 200 caratteri al massimo.",
       "role_duplicate": "Esiste già un ruolo con quel nome.",
       "pain_invalid": "Controlla il problema: servono un nome e tutti i prodotti oppure almeno un prodotto scelto.",
-      "pain_duplicate": "Esiste già un problema con quel nome."
+      "pain_duplicate": "Esiste già un problema con quel nome.",
+      "demo_invalid": "Controlla la demo: servono un nome, almeno un prodotto e una durata della riunione tra 10 e 480 minuti.",
+      "product_not_available": "Uno di questi prodotti non è pubblicato per le demo in questo team.",
+      "pain_not_found": "Quel problema non esiste più. Scegline un altro.",
+      "demo_not_editable": "Questa demo è già stata svolta, quindi il piano non può più essere modificato."
     },
     "products": {
       "import_invalid": "Scegli almeno un elemento da importare."
@@ -6140,6 +6146,107 @@
       "failed": "Non riuscito",
       "pending": "In attesa",
       "retrying": "Nuovo tentativo"
+    }
+  },
+  "demos": {
+    "plan_a_demo": "Pianifica una demo",
+    "subtitle": "Le demo che hai pianificato e il piano di ciascuna.",
+    "subtitle_new": "Scegli i prodotti, la durata della riunione e chi partecipa.",
+    "subtitle_edit": "Modifica questa demo. Il piano si aggiorna man mano.",
+    "subtitle_sheet": "Cosa mostrare, in ordine, adattato alla riunione.",
+    "no_time": "Nessun orario",
+    "no_length": "Nessuna durata fissa",
+    "minutes": "{{count}} min",
+    "no_team": "Non fai ancora parte di un team, quindi non c'è un elenco di prodotti da cui pianificare. Chiedi a un admin di aggiungerti a un team.",
+    "not_found": "Questa demo non esiste oppure non hai accesso.",
+    "status": {
+      "planned": "Pianificata",
+      "starting_soon": "Inizia a breve",
+      "meeting_passed": "Orario superato",
+      "in_progress": "In corso",
+      "completed": "Completata",
+      "abandoned": "Abbandonata"
+    },
+    "list": {
+      "scope_label": "Mostra",
+      "scope_mine": "Le mie demo",
+      "scope_team": "Le demo del mio team",
+      "count": "Demo: {{count}}",
+      "empty": "Non hai ancora pianificato una demo.",
+      "empty_team": "Nessuno nei tuoi team ha ancora pianificato una demo.",
+      "empty_hint": "\"Pianifica una demo\" crea una scaletta dai passaggi demo dei tuoi prodotti, adattata alla riunione.",
+      "roles": "Partecipanti: {{count}}"
+    },
+    "form": {
+      "section_meeting": "La riunione",
+      "field_title": "Per chi è la demo?",
+      "field_title_placeholder": "es. Initech, team sicurezza",
+      "field_when": "Orario della riunione",
+      "field_when_hint": "Nel tuo fuso orario. Lascia vuoto se non è ancora fissata.",
+      "field_length": "Durata della riunione",
+      "length_none": "Nessuna durata fissa",
+      "length_custom": "Minuti",
+      "field_length_hint": "Il piano viene adattato alla durata, lasciando tempo per le domande. Da {{min}} a {{max}} minuti, oppure nessuna durata fissa per tenere tutti i passaggi.",
+      "field_products": "Prodotti",
+      "field_products_hint": "Fino a {{max}}. La demo segue l'ordine in cui li spunti e ha una sola apertura e una sola chiusura.",
+      "no_products": "In questo team non ci sono ancora prodotti pubblicati per le demo. Un amministratore dell'app pubblica i prodotti in Admin → Prodotti.",
+      "product_retired": "Non più proposto per le nuove demo. Resta in questa demo finché non togli la spunta.",
+      "product_steps": "Passaggi: {{count}} · {{minutes}} min",
+      "field_roles": "Chi partecipa",
+      "no_roles": "Non sono ancora stati configurati ruoli demo.",
+      "roles_earlier": "Scelti in precedenza",
+      "roles_other": "Altri",
+      "section_goal": "Obiettivo",
+      "field_pain": "Problema principale",
+      "pain_none": "Non scelto",
+      "field_pain_hint": "I problemi scritti per i prodotti scelti compaiono per primi.",
+      "field_outcomes": "A cosa dovrebbe portare questa demo?",
+      "outcome_other": "Indica cosa ti aspetti",
+      "field_notes": "Note di preparazione",
+      "field_notes_placeholder": "Qualsiasi cosa tu voglia ricordare prima della riunione.",
+      "plan_title": "Cosa ci sta",
+      "plan_empty": "Scegli un prodotto per vedere il piano.",
+      "plan_no_steps": "I prodotti scelti non hanno ancora passaggi demo.",
+      "save_changes": "Salva modifiche",
+      "save_new": "Salva demo"
+    },
+    "plan": {
+      "steps_minutes": "Passaggi: {{count}} · {{minutes}} min",
+      "reserve": "{{minutes}} min riservati alle domande",
+      "cut_count": "Esclusi per motivi di tempo: {{count}}",
+      "cut_title": "Esclusi per rientrare nella riunione"
+    },
+    "outcome": {
+      "evaluation": "Valutazione o prova",
+      "decision": "Chiusura dell'accordo o decisione commerciale",
+      "another_demo": "Un'altra demo",
+      "deep_dive": "Approfondimento tecnico o revisione dell'architettura",
+      "security_review": "Revisione di sicurezza o conformità",
+      "proposal": "Proposta, prezzi o preventivo",
+      "executive_briefing": "Briefing per la direzione",
+      "shortlist": "Shortlist per una gara o una valutazione",
+      "expansion": "Espansione o rinnovo",
+      "education": "Solo informativa, nessuna decisione attesa",
+      "other": "Altro"
+    },
+    "sheet": {
+      "delete_confirm": "Eliminare la demo \"{{title}}\"? L'operazione non può essere annullata.",
+      "when": "Orario della riunione",
+      "length": "Durata della riunione",
+      "not_set": "Non impostato",
+      "owner": "Pianificata da",
+      "back": "Tutte le demo",
+      "print": "Stampa",
+      "kicker": "Scaletta",
+      "steps_title": "Passaggi",
+      "say": "Da dire",
+      "do": "Da fare",
+      "land": "Punti chiave",
+      "check_in": "Verifica",
+      "discovery_title": "Domande di discovery",
+      "closing_title": "Domanda di chiusura",
+      "objections_title": "Obiezioni probabili",
+      "competitors_title": "Concorrenti"
     }
   }
 }

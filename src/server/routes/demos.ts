@@ -1,0 +1,322 @@
+import { Router, type NextFunction, type Request, type Response } from 'express'
+import { z } from 'zod'
+import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { db } from '../db/index.js'
+import {
+  demoCompetitorCards, demoDiscoveryQuestions, demoObjections, demoPainProducts, demoPains, demoProducts,
+  demoRoles, demoSteps, demos, productTeams, products, users,
+} from '../../../drizzle/schema.js'
+import { getAccessibleTeamIds } from '../middleware/rbac.js'
+import { requireDemosEnabled } from '../middleware/demos.js'
+import { canSeeDemo, demosAccess, leadsAnyTeam, type DemosAccess } from '../services/demos/access.js'
+import { definedEntries } from '../lib/records.js'
+import { buildDemoPlan, MAX_DEMO_PRODUCTS, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../shared/demoPlan.js'
+import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoPain, DemoRole } from '../../shared/demoContent.js'
+import type { DemoStep } from '../../shared/demoSteps.js'
+import {
+  cleanDemoRoles, cleanExpectedOutcomes, DEMO_LIST_MAX, DEMO_NOTES_MAX, DEMO_OUTCOME_OTHER_MAX, DEMO_ROLES_PER_DEMO_MAX,
+  DEMO_TITLE_MAX, EXPECTED_OUTCOME_KEYS,
+  type DemoDetail, type DemoPlanningOptions, type DemoProductRef, type DemoSummary,
+} from '../../shared/demoRecord.js'
+import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
+
+// The Demos page (docs/demos.md, phase 3): plan a demo and open its run sheet.
+// Every route is refused while Demos is off and needs Role Management's
+// "demos" page key. A demo is read by its owner and their leaders
+// (services/demos/access.ts) and changed only by its owner.
+export const demosRouter = Router()
+
+type DemosRequest = Request & { demosAccess?: DemosAccess }
+
+async function requireDemosPage(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const access = await demosAccess(req.user!.id)
+  if (!access.hasPage) { res.status(403).json({ data: null, error: 'errors.forbidden', meta: {} }); return }
+  (req as DemosRequest).demosAccess = access
+  next()
+}
+
+demosRouter.use(requireDemosEnabled, requireDemosPage)
+
+const accessOf = (req: Request): DemosAccess => (req as DemosRequest).demosAccess!
+
+const uuid = z.string().uuid()
+const title = z.string().trim().min(1).max(DEMO_TITLE_MAX)
+const productIds = z.array(uuid).min(1).max(MAX_DEMO_PRODUCTS)
+const meetingMinutes = z.number().int().min(MIN_MEETING_MINUTES).max(MAX_MEETING_MINUTES).nullable()
+const scheduledStart = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v))).nullable()
+const roles = z.array(z.string().max(DEMO_LABEL_MAX)).max(DEMO_ROLES_PER_DEMO_MAX)
+const expectedOutcomes = z.array(z.enum(EXPECTED_OUTCOME_KEYS)).max(EXPECTED_OUTCOME_KEYS.length)
+const expectedOutcomeOther = z.string().trim().max(DEMO_OUTCOME_OTHER_MAX)
+const notes = z.string().max(DEMO_NOTES_MAX)
+
+const createSchema = z.object({
+  teamId: uuid,
+  title,
+  productIds,
+  meetingMinutes: meetingMinutes.default(null),
+  scheduledStart: scheduledStart.default(null),
+  painId: uuid.nullable().default(null),
+  roles: roles.default([]),
+  expectedOutcomes: expectedOutcomes.default([]),
+  expectedOutcomeOther: expectedOutcomeOther.default(''),
+  notes: notes.default(''),
+})
+const patchSchema = z.object({
+  title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, expectedOutcomes, expectedOutcomeOther, notes,
+}).partial()
+
+const invalid = { data: null, error: 'errors.demos.demo_invalid', meta: {} }
+const notFound = { data: null, error: 'errors.not_found', meta: {} }
+const forbidden = { data: null, error: 'errors.forbidden', meta: {} }
+const productUnavailable = { data: null, error: 'errors.demos.product_not_available', meta: {} }
+const painMissing = { data: null, error: 'errors.demos.pain_not_found', meta: {} }
+
+type DemoRow = typeof demos.$inferSelect
+
+function queryString(req: Request, key: string): string | undefined {
+  const v = req.query[key]
+  return typeof v === 'string' ? v : undefined
+}
+
+/** Published products of one team, by id. Only these can be added to a demo. */
+async function plannableProductIds(teamId: string, ids: readonly string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set()
+  const rows = await db.select({ id: products.id }).from(products)
+    .innerJoin(productTeams, eq(productTeams.productId, products.id))
+    .where(and(eq(productTeams.teamId, teamId), eq(products.demoStatus, 'published'), inArray(products.id, [...ids])))
+  return new Set(rows.map((r) => r.id))
+}
+
+async function productRefs(demoIds: readonly string[]): Promise<Map<string, DemoProductRef[]>> {
+  const out = new Map<string, DemoProductRef[]>()
+  if (demoIds.length === 0) return out
+  const rows = await db.select({
+    demoId: demoProducts.demoId, id: products.id, name: products.name, icon: products.icon, iconColor: products.iconColor,
+  }).from(demoProducts)
+    .innerJoin(products, eq(products.id, demoProducts.productId))
+    .where(inArray(demoProducts.demoId, [...demoIds]))
+    .orderBy(asc(demoProducts.position))
+  for (const { demoId, ...ref } of rows) out.set(demoId, [...(out.get(demoId) ?? []), ref])
+  return out
+}
+
+async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary[]> {
+  if (rows.length === 0) return []
+  const [refs, owners] = await Promise.all([
+    productRefs(rows.map((r) => r.id)),
+    db.select({ id: users.id, name: users.displayName }).from(users).where(inArray(users.id, [...new Set(rows.map((r) => r.userId))])),
+  ])
+  const ownerName = new Map(owners.map((o) => [o.id, o.name]))
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    status: r.status,
+    ownerId: r.userId,
+    ownerName: ownerName.get(r.userId) ?? '',
+    isOwner: r.userId === callerId,
+    teamId: r.teamId,
+    scheduledStart: r.scheduledStart ? r.scheduledStart.toISOString() : null,
+    meetingMinutes: r.meetingMinutes,
+    products: refs.get(r.id) ?? [],
+    painId: r.painId,
+    painLabel: r.painLabel,
+    roles: r.roles,
+    expectedOutcomes: cleanExpectedOutcomes(r.expectedOutcomes),
+    expectedOutcomeOther: r.expectedOutcomeOther,
+    notes: r.notes,
+    createdAt: r.createdAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+  }))
+}
+
+/** The demo when it exists and the caller may see it; otherwise answers 404 and returns null. */
+async function readableDemo(req: Request, res: Response): Promise<DemoRow | null> {
+  const id = uuid.safeParse(req.params['id'])
+  if (!id.success) { res.status(404).json(notFound); return null }
+  const [row] = await db.select().from(demos).where(eq(demos.id, id.data)).limit(1)
+  // A demo the caller may not see answers the same as one that does not exist.
+  if (!row || !canSeeDemo(accessOf(req), req.user!.id, row)) { res.status(404).json(notFound); return null }
+  return row
+}
+
+async function painLabelFor(painId: string | null): Promise<string | null | 'missing'> {
+  if (!painId) return null
+  const [pain] = await db.select({ label: demoPains.label }).from(demoPains).where(eq(demoPains.id, painId)).limit(1)
+  return pain ? pain.label : 'missing'
+}
+
+// GET /api/demos?scope=mine|team — the caller's own demos, or (leaders) the
+// demos of the teams they lead. Newest meeting first.
+demosRouter.get('/', async (req, res) => {
+  const access = accessOf(req)
+  const scope = queryString(req, 'scope') === 'team' ? 'team' : 'mine'
+  const canSeeTeam = leadsAnyTeam(access)
+  if (scope === 'team' && !canSeeTeam) { res.status(403).json(forbidden); return }
+  const where = scope === 'mine'
+    ? eq(demos.userId, req.user!.id)
+    : access.leads === 'all' ? undefined : inArray(demos.teamId, access.leads)
+  const rows = await db.select().from(demos).where(where)
+    .orderBy(sql`coalesce(${demos.scheduledStart}, ${demos.createdAt}) desc`)
+    .limit(DEMO_LIST_MAX)
+  res.json({ data: await summarize(rows, req.user!.id), error: null, meta: { canSeeTeam } })
+})
+
+// GET /api/demos/options?teamId= — what the Plan a Demo form offers for a team.
+demosRouter.get('/options', async (req, res) => {
+  const teamId = uuid.safeParse(queryString(req, 'teamId'))
+  if (!teamId.success) { res.status(400).json(invalid); return }
+  if (!(await getAccessibleTeamIds(req.user!.id)).includes(teamId.data)) { res.status(403).json(forbidden); return }
+  const productRows = await db.select({
+    id: products.id, name: products.name, icon: products.icon, iconColor: products.iconColor,
+    tagline: products.tagline, family: products.family, moduleLabel: products.moduleLabel,
+  }).from(products)
+    .innerJoin(productTeams, eq(productTeams.productId, products.id))
+    .where(and(eq(productTeams.teamId, teamId.data), eq(products.demoStatus, 'published')))
+    .orderBy(asc(products.name))
+  const ids = productRows.map((p) => p.id)
+  const [stepRows, roleRows, painRows, painLinks] = await Promise.all([
+    ids.length === 0 ? [] : db.select({
+      id: demoSteps.id, productId: demoSteps.productId, position: demoSteps.position, title: demoSteps.title,
+      durationMinutes: demoSteps.durationMinutes, optional: demoSteps.optional, role: demoSteps.role,
+    }).from(demoSteps).where(inArray(demoSteps.productId, ids)).orderBy(asc(demoSteps.position)),
+    db.select().from(demoRoles),
+    db.select().from(demoPains),
+    db.select().from(demoPainProducts),
+  ])
+  const linked = new Map<string, string[]>()
+  for (const l of painLinks) linked.set(l.painId, [...(linked.get(l.painId) ?? []), l.productId])
+  const data: DemoPlanningOptions = {
+    products: productRows.map((p) => ({ ...p, steps: stepRows.filter((s) => s.productId === p.id) })),
+    roles: roleRows.map((r): DemoRole => ({ id: r.id, label: r.label, groupLabel: r.groupLabel, updatedAt: r.updatedAt.toISOString() })),
+    pains: painRows.map((p): DemoPain => ({
+      id: p.id, label: p.label, allProducts: p.allProducts,
+      productIds: p.allProducts ? [] : linked.get(p.id) ?? [], updatedAt: p.updatedAt.toISOString(),
+    })),
+  }
+  res.json({ data, error: null, meta: {} })
+})
+
+// POST /api/demos — plan a demo for one of the caller's teams.
+demosRouter.post('/', async (req, res) => {
+  const parsed = createSchema.safeParse(req.body)
+  if (!parsed.success) { res.status(400).json(invalid); return }
+  const body = parsed.data
+  if (!(await getAccessibleTeamIds(req.user!.id)).includes(body.teamId)) { res.status(403).json(forbidden); return }
+  const ids = [...new Set(body.productIds)]
+  const plannable = await plannableProductIds(body.teamId, ids)
+  if (ids.some((id) => !plannable.has(id))) { res.status(400).json(productUnavailable); return }
+  const painLabel = await painLabelFor(body.painId)
+  if (painLabel === 'missing') { res.status(400).json(painMissing); return }
+  const outcomes = cleanExpectedOutcomes(body.expectedOutcomes)
+  const row = await db.transaction(async (tx) => {
+    const [created] = await tx.insert(demos).values({
+      userId: req.user!.id,
+      teamId: body.teamId,
+      title: body.title,
+      meetingMinutes: body.meetingMinutes,
+      scheduledStart: body.scheduledStart ? new Date(body.scheduledStart) : null,
+      painId: body.painId,
+      painLabel,
+      roles: cleanDemoRoles(body.roles),
+      expectedOutcomes: outcomes,
+      expectedOutcomeOther: outcomes.includes('other') ? body.expectedOutcomeOther : '',
+      notes: body.notes,
+    }).returning()
+    await tx.insert(demoProducts).values(ids.map((productId, position) => ({ demoId: created!.id, productId, position })))
+    return created!
+  })
+  const [summary] = await summarize([row], req.user!.id)
+  res.status(201).json({ data: summary, error: null, meta: {} })
+})
+
+// GET /api/demos/:id — the demo, its plan and the content to prepare from.
+demosRouter.get('/:id', async (req, res) => {
+  const row = await readableDemo(req, res)
+  if (!row) return
+  const [summary] = await summarize([row], req.user!.id)
+  const ids = summary!.products.map((p) => p.id)
+  const byProduct = <T extends { productId: string; position: number }>(rows: T[]): T[] =>
+    [...rows].sort((a, b) => ids.indexOf(a.productId) - ids.indexOf(b.productId) || a.position - b.position)
+  const none = ids.length === 0
+  const [steps, discovery, objections, competitors, closing] = await Promise.all([
+    none ? [] : db.select().from(demoSteps).where(inArray(demoSteps.productId, ids)),
+    none ? [] : db.select().from(demoDiscoveryQuestions).where(inArray(demoDiscoveryQuestions.productId, ids)),
+    none ? [] : db.select().from(demoObjections).where(inArray(demoObjections.productId, ids)),
+    none ? [] : db.select().from(demoCompetitorCards).where(inArray(demoCompetitorCards.productId, ids)),
+    none ? [] : db.select({ id: products.id, name: products.name, question: products.closingQuestion }).from(products).where(inArray(products.id, ids)),
+  ])
+  const iso = <T extends { updatedAt: Date }>(r: T): Omit<T, 'updatedAt'> & { updatedAt: string } => ({ ...r, updatedAt: r.updatedAt.toISOString() })
+  const plan = buildDemoPlan<DemoStep>(ids, steps.map((s) => iso(s)), row.meetingMinutes)
+  const data: DemoDetail = {
+    ...summary!,
+    plan,
+    discovery: byProduct(discovery).map((r) => iso(r)) satisfies DemoDiscoveryQuestion[],
+    objections: byProduct(objections).map((r) => iso(r)) satisfies DemoObjection[],
+    competitors: byProduct(competitors).map((r) => iso(r)) satisfies DemoCompetitorCard[],
+    closingQuestions: ids.flatMap((id) => {
+      const p = closing.find((c) => c.id === id)
+      return p && p.question.trim() ? [{ productId: p.id, productName: p.name, question: p.question }] : []
+    }),
+  }
+  res.json({ data, error: null, meta: {} })
+})
+
+// PATCH /api/demos/:id — the owner changes a demo that has not been run yet.
+demosRouter.patch('/:id', async (req, res) => {
+  const row = await readableDemo(req, res)
+  if (!row) return
+  if (row.userId !== req.user!.id) { res.status(403).json(forbidden); return }
+  if (row.status !== 'planned') { res.status(409).json({ data: null, error: 'errors.demos.demo_not_editable', meta: {} }); return }
+  const parsed = patchSchema.safeParse(req.body)
+  if (!parsed.success) { res.status(400).json(invalid); return }
+  const body = parsed.data
+  let nextProducts: string[] | null = null
+  if (body.productIds !== undefined) {
+    nextProducts = [...new Set(body.productIds)]
+    const current = await db.select({ productId: demoProducts.productId }).from(demoProducts).where(eq(demoProducts.demoId, row.id))
+    const kept = new Set(current.map((c) => c.productId))
+    // A product already on the demo stays allowed after it is retired; only added ones must be plannable.
+    const added = nextProducts.filter((id) => !kept.has(id))
+    const plannable = await plannableProductIds(row.teamId, added)
+    if (added.some((id) => !plannable.has(id))) { res.status(400).json(productUnavailable); return }
+  }
+  let painLabel: string | null | undefined
+  // Clearing the pain also clears a label kept from a pain deleted since.
+  if (body.painId !== undefined && (body.painId === null || body.painId !== row.painId)) {
+    const found = await painLabelFor(body.painId)
+    if (found === 'missing') { res.status(400).json(painMissing); return }
+    painLabel = found
+  }
+  const outcomes = body.expectedOutcomes === undefined ? undefined : cleanExpectedOutcomes(body.expectedOutcomes)
+  const keepsOther = (outcomes ?? cleanExpectedOutcomes(row.expectedOutcomes)).includes('other')
+  const changes = definedEntries({
+    title: body.title,
+    meetingMinutes: body.meetingMinutes,
+    scheduledStart: body.scheduledStart === undefined ? undefined : body.scheduledStart ? new Date(body.scheduledStart) : null,
+    painId: painLabel === undefined ? undefined : body.painId,
+    painLabel,
+    roles: body.roles === undefined ? undefined : cleanDemoRoles(body.roles),
+    expectedOutcomes: outcomes,
+    expectedOutcomeOther: keepsOther ? body.expectedOutcomeOther : '',
+    notes: body.notes,
+  })
+  const updated = await db.transaction(async (tx) => {
+    const [next] = await tx.update(demos).set({ ...changes, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()
+    if (nextProducts) {
+      await tx.delete(demoProducts).where(eq(demoProducts.demoId, row.id))
+      await tx.insert(demoProducts).values(nextProducts.map((productId, position) => ({ demoId: row.id, productId, position })))
+    }
+    return next!
+  })
+  const [summary] = await summarize([updated], req.user!.id)
+  res.json({ data: summary, error: null, meta: {} })
+})
+
+// DELETE /api/demos/:id — the owner removes a demo they planned.
+demosRouter.delete('/:id', async (req, res) => {
+  const row = await readableDemo(req, res)
+  if (!row) return
+  if (row.userId !== req.user!.id) { res.status(403).json(forbidden); return }
+  await db.delete(demos).where(eq(demos.id, row.id))
+  res.json({ data: { id: row.id }, error: null, meta: {} })
+})

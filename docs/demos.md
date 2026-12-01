@@ -154,9 +154,39 @@ Phase 2 is complete with this.
 - Add to the fixtures when a later phase adds a content type; `generator.test.ts` checks them against the limits the
   admin pages enforce.
 
+## Phase 3: Demos page, planning, Demo Library
+
+### Demos page and planning (v1.492.0)
+
+- **Page:** Demos under Work (`pages/Demos.tsx`, routes `/demos`, `/demos/new`, `/demos/:id`, `/demos/:id/edit`),
+  Role Management key `demos`, granted to every role by migration 0194. `AppPage.needsDemos` hides it from the sidebar
+  and search while Demos is off, and the page itself redirects to Activities.
+- **Tables:** `demos` (owner, team, title, status, meeting time and length, pain id and label, roles, expected outcomes,
+  notes, plus `activity_id` and `outlook_event_id` for the next slice) and `demo_products` (products in the order
+  chosen). Types and limits in `src/shared/demoRecord.ts`.
+- **The plan is never stored.** `GET /api/demos/:id` runs `buildDemoPlan()` over the products' current steps, so the
+  run sheet always shows today's content. The Plan a Demo form runs the same builder in the browser for its "What fits"
+  box, from the step summaries in `GET /api/demos/options`.
+- **Text copies:** the pain's label and the role labels are stored on the demo. Deleting a pain or a role under Demo
+  Content never blanks a planned demo. Clearing the pain on a demo also clears a label kept from a deleted pain.
+- **Products:** only published products linked to the demo's team (`product_teams`) can be added. A product already on
+  a demo stays after it is retired, and can be kept or unticked when editing.
+- **Access** (`services/demos/access.ts`): every route needs Demos on and the `demos` page key. A demo is read by its
+  owner, an App Admin, and a leader, team admin or admin of its team (any team with can-see-all-teams). Only the owner
+  changes or deletes it, and only while it is `planned`. A demo the caller may not see answers 404, same as a missing one.
+- **Expected outcomes** are stored as keys (`EXPECTED_OUTCOME_KEYS`), worded in the locale files (`demos.outcome.*`).
+- **Run sheet** (`components/demos/DemoRunSheet.tsx`): steps that fit, steps left out, discovery questions, closing
+  questions, objections and competitor cards. Prints through the app's print rules.
+- `demoPhase()` (plan / start / review from the meeting time) is used for the status pill now and for the Plan a Demo /
+  Start a Demo button in the next slice.
+
+### Still to build in phase 3
+
+- The "This is a demo type" checkbox on activity types, and Plan a Demo / Start a Demo / Review demo on those activities.
+- Picking the Outlook meeting (its length becomes the meeting length) and the ad hoc demo's own calendar block.
+- The Demo Library under Learn.
+
 ## Phases still to build
-3. **Demos page** under Work, Plan a Demo / Start a Demo on demo-type activities (a "This is a demo type" checkbox on
-   the activity type, not a name match), the meeting picker, ad hoc demos, the Demo Library under Learn and the run sheet.
 4. **Running a demo:** the presenter view for one monitor (floating mini window) and two or more (pop-out window), and
    the wrap-up into the activity.
 5. **AI and Documentation Sources:** Rescue Me, the prep brief, CriteriaIQ project requests.

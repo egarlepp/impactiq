@@ -145,6 +145,11 @@ const PAGE_TREE: PageGroup[] = [
     pages: [{ key: 'notes', labelKey: 'admin.role_mgmt.page.notes' }],
   },
   {
+    key: 'demos',
+    labelKey: 'admin.role_mgmt.page.demos',
+    pages: [{ key: 'demos', labelKey: 'admin.role_mgmt.page.demos' }],
+  },
+  {
     key: 'my_history',
     labelKey: 'admin.role_mgmt.page.my_history',
     pages: [{ key: 'my_history', labelKey: 'admin.role_mgmt.page.my_history' }],

@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarClock, LayoutDashboard, NotebookPen, History, LifeBuoy, Settings, SlidersHorizontal, type LucideIcon } from 'lucide-react'
+import { CalendarDays, CalendarClock, LayoutDashboard, NotebookPen, History, LifeBuoy, Presentation, Settings, SlidersHorizontal, type LucideIcon } from 'lucide-react'
 import { hasPermission, type CurrentUser } from '../hooks/useCurrentUser.js'
 
 // v1.420.0: the app's top-level pages, shared by the sidebar (nav.tsx) and the
@@ -14,6 +14,8 @@ export interface AppPage {
   // Role Management page key; the page is hidden when the user lacks it.
   pageKey: string
   section: NavSectionKey
+  // True for a Demos page: hidden while Demos is switched off (Admin → Demo Content → Demo Settings).
+  needsDemos?: boolean
 }
 
 export const APP_PAGES: AppPage[] = [
@@ -25,6 +27,9 @@ export const APP_PAGES: AppPage[] = [
   // self-gates detail by role server-side.
   { to: '/scheduling', labelKey: 'nav.scheduling', icon: CalendarClock, pageKey: 'scheduling', section: 'work' },
   { to: '/notes', labelKey: 'nav.my_notes', icon: NotebookPen, pageKey: 'notes', section: 'work' },
+  // v1.492.0: Demos (docs/demos.md). Granted to every role by migration 0194;
+  // shown only while Demos is on.
+  { to: '/demos', labelKey: 'nav.demos', icon: Presentation, pageKey: 'demos', section: 'work', needsDemos: true },
   // v1.214.0: read-only pre-ImpactIQ Salesforce history. Seeded granted
   // for every role in migration 0111.
   { to: '/my-history', labelKey: 'nav.my_history', icon: History, pageKey: 'my_history', section: 'insights' },
@@ -38,8 +43,8 @@ export const APP_PAGES: AppPage[] = [
 
 export const SETTINGS_PAGE: Omit<AppPage, 'section'> = { to: '/settings', labelKey: 'nav.settings', icon: SlidersHorizontal, pageKey: 'settings' }
 
-export function visibleAppPages(user: CurrentUser | null): AppPage[] {
-  return APP_PAGES.filter((p) => hasPermission(user, p.pageKey))
+export function visibleAppPages(user: CurrentUser | null, demosEnabled: boolean): AppPage[] {
+  return APP_PAGES.filter((p) => hasPermission(user, p.pageKey) && (!p.needsDemos || demosEnabled))
 }
 
 // A link is active on its own path and anything below it (Guide on

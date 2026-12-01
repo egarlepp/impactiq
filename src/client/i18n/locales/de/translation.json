@@ -75,7 +75,8 @@
       "insights": "Einblicke",
       "learn": "Lernen",
       "admin": "Verwaltung"
-    }
+    },
+    "demos": "Demos"
   },
   "settings": {
     "title": "Meine Einstellungen",
@@ -2034,7 +2035,8 @@
         "admin_demo_competitors": "Admin → Wettbewerberkarten",
         "admin_demo_rescue": "Admin → Rescue-Me-Antworten",
         "admin_demo_roles": "Admin → Demo-Rollen",
-        "admin_demo_pains": "Admin → Pain Points"
+        "admin_demo_pains": "Admin → Pain Points",
+        "demos": "Demos"
       },
       "count_summary": "{{granted}}/{{total}} für {{role}} freigegeben"
     },
@@ -5453,7 +5455,11 @@
       "role_invalid": "Prüfen Sie die Rolle: Sie braucht einen Namen mit höchstens 200 Zeichen.",
       "role_duplicate": "Es gibt bereits eine Rolle mit diesem Namen.",
       "pain_invalid": "Prüfen Sie den Pain Point: Er braucht einen Namen und entweder alle Produkte oder mindestens ein ausgewähltes Produkt.",
-      "pain_duplicate": "Es gibt bereits einen Pain Point mit diesem Namen."
+      "pain_duplicate": "Es gibt bereits einen Pain Point mit diesem Namen.",
+      "demo_invalid": "Prüfen Sie die Demo: Sie braucht einen Namen, mindestens ein Produkt und eine Termindauer zwischen 10 und 480 Minuten.",
+      "product_not_available": "Eines dieser Produkte ist für dieses Team nicht für Demos veröffentlicht.",
+      "pain_not_found": "Diesen Pain Point gibt es nicht mehr. Wählen Sie einen anderen.",
+      "demo_not_editable": "Diese Demo wurde bereits durchgeführt, ihr Plan kann nicht mehr geändert werden."
     },
     "products": {
       "import_invalid": "Wählen Sie mindestens einen Eintrag zum Importieren aus."
@@ -6140,6 +6146,107 @@
       "failed": "Fehlgeschlagen",
       "pending": "Wartend",
       "retrying": "Wird wiederholt"
+    }
+  },
+  "demos": {
+    "plan_a_demo": "Demo planen",
+    "subtitle": "Ihre geplanten Demos und der Plan für jede einzelne.",
+    "subtitle_new": "Wählen Sie die Produkte, die Termindauer und die Teilnehmenden.",
+    "subtitle_edit": "Ändern Sie diese Demo. Der Plan aktualisiert sich dabei.",
+    "subtitle_sheet": "Was gezeigt wird, in Reihenfolge und passend zum Termin.",
+    "no_time": "Kein Termin",
+    "no_length": "Keine feste Dauer",
+    "minutes": "{{count}} Min.",
+    "no_team": "Sie gehören noch keinem Team an, daher gibt es keine Produktliste für die Planung. Bitten Sie einen Admin, Sie einem Team hinzuzufügen.",
+    "not_found": "Diese Demo existiert nicht oder Sie haben keinen Zugriff darauf.",
+    "status": {
+      "planned": "Geplant",
+      "starting_soon": "Beginnt bald",
+      "meeting_passed": "Termin vorbei",
+      "in_progress": "Läuft",
+      "completed": "Abgeschlossen",
+      "abandoned": "Abgebrochen"
+    },
+    "list": {
+      "scope_label": "Anzeigen",
+      "scope_mine": "Meine Demos",
+      "scope_team": "Demos meines Teams",
+      "count": "Demos: {{count}}",
+      "empty": "Sie haben noch keine Demo geplant.",
+      "empty_team": "In Ihren Teams hat noch niemand eine Demo geplant.",
+      "empty_hint": "„Demo planen“ erstellt aus den Demo-Schritten Ihrer Produkte einen Ablaufplan, gekürzt auf die Termindauer.",
+      "roles": "Teilnehmende: {{count}}"
+    },
+    "form": {
+      "section_meeting": "Der Termin",
+      "field_title": "Für wen ist die Demo?",
+      "field_title_placeholder": "z. B. Initech, Security-Team",
+      "field_when": "Terminzeit",
+      "field_when_hint": "In Ihrer eigenen Zeitzone. Leer lassen, wenn noch kein Termin feststeht.",
+      "field_length": "Termindauer",
+      "length_none": "Keine feste Dauer",
+      "length_custom": "Minuten",
+      "field_length_hint": "Der Plan wird passend gekürzt, mit Zeit für Fragen. {{min}} bis {{max}} Minuten, oder keine feste Dauer, um alle Schritte zu behalten.",
+      "field_products": "Produkte",
+      "field_products_hint": "Bis zu {{max}}. Die Demo folgt der Reihenfolge, in der Sie sie anhaken, und hat nur einen Einstieg und einen Abschluss.",
+      "no_products": "Für dieses Team ist noch kein Produkt für Demos veröffentlicht. Ein App-Admin veröffentlicht Produkte unter Admin → Produkte.",
+      "product_retired": "Wird für neue Demos nicht mehr angeboten. Bleibt in dieser Demo, bis Sie den Haken entfernen.",
+      "product_steps": "Schritte: {{count}} · {{minutes}} Min.",
+      "field_roles": "Wer nimmt teil",
+      "no_roles": "Es wurden noch keine Demo-Rollen eingerichtet.",
+      "roles_earlier": "Früher gewählt",
+      "roles_other": "Sonstige",
+      "section_goal": "Ziel",
+      "field_pain": "Wichtigster Pain Point",
+      "pain_none": "Nicht gewählt",
+      "field_pain_hint": "Pain Points für die gewählten Produkte stehen zuerst.",
+      "field_outcomes": "Wozu soll diese Demo führen?",
+      "outcome_other": "Beschreiben Sie, was Sie erwarten",
+      "field_notes": "Vorbereitungsnotizen",
+      "field_notes_placeholder": "Alles, woran Sie vor dem Termin denken möchten.",
+      "plan_title": "Was passt",
+      "plan_empty": "Wählen Sie ein Produkt, um den Plan zu sehen.",
+      "plan_no_steps": "Die gewählten Produkte haben noch keine Demo-Schritte.",
+      "save_changes": "Änderungen speichern",
+      "save_new": "Demo speichern"
+    },
+    "plan": {
+      "steps_minutes": "Schritte: {{count}} · {{minutes}} Min.",
+      "reserve": "{{minutes}} Min. für Fragen reserviert",
+      "cut_count": "Aus Zeitgründen weggelassen: {{count}}",
+      "cut_title": "Weggelassen, damit es in den Termin passt"
+    },
+    "outcome": {
+      "evaluation": "Evaluierung oder Test",
+      "decision": "Geschäftsabschluss oder kaufmännische Entscheidung",
+      "another_demo": "Eine weitere Demo",
+      "deep_dive": "Technischer Deep Dive oder Architektur-Review",
+      "security_review": "Sicherheits- oder Compliance-Prüfung",
+      "proposal": "Angebot, Preise oder Kostenvoranschlag",
+      "executive_briefing": "Executive Briefing",
+      "shortlist": "Shortlist für eine Ausschreibung oder Evaluierung",
+      "expansion": "Erweiterung oder Verlängerung",
+      "education": "Nur Information, keine Entscheidung erwartet",
+      "other": "Sonstiges"
+    },
+    "sheet": {
+      "delete_confirm": "Demo „{{title}}“ löschen? Dies kann nicht rückgängig gemacht werden.",
+      "when": "Terminzeit",
+      "length": "Termindauer",
+      "not_set": "Nicht festgelegt",
+      "owner": "Geplant von",
+      "back": "Alle Demos",
+      "print": "Drucken",
+      "kicker": "Ablaufplan",
+      "steps_title": "Schritte",
+      "say": "Sagen",
+      "do": "Zeigen",
+      "land": "Kernaussagen",
+      "check_in": "Nachfragen",
+      "discovery_title": "Discovery-Fragen",
+      "closing_title": "Abschlussfrage",
+      "objections_title": "Wahrscheinliche Einwände",
+      "competitors_title": "Wettbewerber"
     }
   }
 }
