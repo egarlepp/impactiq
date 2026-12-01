@@ -20,16 +20,17 @@ export interface AppPage {
 
 export const APP_PAGES: AppPage[] = [
   { to: '/', labelKey: 'nav.activities', icon: CalendarDays, pageKey: 'activities', section: 'work' },
+  // v1.492.0: Demos (docs/demos.md). Granted to every role by migration 0194;
+  // shown only while Demos is on. Right under Activities in Work (v1.493.0).
+  { to: '/demos', labelKey: 'nav.demos', icon: Presentation, pageKey: 'demos', section: 'work', needsDemos: true },
   { to: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, pageKey: 'dashboard', section: 'insights' },
   // Scheduling + My Notes are registered in Role Management and seeded
   // granted for every role (migration 0093), so everyone sees them by
   // default; admins can revoke via the page-key matrix. The page still
   // self-gates detail by role server-side.
   { to: '/scheduling', labelKey: 'nav.scheduling', icon: CalendarClock, pageKey: 'scheduling', section: 'work' },
+  // My Notes closes the Work section (v1.493.0).
   { to: '/notes', labelKey: 'nav.my_notes', icon: NotebookPen, pageKey: 'notes', section: 'work' },
-  // v1.492.0: Demos (docs/demos.md). Granted to every role by migration 0194;
-  // shown only while Demos is on.
-  { to: '/demos', labelKey: 'nav.demos', icon: Presentation, pageKey: 'demos', section: 'work', needsDemos: true },
   // v1.214.0: read-only pre-ImpactIQ Salesforce history. Seeded granted
   // for every role in migration 0111.
   { to: '/my-history', labelKey: 'nav.my_history', icon: History, pageKey: 'my_history', section: 'insights' },

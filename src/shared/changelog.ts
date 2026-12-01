@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.493.0',
+    date: '2026-12-01',
+    highlights: [
+      { category: 'feature', text: 'Activity types have a "This is a demo type" checkbox (Admin, Activity Types). Your activities of such a type show a demo button: Plan a Demo until an hour before, Start a Demo inside the hour, then Review demo or Log a demo. The plan starts from the activity\'s name, time and length.' },
+      { category: 'feature', text: 'Plan a Demo can attach notes from My Notes next to the typed prep notes. They show on the run sheet; a note marked private stays with you and App Admins.' },
+      { category: 'feature', text: 'Demo Data now plans sample demos (past ones tied to Demo activities, upcoming ones for you) with notes attached, so the Demos page has something to show.' },
+      { category: 'improvement', text: 'Sidebar order in Work: Demos sits right under Activities, and My Notes moved to the bottom.' },
+    ],
+  },
+  {
     version: '1.492.0',
     date: '2026-11-30',
     highlights: [

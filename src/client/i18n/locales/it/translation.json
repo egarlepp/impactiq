@@ -2631,7 +2631,8 @@
           "subtypeOrder": "Sottotipi",
           "assignedToTeam": "Assegnato al team",
           "guideDistinctions": "Guida: distinzioni",
-          "subtypesEnabled": "Abilita sottotipi"
+          "subtypesEnabled": "Abilita sottotipi",
+          "isDemoType": "Tipo di demo"
         },
         "import": "Importa",
         "assessments_applied": "Valutazioni IA: {{created}} create, {{updated}} aggiornate, {{assigned}} assegnazioni aggiunte.",
@@ -2679,7 +2680,10 @@
       "sf_picklist_value_default_option": "— usa il nome del tipo di attività —",
       "sf_picklist_value_hint": "Lascia vuoto per scrivere il nome del tipo di attività in {{crm}}. Imposta un valore sostitutivo per far confluire più tipi di attività nello stesso valore di tipo {{crmShort}}.",
       "sf_picklist_value_arrow": "→ {{crmShort}}:",
-      "fallback_hint_v2": "Usato solo quando {{crm}} non offre più questo valore. Condiviso da tutti i tipi di attività associati allo stesso valore {{crmShort}}."
+      "fallback_hint_v2": "Usato solo quando {{crm}} non offre più questo valore. Condiviso da tutti i tipi di attività associati allo stesso valore {{crmShort}}.",
+      "demo_type_label": "Questo è un tipo di demo",
+      "demo_type_hint": "(le attività di questo tipo mostrano il pulsante \"Pianifica una demo\")",
+      "demo_type_badge": "Tipo di demo"
     },
     "icon_picker": {
       "pick": "Scegli icona",
@@ -5479,7 +5483,10 @@
       "demo_invalid": "Controlla la demo: servono un nome, almeno un prodotto e una durata della riunione tra 10 e 480 minuti.",
       "product_not_available": "Uno di questi prodotti non è pubblicato per le demo in questo team.",
       "pain_not_found": "Quel problema non esiste più. Scegline un altro.",
-      "demo_not_editable": "Questa demo è già stata svolta, quindi il piano non può più essere modificato."
+      "demo_not_editable": "Questa demo è già stata svolta, quindi il piano non può più essere modificato.",
+      "activity_not_available": "Quell'attività non è tua o appartiene a un altro team, quindi non è possibile pianificare una demo a partire da essa.",
+      "activity_has_demo": "Una demo è già pianificata a partire da questa attività.",
+      "note_not_available": "Una di quelle note non è tua, quindi non può essere allegata a questa demo."
     },
     "products": {
       "import_invalid": "Scegli almeno un elemento da importare."
@@ -6208,7 +6215,8 @@
       "plan_empty": "Scegli un prodotto per vedere il piano.",
       "plan_no_steps": "I prodotti scelti non hanno ancora passaggi demo.",
       "save_changes": "Salva modifiche",
-      "save_new": "Salva demo"
+      "save_new": "Salva demo",
+      "from_activity": "Dalla tua attività. Nome, orario e durata sono già compilati; modificali se serve."
     },
     "plan": {
       "steps_minutes": "Passaggi: {{count}} · {{minutes}} min",
@@ -6247,6 +6255,28 @@
       "closing_title": "Domanda di chiusura",
       "objections_title": "Obiezioni probabili",
       "competitors_title": "Concorrenti"
+    },
+    "activity": {
+      "plan": "Pianifica una demo",
+      "plan_hint": "Pianifica la demo di questa riunione: prodotti, partecipanti e ciò che rientra nel tempo.",
+      "start": "Avvia una demo",
+      "start_hint": "Questa riunione inizia entro un'ora. Apri la sua demo.",
+      "review": "Rivedi la demo",
+      "review_hint": "Apri la demo pianificata per questa riunione.",
+      "log": "Registra una demo",
+      "log_hint": "Nessuna demo è stata pianificata per questa riunione. Annota ciò che è stato mostrato.",
+      "not_found": "Questa attività non esiste o non è tua."
+    },
+    "notes": {
+      "field": "Note da Le mie note",
+      "field_hint": "Allega note scritte su attività precedenti. Compaiono nella scaletta, sotto le note di preparazione.",
+      "attach": "Allega da Le mie note",
+      "remove": "Rimuovi da questa demo",
+      "none": "Non hai ancora scritto note. Le note si scrivono su un'attività e sono elencate in Le mie note.",
+      "search": "Cerca nelle tue note",
+      "no_match": "Nessuna nota corrisponde.",
+      "hint": "Sono elencate le tue note più recenti. Fino a {{max}} per demo.",
+      "private": "Privata"
     }
   }
 }

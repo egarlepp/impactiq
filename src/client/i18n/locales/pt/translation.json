@@ -2611,7 +2611,8 @@
           "subtypeOrder": "Subtipos",
           "assignedToTeam": "Atribuído à equipe",
           "guideDistinctions": "Guia: distinções",
-          "subtypesEnabled": "Ativar subtipos"
+          "subtypesEnabled": "Ativar subtipos",
+          "isDemoType": "Tipo de demo"
         },
         "import": "Importar",
         "assessments_applied": "Avaliações de IA: {{created}} criadas, {{updated}} atualizadas, {{assigned}} atribuições adicionadas.",
@@ -2659,7 +2660,10 @@
       "sf_picklist_value_default_option": "— usar o nome do tipo de atividade —",
       "sf_picklist_value_hint": "Deixe em branco para gravar o nome do tipo de atividade no {{crm}}. Defina um valor substituto para que vários tipos de atividade usem o mesmo valor de tipo do {{crmShort}}.",
       "sf_picklist_value_arrow": "→ {{crmShort}}:",
-      "fallback_hint_v2": "Usado apenas quando o {{crm}} não oferece mais este valor. Compartilhado por todos os tipos de atividade associados ao mesmo valor do {{crmShort}}."
+      "fallback_hint_v2": "Usado apenas quando o {{crm}} não oferece mais este valor. Compartilhado por todos os tipos de atividade associados ao mesmo valor do {{crmShort}}.",
+      "demo_type_label": "Este é um tipo de demo",
+      "demo_type_hint": "(as atividades deste tipo recebem o botão \"Planejar uma demo\")",
+      "demo_type_badge": "Tipo de demo"
     },
     "icon_picker": {
       "pick": "Escolher ícone",
@@ -5459,7 +5463,10 @@
       "demo_invalid": "Verifique a demo: ela precisa de um nome, pelo menos um produto e uma duração de reunião entre 10 e 480 minutos.",
       "product_not_available": "Um desses produtos não está publicado para demos nesta equipe.",
       "pain_not_found": "Essa dor não existe mais. Escolha outra.",
-      "demo_not_editable": "Esta demo já foi realizada, então o plano não pode mais ser alterado."
+      "demo_not_editable": "Esta demo já foi realizada, então o plano não pode mais ser alterado.",
+      "activity_not_available": "Essa atividade não é sua ou pertence a outra equipe, portanto não é possível planejar uma demo a partir dela.",
+      "activity_has_demo": "Já existe uma demo planejada a partir desta atividade.",
+      "note_not_available": "Uma dessas notas não é sua, portanto não pode ser anexada a esta demo."
     },
     "products": {
       "import_invalid": "Escolha pelo menos um item para importar."
@@ -6208,7 +6215,8 @@
       "plan_empty": "Escolha um produto para ver o plano.",
       "plan_no_steps": "Os produtos escolhidos ainda não têm etapas de demo.",
       "save_changes": "Salvar alterações",
-      "save_new": "Salvar demo"
+      "save_new": "Salvar demo",
+      "from_activity": "A partir da sua atividade. O nome, o horário e a duração já estão preenchidos; altere se precisar."
     },
     "plan": {
       "steps_minutes": "Etapas: {{count}} · {{minutes}} min",
@@ -6247,6 +6255,28 @@
       "closing_title": "Pergunta de encerramento",
       "objections_title": "Objeções prováveis",
       "competitors_title": "Concorrentes"
+    },
+    "activity": {
+      "plan": "Planejar uma demo",
+      "plan_hint": "Planeje a demo desta reunião: produtos, participantes e o que cabe no tempo.",
+      "start": "Iniciar uma demo",
+      "start_hint": "Esta reunião começa em menos de uma hora. Abra a demo dela.",
+      "review": "Revisar a demo",
+      "review_hint": "Abra a demo planejada para esta reunião.",
+      "log": "Registrar uma demo",
+      "log_hint": "Nenhuma demo foi planejada para esta reunião. Registre o que foi mostrado.",
+      "not_found": "Esta atividade não existe ou não é sua."
+    },
+    "notes": {
+      "field": "Notas de Minhas notas",
+      "field_hint": "Anexe notas que você escreveu em atividades anteriores. Elas aparecem no roteiro, abaixo das suas notas de preparação.",
+      "attach": "Anexar de Minhas notas",
+      "remove": "Remover desta demo",
+      "none": "Você ainda não escreveu nenhuma nota. As notas são escritas em uma atividade e listadas em Minhas notas.",
+      "search": "Pesquisar nas suas notas",
+      "no_match": "Nenhuma nota corresponde.",
+      "hint": "Suas notas mais recentes são listadas. Até {{max}} por demo.",
+      "private": "Privada"
     }
   }
 }

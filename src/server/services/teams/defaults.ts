@@ -163,6 +163,7 @@ export async function applyDefaultTeamConfig(db: Db, teamId: string): Promise<vo
         sortOrder: t.sortOrder,
         icon: DEFAULT_ACTIVITY_TYPE_STYLES[t.name]?.icon ?? null,
         color: DEFAULT_ACTIVITY_TYPE_STYLES[t.name]?.color ?? null,
+        isDemoType: t.name === 'Demo',
       })),
     )
     .returning()

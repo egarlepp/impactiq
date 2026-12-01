@@ -1,0 +1,198 @@
+import { and, desc, eq, inArray } from 'drizzle-orm'
+import { db } from '../../db/index.js'
+import { activities, activityNotes, demoNotes, demoPains, demoProducts, demos, teamActivityTypes } from '../../../../drizzle/schema.js'
+import { MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../../shared/demoPlan.js'
+import type { ExpectedOutcomeKey } from '../../../shared/demoRecord.js'
+
+// Sample planned demos for Demo Data (v1.493.0), so the Demos page and the
+// demo button on activities have something to show. Every demo belongs to the
+// demo team, so it goes with the team on Remove. Each plans one or two of the
+// demo products that carry sample demo content (demoContentFixtures.ts).
+
+interface DemoRecordFixture {
+  /** Demo products by name without the prefix. */
+  products: string[]
+  pain: string | null
+  roles: string[]
+  outcomes: ExpectedOutcomeKey[]
+  audience: string
+  notes: string
+}
+
+/** Used in turn for the demos planned from past activities and the upcoming ones. */
+export const DEMO_RECORD_FIXTURES: DemoRecordFixture[] = [
+  {
+    products: ['Core Platform'], pain: 'No clear owner for requests', audience: 'operations team',
+    roles: ['Operations Manager', 'Business Analyst'], outcomes: ['evaluation'],
+    notes: 'They route requests by email today. Keep it on intake and ownership; skip reporting unless asked.',
+  },
+  {
+    products: ['Analytics'], pain: 'Monthly reporting is built by hand', audience: 'finance and operations',
+    roles: ['VP Operations', 'Business Analyst'], outcomes: ['deep_dive', 'proposal'],
+    notes: 'Their month-end pack takes four days. Bring a board with their own measures if the sample data allows.',
+  },
+  {
+    products: ['Security Add-on', 'Core Platform'], pain: 'Audit findings on access reviews', audience: 'security team',
+    roles: ['Security Lead', 'Compliance Officer', 'IT Director'], outcomes: ['security_review'],
+    notes: 'An audit is due next quarter. Lead with access reviews and the leaver flow.',
+  },
+  {
+    products: ['Integrations Hub'], pain: 'The same data is typed into several systems', audience: 'IT team',
+    roles: ['Integration Developer', 'System Administrator'], outcomes: ['evaluation', 'another_demo'],
+    notes: 'Two systems matter to them: the ERP and the ticketing tool. Show one sync end to end.',
+  },
+  {
+    products: ['Core Platform', 'Analytics'], pain: 'Too many tools that do not talk to each other', audience: 'executive briefing',
+    roles: ['Chief Operating Officer', 'Chief Information Officer'], outcomes: ['executive_briefing', 'decision'],
+    notes: 'Thirty minutes of attention at most. Open with the outcome, one workflow, one board, then stop.',
+  },
+  {
+    products: ['Security Add-on'], pain: 'Leavers keep access for too long', audience: 'IT and HR',
+    roles: ['IT Director', 'System Administrator'], outcomes: ['shortlist'],
+    notes: 'They are comparing two vendors. Be ready for the pricing question.',
+  },
+]
+
+/** An activity the generator made, with what a demo planned from it needs. */
+export interface DemoRecordActivity {
+  id: string
+  userId: string
+  activityTypeId: string
+  title: string
+  accountName: string | null
+  start: Date
+  end: Date
+}
+
+const HOUR = 3600_000
+/** The most demos planned from one person's past activities. */
+const LINKED_PER_PERSON = 2
+/** The most people whose past demo activities get a demo. */
+const LINKED_PEOPLE = 4
+/** When the admin's upcoming demos start, from now, and how long they are. */
+const UPCOMING: { inHours: number; minutes: number | null }[] = [
+  { inHours: 0.4, minutes: 45 }, // inside the hour: Start a Demo
+  { inHours: 50, minutes: 60 },
+  { inHours: 146, minutes: 30 },
+  { inHours: 0, minutes: null }, // no meeting time yet
+]
+
+const clampMinutes = (start: Date, end: Date): number =>
+  Math.min(MAX_MEETING_MINUTES, Math.max(MIN_MEETING_MINUTES, Math.round((end.getTime() - start.getTime()) / 60_000)))
+
+/**
+ * Marks the demo team's Demo type as a demo type and plans sample demos:
+ * a couple from each of the first few people's past Demo activities (those
+ * show Review demo), and upcoming ones owned by the generating admin (one
+ * inside the hour, two later, one with no time yet). Returns how many it made.
+ */
+export async function seedDemoRecords(opts: {
+  teamId: string
+  adminUserId: string
+  /** The Demo activity type of the demo team, if it has one. */
+  demoTypeId: string | null
+  productIdByName: ReadonlyMap<string, string>
+  activities: readonly DemoRecordActivity[]
+  now: Date
+}): Promise<number> {
+  const { teamId, adminUserId, demoTypeId, productIdByName, activities, now } = opts
+  if (demoTypeId) await db.update(teamActivityTypes).set({ isDemoType: true }).where(eq(teamActivityTypes.id, demoTypeId))
+
+  const painByLabel = new Map((await db.select({ id: demoPains.id, label: demoPains.label }).from(demoPains)).map((p) => [p.label.toLowerCase(), p]))
+  let made = 0
+  let turn = 0
+
+  async function plan(args: { userId: string; title: (audience: string) => string; start: Date | null; minutes: number | null; activityId: string | null }): Promise<void> {
+    const fixture = DEMO_RECORD_FIXTURES[turn % DEMO_RECORD_FIXTURES.length]!
+    turn += 1
+    const productIds = fixture.products.map((n) => productIdByName.get(n)).filter((id): id is string => !!id)
+    if (productIds.length === 0) return
+    const pain = fixture.pain ? painByLabel.get(fixture.pain.toLowerCase()) ?? null : null
+    const [row] = await db.insert(demos).values({
+      userId: args.userId,
+      teamId,
+      activityId: args.activityId,
+      title: args.title(fixture.audience),
+      scheduledStart: args.start,
+      meetingMinutes: args.minutes,
+      painId: pain?.id ?? null,
+      painLabel: pain?.label ?? null,
+      roles: fixture.roles,
+      expectedOutcomes: fixture.outcomes,
+      notes: fixture.notes,
+    }).returning({ id: demos.id })
+    if (!row) return
+    await db.insert(demoProducts).values(productIds.map((productId, position) => ({ demoId: row.id, productId, position })))
+    made += 1
+  }
+
+  // Demos planned from past Demo activities, newest first, a few people only.
+  const demoActivities = demoTypeId
+    // Customer demos only: an internal one has no account to name the demo after.
+    ? activities.filter((a) => a.activityTypeId === demoTypeId && !!a.accountName && a.end.getTime() <= now.getTime())
+    : []
+  const byPerson = new Map<string, DemoRecordActivity[]>()
+  for (const a of [...demoActivities].sort((x, y) => y.start.getTime() - x.start.getTime())) {
+    byPerson.set(a.userId, [...(byPerson.get(a.userId) ?? []), a])
+  }
+  // The admin first, so their own week shows a Review demo when they have a Demo activity.
+  const owners = [...byPerson.keys()].sort((a, b) => Number(b === adminUserId) - Number(a === adminUserId)).slice(0, LINKED_PEOPLE)
+  for (const userId of owners) {
+    for (const a of byPerson.get(userId)!.slice(0, LINKED_PER_PERSON)) {
+      await plan({
+        userId,
+        title: (audience) => `${a.accountName ?? a.title}, ${audience}`,
+        start: a.start,
+        minutes: clampMinutes(a.start, a.end),
+        activityId: a.id,
+      })
+    }
+  }
+
+  // Upcoming demos for the generating admin, named after accounts in the demo data.
+  const accounts = [...new Set(activities.map((a) => a.accountName).filter((n): n is string => !!n))]
+  for (const [i, slot] of UPCOMING.entries()) {
+    const account = accounts[i % Math.max(accounts.length, 1)] ?? 'Acme Corp'
+    await plan({
+      userId: adminUserId,
+      title: (audience) => `${account}, ${audience}`,
+      start: slot.minutes === null ? null : new Date(now.getTime() + slot.inHours * HOUR),
+      minutes: slot.minutes,
+      activityId: null,
+    })
+  }
+  return made
+}
+
+/** How many of the owner's notes each sample demo gets. */
+const NOTES_PER_DEMO = 2
+
+/**
+ * Attaches a couple of each owner's own shared notes to the sample demos, so
+ * the run sheet shows notes from My Notes. Run after the demo notes exist.
+ * A person with few notes gets them on the demos nearest to now; each demo
+ * gets different notes.
+ */
+export async function attachDemoRecordNotes(teamId: string, now: Date = new Date()): Promise<number> {
+  const rowsOfTeam = await db.select({ id: demos.id, userId: demos.userId, start: demos.scheduledStart }).from(demos).where(eq(demos.teamId, teamId))
+  if (rowsOfTeam.length === 0) return 0
+  // Nearest to now first, so the demo a person opens next is the one with notes when they have few.
+  const distance = (d: { start: Date | null }) => (d.start ? Math.abs(d.start.getTime() - now.getTime()) : Number.MAX_SAFE_INTEGER)
+  const planned = [...rowsOfTeam].sort((a, b) => distance(a) - distance(b) || a.id.localeCompare(b.id))
+  const owners = [...new Set(planned.map((d) => d.userId))]
+  const notes = await db.select({ id: activityNotes.id, createdBy: activityNotes.createdBy }).from(activityNotes)
+    .innerJoin(activities, eq(activities.id, activityNotes.activityId))
+    .where(and(eq(activities.teamId, teamId), inArray(activityNotes.createdBy, owners), eq(activityNotes.isPrivate, false)))
+    .orderBy(desc(activityNotes.createdAt), activityNotes.id)
+  const next = new Map<string, number>()
+  const rows: (typeof demoNotes.$inferInsert)[] = []
+  for (const d of planned) {
+    const mine = notes.filter((n) => n.createdBy === d.userId)
+    const from = next.get(d.userId) ?? 0
+    const picked = mine.slice(from, from + NOTES_PER_DEMO)
+    next.set(d.userId, from + picked.length)
+    picked.forEach((n, position) => rows.push({ demoId: d.id, noteId: n.id, position }))
+  }
+  if (rows.length > 0) await db.insert(demoNotes).values(rows)
+  return rows.length
+}

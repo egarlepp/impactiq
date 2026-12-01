@@ -39,7 +39,7 @@ async function typesFor(teamId: string) {
 async function seedSource() {
   const team = await makeTeam({ guideDistinctions: 'Discovery vs Demo', subtypesEnabled: true })
   const demo = await addType(team.id, {
-    name: 'Demo', icon: 'presentation', color: '#112233', sortOrder: 1, isDefaultSuggestion: true,
+    name: 'Demo', icon: 'presentation', color: '#112233', sortOrder: 1, isDefaultSuggestion: true, isDemoType: true,
     useThisWhen: 'Showing the product', usuallyAttachTo: 'Opportunity', examples: 'A tailored demo', crmPicklistValue: 'Demo',
   })
   await testDb.insert(schema.teamActivityTypeSubtypes).values([
@@ -64,6 +64,7 @@ describe('activity types export / import', () => {
     const demo = doc.activityTypes.find((t) => t.name === 'Demo')!
     expect(demo.icon).toBe('presentation')
     expect(demo.isDefaultSuggestion).toBe(true)
+    expect(demo.isDemoType).toBe(true)
     expect(demo.subtypes.map((s) => s.name)).toEqual(['Technical Demo', 'Executive Demo'])
     expect(demo.sfExtras[0]!.config).toMatchObject({ sobject: 'Evaluations__c' })
     expect(demo.sfPicklistConfig).toEqual({ isActive: true, fallbackValue: 'Meeting' })
@@ -126,6 +127,7 @@ describe('activity types export / import', () => {
     const demoAfter = rows.find((r) => r.id === demo.id)!
     expect(demoAfter.icon).toBe('presentation')
     expect(demoAfter.isDefaultSuggestion).toBe(true)
+    expect(demoAfter.isDemoType).toBe(true)
     expect(rows.find((r) => r.id === other.id)!.isDefaultSuggestion).toBe(false) // one star per team
 
     const subs = await testDb.select().from(schema.teamActivityTypeSubtypes).where(eq(schema.teamActivityTypeSubtypes.teamActivityTypeId, demo.id))

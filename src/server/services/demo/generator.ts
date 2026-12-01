@@ -47,6 +47,7 @@ import { buildDemoGong, DEMO_GONG_MODEL, removeDemoGong, seedDemoGong } from './
 import { buildDemoAssessmentScores, removeDemoAssessments, seedDemoAssessments, seedDemoAssessmentScores } from './assessmentFixtures.js'
 import { seedDemoNoteProfiles } from './profileFixtures.js'
 import { removeDemoContent, seedDemoContent } from './demoContentFixtures.js'
+import { attachDemoRecordNotes, seedDemoRecords } from './demoRecordFixtures.js'
 import { getCrmProviderId } from '../crm/providerSetting.js'
 import { getEffectiveCrmFeatures } from '../crm/features.js'
 import { HUBSPOT_PROJECTS_OBJECT_TYPE_ID } from '../../../shared/hubspot.js'
@@ -874,11 +875,8 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
   }
   // Sample Demos content for four of them (v1.490.0): steps, discovery
   // questions, objections, competitor cards, roles, pains, Rescue Me answers.
-  await seedDemoContent({
-    adminUserId,
-    productIdByName: new Map(insertedProducts.map((p) => [p.name.slice(DEMO_PRODUCT_PREFIX.length), p.id])),
-    now,
-  })
+  const demoProductIdByName = new Map(insertedProducts.map((p) => [p.name.slice(DEMO_PRODUCT_PREFIX.length), p.id]))
+  await seedDemoContent({ adminUserId, productIdByName: demoProductIdByName, now })
 
   // Bulk insert in chunks of 500 to keep parameter counts sane. We collect
   // returned IDs so we can distribute product links across them.
@@ -893,6 +891,24 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
     for (const row of inserted) insertedActivityIds.push(row.id)
     activitiesCreated += chunk.length
   }
+
+  // Sample planned demos (v1.493.0): the Demo type is marked as a demo type,
+  // a few past Demo activities get the demo planned from them, and the admin
+  // gets upcoming ones. They go with the demo team on Remove.
+  await seedDemoRecords({
+    teamId,
+    adminUserId,
+    demoTypeId: typeByName.get('Demo')?.id ?? null,
+    productIdByName: demoProductIdByName,
+    activities: activityRows.flatMap((row, i) => {
+      const id = insertedActivityIds[i]
+      return id ? [{
+        id, userId: row.userId, activityTypeId: row.activityTypeId, title: row.title,
+        accountName: row.crmAccountName ?? null, start: row.startDatetime, end: row.endDatetime,
+      }] : []
+    }),
+    now,
+  })
 
   // Ticket snapshots and Non-Activity marks need the inserted rows.
   const ticketRows = exceptions.tickets
@@ -933,6 +949,9 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
     insertedNotes.push(...await db.insert(activityNotes).values(noteRows.slice(i, i + 500))
       .returning({ id: activityNotes.id, activityId: activityNotes.activityId, isPrivate: activityNotes.isPrivate }))
   }
+
+  // The sample demos get a couple of their owner's notes attached (v1.493.0).
+  await attachDemoRecordNotes(teamId, now)
 
   // 5d. Sample Gong calls "imported" for recent customer meetings, with
   // transcripts and AI Notes in mixed review states. Never sent to Gong or

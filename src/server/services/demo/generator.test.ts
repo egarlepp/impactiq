@@ -423,7 +423,39 @@ describe('demo data', () => {
     const answerLinks = await testDb.select().from(schema.demoRescueAnswerProducts)
     expect(answers.every((a) => a.allProducts || answerLinks.some((l) => l.answerId === a.id))).toBe(true)
 
+    // Sample planned demos: the demo team's Demo type is marked, each demo has
+    // published products, and one is planned from a past Demo activity at most once.
+    const demoTeam = (await testDb.select().from(schema.teams)).find((t) => t.slug === gen.DEMO_TEAM_SLUG)!
+    const demoType = (await testDb.select().from(schema.teamActivityTypes).where(eq(schema.teamActivityTypes.teamId, demoTeam.id))).filter((t) => t.isDemoType)
+    expect(demoType.map((t) => t.name)).toEqual(['Demo'])
+    const planned = await testDb.select().from(schema.demos)
+    expect(planned.length).toBeGreaterThanOrEqual(4)
+    expect(planned.every((d) => d.teamId === demoTeam.id && d.status === 'planned' && d.roles.length > 0 && d.painLabel)).toBe(true)
+    const mine = planned.filter((d) => d.userId === admin!.id)
+    expect(mine.filter((d) => d.scheduledStart && d.scheduledStart.getTime() > Date.now())).toHaveLength(3)
+    expect(mine.filter((d) => !d.scheduledStart)).toHaveLength(1)
+    const linked = planned.filter((d) => d.activityId)
+    expect(new Set(linked.map((d) => d.activityId)).size).toBe(linked.length)
+    const linkedActivities = await testDb.select().from(schema.activities)
+    for (const d of linked) {
+      const a = linkedActivities.find((x) => x.id === d.activityId)!
+      expect([a.userId, a.activityTypeId, a.startDatetime.getTime()]).toEqual([d.userId, demoType[0]!.id, d.scheduledStart!.getTime()])
+    }
+    const plannedProducts = await testDb.select().from(schema.demoProducts)
+    expect(planned.every((d) => plannedProducts.some((l) => l.demoId === d.id))).toBe(true)
+    expect(plannedProducts.every((l) => publishedIds.has(l.productId))).toBe(true)
+
+    // Attached notes are the demo owner's own shared notes.
+    const attachedNotes = await testDb.select().from(schema.demoNotes)
+    const allNotes = await testDb.select().from(schema.activityNotes)
+    for (const link of attachedNotes) {
+      const note = allNotes.find((n) => n.id === link.noteId)!
+      expect([note.createdBy, note.isPrivate]).toEqual([planned.find((d) => d.id === link.demoId)!.userId, false])
+    }
+
     await gen.removeDemoData()
+    expect(await testDb.select().from(schema.demos)).toHaveLength(0)
+    expect(await testDb.select().from(schema.demoNotes)).toHaveLength(0)
     expect(await testDb.select().from(schema.demoSteps)).toHaveLength(0)
     expect(await testDb.select().from(schema.demoDiscoveryQuestions)).toHaveLength(0)
     expect(await testDb.select().from(schema.demoObjections)).toHaveLength(0)

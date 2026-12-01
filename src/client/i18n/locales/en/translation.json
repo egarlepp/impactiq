@@ -2883,7 +2883,8 @@
           "subtypeOrder": "Subtypes",
           "assignedToTeam": "Assigned to team",
           "guideDistinctions": "Guide Distinctions",
-          "subtypesEnabled": "Enable Subtypes"
+          "subtypesEnabled": "Enable Subtypes",
+          "isDemoType": "Demo type"
         },
         "import": "Import",
         "assessments_applied": "AI Assessments: {{created}} created, {{updated}} updated, {{assigned}} assignments added.",
@@ -2931,7 +2932,10 @@
       "sf_picklist_value_default_option": "— use activity type name —",
       "sf_picklist_value_hint": "Leave blank to write the activity type name to {{crm}}. Set an override so multiple activity types roll up to the same {{crmShort}} Type value.",
       "sf_picklist_value_arrow": "→ {{crmShort}}:",
-      "fallback_hint_v2": "Only used when {{crm}} no longer offers this value. Shared across all activity types that map to the same {{crmShort}} value."
+      "fallback_hint_v2": "Only used when {{crm}} no longer offers this value. Shared across all activity types that map to the same {{crmShort}} value.",
+      "demo_type_label": "This is a demo type",
+      "demo_type_hint": "(activities of this type get the Plan a Demo button)",
+      "demo_type_badge": "Demo type"
     },
     "icon_picker": {
       "pick": "Pick icon",
@@ -5479,7 +5483,10 @@
       "demo_invalid": "Check the demo: it needs a name, at least one product and a meeting length between 10 and 480 minutes.",
       "product_not_available": "One of those products is not published for demos on this team.",
       "pain_not_found": "That pain no longer exists. Pick another one.",
-      "demo_not_editable": "This demo has already been run, so its plan can no longer be changed."
+      "demo_not_editable": "This demo has already been run, so its plan can no longer be changed.",
+      "activity_not_available": "That activity is not yours or belongs to another team, so a demo cannot be planned from it.",
+      "activity_has_demo": "A demo is already planned from this activity.",
+      "note_not_available": "One of those notes is not yours, so it cannot be attached to this demo."
     },
     "products": {
       "import_invalid": "Choose at least one item to import."
@@ -6208,7 +6215,8 @@
       "plan_empty": "Pick a product to see the plan.",
       "plan_no_steps": "The chosen products have no demo steps yet.",
       "save_changes": "Save Changes",
-      "save_new": "Save Demo"
+      "save_new": "Save Demo",
+      "from_activity": "From your activity. Its name, time and length are filled in; change them if needed."
     },
     "plan": {
       "steps_minutes": "Steps: {{count}} · {{minutes}} min",
@@ -6247,6 +6255,28 @@
       "closing_title": "Closing question",
       "objections_title": "Likely objections",
       "competitors_title": "Competitors"
+    },
+    "activity": {
+      "plan": "Plan a Demo",
+      "plan_hint": "Plan the demo for this meeting: products, who is on the call and what fits the time.",
+      "start": "Start a Demo",
+      "start_hint": "This meeting starts within the hour. Open its demo.",
+      "review": "Review demo",
+      "review_hint": "Open the demo planned for this meeting.",
+      "log": "Log a demo",
+      "log_hint": "No demo was planned for this meeting. Record what was shown.",
+      "not_found": "This activity does not exist, or it is not yours."
+    },
+    "notes": {
+      "field": "Notes from My Notes",
+      "field_hint": "Attach notes you wrote on earlier activities. They show on the run sheet below your prep notes.",
+      "attach": "Attach from My Notes",
+      "remove": "Remove from this demo",
+      "none": "You have not written any notes yet. Notes are written on an activity and listed on My Notes.",
+      "search": "Search your notes",
+      "no_match": "No note matches.",
+      "hint": "Your newest notes are listed. Up to {{max}} per demo.",
+      "private": "Private"
     }
   }
 }

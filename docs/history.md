@@ -3317,3 +3317,12 @@
   Only published products linked to the team can be added; one already on a demo stays after it is retired. `AppPage`
   gained `needsDemos`, so the sidebar and search hide the page while Demos is off. Not in this slice: the demo-type
   checkbox, the buttons on activities, the Outlook meeting picker and the Demo Library.
+- **v1.493.0: Demo types, the demo button on activities, notes from My Notes (Demos phase 3, second slice).** Activity
+  types gained `is_demo_type` (migration 0195, a checkbox, with a one-time mark for types named "Demo"). The owner's
+  activities of a demo type show Plan a Demo / Start a Demo / Review demo / Log a demo (`demoActivityAction()`), which
+  opens the demo planned from the activity or the plan form filled from it; one demo per activity (unique index on
+  `demos.activity_id`). Plan a Demo attaches the presenter's own My Notes notes (`demo_notes`); a private note is only
+  ever sent to its author and App Admins, because a demo is also read by the owner's leaders. Demo Data plans sample
+  demos with notes attached, since the Demos page was empty on a sample install. Work in the sidebar is now Activities,
+  Demos, Scheduling, My Notes. Not in this slice: the Outlook meeting picker, the ad hoc calendar block, the button on
+  suggested meetings, and the Demo Library.

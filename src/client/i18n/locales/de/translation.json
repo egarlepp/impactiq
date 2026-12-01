@@ -2611,7 +2611,8 @@
           "subtypeOrder": "Untertypen",
           "assignedToTeam": "Dem Team zugewiesen",
           "guideDistinctions": "Leitfaden: Abgrenzungen",
-          "subtypesEnabled": "Untertypen aktivieren"
+          "subtypesEnabled": "Untertypen aktivieren",
+          "isDemoType": "Demo-Typ"
         },
         "import": "Importieren",
         "assessments_applied": "KI-Bewertungen: {{created}} erstellt, {{updated}} aktualisiert, {{assigned}} Zuordnungen hinzugefügt.",
@@ -2659,7 +2660,10 @@
       "sf_picklist_value_default_option": "— Name des Aktivitätstyps verwenden —",
       "sf_picklist_value_hint": "Leer lassen, um den Namen des Aktivitätstyps in {{crm}} zu schreiben. Legen Sie einen abweichenden Wert fest, damit mehrere Aktivitätstypen denselben {{crmShort}}-Typwert verwenden.",
       "sf_picklist_value_arrow": "→ {{crmShort}}:",
-      "fallback_hint_v2": "Wird nur verwendet, wenn {{crm}} diesen Wert nicht mehr anbietet. Gilt für alle Aktivitätstypen, die demselben {{crmShort}}-Wert zugeordnet sind."
+      "fallback_hint_v2": "Wird nur verwendet, wenn {{crm}} diesen Wert nicht mehr anbietet. Gilt für alle Aktivitätstypen, die demselben {{crmShort}}-Wert zugeordnet sind.",
+      "demo_type_label": "Dies ist ein Demo-Typ",
+      "demo_type_hint": "(Aktivitäten dieses Typs erhalten die Schaltfläche „Demo planen“)",
+      "demo_type_badge": "Demo-Typ"
     },
     "icon_picker": {
       "pick": "Symbol auswählen",
@@ -5459,7 +5463,10 @@
       "demo_invalid": "Prüfen Sie die Demo: Sie braucht einen Namen, mindestens ein Produkt und eine Termindauer zwischen 10 und 480 Minuten.",
       "product_not_available": "Eines dieser Produkte ist für dieses Team nicht für Demos veröffentlicht.",
       "pain_not_found": "Diesen Pain Point gibt es nicht mehr. Wählen Sie einen anderen.",
-      "demo_not_editable": "Diese Demo wurde bereits durchgeführt, ihr Plan kann nicht mehr geändert werden."
+      "demo_not_editable": "Diese Demo wurde bereits durchgeführt, ihr Plan kann nicht mehr geändert werden.",
+      "activity_not_available": "Diese Aktivität gehört nicht Ihnen oder zu einem anderen Team, daher kann daraus keine Demo geplant werden.",
+      "activity_has_demo": "Für diese Aktivität ist bereits eine Demo geplant.",
+      "note_not_available": "Eine dieser Notizen gehört nicht Ihnen und kann daher nicht an diese Demo angehängt werden."
     },
     "products": {
       "import_invalid": "Wählen Sie mindestens einen Eintrag zum Importieren aus."
@@ -6208,7 +6215,8 @@
       "plan_empty": "Wählen Sie ein Produkt, um den Plan zu sehen.",
       "plan_no_steps": "Die gewählten Produkte haben noch keine Demo-Schritte.",
       "save_changes": "Änderungen speichern",
-      "save_new": "Demo speichern"
+      "save_new": "Demo speichern",
+      "from_activity": "Aus Ihrer Aktivität. Name, Zeit und Dauer sind ausgefüllt; ändern Sie sie bei Bedarf."
     },
     "plan": {
       "steps_minutes": "Schritte: {{count}} · {{minutes}} Min.",
@@ -6247,6 +6255,28 @@
       "closing_title": "Abschlussfrage",
       "objections_title": "Wahrscheinliche Einwände",
       "competitors_title": "Wettbewerber"
+    },
+    "activity": {
+      "plan": "Demo planen",
+      "plan_hint": "Planen Sie die Demo für diesen Termin: Produkte, Teilnehmende und was in die Zeit passt.",
+      "start": "Demo starten",
+      "start_hint": "Dieser Termin beginnt innerhalb der nächsten Stunde. Öffnen Sie die Demo.",
+      "review": "Demo ansehen",
+      "review_hint": "Öffnen Sie die für diesen Termin geplante Demo.",
+      "log": "Demo erfassen",
+      "log_hint": "Für diesen Termin wurde keine Demo geplant. Halten Sie fest, was gezeigt wurde.",
+      "not_found": "Diese Aktivität existiert nicht oder gehört nicht Ihnen."
+    },
+    "notes": {
+      "field": "Notizen aus „Meine Notizen“",
+      "field_hint": "Hängen Sie Notizen an, die Sie bei früheren Aktivitäten geschrieben haben. Sie erscheinen im Ablaufplan unter Ihren Vorbereitungsnotizen.",
+      "attach": "Aus „Meine Notizen“ anhängen",
+      "remove": "Aus dieser Demo entfernen",
+      "none": "Sie haben noch keine Notizen geschrieben. Notizen werden an einer Aktivität geschrieben und unter „Meine Notizen“ aufgelistet.",
+      "search": "Notizen durchsuchen",
+      "no_match": "Keine passende Notiz.",
+      "hint": "Ihre neuesten Notizen werden aufgelistet. Bis zu {{max}} pro Demo.",
+      "private": "Privat"
     }
   }
 }

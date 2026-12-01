@@ -2611,7 +2611,8 @@
           "subtypeOrder": "サブタイプ",
           "assignedToTeam": "チームに割り当て",
           "guideDistinctions": "ガイド：違い",
-          "subtypesEnabled": "サブタイプを有効化"
+          "subtypesEnabled": "サブタイプを有効化",
+          "isDemoType": "デモタイプ"
         },
         "import": "インポート",
         "assessments_applied": "AI 評価: 作成 {{created}} 件、更新 {{updated}} 件、割り当て追加 {{assigned}} 件。",
@@ -2659,7 +2660,10 @@
       "sf_picklist_value_default_option": "— アクティビティの種類名を使用 —",
       "sf_picklist_value_hint": "空欄の場合はアクティビティの種類名を {{crm}} に書き込みます。上書き値を設定すると、複数のアクティビティの種類を同じ {{crmShort}} の種類の値にまとめられます。",
       "sf_picklist_value_arrow": "→ {{crmShort}}:",
-      "fallback_hint_v2": "{{crm}} がこの値を提供しなくなった場合にのみ使用されます。同じ {{crmShort}} の値に対応するすべてのアクティビティの種類で共有されます。"
+      "fallback_hint_v2": "{{crm}} がこの値を提供しなくなった場合にのみ使用されます。同じ {{crmShort}} の値に対応するすべてのアクティビティの種類で共有されます。",
+      "demo_type_label": "これはデモタイプです",
+      "demo_type_hint": "（このタイプのアクティビティに「デモを計画」ボタンが表示されます）",
+      "demo_type_badge": "デモタイプ"
     },
     "icon_picker": {
       "pick": "アイコンを選択",
@@ -5459,7 +5463,10 @@
       "demo_invalid": "デモを確認してください。名前、1 つ以上の製品、10～480 分の会議の長さが必要です。",
       "product_not_available": "選択した製品の中に、このチームでデモ用に公開されていないものがあります。",
       "pain_not_found": "その課題は存在しません。別の課題を選んでください。",
-      "demo_not_editable": "このデモは実施済みのため、プランを変更できません。"
+      "demo_not_editable": "このデモは実施済みのため、プランを変更できません。",
+      "activity_not_available": "そのアクティビティはあなたのものではないか、別のチームのものであるため、そこからデモを計画できません。",
+      "activity_has_demo": "このアクティビティからは既にデモが計画されています。",
+      "note_not_available": "そのノートの中にあなたのものではないものがあるため、このデモに添付できません。"
     },
     "products": {
       "import_invalid": "インポートする項目を 1 つ以上選択してください。"
@@ -6208,7 +6215,8 @@
       "plan_empty": "製品を選ぶとプランが表示されます。",
       "plan_no_steps": "選択した製品にはまだデモステップがありません。",
       "save_changes": "変更を保存",
-      "save_new": "デモを保存"
+      "save_new": "デモを保存",
+      "from_activity": "あなたのアクティビティから作成。名前、時刻、長さが入力済みです。必要に応じて変更してください。"
     },
     "plan": {
       "steps_minutes": "ステップ: {{count}} · {{minutes}} 分",
@@ -6247,6 +6255,28 @@
       "closing_title": "クロージングの質問",
       "objections_title": "想定される反論",
       "competitors_title": "競合"
+    },
+    "activity": {
+      "plan": "デモを計画",
+      "plan_hint": "この会議のデモを計画します：製品、参加者、時間内に収まる内容。",
+      "start": "デモを開始",
+      "start_hint": "この会議は 1 時間以内に始まります。デモを開きます。",
+      "review": "デモを確認",
+      "review_hint": "この会議用に計画したデモを開きます。",
+      "log": "デモを記録",
+      "log_hint": "この会議にはデモが計画されていません。見せた内容を記録します。",
+      "not_found": "このアクティビティは存在しないか、あなたのものではありません。"
+    },
+    "notes": {
+      "field": "マイノートのノート",
+      "field_hint": "以前のアクティビティで書いたノートを添付します。ランシートの準備メモの下に表示されます。",
+      "attach": "マイノートから添付",
+      "remove": "このデモから外す",
+      "none": "まだノートがありません。ノートはアクティビティ上で書き、マイノートに一覧表示されます。",
+      "search": "ノートを検索",
+      "no_match": "一致するノートがありません。",
+      "hint": "最新のノートが表示されます。デモごとに最大 {{max}} 件。",
+      "private": "非公開"
     }
   }
 }

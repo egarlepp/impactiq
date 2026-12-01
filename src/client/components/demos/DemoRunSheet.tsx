@@ -11,6 +11,8 @@ import { DynamicIcon } from '../ui/icon-picker.js'
 import { cn } from '../../lib/utils.js'
 import type { DiscoveryImpactType } from '../../../shared/demoContent.js'
 import type { DemoDetail } from '../../../shared/demoRecord.js'
+import { MarkdownProse } from '../ui/markdown-prose.js'
+import { NoteTitle } from './DemoNotePicker.js'
 import { CARD, ERROR_BOX, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDemoTime } from './demoUi.js'
 
 // One demo's run sheet: what was planned, the steps that fit the meeting and
@@ -89,6 +91,19 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
           <div className="mt-3 border-t border-gray-200 pt-3 dark:border-gray-700">
             <p className={LABEL}>{t('demos.form.field_notes')}</p>
             <p className={cn(BODY, 'mt-1 whitespace-pre-wrap break-words')}>{demo.notes}</p>
+          </div>
+        )}
+        {demo.attachedNotes.length > 0 && (
+          <div className="mt-3 border-t border-gray-200 pt-3 dark:border-gray-700">
+            <p className={LABEL}>{t('demos.notes.field')}</p>
+            <ul className="mt-1.5 flex flex-col gap-2">
+              {demo.attachedNotes.map((n) => (
+                <li key={n.id} className="rounded-md border border-gray-200 p-2.5 dark:border-gray-700 print:break-inside-avoid">
+                  <NoteTitle note={n} />
+                  <MarkdownProse className={cn(BODY, 'mt-1 break-words')}>{n.body}</MarkdownProse>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </section>

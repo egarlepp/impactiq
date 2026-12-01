@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertCircle, AlertTriangle, ArrowLeft, CheckCircle2, Clock, Flame, ListChecks, Package, Save, Scissors, Target, Users, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, ArrowLeft, CalendarCheck, CheckCircle2, Clock, Flame, ListChecks, Package, Save, Scissors, Target, Users, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Button, buttonVariants } from '../ui/button.js'
 import { Input } from '../ui/input.js'
@@ -14,9 +14,10 @@ import { buildDemoPlan, MAX_DEMO_PRODUCTS, MAX_MEETING_MINUTES, MEETING_LENGTH_P
 import { groupDemoRoles, painsForProducts } from '../../../shared/demoContent.js'
 import {
   DEMO_NOTES_MAX, DEMO_OUTCOME_OTHER_MAX, DEMO_TITLE_MAX, EXPECTED_OUTCOME_KEYS,
-  type DemoPlanningOptions, type DemoSummary, type ExpectedOutcomeKey,
+  type DemoActivityLink, type DemoNoteRef, type DemoPlanningOptions, type DemoSummary, type ExpectedOutcomeKey,
 } from '../../../shared/demoRecord.js'
-import { CARD, ERROR_BOX, MUTED_PILL, OK_PILL, ProductIcon, WARN_PILL, fromLocalInput, toLocalInput } from './demoUi.js'
+import { DemoNotePicker } from './DemoNotePicker.js'
+import { CARD, ERROR_BOX, INFO_PILL, MUTED_PILL, OK_PILL, ProductIcon, WARN_PILL, fromLocalInput, toLocalInput } from './demoUi.js'
 
 // Plan a Demo, and the same form to change a planned demo. The products, the
 // meeting length, who is on the call, the pain and the expected outcome. The
@@ -27,25 +28,28 @@ const CHECK = 'h-4 w-4 rounded border-gray-300 dark:border-gray-600'
 const SECTION_TITLE = 'mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100'
 const HINT = 'text-xs text-gray-500 dark:text-gray-400'
 
-export function DemoPlanForm({ teamId, demo }: {
+export function DemoPlanForm({ teamId, demo, activity }: {
   /** The team the demo is planned for (the demo's own team when editing). */
   teamId: string
   /** The demo being changed, or undefined to plan a new one. */
-  demo?: DemoSummary
+  demo?: DemoSummary & { attachedNotes?: DemoNoteRef[] }
+  /** The activity a new demo is planned from: it gives the name, time and length to start with. */
+  activity?: DemoActivityLink
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [options, setOptions] = useState<DemoPlanningOptions | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [title, setTitle] = useState(demo?.title ?? '')
-  const [when, setWhen] = useState(toLocalInput(demo?.scheduledStart ?? null))
-  const [minutes, setMinutes] = useState<number | null>(demo ? demo.meetingMinutes : 60)
+  const [title, setTitle] = useState(demo?.title ?? activity?.title ?? '')
+  const [when, setWhen] = useState(toLocalInput(demo?.scheduledStart ?? activity?.scheduledStart ?? null))
+  const [minutes, setMinutes] = useState<number | null>(demo ? demo.meetingMinutes : activity?.meetingMinutes ?? 60)
   const [productIds, setProductIds] = useState<string[]>(demo?.products.map((p) => p.id) ?? [])
   const [roles, setRoles] = useState<string[]>(demo?.roles ?? [])
   const [painId, setPainId] = useState<string | null>(demo?.painId ?? null)
   const [outcomes, setOutcomes] = useState<ExpectedOutcomeKey[]>(demo?.expectedOutcomes ?? [])
   const [outcomeOther, setOutcomeOther] = useState(demo?.expectedOutcomeOther ?? '')
   const [notes, setNotes] = useState(demo?.notes ?? '')
+  const [noteIds, setNoteIds] = useState<string[]>(demo?.attachedNotes?.map((n) => n.id) ?? [])
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -106,10 +110,11 @@ export function DemoPlanForm({ teamId, demo }: {
       expectedOutcomes: outcomes,
       expectedOutcomeOther: outcomes.includes('other') ? outcomeOther.trim() : '',
       notes,
+      noteIds,
     }
     const res = demo
       ? await api.patch<DemoSummary>(`/api/demos/${demo.id}`, body)
-      : await api.post<DemoSummary>('/api/demos', { ...body, teamId })
+      : await api.post<DemoSummary>('/api/demos', { ...body, teamId, activityId: activity?.activityId ?? null })
     setSaving(false)
     if (!res.data) { setFormError(res.error ?? 'errors.network'); return }
     navigate(`/demos/${res.data.id}`)
@@ -126,6 +131,9 @@ export function DemoPlanForm({ teamId, demo }: {
           <section className={CARD}>
             <h2 className={SECTION_TITLE}><Target className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.form.section_meeting')}</h2>
             <div className="flex flex-col gap-3">
+              {activity && (
+                <p className={cn(INFO_PILL, 'self-start')}><CalendarCheck className="h-3 w-3" />{t('demos.form.from_activity')}</p>
+              )}
               <div>
                 <FieldLabel required htmlFor="demo-title">{t('demos.form.field_title')}</FieldLabel>
                 <Input id="demo-title" className="mt-1" value={title} maxLength={DEMO_TITLE_MAX} placeholder={t('demos.form.field_title_placeholder')} onChange={(e) => setTitle(e.target.value)} />
@@ -245,6 +253,11 @@ export function DemoPlanForm({ teamId, demo }: {
               <div>
                 <FieldLabel optional htmlFor="demo-notes">{t('demos.form.field_notes')}</FieldLabel>
                 <Textarea id="demo-notes" className="mt-1" rows={3} value={notes} maxLength={DEMO_NOTES_MAX} placeholder={t('demos.form.field_notes_placeholder')} onChange={(e) => setNotes(e.target.value)} />
+              </div>
+              <div>
+                <FieldLabel optional>{t('demos.notes.field')}</FieldLabel>
+                <p className={cn(HINT, 'mb-1.5')}>{t('demos.notes.field_hint')}</p>
+                <DemoNotePicker value={noteIds} onChange={setNoteIds} attached={demo?.attachedNotes ?? []} />
               </div>
             </div>
           </section>

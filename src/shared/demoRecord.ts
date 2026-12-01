@@ -39,6 +39,12 @@ export const DEMO_NOTES_MAX = 5000
 export const DEMO_OUTCOME_OTHER_MAX = 200
 /** The most roles one demo can list as being on the call. */
 export const DEMO_ROLES_PER_DEMO_MAX = 30
+/** The most My Notes notes one demo can have attached. */
+export const DEMO_ATTACHED_NOTES_MAX = 20
+/** The most of a person's notes the attach picker lists (newest first). */
+export const DEMO_NOTE_CHOICES_MAX = 200
+/** How much of a note the attach picker shows. */
+export const DEMO_NOTE_SNIPPET_MAX = 240
 /** The most demos one list request returns. */
 export const DEMO_LIST_MAX = 200
 
@@ -58,6 +64,8 @@ export interface DemoSummary {
   /** True when the caller planned this demo; only the owner can change or delete it. */
   isOwner: boolean
   teamId: string
+  /** The activity the demo was planned from, if any. */
+  activityId: string | null
   scheduledStart: string | null
   meetingMinutes: number | null
   /** The products the demo covers, in the order chosen. A product deleted since is gone from the list. */
@@ -70,6 +78,50 @@ export interface DemoSummary {
   notes: string
   createdAt: string
   updatedAt: string
+}
+
+/**
+ * One of the presenter's My Notes notes, as the attach picker lists it and as
+ * a demo shows it. A note sits on an activity; a private meeting's name is
+ * left out (activityTitle null), as everywhere else.
+ */
+export interface DemoNoteRef {
+  id: string
+  activityId: string
+  activityTitle: string | null
+  activityIsPrivateMeeting: boolean
+  activityDate: string | null
+  /** The note is marked private in My Notes: on a demo only its author and App Admins see it. */
+  isPrivate: boolean
+  /** The whole note on a demo; its first part in the attach picker. */
+  body: string
+}
+
+/** What Plan a Demo starts from when it is opened from an activity. */
+export interface DemoActivityLink {
+  activityId: string
+  teamId: string
+  title: string
+  scheduledStart: string
+  meetingMinutes: number
+  /** The demo already planned from this activity, if any. */
+  demoId: string | null
+}
+
+/**
+ * The demo button on an activity of a demo type: "plan" until an hour before
+ * it starts, "start" from then until it ends, and after that "review" when a
+ * demo was planned from it or "log" when none was.
+ */
+export type DemoActivityAction = 'plan' | 'start' | 'review' | 'log'
+
+export function demoActivityAction(start: string | Date, end: string | Date, hasDemo: boolean, now: Date = new Date()): DemoActivityAction {
+  const s = start instanceof Date ? start.getTime() : Date.parse(start)
+  const e = end instanceof Date ? end.getTime() : Date.parse(end)
+  if (Number.isNaN(s)) return 'plan'
+  const minutes = Number.isNaN(e) || e <= s ? null : (e - s) / 60_000
+  const phase = demoPhase(new Date(s), minutes, now)
+  return phase === 'review' ? (hasDemo ? 'review' : 'log') : phase
 }
 
 /** A product that can be picked when planning, with what the plan builder needs of its steps. */
@@ -100,6 +152,8 @@ export interface DemoDetail extends DemoSummary {
   discovery: DemoDiscoveryQuestion[]
   objections: DemoObjection[]
   competitors: DemoCompetitorCard[]
+  /** My Notes notes attached as prep material, in the order attached. Private ones only for their author and App Admins. */
+  attachedNotes: DemoNoteRef[]
   /** Each product's closing question, for products that have one. */
   closingQuestions: { productId: string; productName: string; question: string }[]
 }
