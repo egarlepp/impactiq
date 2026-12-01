@@ -21,6 +21,10 @@ import {
 import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
 import { demoTemplatesRouter, readableDemoTemplate } from './demoTemplates.js'
 import { demoLibraryRouter } from './demoLibrary.js'
+import {
+  demoCalendarMeta, demosOnMeetings, findDemoMeeting, listDemoMeetings, meetingChoice, removeDemoCalendarBlock, saveDemoCalendarBlock,
+} from '../services/demos/meetings.js'
+import { DEMO_MEETING_ID_MAX, demoMeetingWindow, meetingMinutesBetween, type DemoCalendarResult } from '../../shared/demoMeeting.js'
 import { rateLimit } from '../middleware/rate-limit.js'
 import { GongError } from '../services/gong/client.js'
 import { buildDemoAssessmentView, runDemoAssessment, setDemoLeaderScore } from '../services/demos/assessment.js'
@@ -61,6 +65,8 @@ const expectedOutcomes = z.array(z.enum(EXPECTED_OUTCOME_KEYS)).max(EXPECTED_OUT
 const expectedOutcomeOther = z.string().trim().max(DEMO_OUTCOME_OTHER_MAX)
 const notes = z.string().max(DEMO_NOTES_MAX)
 const noteIds = z.array(uuid).max(DEMO_ATTACHED_NOTES_MAX)
+// An Outlook event id is opaque: only its length is checked (CLAUDE.md §7).
+const outlookEventId = z.string().min(1).max(DEMO_MEETING_ID_MAX).nullable()
 
 const createSchema = z.object({
   teamId: uuid,
@@ -78,9 +84,14 @@ const createSchema = z.object({
   noteIds: noteIds.default([]),
   // The Demo Template the plan was started from, if any.
   templateId: uuid.nullable().default(null),
+  // One of the caller's own Outlook meetings: its time and length become the demo's.
+  outlookEventId: outlookEventId.default(null),
+  // With no meeting: put a block for the demo on the caller's own calendar.
+  calendarBlock: z.boolean().default(false),
 })
 const patchSchema = z.object({
   title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, expectedOutcomes, expectedOutcomeOther, notes, noteIds, templateId: uuid.nullable(),
+  outlookEventId, calendarBlock: z.boolean(),
 }).partial()
 
 // What came of the demo (the Review tab). Every field is optional, so ticking
@@ -105,6 +116,7 @@ const activityUnavailable = { data: null, error: 'errors.demos.activity_not_avai
 const noteUnavailable = { data: null, error: 'errors.demos.note_not_available', meta: {} }
 const painMissing = { data: null, error: 'errors.demos.pain_not_found', meta: {} }
 const templateUnavailable = { data: null, error: 'errors.demos.template_not_available', meta: {} }
+const meetingUnavailable = { data: null, error: 'errors.demos.meeting_not_available', meta: {} }
 
 type DemoRow = typeof demos.$inferSelect
 
@@ -160,6 +172,8 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     isOwner: r.userId === callerId,
     teamId: r.teamId,
     activityId: r.activityId,
+    // The meeting's id goes only to the owner, whose form needs it; it is never shown.
+    meeting: r.outlookEventId ? { id: r.userId === callerId && !r.outlookBlock ? r.outlookEventId : null, block: r.outlookBlock } : null,
     scheduledStart: r.scheduledStart ? r.scheduledStart.toISOString() : null,
     meetingMinutes: r.meetingMinutes,
     products: refs.get(r.id) ?? [],
@@ -296,10 +310,31 @@ demosRouter.get('/notes', async (req, res) => {
   res.json({ data: rows.map((r) => noteRef(r, DEMO_NOTE_SNIPPET_MAX)), error: null, meta: {} })
 })
 
-/** The meeting length an activity's start and end give, kept inside what a demo allows. */
-function activityMinutes(start: Date, end: Date): number {
-  const minutes = Math.round((end.getTime() - start.getTime()) / 60_000)
-  return Math.min(MAX_MEETING_MINUTES, Math.max(MIN_MEETING_MINUTES, minutes))
+// GET /api/demos/meetings — the caller's own Outlook meetings from a little
+// before now to two weeks out, to pick the one a demo is for. meta says
+// whether a calendar is connected and whether ImpactIQ may add a block to it.
+demosRouter.get('/meetings', async (req, res) => {
+  const userId = req.user!.id
+  const { from, to } = demoMeetingWindow()
+  const { connected, meetings } = await listDemoMeetings(userId, from, to)
+  const taken = await demosOnMeetings(userId, meetings.map((m) => m.id))
+  res.json({
+    data: meetings.map((m) => meetingChoice(m, taken.get(m.id) ?? null)),
+    error: null,
+    meta: await demoCalendarMeta(userId, connected),
+  })
+})
+
+/**
+ * The caller's own meeting a demo is being put on, checked: 'missing' when it
+ * is not one of their meetings, or the demo of theirs that already has it.
+ */
+async function pickedMeeting(userId: string, eventId: string, around: string | null | undefined, ownDemoId: string | null) {
+  const meeting = await findDemoMeeting(userId, eventId, around ? new Date(around) : null)
+  if (!meeting) return 'missing' as const
+  const other = (await demosOnMeetings(userId, [eventId])).get(eventId)
+  if (other && other !== ownDemoId) return { taken: other }
+  return { meeting }
 }
 
 // GET /api/demos/activity/:activityId — what Plan a Demo starts from when it
@@ -320,7 +355,7 @@ demosRouter.get('/activity/:activityId', async (req, res) => {
     teamId: activity.teamId,
     title: activity.title,
     scheduledStart: activity.start.toISOString(),
-    meetingMinutes: activityMinutes(activity.start, activity.end),
+    meetingMinutes: meetingMinutesBetween(activity.start, activity.end),
     demoId: existing?.id ?? null,
   }
   res.json({ data, error: null, meta: {} })
@@ -348,15 +383,31 @@ demosRouter.post('/', async (req, res) => {
   if (!(await ownsNotes(req.user!.id, attach))) { res.status(400).json(noteUnavailable); return }
   const template = body.templateId ? await readableDemoTemplate(body.templateId, req.user!.id) : null
   if (body.templateId && !template) { res.status(400).json(templateUnavailable); return }
+  // A demo planned from an activity is on that activity's meeting already.
+  let start = body.scheduledStart ? new Date(body.scheduledStart) : null
+  let minutes = body.meetingMinutes
+  let eventId: string | null = null
+  if (body.outlookEventId && !body.activityId) {
+    const picked = await pickedMeeting(req.user!.id, body.outlookEventId, body.scheduledStart, null)
+    if (picked === 'missing') { res.status(400).json(meetingUnavailable); return }
+    if ('taken' in picked) { res.status(409).json({ data: null, error: 'errors.demos.meeting_has_demo', meta: { demoId: picked.taken } }); return }
+    // The meeting's own time and length, whatever the form sent.
+    start = picked.meeting.start
+    minutes = meetingMinutesBetween(picked.meeting.start, picked.meeting.end)
+    eventId = picked.meeting.id
+  }
+  const wantsBlock = body.calendarBlock && !body.activityId && !eventId
+  if (wantsBlock && (!start || minutes === null)) { res.status(400).json(invalid); return }
   const outcomes = cleanExpectedOutcomes(body.expectedOutcomes)
-  const row = await db.transaction(async (tx) => {
+  let row = await db.transaction(async (tx) => {
     const [created] = await tx.insert(demos).values({
       userId: req.user!.id,
       teamId: body.teamId,
       activityId: body.activityId,
+      outlookEventId: eventId,
       title: body.title,
-      meetingMinutes: body.meetingMinutes,
-      scheduledStart: body.scheduledStart ? new Date(body.scheduledStart) : null,
+      meetingMinutes: minutes,
+      scheduledStart: start,
       painId: body.painId,
       painLabel,
       roles: cleanDemoRoles(body.roles),
@@ -370,8 +421,21 @@ demosRouter.post('/', async (req, res) => {
     if (attach.length > 0) await tx.insert(demoNotes).values(attach.map((noteId, position) => ({ demoId: created!.id, noteId, position })))
     return created!
   })
+  // The block is made after the demo is saved, so a calendar that can't be written never loses the demo.
+  let calendar: DemoCalendarResult | undefined
+  if (wantsBlock && start && minutes !== null) {
+    if (!(await demoCalendarMeta(req.user!.id, true)).canWrite) calendar = 'reconnect'
+    else {
+      const block = await saveDemoCalendarBlock({ userId: req.user!.id, title: row.title, start, minutes, eventId: null })
+      calendar = block.result
+      if (block.result === 'created' && block.eventId) {
+        const [next] = await db.update(demos).set({ outlookEventId: block.eventId, outlookBlock: true }).where(eq(demos.id, row.id)).returning()
+        row = next!
+      }
+    }
+  }
   const [summary] = await summarize([row], req.user!.id)
-  res.status(201).json({ data: summary, error: null, meta: {} })
+  res.status(201).json({ data: summary, error: null, meta: calendar ? { calendar } : {} })
 })
 
 /**
@@ -632,10 +696,45 @@ demosRouter.patch('/:id', async (req, res) => {
   if (body.templateId && !template) { res.status(400).json(templateUnavailable); return }
   const outcomes = body.expectedOutcomes === undefined ? undefined : cleanExpectedOutcomes(body.expectedOutcomes)
   const keepsOther = (outcomes ?? cleanExpectedOutcomes(row.expectedOutcomes)).includes('other')
+  let start: Date | null | undefined = body.scheduledStart === undefined ? undefined : body.scheduledStart ? new Date(body.scheduledStart) : null
+  let minutes = body.meetingMinutes
+  // The Outlook meeting: undefined leaves it as it is. A demo planned from an activity keeps that activity's meeting.
+  let eventId: string | null | undefined
+  let dropBlock: string | null = null
+  if (!row.activityId && body.outlookEventId !== undefined) {
+    const current = row.outlookBlock ? null : row.outlookEventId
+    if (body.outlookEventId) {
+      const picked = await pickedMeeting(req.user!.id, body.outlookEventId, body.scheduledStart ?? row.scheduledStart?.toISOString(), row.id)
+      if (picked === 'missing') {
+        // The meeting the demo already has may have left the calendar's window: it is kept as it is.
+        if (body.outlookEventId !== current) { res.status(400).json(meetingUnavailable); return }
+      } else if ('taken' in picked) {
+        res.status(409).json({ data: null, error: 'errors.demos.meeting_has_demo', meta: { demoId: picked.taken } }); return
+      } else {
+        start = picked.meeting.start
+        minutes = meetingMinutesBetween(picked.meeting.start, picked.meeting.end)
+        if (body.outlookEventId !== current) {
+          eventId = picked.meeting.id
+          // A picked meeting replaces the block ImpactIQ made.
+          if (row.outlookBlock) dropBlock = row.outlookEventId
+        }
+      }
+    } else if (current) eventId = null
+  }
+  const nextStart = start === undefined ? row.scheduledStart : start
+  const nextMinutes = minutes === undefined ? row.meetingMinutes : minutes
+  const onMeeting = eventId !== undefined ? eventId !== null : !!row.outlookEventId && !row.outlookBlock
+  // The block: kept unless it is turned off, a meeting was picked, or the demo lost its time or length.
+  // Once an activity is logged from the block, the event is that activity's: the demo leaves it alone.
+  const hadBlock = row.outlookBlock && !!row.outlookEventId && !row.activityId && !dropBlock
+  const wantsBlock = !row.activityId && !onMeeting && (body.calendarBlock ?? hadBlock) && !!nextStart && nextMinutes !== null
+  if (hadBlock && !wantsBlock) dropBlock = row.outlookEventId
   const changes = definedEntries({
     title: body.title,
-    meetingMinutes: body.meetingMinutes,
-    scheduledStart: body.scheduledStart === undefined ? undefined : body.scheduledStart ? new Date(body.scheduledStart) : null,
+    meetingMinutes: minutes,
+    scheduledStart: start,
+    outlookEventId: dropBlock && eventId === undefined ? null : eventId,
+    outlookBlock: dropBlock || eventId !== undefined ? false : undefined,
     painId: painLabel === undefined ? undefined : body.painId,
     painLabel,
     roles: body.roles === undefined ? undefined : cleanDemoRoles(body.roles),
@@ -645,7 +744,7 @@ demosRouter.patch('/:id', async (req, res) => {
     templateId: body.templateId === undefined ? undefined : template?.id ?? null,
     templateName: body.templateId === undefined ? undefined : template?.name ?? null,
   })
-  const updated = await db.transaction(async (tx) => {
+  let updated = await db.transaction(async (tx) => {
     const [next] = await tx.update(demos).set({ ...changes, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()
     if (nextProducts) {
       await tx.delete(demoProducts).where(eq(demoProducts.demoId, row.id))
@@ -657,8 +756,23 @@ demosRouter.patch('/:id', async (req, res) => {
     }
     return next!
   })
+  // The calendar is written after the demo is saved, so a calendar that can't be written never loses the change.
+  let calendar: DemoCalendarResult | undefined
+  if (dropBlock) calendar = (await removeDemoCalendarBlock(req.user!.id, dropBlock)) ? 'removed' : 'failed'
+  if (wantsBlock && nextStart && nextMinutes !== null) {
+    const moved = updated.title !== row.title || nextStart.getTime() !== row.scheduledStart?.getTime() || nextMinutes !== row.meetingMinutes
+    if (!hadBlock && !(await demoCalendarMeta(req.user!.id, true)).canWrite) calendar = 'reconnect'
+    else if (!hadBlock || moved) {
+      const block = await saveDemoCalendarBlock({ userId: req.user!.id, title: updated.title, start: nextStart, minutes: nextMinutes, eventId: hadBlock ? row.outlookEventId : null })
+      calendar = block.result
+      if (block.result === 'created' && block.eventId) {
+        const [next] = await db.update(demos).set({ outlookEventId: block.eventId, outlookBlock: true }).where(eq(demos.id, row.id)).returning()
+        updated = next!
+      }
+    }
+  }
   const [summary] = await summarize([updated], req.user!.id)
-  res.json({ data: summary, error: null, meta: {} })
+  res.json({ data: summary, error: null, meta: calendar ? { calendar } : {} })
 })
 
 // DELETE /api/demos/:id — the owner removes a demo they planned.
@@ -667,5 +781,10 @@ demosRouter.delete('/:id', async (req, res) => {
   if (!row) return
   if (row.userId !== req.user!.id) { res.status(403).json(forbidden); return }
   await db.delete(demos).where(eq(demos.id, row.id))
-  res.json({ data: { id: row.id }, error: null, meta: {} })
+  // The block ImpactIQ made for the demo goes with it; a meeting the presenter picked is never touched.
+  // Not once an activity was logged from it: the event is that activity's then.
+  const calendar: DemoCalendarResult | undefined = row.outlookBlock && row.outlookEventId && !row.activityId
+    ? (await removeDemoCalendarBlock(req.user!.id, row.outlookEventId)) ? 'removed' : 'failed'
+    : undefined
+  res.json({ data: { id: row.id }, error: null, meta: calendar ? { calendar } : {} })
 })

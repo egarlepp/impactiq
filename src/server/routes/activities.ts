@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { db } from '../db/index.js'
 import { activities, activitySyncAudit, teamActivityTypes, teamMembers, users, activityProducts, products, activityNotes, activityCrmTickets, crmLeadAccountLink, activityGongCalls, demos } from '../../../drizzle/schema.js'
 import { isDemosEnabled } from '../services/demos/settings.js'
+import { adoptDemoForActivity } from '../services/demos/meetings.js'
 import { and, eq, gte, lte, desc, inArray, sql, or, ilike } from 'drizzle-orm'
 import { requireAuth } from '../middleware/auth.js'
 import { getAccessibleTeamIds, requireRole } from '../middleware/rbac.js'
@@ -1364,6 +1365,8 @@ activitiesRouter.post('/', async (req, res) => {
   await maybeKickOutlookWriteback(inserted)
   maybeSyncOutlookEvent(inserted)
   if (inserted?.status === 'submitted') void emitActivityEvent('activity.submitted', inserted.id)
+  // v1.500.0: a demo already planned on this Outlook meeting becomes this activity's demo.
+  if (inserted?.outlookEventId && await isDemosEnabled()) await adoptDemoForActivity(inserted)
 
   res.status(201).json({ data: inserted, error: null, meta: {} })
 })

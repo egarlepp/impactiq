@@ -645,6 +645,7 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | GET | `/api/demos/:id/history` | session |
 | PATCH | `/api/demos/:id/review` | session |
 | GET | `/api/demos/activity/:activityId` | session |
+| GET | `/api/demos/meetings` | session |
 | GET | `/api/demos/notes` | session |
 | GET | `/api/demos/options` | session |
 

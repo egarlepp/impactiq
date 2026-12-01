@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.500.0',
+    date: '2026-12-01',
+    highlights: [
+      { category: 'feature', text: 'Plan a Demo can pick one of your own Outlook meetings from the next two weeks: the demo takes the meeting\'s time and length, and its name when you have not typed one.' },
+      { category: 'feature', text: 'A demo with no meeting can be added to your own Outlook calendar as a block that invites nobody. Changing the demo moves the block, and deleting the demo removes it. Needs Outlook calendar write-back turned on in My Settings.' },
+      { category: 'improvement', text: 'When you log an activity from a meeting that already has a demo planned on it, the activity\'s demo button opens that demo instead of offering a new one.' },
+    ],
+  },
+  {
     version: '1.499.0',
     date: '2026-12-01',
     highlights: [

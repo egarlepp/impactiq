@@ -1525,6 +1525,11 @@ All team-scoped screens require an active team; global sections live under Globa
   read only, published products only, search on the client (`filterLibraryProduct()`, no AI call). It draws a product
   with `DemoSheetSections` from `DemoRunSheet.tsx`; a new kind of demo content goes in that component and in the route.
   A change to what users do in Demos also updates How to Use's Demos section (`how_to_use.demos_body`, seven locales) and the README.
+- *(v1.500+)* **A demo's Outlook meeting** (`services/demos/meetings.ts`, `src/shared/demoMeeting.ts`): the owner picks one of
+  their own meetings (time and length come from it, checked on the server) or asks for a calendar block
+  (`demos.outlook_block`, needs `outlook_writeback_enabled`, invites nobody). Save the demo first, then write the
+  calendar; only change or remove a block ImpactIQ made, and never once an activity was logged from it. A private
+  meeting's subject is never sent.
 - *(v1.495+)* **Demos page layout and the review** (`demos/DemoWorkspace.tsx`, `src/shared/demoBoard.ts`,
   `src/shared/demoReview.ts`): three panes, tabs in `?tab=`, leaders' board in `?view=board`. "Needs review" is
   `demoNeedsReview()`, never a stored status; grouping and metric cards are worked out on the client from the list.
@@ -2070,6 +2075,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.499.0 (Demos: the Demo Library under Learn, with search; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.500.0 (Demos: pick the Outlook meeting on Plan a Demo, or add a calendar block; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

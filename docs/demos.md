@@ -344,9 +344,34 @@ all of its demo content, to read and search without planning a demo.
 - **Navigation:** one `APP_PAGES` entry (`needsDemos`, page key `demos`), so the sidebar and global search list it only
   while Demos is on. Sample content comes from the Demo Data fixtures that already exist.
 
+### The Outlook meeting and the calendar block (v1.500.0)
+
+A demo not planned from an activity can sit on one of its owner's own Outlook meetings, or ask for its own calendar
+block (`src/shared/demoMeeting.ts`, `services/demos/meetings.ts`, migration 0200 `demos.outlook_block`).
+
+- **Picking a meeting:** `GET /api/demos/meetings` lists the caller's own meetings from 12 hours back to 14 days ahead,
+  read from the `outlook_events` cache after the usual throttled sync (sample data's calendar is read the same way).
+  All-day, cancelled and declined meetings are left out; a private meeting is listed without its subject. On save the
+  server takes the time and length from the meeting itself, whatever the form sent, and stores its id in
+  `demos.outlook_event_id`. A meeting that is not the caller's is refused (400), and so is one a demo of theirs is
+  already on (409). A later save follows the meeting if it moved; a meeting that left the cache is kept as it is.
+- **The calendar block:** with no meeting, a time and a length, the owner can tick "Add this demo to my Outlook
+  calendar". It needs `users.outlook_writeback_enabled` and a connected Microsoft account (`demoCalendarMeta()`), and is
+  never offered for sample data's calendar. `saveDemoCalendarBlock()` makes the event through the same Graph helpers
+  as activity write-back, with no attendees, and sets `outlook_block`. The demo is saved first: a calendar that can't
+  be written answers `meta.calendar` `failed` or `reconnect`, and the form says so. A change to the name, time or
+  length moves the block; turning it off, picking a meeting, clearing the time or deleting the demo removes it. Only a
+  block ImpactIQ made is ever changed or removed, never a meeting the owner picked.
+- **The activity logged later:** `adoptDemoForActivity()` (called when an activity is created from an Outlook event)
+  makes the owner's demo on that event the activity's demo, so the demo button opens it. From then on the calendar
+  event is the activity's and the demo no longer moves or removes it.
+- **What is sent:** `DemoSummary.meeting` is `{ id, block }`; the id goes only to the owner, for a meeting they picked,
+  and is never shown. Templates do not carry the meeting or the block (like the name and the time), and a template
+  applied to a demo on a meeting keeps the meeting's length.
+- **Not tested against a live Microsoft tenant:** the Graph calls are stubbed in the route tests.
+
 ### Still to build in phase 3
 
-- Picking the Outlook meeting (its length becomes the meeting length) and the ad hoc demo's own calendar block.
 - The demo button on suggested meetings that are not logged as an activity yet.
 
 ## Phases still to build

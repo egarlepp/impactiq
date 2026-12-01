@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertCircle, AlertTriangle, ArrowLeft, CalendarCheck, CheckCircle2, Clock, Flame, ListChecks, Package, Save, Scissors, Target, Users, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, CalendarCheck, CalendarPlus, CheckCircle2, Clock, Flame, ListChecks, Package, Save, Scissors, Target, Users, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Button, buttonVariants } from '../ui/button.js'
 import { Input } from '../ui/input.js'
@@ -19,12 +19,15 @@ import {
 import { DemoNotePicker } from './DemoNotePicker.js'
 import { DemoTemplateBar } from './DemoTemplateBar.js'
 import { demoTemplateChoices, type DemoTemplate } from '../../../shared/demoTemplate.js'
-import { CARD, ERROR_BOX, INFO_PILL, MUTED_PILL, OK_PILL, ProductIcon, WARN_PILL, fromLocalInput, toLocalInput } from './demoUi.js'
+import { groupMeetingsByDay, type DemoCalendarResult, type DemoMeetingChoice, type DemoMeetingMeta } from '../../../shared/demoMeeting.js'
+import { CARD, ERROR_BOX, INFO_PILL, MUTED_PILL, OK_PILL, ProductIcon, WARN_PILL, fromLocalInput, localDay, toLocalInput } from './demoUi.js'
 
 // Plan a Demo, and the same form to change a planned demo. The products, the
 // meeting length, who is on the call, the pain and the expected outcome. The
 // box on the right shows what fits the meeting as the choices change; it uses
-// the same builder the server uses when the demo is opened.
+// the same builder the server uses when the demo is opened. A demo not planned
+// from an activity can be put on one of the presenter's own Outlook meetings
+// (its time and length become the demo's) or ask for its own calendar block.
 
 const CHECK = 'h-4 w-4 rounded border-gray-300 dark:border-gray-600'
 const SECTION_TITLE = 'mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100'
@@ -38,7 +41,7 @@ export function DemoPlanForm({ teamId, demo, activity }: {
   /** The activity a new demo is planned from: it gives the name, time and length to start with. */
   activity?: DemoActivityLink
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const [options, setOptions] = useState<DemoPlanningOptions | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -58,6 +61,28 @@ export function DemoPlanForm({ teamId, demo, activity }: {
   const [templateSkipped, setTemplateSkipped] = useState<string[]>([])
   // Whether a template was picked or cleared on this visit; an untouched edit keeps the demo's own.
   const [templateTouched, setTemplateTouched] = useState(false)
+  // The caller's own Outlook meetings; null until they load. Not asked for when the demo comes from an activity.
+  const fromActivity = !!activity || !!demo?.activityId
+  const [meetings, setMeetings] = useState<DemoMeetingChoice[] | null>(null)
+  const [calendar, setCalendar] = useState<DemoMeetingMeta>({ connected: false, canWrite: false })
+  const [meetingId, setMeetingId] = useState<string | null>(demo?.meeting?.id ?? null)
+  const [block, setBlock] = useState(!!demo?.meeting?.block)
+  // Set when the demo saved but its calendar block did not: the form gives way to that message.
+  const [savedWith, setSavedWith] = useState<{ id: string; calendar: DemoCalendarResult } | null>(null)
+
+  useEffect(() => {
+    if (fromActivity) return
+    let cancelled = false
+    void api.get<DemoMeetingChoice[]>('/api/demos/meetings').then((res) => {
+      if (cancelled) return
+      // A calendar that can't be read leaves the form as it was: the time and length are typed in.
+      if (!res.data) return
+      setMeetings(res.data)
+      const meta = res.meta as Partial<DemoMeetingMeta> | undefined
+      setCalendar({ connected: !!meta?.connected, canWrite: !!meta?.canWrite })
+    })
+    return () => { cancelled = true }
+  }, [fromActivity])
 
   useEffect(() => {
     let cancelled = false
@@ -83,9 +108,24 @@ export function DemoPlanForm({ teamId, demo, activity }: {
   // A role or pain picked earlier and since renamed or deleted is still shown, so saving doesn't drop it.
   const extraRoles = roles.filter((r) => !(options?.roles ?? []).some((o) => o.label.toLowerCase() === r.toLowerCase()))
   const painGone = !!demo?.painLabel && painId === demo.painId && !pains.some((p) => p.id === painId)
+  // Meetings another demo is on, and the block made for this one, are not offered.
+  const meetingDays = useMemo(
+    () => groupMeetingsByDay((meetings ?? []).filter((m) => m.demoId === null || (m.demoId === demo?.id && m.id === demo.meeting?.id)), localDay),
+    [meetings, demo],
+  )
+  const meeting = meetingId ? (meetings ?? []).find((m) => m.id === meetingId) ?? null : null
 
   if (loadError) return <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(loadError, { defaultValue: loadError })}</span></div>
   if (!options) return <div className="flex justify-center p-10"><Spinner /></div>
+  if (savedWith) {
+    return (
+      <div className={cn(CARD, 'mx-auto flex w-full max-w-xl flex-col items-start gap-3')}>
+        <p className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.meeting.saved')}</p>
+        <div className={ERROR_BOX}><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(`demos.meeting.calendar_${savedWith.calendar}`)}</span></div>
+        <Link to={`/demos/${savedWith.id}`} className={buttonVariants({ size: 'sm' })}><ArrowRight className="h-3.5 w-3.5" />{t('demos.meeting.open_demo')}</Link>
+      </div>
+    )
+  }
 
   const toggleProduct = (id: string) => setProductIds((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]))
   const toggleRole = (label: string) => setRoles((list) => (list.includes(label) ? list.filter((x) => x !== label) : [...list, label]))
@@ -99,7 +139,7 @@ export function DemoPlanForm({ teamId, demo, activity }: {
     setTemplateTouched(true)
     setTemplateSkipped([])
     if (!next || !options) return
-    const c = demoTemplateChoices(next, options.products.map((p) => p.id), options.pains, MAX_DEMO_PRODUCTS, activity ? activity.meetingMinutes : undefined)
+    const c = demoTemplateChoices(next, options.products.map((p) => p.id), options.pains, MAX_DEMO_PRODUCTS, activity ? activity.meetingMinutes : meetingId ? minutes : undefined)
     setProductIds(c.productIds)
     setMinutes(c.meetingMinutes)
     setPainId(c.painId)
@@ -109,6 +149,23 @@ export function DemoPlanForm({ teamId, demo, activity }: {
     setNotes(c.notes)
     setTemplateSkipped(c.skippedProducts)
   }
+
+  // Picking a meeting takes its time and length, and its name when the demo has none yet.
+  function pickMeeting(id: string) {
+    const picked = (meetings ?? []).find((m) => m.id === id) ?? null
+    setMeetingId(picked ? picked.id : id || null)
+    if (!picked) return
+    setWhen(toLocalInput(picked.start))
+    setMinutes(picked.minutes)
+    setBlock(false)
+    if (!title.trim() && picked.subject) setTitle(picked.subject.slice(0, DEMO_TITLE_MAX))
+  }
+  const meetingLabel = (m: DemoMeetingChoice) => [
+    new Date(m.start).toLocaleTimeString(i18n.language, { timeStyle: 'short' }),
+    m.subject ?? t('demos.meeting.private'),
+    t('demos.minutes', { count: m.minutes }),
+  ].join(' · ')
+  const canBlock = !!when && minutes !== null
 
   const minutesValid = minutes === null || (Number.isInteger(minutes) && minutes >= MIN_MEETING_MINUTES && minutes <= MAX_MEETING_MINUTES)
   const missing = [
@@ -137,12 +194,15 @@ export function DemoPlanForm({ teamId, demo, activity }: {
       notes,
       noteIds,
       ...(demo && !templateTouched ? {} : { templateId: template?.id ?? null }),
+      ...(fromActivity ? {} : { outlookEventId: meetingId, calendarBlock: !meetingId && block && canBlock }),
     }
     const res = demo
       ? await api.patch<DemoSummary>(`/api/demos/${demo.id}`, body)
       : await api.post<DemoSummary>('/api/demos', { ...body, teamId, activityId: activity?.activityId ?? null })
     setSaving(false)
-    if (!res.data) { setFormError(res.error ?? 'errors.network'); return }
+    if (!res.data) { setFormError(res.error === 'errors.demos.meeting_not_available' ? 'demos.meeting.gone' : res.error ?? 'errors.network'); return }
+    const result = (res.meta as { calendar?: DemoCalendarResult } | undefined)?.calendar
+    if (result === 'failed' || result === 'reconnect') { setSavedWith({ id: res.data.id, calendar: result }); return }
     navigate(`/demos/${res.data.id}`)
   }
 
@@ -158,7 +218,7 @@ export function DemoPlanForm({ teamId, demo, activity }: {
             teamId={teamId}
             applied={template}
             skipped={templateSkipped}
-            keptLength={!!template && !!activity}
+            keptLength={!template ? null : activity ? 'activity' : meetingId ? 'meeting' : null}
             onApply={applyTemplate}
             current={() => ({
               productIds, meetingMinutes: minutesValid ? minutes : null, painId: painGone ? null : painId, roles,
@@ -175,30 +235,64 @@ export function DemoPlanForm({ teamId, demo, activity }: {
                 <FieldLabel required htmlFor="demo-title">{t('demos.form.field_title')}</FieldLabel>
                 <Input id="demo-title" className="mt-1" value={title} maxLength={DEMO_TITLE_MAX} placeholder={t('demos.form.field_title_placeholder')} onChange={(e) => setTitle(e.target.value)} />
               </div>
+              {!fromActivity && meetings !== null && (
+                <div>
+                  <FieldLabel optional htmlFor="demo-meeting">{t('demos.meeting.field')}</FieldLabel>
+                  {calendar.connected ? (
+                    <>
+                      <Select id="demo-meeting" className="mt-1 max-w-md" value={meetingId ?? ''} onChange={(e) => pickMeeting(e.target.value)}>
+                        <option value="">{t('demos.meeting.none')}</option>
+                        {meetingId && !meeting && <option value={meetingId}>{t('demos.meeting.current')}</option>}
+                        {meetingDays.map((g) => (
+                          <optgroup key={g.day} label={new Date(`${g.day}T12:00:00`).toLocaleDateString(i18n.language, { weekday: 'long', month: 'short', day: 'numeric' })}>
+                            {g.meetings.map((m) => <option key={m.id} value={m.id}>{meetingLabel(m)}</option>)}
+                          </optgroup>
+                        ))}
+                      </Select>
+                      <p className={cn(HINT, 'mt-1')}>{meetingDays.length === 0 && !meetingId ? t('demos.meeting.empty') : t('demos.meeting.hint')}</p>
+                    </>
+                  ) : (
+                    <p className={cn(HINT, 'mt-1')}>{t('demos.meeting.not_connected')} <Link to="/settings" className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">{t('demos.meeting.open_settings')}</Link></p>
+                  )}
+                </div>
+              )}
               <div>
                 <FieldLabel optional htmlFor="demo-when">{t('demos.form.field_when')}</FieldLabel>
-                <Input id="demo-when" type="datetime-local" className="mt-1 max-w-xs" value={when} onChange={(e) => setWhen(e.target.value)} />
-                <p className={cn(HINT, 'mt-1')}>{t('demos.form.field_when_hint')}</p>
+                <Input id="demo-when" type="datetime-local" className="mt-1 max-w-xs" value={when} disabled={!!meetingId} onChange={(e) => setWhen(e.target.value)} />
+                <p className={cn(HINT, 'mt-1')}>{meetingId ? t('demos.meeting.locked') : t('demos.form.field_when_hint')}</p>
               </div>
               <div>
                 <FieldLabel>{t('demos.form.field_length')}</FieldLabel>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   {MEETING_LENGTH_PRESETS.map((m) => (
-                    <Button key={m} type="button" size="sm" variant={minutes === m ? 'default' : 'outline'} aria-pressed={minutes === m} onClick={() => setMinutes(m)}>
+                    <Button key={m} type="button" size="sm" variant={minutes === m ? 'default' : 'outline'} aria-pressed={minutes === m} disabled={!!meetingId} onClick={() => setMinutes(m)}>
                       <Clock className="h-3.5 w-3.5" />{t('demos.minutes', { count: m })}
                     </Button>
                   ))}
-                  <Button type="button" size="sm" variant={minutes === null ? 'default' : 'outline'} aria-pressed={minutes === null} onClick={() => setMinutes(null)}>
+                  <Button type="button" size="sm" variant={minutes === null ? 'default' : 'outline'} aria-pressed={minutes === null} disabled={!!meetingId} onClick={() => setMinutes(null)}>
                     <X className="h-3.5 w-3.5" />{t('demos.form.length_none')}
                   </Button>
                   <Input
                     type="number" className="w-24" aria-label={t('demos.form.length_custom')} placeholder={t('demos.form.length_custom')}
-                    min={MIN_MEETING_MINUTES} max={MAX_MEETING_MINUTES} value={minutes ?? ''}
+                    min={MIN_MEETING_MINUTES} max={MAX_MEETING_MINUTES} value={minutes ?? ''} disabled={!!meetingId}
                     onChange={(e) => setMinutes(e.target.value === '' ? null : Number(e.target.value))}
                   />
                 </div>
                 <p className={cn(HINT, 'mt-1')}>{t('demos.form.field_length_hint', { min: MIN_MEETING_MINUTES, max: MAX_MEETING_MINUTES })}</p>
               </div>
+              {!fromActivity && meetings !== null && !meetingId && calendar.connected && (
+                <div>
+                  <label className={cn('flex items-start gap-2 text-sm text-gray-800 dark:text-gray-200', (!canBlock || (!calendar.canWrite && !block)) && 'opacity-60')}>
+                    <input type="checkbox" className={cn(CHECK, 'mt-0.5')} checked={block && canBlock} disabled={!canBlock || (!calendar.canWrite && !block)} onChange={(e) => setBlock(e.target.checked)} />
+                    <span className="flex items-center gap-1.5"><CalendarPlus className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />{t('demos.meeting.block')}</span>
+                  </label>
+                  <p className={cn(HINT, 'mt-1')}>
+                    {!calendar.canWrite && !block
+                      ? <>{t('demos.meeting.block_off')} <Link to="/settings" className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">{t('demos.meeting.open_settings')}</Link></>
+                      : canBlock ? t('demos.meeting.block_hint') : t('demos.meeting.block_needs_time')}
+                  </p>
+                </div>
+              )}
             </div>
           </section>
 

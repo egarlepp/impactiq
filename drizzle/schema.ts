@@ -1946,7 +1946,10 @@ export const demos = pgTable('demos', {
   teamId: uuid('team_id').notNull().references((): AnyPgColumn => teams.id, { onDelete: 'cascade' }),
   // Set when the demo was planned from an activity (one demo per activity, migration 0195).
   activityId: uuid('activity_id').references((): AnyPgColumn => activities.id, { onDelete: 'set null' }),
+  // The Outlook meeting the demo is for (v1.500.0): one the presenter picked,
+  // or, with outlookBlock, a calendar block ImpactIQ made for the demo.
   outlookEventId: text('outlook_event_id'),
+  outlookBlock: boolean('outlook_block').notNull().default(false),
   // Who the demo is for (the customer or prospect), or any name the presenter gives it.
   title: text('title').notNull(),
   status: text('status').$type<'planned' | 'in_progress' | 'completed' | 'abandoned'>().default('planned').notNull(),
