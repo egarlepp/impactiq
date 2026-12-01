@@ -366,3 +366,91 @@ describe('notes from My Notes attached to a demo', () => {
     expect(left).toEqual([expect.objectContaining({ id: note.onPrivateMeeting, activityTitle: null, body: 'Budget is approved.' })])
   })
 })
+
+describe('demo templates', () => {
+  type T = import('../../shared/demoTemplate.js').DemoTemplate
+  beforeAll(async () => {
+    // The pain seeded above is deleted by an earlier test.
+    const [pain] = await testDb.insert(schema.demoPains).values({ label: 'Audit takes weeks' }).returning()
+    ids.pain = pain!.id
+  })
+  const choices = () => ({
+    productIds: [ids.shield, ids.vault], meetingMinutes: 45, painId: ids.pain, roles: ['CISO', ' ciso ', 'Analyst'],
+    expectedOutcomes: ['proposal', 'other'], expectedOutcomeOther: 'A pilot', notes: 'Lead with restore.',
+  })
+
+  it('keeps the form\'s choices as a personal template only its owner sees', async () => {
+    const made = await call<T>(ids.rep, 'POST', '/templates', { scope: 'personal', name: ' Security first look ', ...choices() })
+    expect(made.status).toBe(201)
+    expect(made.json.data).toMatchObject({
+      scope: 'personal', teamId: null, name: 'Security first look', meetingMinutes: 45, painId: ids.pain,
+      roles: ['CISO', 'Analyst'], expectedOutcomes: ['proposal', 'other'], expectedOutcomeOther: 'A pilot', notes: 'Lead with restore.', canManage: true,
+    })
+    expect(made.json.data.products.map((p) => p.id)).toEqual([ids.shield, ids.vault])
+    const mine = await call<T[]>(ids.rep, 'GET', `/templates?teamId=${ids.team}`)
+    expect(mine.json.data.map((t) => t.name)).toContain('Security first look')
+    expect(mine.json.meta['scopes']).toEqual(['personal'])
+    const peer = await call<T[]>(ids.peer, 'GET', `/templates?teamId=${ids.team}`)
+    expect(peer.json.data.map((t) => t.name)).not.toContain('Security first look')
+    // Someone else's personal template answers as not found, for the leader and the App Admin too.
+    for (const who of [ids.peer, ids.leader, ids.admin]) {
+      expect((await call(who, 'PATCH', `/templates/${made.json.data.id}`, { name: 'Mine now' })).status).toBe(404)
+      expect((await call(who, 'DELETE', `/templates/${made.json.data.id}`)).status).toBe(404)
+    }
+  })
+
+  it('lets a team\'s leader keep a team template the whole team reads', async () => {
+    expect((await call(ids.rep, 'POST', '/templates', { scope: 'team', teamId: ids.team, name: 'Nope' })).status).toBe(403)
+    expect((await call(ids.leader, 'POST', '/templates', { scope: 'team', name: 'No team' })).status).toBe(400)
+    expect((await call(ids.leader, 'POST', '/templates', { scope: 'team', teamId: ids.otherTeam, name: 'Not my team' })).status).toBe(403)
+    const made = await call<T>(ids.leader, 'POST', '/templates', { scope: 'team', teamId: ids.team, name: 'Team standard', productIds: [ids.vault], meetingMinutes: 30 })
+    expect(made.status).toBe(201)
+    expect(made.json.data).toMatchObject({ scope: 'team', teamId: ids.team, teamName: 'Field Team', canManage: true })
+    const rep = await call<T[]>(ids.rep, 'GET', `/templates?teamId=${ids.team}`)
+    expect(rep.json.data.find((t) => t.id === made.json.data.id)).toMatchObject({ name: 'Team standard', canManage: false })
+    expect((await call(ids.leader, 'GET', `/templates?teamId=${ids.team}`)).json.meta['scopes']).toEqual(['personal', 'team'])
+    // Another team does not see it, and its leader cannot change it.
+    expect((await call<T[]>(ids.otherLeader, 'GET', '/templates')).json.data.map((t) => t.id)).not.toContain(made.json.data.id)
+    expect((await call(ids.otherLeader, 'PATCH', `/templates/${made.json.data.id}`, { name: 'Theirs' })).status).toBe(404)
+    expect((await call(ids.rep, 'PATCH', `/templates/${made.json.data.id}`, { name: 'Mine' })).status).toBe(403)
+    expect((await call(ids.rep, 'DELETE', `/templates/${made.json.data.id}`)).status).toBe(403)
+    expect((await call(ids.rep, 'GET', `/templates?teamId=${ids.otherTeam}`)).status).toBe(403)
+  })
+
+  it('keeps system templates for App Admins to manage and everyone to read', async () => {
+    expect((await call(ids.leader, 'POST', '/templates', { scope: 'system', name: 'Nope' })).status).toBe(403)
+    const made = await call<T>(ids.admin, 'POST', '/templates', { scope: 'system', name: 'Company first call', productIds: [ids.vault, ids.foreign] })
+    expect(made.status).toBe(201)
+    expect(made.json.data).toMatchObject({ scope: 'system', teamId: null, canManage: true })
+    expect((await call(ids.admin, 'GET', `/templates?teamId=${ids.team}`)).json.meta['scopes']).toEqual(['personal', 'team', 'system'])
+    const seen = (await call<T[]>(ids.otherLeader, 'GET', '/templates')).json.data.find((t) => t.id === made.json.data.id)
+    expect(seen).toMatchObject({ name: 'Company first call', canManage: false })
+    expect((await call(ids.leader, 'DELETE', `/templates/${made.json.data.id}`)).status).toBe(403)
+    // Listed personal first, then team, then system.
+    const order = (await call<T[]>(ids.leader, 'GET', `/templates?teamId=${ids.team}`)).json.data.map((t) => t.scope)
+    expect(order).toEqual([...order].sort((a, b) => ['personal', 'team', 'system'].indexOf(a) - ['personal', 'team', 'system'].indexOf(b)))
+  })
+
+  it('changes and deletes a template, and refuses unknown products and pains', async () => {
+    const made = await call<T>(ids.rep, 'POST', '/templates', { scope: 'personal', name: 'To change', ...choices() })
+    const id = made.json.data.id
+    expect((await call(ids.rep, 'PATCH', `/templates/${id}`, { productIds: [crypto.randomUUID()] })).json.error).toBe('errors.demos.product_not_available')
+    expect((await call(ids.rep, 'PATCH', `/templates/${id}`, { painId: crypto.randomUUID() })).json.error).toBe('errors.demos.pain_not_found')
+    expect((await call(ids.rep, 'POST', '/templates', { scope: 'personal', name: '' })).status).toBe(400)
+    const changed = await call<T>(ids.rep, 'PATCH', `/templates/${id}`, { name: 'Changed', productIds: [ids.vault], expectedOutcomes: ['proposal'], meetingMinutes: null, painId: null })
+    expect(changed.json.data).toMatchObject({ name: 'Changed', expectedOutcomes: ['proposal'], expectedOutcomeOther: '', meetingMinutes: null, painId: null })
+    expect(changed.json.data.products.map((p) => p.id)).toEqual([ids.vault])
+    // Renaming alone keeps the choices.
+    const renamed = await call<T>(ids.rep, 'PATCH', `/templates/${id}`, { name: 'Renamed' })
+    expect(renamed.json.data.products.map((p) => p.id)).toEqual([ids.vault])
+    expect((await call(ids.rep, 'DELETE', `/templates/${id}`)).status).toBe(200)
+    expect((await call(ids.rep, 'DELETE', `/templates/${id}`)).status).toBe(404)
+  })
+
+  it('is refused while Demos is off', async () => {
+    await setDemos(false)
+    expect((await call(ids.rep, 'GET', '/templates')).json.error).toBe('errors.demos.disabled')
+    expect((await call(ids.rep, 'POST', '/templates', { scope: 'personal', name: 'Off' })).json.error).toBe('errors.demos.disabled')
+    await setDemos(true)
+  })
+})

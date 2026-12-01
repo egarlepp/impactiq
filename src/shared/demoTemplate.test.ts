@@ -1,0 +1,47 @@
+import { describe, it, expect } from 'vitest'
+import { demoTemplateChoices, sortDemoTemplates } from './demoTemplate.js'
+import type { DemoPain } from './demoContent.js'
+
+const ref = (id: string) => ({ id, name: `Product ${id}`, icon: null, iconColor: null })
+const pain = (id: string, productIds: string[] | 'all'): DemoPain => ({
+  id, label: `Pain ${id}`, allProducts: productIds === 'all', productIds: productIds === 'all' ? [] : productIds, updatedAt: '',
+})
+const template = {
+  products: [ref('a'), ref('b'), ref('c')], meetingMinutes: 45, painId: 'p1', roles: ['CISO'],
+  expectedOutcomes: ['proposal', 'other'] as ('proposal' | 'other')[], expectedOutcomeOther: 'A pilot', notes: 'Lead with restore.',
+}
+
+describe('demoTemplateChoices', () => {
+  it('keeps the products the team can plan with, in order, and names the rest', () => {
+    const out = demoTemplateChoices(template, ['c', 'a'], [pain('p1', ['a'])], 4)
+    expect(out.productIds).toEqual(['a', 'c'])
+    expect(out.skippedProducts).toEqual(['Product b'])
+    expect(out).toMatchObject({ meetingMinutes: 45, painId: 'p1', roles: ['CISO'], expectedOutcomeOther: 'A pilot', notes: 'Lead with restore.' })
+  })
+
+  it('drops a pain that no longer applies and products past the limit', () => {
+    const out = demoTemplateChoices(template, ['a', 'b', 'c'], [pain('p1', ['c'])], 2)
+    expect(out.productIds).toEqual(['a', 'b'])
+    expect(out.skippedProducts).toEqual(['Product c'])
+    expect(out.painId).toBeNull()
+    expect(demoTemplateChoices(template, ['a'], [pain('p1', 'all')], 4).painId).toBe('p1')
+    expect(demoTemplateChoices(template, ['a'], [], 4).painId).toBeNull()
+  })
+
+  it('keeps the meeting\'s own length when one is given', () => {
+    expect(demoTemplateChoices(template, ['a'], [], 4, 30).meetingMinutes).toBe(30)
+    expect(demoTemplateChoices(template, ['a'], [], 4, null).meetingMinutes).toBeNull()
+    expect(demoTemplateChoices(template, ['a'], [], 4).meetingMinutes).toBe(45)
+  })
+
+  it('clears the other-outcome text when "other" is not picked', () => {
+    expect(demoTemplateChoices({ ...template, expectedOutcomes: ['proposal'] }, ['a'], [], 4).expectedOutcomeOther).toBe('')
+  })
+})
+
+describe('sortDemoTemplates', () => {
+  it('lists personal, then team, then system, each by name', () => {
+    const list = [{ scope: 'system', name: 'B' }, { scope: 'team', name: 'Z' }, { scope: 'personal', name: 'M' }, { scope: 'system', name: 'A' }] as const
+    expect(sortDemoTemplates(list).map((t) => `${t.scope}:${t.name}`)).toEqual(['personal:M', 'team:Z', 'system:A', 'system:B'])
+  })
+})

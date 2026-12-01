@@ -5486,7 +5486,9 @@
       "demo_not_editable": "Questa demo è già stata svolta, quindi il piano non può più essere modificato.",
       "activity_not_available": "Quell'attività non è tua o appartiene a un altro team, quindi non è possibile pianificare una demo a partire da essa.",
       "activity_has_demo": "Una demo è già pianificata a partire da questa attività.",
-      "note_not_available": "Una di quelle note non è tua, quindi non può essere allegata a questa demo."
+      "note_not_available": "Una di quelle note non è tua, quindi non può essere allegata a questa demo.",
+      "template_invalid": "Impossibile salvare il modello. Controlla il nome e le scelte nel modulo.",
+      "template_limit": "Questo elenco contiene già il numero massimo di modelli. Eliminane prima uno."
     },
     "products": {
       "import_invalid": "Scegli almeno un elemento da importare."
@@ -6038,7 +6040,9 @@
       "notes_chat": "Se disattivato: il pannello Chiedi alle mie note è nascosto.",
       "activity_ai_notes": "Se disattivato: le Note IA esistenti restano leggibili, ma non se ne possono generare di nuove.",
       "activity_ai_assessments": "Se disattivato: non vengono calcolati nuovi punteggi ed Esegui valutazione viene rifiutato; i punteggi passati restano sulla dashboard."
-    }
+    },
+    "define_assessments": "Definisci valutazioni",
+    "define_assessments_hint": "Criteri, pesi e tipi di attività di ogni valutazione si impostano in Attività e regole → Valutazioni IA."
   },
   "not_found": {
     "title": "Pagina non trovata",
@@ -6277,6 +6281,36 @@
       "no_match": "Nessuna nota corrisponde.",
       "hint": "Sono elencate le tue note più recenti. Fino a {{max}} per demo.",
       "private": "Privata"
+    },
+    "templates": {
+      "pick_label": "Parti da un modello",
+      "pick_empty": "Ancora nessun modello",
+      "pick_none": "Nessun modello",
+      "group_personal": "I miei modelli",
+      "group_team": "Modelli del team",
+      "group_system": "Modelli di sistema",
+      "save_as": "Salva come modello",
+      "manage": "Gestisci modelli",
+      "hint": "Un modello compila prodotti, durata della riunione, problema, partecipanti, risultati attesi e note di preparazione. Dopo puoi cambiare tutto.",
+      "applied": "Dal modello: {{name}}",
+      "kept_length": "Durata della riunione mantenuta dall'attività",
+      "skipped": "Non disponibile per questo team, escluso: {{names}}",
+      "saved": "Modello salvato",
+      "update_existing": "Aggiorna \"{{name}}\"",
+      "save_new": "Salva come nuovo modello",
+      "name_label": "Nome del modello",
+      "name_placeholder": "es. Primo sguardo per un team operativo",
+      "scope_label": "Chi può usarlo",
+      "scope_personal": "Solo io",
+      "scope_team": "Il mio team",
+      "scope_system": "Tutti (sistema)",
+      "save": "Salva modello",
+      "save_hint": "Un modello conserva le scelte di questo modulo. Non conserva mai l'orario della riunione, l'attività collegata né le note allegate.",
+      "delete_confirm": "Eliminare il modello \"{{name}}\"? Le demo già pianificate con esso non cambiano.",
+      "rename": "Rinomina",
+      "delete": "Elimina",
+      "products_count_one": "{{count}} prodotto",
+      "products_count_other": "{{count}} prodotti"
     }
   }
 }

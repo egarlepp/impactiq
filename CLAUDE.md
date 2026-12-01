@@ -1517,6 +1517,9 @@ All team-scoped screens require an active team; global sections live under Globa
   never by its name. The button's wording comes from `demoActivityAction()`; one demo per activity (`demos.activity_id`).
   Notes attached to a demo (`demo_notes`) must be the owner's own, and a private one is sent only to its author and
   App Admins. Demo Data's planned demos are in `services/demo/demoRecordFixtures.ts`.
+- *(v1.494+)* **Demo Templates** (`routes/demoTemplates.ts`, `src/shared/demoTemplate.ts`, `demos/DemoTemplateBar.tsx`):
+  personal, team (leaders manage) or system (App Admins manage), managed on the Plan a Demo form. A new choice on that
+  form goes in the template too; apply through `demoTemplateChoices()`. A demo never stores its template.
 - *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/admin/productsImport.ts`, mapping in
   `src/shared/criteriaiqImport.ts`): preview then apply, matched by `products.criteriaiq_ref`, never deletes or renames.
 
@@ -2051,6 +2054,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.493.0 (Demo types, the demo button on activities and notes from My Notes on a demo; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.494.0 (Demo Templates on Plan a Demo: personal, team and system; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

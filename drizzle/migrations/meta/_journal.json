@@ -1373,6 +1373,13 @@
       "when": 1793100000000,
       "tag": "0195_demo_types_and_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1793200000000,
+      "tag": "0196_demo_templates",
+      "breakpoints": true
     }
   ]
 }

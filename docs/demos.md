@@ -207,6 +207,28 @@ Phase 2 is complete with this.
   Demo Data does not turn the Demos switch on.
 - **Sidebar:** Work is Activities, Demos, Scheduling, My Notes.
 
+### Demo Templates (v1.494.0)
+
+- **What a template holds:** everything chosen on Plan a Demo: products (ordered), meeting length, pain, who is in the
+  room, expected outcomes (and the Other text) and prep notes. Never the meeting time, the linked activity or attached
+  notes. Tables `demo_templates` and `demo_template_products` (migration 0196); types and helpers in
+  `src/shared/demoTemplate.ts`.
+- **Three scopes** (`demo_templates.scope`, with a CHECK tying it to `owner_id` / `team_id`): `personal` (the owner
+  only), `team` (anyone who can see the team; its leaders, team admins and App Admins save and change), `system`
+  (everyone; App Admins save and change). At most 50 per person, per team and system-wide.
+- **Routes** (`routes/demoTemplates.ts`, mounted at `/api/demos/templates` behind the Demos gate): `GET /?teamId=`
+  (own, the team's and system ones; `meta.scopes` names the scopes the caller may save into), `POST /`, `PATCH /:id`
+  (rename and/or replace the choices), `DELETE /:id`. Someone else's personal template or another team's answers 404;
+  one the caller can read but not manage answers 403.
+- **On the form** (`components/demos/DemoTemplateBar.tsx`, first card of `DemoPlanForm`): Start from a Template, Save as
+  Template (new, or update the applied one) and Manage Templates (rename, delete). There is no separate admin page.
+  Applying goes through `demoTemplateChoices()`: products the team cannot plan with are left out and named, a pain that
+  no longer applies is dropped, and a demo planned from an activity keeps the activity's meeting length.
+- A template is a starting point only: a demo does not remember which template it came from, so changing or deleting a
+  template never changes a planned demo.
+- **Demo Data** seeds four team templates for the demo team (`seedDemoTemplates()`, `demoRecordFixtures.ts`).
+- The AI Assistant page's AI Assessments row links to Admin → Activities & Rules → AI Assessments, where they are defined.
+
 ### Still to build in phase 3
 
 - Picking the Outlook meeting (its length becomes the meeting length) and the ad hoc demo's own calendar block.

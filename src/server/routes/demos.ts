@@ -19,6 +19,7 @@ import {
   type DemoActivityLink, type DemoDetail, type DemoNoteRef, type DemoPlanningOptions, type DemoProductRef, type DemoSummary,
 } from '../../shared/demoRecord.js'
 import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
+import { demoTemplatesRouter } from './demoTemplates.js'
 
 // The Demos page (docs/demos.md, phase 3): plan a demo and open its run sheet.
 // Every route is refused while Demos is off and needs Role Management's
@@ -36,6 +37,8 @@ async function requireDemosPage(req: Request, res: Response, next: NextFunction)
 }
 
 demosRouter.use(requireDemosEnabled, requireDemosPage)
+// Demo Templates: behind the same switch and page key, and ahead of /:id.
+demosRouter.use('/templates', demoTemplatesRouter)
 
 const accessOf = (req: Request): DemosAccess => (req as DemosRequest).demosAccess!
 
