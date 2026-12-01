@@ -283,6 +283,7 @@ export const DEMO_TEMPLATE_FIXTURES: { name: string; description: string; minute
 /**
  * Sample team templates for the demo team, so Plan a Demo has something to
  * start from. They belong to the team, so they go with it on Remove.
+ * Run after seedDemoRecords: some of the sample demos are marked as planned from one.
  * Returns how many it made.
  */
 export async function seedDemoTemplates(opts: { teamId: string; adminUserId: string; productIdByName: ReadonlyMap<string, string> }): Promise<number> {
@@ -308,6 +309,11 @@ export async function seedDemoTemplates(opts: { teamId: string; adminUserId: str
     }).returning({ id: demoTemplates.id })
     if (!row) continue
     await db.insert(demoTemplateProducts).values(productIds.map((productId, position) => ({ templateId: row.id, productId, position })))
+    // Every other template is also what the sample demos with the same choices were planned from,
+    // so some demo cards carry the template mark and some don't (v1.498.0).
+    if (made % 2 === 0) {
+      await db.update(demos).set({ templateId: row.id, templateName: item.name }).where(and(eq(demos.teamId, teamId), eq(demos.notes, fixture.notes)))
+    }
     made += 1
   }
   return made

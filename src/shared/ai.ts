@@ -108,7 +108,7 @@ export const AZURE_OPENAI_DEFAULT_API_VERSION = '2024-10-21'
 // Every AI feature in the app. A feature can be routed to its own provider;
 // with no route it uses the default provider. Add a feature here when it
 // starts calling the gateway.
-export const AI_FEATURES = ['activity_classify', 'note_organize', 'note_link_suggest', 'notes_chat', 'activity_ai_notes', 'activity_ai_assessments'] as const
+export const AI_FEATURES = ['activity_classify', 'note_organize', 'note_link_suggest', 'notes_chat', 'activity_ai_notes', 'activity_ai_assessments', 'demo_assessment'] as const
 export type AiFeature = typeof AI_FEATURES[number]
 // connection_test is recorded in the usage log but is never routed.
 export type AiRequestFeature = AiFeature | 'connection_test'

@@ -81,3 +81,14 @@ export async function assessmentScoreTeamIds(callerId: string, teamIds: readonly
   if (g.allTeams) return [...teamIds]
   return teamIds.filter((id) => g.leaderTeamIds.includes(id))
 }
+
+/**
+ * Whether the caller sees scores for this team's work as a Leader (v1.497.0,
+ * the demo AI assessment): the same rule as canSeeAssessmentScores() without
+ * the activity. The caller of this checks ownership and read access itself.
+ */
+export async function leadsAssessmentTeam(callerId: string, teamId: string): Promise<boolean> {
+  const g = await callerGrant(callerId)
+  if (g.isAppAdmin) return true
+  return g.hasGrant && (g.leaderTeamIds.includes(teamId) || (g.allTeams && g.leaderTeamIds.length > 0))
+}

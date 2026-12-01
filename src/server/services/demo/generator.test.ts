@@ -137,6 +137,12 @@ describe('demo data', () => {
     expect(templates.every((tpl) => tpl.scope === 'team' && tpl.teamId === demoTeam!.id)).toBe(true)
     const templateProducts = await testDb.select().from(schema.demoTemplateProducts)
     expect(new Set(templateProducts.map((tp) => tp.templateId)).size).toBe(templates.length)
+    // Some sample demos were planned from a template and some were not (v1.498.0).
+    const seededDemos = await testDb.select().from(schema.demos)
+    const fromTemplate = seededDemos.filter((d) => d.templateId !== null)
+    expect(fromTemplate.length).toBeGreaterThan(0)
+    expect(fromTemplate.length).toBeLessThan(seededDemos.length)
+    expect(fromTemplate.every((d) => templates.some((tpl) => tpl.id === d.templateId && tpl.name === d.templateName))).toBe(true)
 
     const removed = await gen.removeDemoData()
     expect(removed.teams).toBe(1)
@@ -472,8 +478,22 @@ describe('demo data', () => {
       expect([note.createdBy, note.isPrivate]).toEqual([planned.find((d) => d.id === link.demoId)!.userId, false])
     }
 
+    // Sample coaching: one per reviewed demo, never scored by its own presenter,
+    // with the Demo type's assessment snapshotted when one is assigned.
+    const coaching = await testDb.select().from(schema.demoAssessments)
+    expect(coaching.map((c) => c.demoId).sort()).toEqual(reviewed.map((d) => d.id).sort())
+    for (const c of coaching) {
+      const d = planned.find((x) => x.id === c.demoId)!
+      expect((c.analysis as { summary: string }).summary.length).toBeGreaterThan(40)
+      expect([c.runBy, c.model, c.teamId]).toEqual([d.userId, 'demo-data', demoTeam.id])
+      if (c.leaderScore !== null) expect(c.leaderScoredBy).not.toBe(d.userId)
+      const rubrics = c.rubrics as { name: string; criteria: unknown[] }[]
+      expect(rubrics.every((r) => r.criteria.length > 0)).toBe(true)
+    }
+
     await gen.removeDemoData()
     expect(await testDb.select().from(schema.demos)).toHaveLength(0)
+    expect(await testDb.select().from(schema.demoAssessments)).toHaveLength(0)
     expect(await testDb.select().from(schema.demoNotes)).toHaveLength(0)
     expect(await testDb.select().from(schema.demoSteps)).toHaveLength(0)
     expect(await testDb.select().from(schema.demoDiscoveryQuestions)).toHaveLength(0)

@@ -5488,10 +5488,22 @@
       "activity_has_demo": "Una demo è già pianificata a partire da questa attività.",
       "note_not_available": "Una di quelle note non è tua, quindi non può essere allegata a questa demo.",
       "template_invalid": "Impossibile salvare il modello. Controlla il nome e le scelte nel modulo.",
-      "template_limit": "Questo elenco contiene già il numero massimo di modelli. Eliminane prima uno."
+      "template_limit": "Questo elenco contiene già il numero massimo di modelli. Eliminane prima uno.",
+      "template_not_available": "Questo modello non è disponibile per te."
     },
     "products": {
       "import_invalid": "Scegli almeno un elemento da importare."
+    },
+    "demo_assessment": {
+      "demo_data": "Le demo di esempio hanno un coaching di esempio. Eseguilo su una tua demo.",
+      "team_off": "L'IA è disattivata per questo team. Un amministratore del team può attivarla in Admin → Attività e regole → Valutazioni IA → Impostazioni.",
+      "unavailable": "L'assistente IA è disattivato o non ha un provider per il coaching delle demo.",
+      "over_budget": "L'assistente IA ha raggiunto il budget di questo mese.",
+      "team_over_budget": "Il tuo team ha raggiunto il limite di IA di questo mese.",
+      "no_transcript": "Nessuna registrazione di chiamata collegata ha una trascrizione da leggere.",
+      "too_short": "È troppo breve per essere una trascrizione. Incolla o carica l'intera chiamata.",
+      "failed": "L'IA non ha restituito un coaching utilizzabile. Riprova.",
+      "not_run": "Il coaching di questa demo non è ancora stato eseguito."
     }
   },
   "updates": {
@@ -5998,7 +6010,8 @@
       "notes_chat": "Chiedi alle mie note",
       "connection_test": "Test di connessione",
       "activity_ai_notes": "Note IA",
-      "activity_ai_assessments": "Valutazioni IA"
+      "activity_ai_assessments": "Valutazioni IA",
+      "demo_assessment": "Coaching delle demo"
     },
     "statuses": {
       "ok": "OK",
@@ -6031,7 +6044,8 @@
       "note_link_suggest": "Individua nomi di aziende e trattative in una nota per trovare record {{crm}} da collegare. Il pannello Suggerimenti di collegamento IA in Le mie note.",
       "notes_chat": "Risponde alle domande a partire dalle note della persona, con citazioni. Il pannello Chiedi alle mie note in Le mie note.",
       "activity_ai_notes": "Scrive note dalla trascrizione Gong di una chiamata. La scheda Note IA nel pannello attività e la vista IA in Le mie note.",
-      "activity_ai_assessments": "Valuta la trascrizione di una chiamata secondo le valutazioni assegnate al suo tipo di attività. La scheda Valutazioni nel pannello attività (leader) e la dashboard Punteggi delle valutazioni IA."
+      "activity_ai_assessments": "Valuta la trascrizione di una chiamata secondo le valutazioni assegnate al suo tipo di attività. La scheda Valutazioni nel pannello attività (leader) e la dashboard Punteggi delle valutazioni IA.",
+      "demo_assessment": "Legge la trascrizione di una demo e scrive un coaching per chi la presenta, oltre a livelli e punteggi per i suoi leader, in base alle valutazioni assegnate ai tipi di demo. La scheda Coaching della pagina Demo."
     },
     "feature_off_effect": {
       "activity_classify": "Se disattivato: le riunioni vengono tipizzate da regole di parole chiave, parole chiave Non attività di ogni persona e tipo predefinito del team; il resto mostra Nessuna corrispondenza.",
@@ -6039,7 +6053,8 @@
       "note_link_suggest": "Se disattivato: i suggerimenti di collegamento funzionano ancora, con semplice corrispondenza di parole invece dell'IA.",
       "notes_chat": "Se disattivato: il pannello Chiedi alle mie note è nascosto.",
       "activity_ai_notes": "Se disattivato: le Note IA esistenti restano leggibili, ma non se ne possono generare di nuove.",
-      "activity_ai_assessments": "Se disattivato: non vengono calcolati nuovi punteggi ed Esegui valutazione viene rifiutato; i punteggi passati restano sulla dashboard."
+      "activity_ai_assessments": "Se disattivato: non vengono calcolati nuovi punteggi ed Esegui valutazione viene rifiutato; i punteggi passati restano sulla dashboard.",
+      "demo_assessment": "Se disattivato: non è possibile eseguire nuovo coaching delle demo; il coaching già scritto resta leggibile."
     },
     "define_assessments": "Definisci valutazioni",
     "define_assessments_hint": "Criteri, pesi e tipi di attività di ogni valutazione si impostano in Attività e regole → Valutazioni IA."
@@ -6270,7 +6285,11 @@
       "objections_title": "Obiezioni probabili",
       "competitors_title": "Concorrenti",
       "expand_all": "Espandi tutto",
-      "collapse_all": "Comprimi tutto"
+      "collapse_all": "Comprimi tutto",
+      "jump_label": "Sezioni della scaletta",
+      "jump_to": "Vai a {{section}}",
+      "expand_sections": "Espandi tutte le sezioni",
+      "collapse_sections": "Comprimi tutte le sezioni"
     },
     "activity": {
       "plan": "Pianifica una demo",
@@ -6322,7 +6341,8 @@
       "rename": "Rinomina",
       "delete": "Elimina",
       "products_count_one": "{{count}} prodotto",
-      "products_count_other": "{{count}} prodotti"
+      "products_count_other": "{{count}} prodotti",
+      "used": "Pianificata dal modello \"{{name}}\""
     },
     "metrics": {
       "show": "Metriche",
@@ -6346,6 +6366,7 @@
       "projects": "Progetti",
       "history": "Cronologia",
       "review": "Revisione",
+      "coaching": "Coaching",
       "notes": "Note"
     },
     "overview": {
@@ -6459,6 +6480,75 @@
     },
     "workspace": {
       "pick": "Scegli una demo dall'elenco."
+    },
+    "coaching": {
+      "run_title": "Ricevi un coaching su questa demo",
+      "rerun_title": "Esegui di nuovo con un'altra trascrizione",
+      "run_hint": "Incolla o carica la trascrizione della demo. L'IA la legge una volta e scrive cosa hai fatto, cosa fare meglio la prossima volta e cosa potrebbe esserti sfuggito.",
+      "assigned": "Valutato in base a: {{names}}",
+      "none_assigned": "Nessuna valutazione è assegnata al tipo di attività di questa demo, quindi ricevi solo un coaching generale.",
+      "paste_placeholder": "Incolla qui la trascrizione, oppure carica un file .txt, .vtt o .srt",
+      "paste_label": "Trascrizione",
+      "clear": "Cancella",
+      "chars": "{{used}} di {{max}} caratteri",
+      "not_stored": "La trascrizione viene letta una volta e non viene conservata",
+      "file_too_large": "Questo file è troppo grande per essere una trascrizione.",
+      "upload": "Carica file",
+      "run": "Esegui coaching",
+      "rerun": "Esegui di nuovo",
+      "running": "Lettura della trascrizione…",
+      "use_calls": "Usa le registrazioni di chiamata collegate ({{calls}})",
+      "use_calls_hint": "Legge le trascrizioni delle registrazioni di chiamata collegate all'attività di questa demo.",
+      "blocked": {
+        "demo_data": "Le demo di esempio hanno un coaching di esempio. Il coaching si esegue sulle tue demo.",
+        "team_off": "L'IA è disattivata per questo team. Un amministratore del team può attivarla in Admin → Attività e regole → Valutazioni IA → Impostazioni.",
+        "unavailable": "L'assistente IA è disattivato o non ha un provider per il coaching delle demo. Un amministratore dell'app lo configura in Admin → Integrazioni → Assistente IA.",
+        "over_budget": "L'assistente IA ha raggiunto il budget di questo mese. Il coaching torna il giorno 1.",
+        "team_over_budget": "Il tuo team ha raggiunto il limite di IA di questo mese."
+      },
+      "hidden_title": "Il coaching è privato",
+      "hidden_hint": "Solo {{name}} e i suoi leader leggono il coaching di questa demo.",
+      "presenter_note": "Questo coaching è per te. Vedi cosa è successo e come migliorare, mai un punteggio. I tuoi leader vedono lo stesso coaching con i punteggi.",
+      "leader_note_banner": "Solo i leader vedono i livelli e i punteggi. {{name}} vede lo stesso coaching senza di essi.",
+      "empty_title": "Ancora nessun coaching",
+      "empty_leader_hint": "Il coaching appare quando {{name}} lo esegue sulla trascrizione della demo.",
+      "summary_title": "Cosa è successo",
+      "summary_empty": "Non è stato scritto alcun riepilogo.",
+      "source_calls": "Dalle registrazioni di chiamata collegate",
+      "source_file": "Da {{name}}",
+      "source_paste": "Da una trascrizione incollata",
+      "run_by": "Eseguito da {{name}}, {{when}}",
+      "someone": "qualcuno",
+      "ai_written": "Scritto dall'IA. Confrontalo con ciò che ricordi.",
+      "truncated": "La trascrizione era troppo lunga per essere letta per intero, quindi la fine della chiamata non è coperta.",
+      "strengths_title": "Cosa è andato bene",
+      "improvements_title": "Cosa fare meglio",
+      "missed_title": "Cosa potrebbe esserti sfuggito",
+      "points_empty": "Niente da segnalare qui.",
+      "criteria_title": "Per criterio",
+      "level": "Livello {{level}} di 5",
+      "not_observed": "Non osservato",
+      "weight": "Peso {{weight}}",
+      "score": "Punteggio {{score}}",
+      "score_hint": "Su 100. I criteri non osservati nella chiamata contano come zero.",
+      "score_observed": "Osservato {{score}}",
+      "score_observed_none": "Osservato —",
+      "score_observed_hint": "Su 100, sui criteri per cui la chiamata ha mostrato evidenze.",
+      "not_observed_count": "{{missing}} di {{total}} non osservati",
+      "leader_title": "Il tuo punteggio complessivo",
+      "leader_hint": "Lo vedono solo i leader. Chi presenta non lo vede mai.",
+      "leader_score": {
+        "1": "Molto al di sotto delle aspettative",
+        "2": "Al di sotto delle aspettative",
+        "3": "In linea con le aspettative",
+        "4": "Al di sopra delle aspettative",
+        "5": "Eccezionale"
+      },
+      "leader_score_none": "Non ancora valutato",
+      "leader_note": "Nota del leader",
+      "leader_note_placeholder": "Cosa ti ha colpito e cosa vuoi vedere la prossima volta",
+      "leader_save": "Salva punteggio",
+      "leader_by": "Valutato da {{name}}, {{when}}"
     }
   }
 }

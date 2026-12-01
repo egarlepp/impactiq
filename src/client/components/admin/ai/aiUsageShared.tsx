@@ -8,6 +8,7 @@ import {
   MessageSquare,
   NotebookPen,
   Sparkles,
+  GraduationCap,
   Wallet,
   XCircle,
   type LucideIcon,
@@ -26,6 +27,7 @@ export const FEATURE_ICONS: Record<AiFeature, LucideIcon> = {
   notes_chat: MessageSquare,
   activity_ai_notes: Sparkles,
   activity_ai_assessments: ClipboardCheck,
+  demo_assessment: GraduationCap,
 }
 
 // Usage rows also carry features that aren't routable (the provider test).

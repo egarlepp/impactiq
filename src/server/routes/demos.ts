@@ -2,10 +2,7 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import { z } from 'zod'
 import { and, asc, desc, eq, inArray, ne, or, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import {
-  demoCompetitorCards, demoDiscoveryQuestions, demoObjections, demoPainProducts, demoPains, demoProducts,
-  activities, activityNotes, demoNotes, demoRoles, demoSteps, demos, productTeams, products, teamActivityTypes, users,
-} from '../../../drizzle/schema.js'
+import { activities, activityNotes, demoCompetitorCards, demoDiscoveryQuestions, demoNotes, demoObjections, demoPainProducts, demoPains, demoProducts, demoRoles, demoSteps, demos, productTeams, products, teamActivityTypes, users } from '../../../drizzle/schema.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
 import { requireDemosEnabled } from '../middleware/demos.js'
 import { canSeeDemo, demosAccess, leadsAnyTeam, readableDemoTeams, seesTeamDemos, type DemosAccess } from '../services/demos/access.js'
@@ -22,7 +19,13 @@ import {
   cleanFollowUps, DEMO_FOLLOW_UP_TEXT_MAX, DEMO_FOLLOW_UPS_MAX, DEMO_NEXT_STEP_MAX, DEMO_OUTCOME_KEYS, DEMO_OUTCOME_SUMMARY_MAX, isDemoOutcomeKey,
 } from '../../shared/demoReview.js'
 import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
-import { demoTemplatesRouter } from './demoTemplates.js'
+import { demoTemplatesRouter, readableDemoTemplate } from './demoTemplates.js'
+import { rateLimit } from '../middleware/rate-limit.js'
+import { GongError } from '../services/gong/client.js'
+import { buildDemoAssessmentView, runDemoAssessment, setDemoLeaderScore } from '../services/demos/assessment.js'
+import {
+  DEMO_ASSESSMENT_SOURCES, DEMO_LEADER_NOTE_MAX, DEMO_LEADER_SCORES, DEMO_TRANSCRIPT_MAX_CHARS, DEMO_TRANSCRIPT_NAME_MAX,
+} from '../../shared/demoAssessment.js'
 
 // The Demos page (docs/demos.md, phase 3): plan a demo and open its run sheet.
 // Every route is refused while Demos is off and needs Role Management's
@@ -70,9 +73,11 @@ const createSchema = z.object({
   expectedOutcomeOther: expectedOutcomeOther.default(''),
   notes: notes.default(''),
   noteIds: noteIds.default([]),
+  // The Demo Template the plan was started from, if any.
+  templateId: uuid.nullable().default(null),
 })
 const patchSchema = z.object({
-  title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, expectedOutcomes, expectedOutcomeOther, notes, noteIds,
+  title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, expectedOutcomes, expectedOutcomeOther, notes, noteIds, templateId: uuid.nullable(),
 }).partial()
 
 // What came of the demo (the Review tab). Every field is optional, so ticking
@@ -96,6 +101,7 @@ const productUnavailable = { data: null, error: 'errors.demos.product_not_availa
 const activityUnavailable = { data: null, error: 'errors.demos.activity_not_available', meta: {} }
 const noteUnavailable = { data: null, error: 'errors.demos.note_not_available', meta: {} }
 const painMissing = { data: null, error: 'errors.demos.pain_not_found', meta: {} }
+const templateUnavailable = { data: null, error: 'errors.demos.template_not_available', meta: {} }
 
 type DemoRow = typeof demos.$inferSelect
 
@@ -165,6 +171,7 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     nextStep: r.nextStep,
     followUps: cleanFollowUps(r.followUps),
     reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : null,
+    templateName: r.templateName,
     effortHours: a ? Number(a.effortHours) : null,
     crm: a && (a.whatName || a.accountName) ? { whatType: a.whatType, whatName: a.whatName, accountName: a.accountName } : null,
     createdAt: r.createdAt.toISOString(),
@@ -336,6 +343,8 @@ demosRouter.post('/', async (req, res) => {
   }
   const attach = [...new Set(body.noteIds)]
   if (!(await ownsNotes(req.user!.id, attach))) { res.status(400).json(noteUnavailable); return }
+  const template = body.templateId ? await readableDemoTemplate(body.templateId, req.user!.id) : null
+  if (body.templateId && !template) { res.status(400).json(templateUnavailable); return }
   const outcomes = cleanExpectedOutcomes(body.expectedOutcomes)
   const row = await db.transaction(async (tx) => {
     const [created] = await tx.insert(demos).values({
@@ -351,6 +360,8 @@ demosRouter.post('/', async (req, res) => {
       expectedOutcomes: outcomes,
       expectedOutcomeOther: outcomes.includes('other') ? body.expectedOutcomeOther : '',
       notes: body.notes,
+      templateId: template?.id ?? null,
+      templateName: template?.name ?? null,
     }).returning()
     await tx.insert(demoProducts).values(ids.map((productId, position) => ({ demoId: created!.id, productId, position })))
     if (attach.length > 0) await tx.insert(demoNotes).values(attach.map((noteId, position) => ({ demoId: created!.id, noteId, position })))
@@ -485,6 +496,62 @@ demosRouter.patch('/:id/review', async (req, res) => {
   res.json({ data: summary, error: null, meta: {} })
 })
 
+// The demo AI assessment (the Coaching tab, services/demos/assessment.ts).
+// The presenter reads the coaching; leaders also read the levels and scores
+// and give their own overall score; a teammate gets visible: false.
+const assessmentRunSchema = z.discriminatedUnion('source', [
+  z.object({
+    source: z.literal(DEMO_ASSESSMENT_SOURCES[0]),
+    transcript: z.string().min(1).max(DEMO_TRANSCRIPT_MAX_CHARS),
+    fileName: z.string().trim().max(DEMO_TRANSCRIPT_NAME_MAX).nullable().default(null),
+  }),
+  z.object({ source: z.literal(DEMO_ASSESSMENT_SOURCES[1]) }),
+])
+const leaderScoreSchema = z.object({
+  score: z.number().int().min(DEMO_LEADER_SCORES[0]).max(DEMO_LEADER_SCORES[DEMO_LEADER_SCORES.length - 1]!).nullable().optional(),
+  note: z.string().trim().max(DEMO_LEADER_NOTE_MAX).optional(),
+}).refine((v) => v.score !== undefined || v.note !== undefined)
+// Each run is one or more AI calls: a few a minute per person is plenty.
+const assessmentRunLimit = rateLimit({ windowMs: 60_000, max: 4, keyFn: (req) => req.user!.id })
+
+// GET /api/demos/:id/assessment
+demosRouter.get('/:id/assessment', async (req, res) => {
+  const row = await readableDemo(req, res)
+  if (!row) return
+  res.json({ data: await buildDemoAssessmentView(req.user!.id, row), error: null, meta: {} })
+})
+
+// POST /api/demos/:id/assessment/run — the presenter runs it on an uploaded
+// or pasted transcript, or on the call recordings linked to the demo's
+// activity. The transcript is read and not stored.
+demosRouter.post('/:id/assessment/run', assessmentRunLimit, async (req, res) => {
+  const row = await readableDemo(req, res)
+  if (!row) return
+  if (row.userId !== req.user!.id) { res.status(403).json(forbidden); return }
+  const parsed = assessmentRunSchema.safeParse(req.body)
+  if (!parsed.success) { res.status(400).json(invalid); return }
+  let result
+  try {
+    result = await runDemoAssessment(req.user!.id, row, parsed.data)
+  } catch (err) {
+    if (err instanceof GongError) { res.status(502).json({ data: null, error: err.code, meta: {} }); return }
+    throw err
+  }
+  if (!result.ok) { res.status(result.status).json({ data: null, error: result.error, meta: {} }); return }
+  res.json({ data: await buildDemoAssessmentView(req.user!.id, row), error: null, meta: {} })
+})
+
+// PATCH /api/demos/:id/assessment/leader — a leader's own overall score and note.
+demosRouter.patch('/:id/assessment/leader', async (req, res) => {
+  const row = await readableDemo(req, res)
+  if (!row) return
+  const parsed = leaderScoreSchema.safeParse(req.body)
+  if (!parsed.success) { res.status(400).json(invalid); return }
+  const result = await setDemoLeaderScore(req.user!.id, row, parsed.data)
+  if (!result.ok) { res.status(result.status).json({ data: null, error: result.error, meta: {} }); return }
+  res.json({ data: await buildDemoAssessmentView(req.user!.id, row), error: null, meta: {} })
+})
+
 // GET /api/demos/:id — the demo, its plan and the content to prepare from.
 demosRouter.get('/:id', async (req, res) => {
   const row = await readableDemo(req, res)
@@ -557,6 +624,9 @@ demosRouter.patch('/:id', async (req, res) => {
   }
   const attach = body.noteIds === undefined ? null : [...new Set(body.noteIds)]
   if (attach && !(await ownsNotes(req.user!.id, attach))) { res.status(400).json(noteUnavailable); return }
+  // Sent only when the form started again from a template, or cleared it.
+  const template = body.templateId ? await readableDemoTemplate(body.templateId, req.user!.id) : null
+  if (body.templateId && !template) { res.status(400).json(templateUnavailable); return }
   const outcomes = body.expectedOutcomes === undefined ? undefined : cleanExpectedOutcomes(body.expectedOutcomes)
   const keepsOther = (outcomes ?? cleanExpectedOutcomes(row.expectedOutcomes)).includes('other')
   const changes = definedEntries({
@@ -569,6 +639,8 @@ demosRouter.patch('/:id', async (req, res) => {
     expectedOutcomes: outcomes,
     expectedOutcomeOther: keepsOther ? body.expectedOutcomeOther : '',
     notes: body.notes,
+    templateId: body.templateId === undefined ? undefined : template?.id ?? null,
+    templateName: body.templateId === undefined ? undefined : template?.name ?? null,
   })
   const updated = await db.transaction(async (tx) => {
     const [next] = await tx.update(demos).set({ ...changes, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()

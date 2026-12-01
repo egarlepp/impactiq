@@ -20,8 +20,8 @@ import { CARD, INFO_PILL, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDem
 // Lifecycle, Projects, History and Notes. Each reads the demo the page already
 // loaded; only History has its own request (made by the page).
 
-export type DemoTab = 'overview' | 'runsheet' | 'lifecycle' | 'projects' | 'history' | 'review' | 'notes'
-export const DEMO_TABS: readonly DemoTab[] = ['overview', 'runsheet', 'lifecycle', 'projects', 'history', 'review', 'notes']
+export type DemoTab = 'overview' | 'runsheet' | 'lifecycle' | 'projects' | 'history' | 'review' | 'coaching' | 'notes'
+export const DEMO_TABS: readonly DemoTab[] = ['overview', 'runsheet', 'lifecycle', 'projects', 'history', 'review', 'coaching', 'notes']
 
 export function isDemoTab(v: unknown): v is DemoTab {
   return typeof v === 'string' && (DEMO_TABS as readonly string[]).includes(v)

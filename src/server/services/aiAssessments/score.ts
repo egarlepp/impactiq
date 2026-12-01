@@ -7,6 +7,7 @@ import {
   aiAssessmentCriteria,
   aiAssessmentTeams,
   aiAssessments,
+  teamActivityTypes,
   teams,
 } from '../../../../drizzle/schema.js'
 import { cleanAnchors, resolveAssessmentIds, type AiAssessmentAnchors } from '../../../shared/aiAssessments.js'
@@ -63,9 +64,15 @@ export async function assessmentsForActivity(act: Pick<ScoringActivity, 'teamId'
   const [team] = await db.select({ subtypesEnabled: teams.subtypesEnabled }).from(teams).where(eq(teams.id, act.teamId)).limit(1)
   const ids = resolveAssessmentIds(rows, act.subtypeId, !!team?.subtypesEnabled)
   if (ids.length === 0) return []
-  const heads = await db.select().from(aiAssessments).where(inArray(aiAssessments.id, ids))
+  return loadRubrics(ids)
+}
+
+/** The rubrics with these ids, in the order given, each with its criteria. One without criteria is left out. */
+export async function loadRubrics(ids: readonly string[]): Promise<PromptRubric[]> {
+  if (ids.length === 0) return []
+  const heads = await db.select().from(aiAssessments).where(inArray(aiAssessments.id, [...ids]))
   const criteria = await db.select().from(aiAssessmentCriteria)
-    .where(inArray(aiAssessmentCriteria.assessmentId, ids))
+    .where(inArray(aiAssessmentCriteria.assessmentId, [...ids]))
     .orderBy(asc(aiAssessmentCriteria.sortOrder))
   const byId = new Map(heads.map((h) => [h.id, h]))
   const out: PromptRubric[] = []
@@ -89,6 +96,27 @@ export async function assessmentsForActivity(act: Pick<ScoringActivity, 'teamId'
     })
   }
   return out
+}
+
+/**
+ * The rubrics for a demo that has no activity (v1.497.0): the team's
+ * assignments on its demo types, type-wide rows only, in assignment order,
+ * capped like an activity's.
+ */
+export async function assessmentsForDemoTypes(teamId: string): Promise<PromptRubric[]> {
+  const rows = await db.select({ subtypeId: aiAssessmentAssignments.subtypeId, assessmentId: aiAssessmentAssignments.assessmentId })
+    .from(aiAssessmentAssignments)
+    .innerJoin(aiAssessments, eq(aiAssessments.id, aiAssessmentAssignments.assessmentId))
+    .innerJoin(aiAssessmentTeams, and(eq(aiAssessmentTeams.assessmentId, aiAssessments.id), eq(aiAssessmentTeams.teamId, teamId)))
+    .innerJoin(teamActivityTypes, eq(teamActivityTypes.id, aiAssessmentAssignments.activityTypeId))
+    .where(and(
+      eq(aiAssessmentAssignments.teamId, teamId),
+      eq(teamActivityTypes.isDemoType, true),
+      eq(teamActivityTypes.isActive, true),
+      eq(aiAssessments.isActive, true),
+    ))
+    .orderBy(asc(aiAssessmentAssignments.createdAt))
+  return loadRubrics(resolveAssessmentIds(rows, null, false))
 }
 
 export type ScoreResult =

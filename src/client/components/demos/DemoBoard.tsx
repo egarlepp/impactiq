@@ -1,13 +1,13 @@
 import { useEffect, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Building2, CalendarClock, CheckCircle2, ClipboardCheck, Clock, ExternalLink, Flame, PencilRuler, PlayCircle, Target, User, Users, X } from 'lucide-react'
+import { Building2, CalendarClock, CheckCircle2, ClipboardCheck, Clock, ExternalLink, Flame, PencilRuler, PlayCircle, Presentation, Target, User, Users, X } from 'lucide-react'
 import { buttonVariants } from '../ui/button.js'
 import { cn } from '../../lib/utils.js'
 import { DEMO_BOARD_COLUMNS, groupDemosForBoard, type DemoBoardColumn } from '../../../shared/demoBoard.js'
 import type { DemoSummary } from '../../../shared/demoRecord.js'
 import { followUpProgress } from '../../../shared/demoReview.js'
-import { DemoStatusPill, MUTED_PILL, OK_PILL, ProductPill, formatDemoTime } from './demoUi.js'
+import { DemoStatusPill, DemoTemplateMark, MUTED_PILL, OK_PILL, ProductPill, formatDemoTime } from './demoUi.js'
 
 // The leaders' board: the team's demos in four columns (Planning, Ready, Needs
 // review, Reviewed), each with a top border in its own color. A card opens a drawer with the demo at a glance.
@@ -38,7 +38,9 @@ function Drawer({ demo, href, onClose }: { demo: DemoSummary; href: string; onCl
       <aside role="dialog" aria-modal="true" aria-label={demo.title} className="relative flex h-full w-full max-w-md flex-col border-l border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-800">
         <div className="flex items-start gap-2 border-b border-gray-200 p-4 dark:border-gray-700">
           <div className="min-w-0 flex-1">
-            <h3 className="break-words text-base font-semibold text-gray-900 dark:text-gray-100">{demo.title}</h3>
+            <h3 className="flex items-start gap-2 text-base font-semibold text-gray-900 dark:text-gray-100">
+              <Presentation className="mt-1 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" /><span className="min-w-0 break-words">{demo.title}</span><span className="mt-1"><DemoTemplateMark demo={demo} className="h-4 w-4" /></span>
+            </h3>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <DemoStatusPill demo={demo} />
               <span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"><User className="h-3 w-3" />{demo.ownerName}</span>
@@ -103,7 +105,9 @@ export function DemoBoard({ demos, hrefFor }: { demos: DemoSummary[]; hrefFor: (
                     key={d.id} type="button" onClick={() => setOpenId(d.id)}
                     className="flex flex-col gap-1 rounded-md border border-gray-200 bg-white px-2.5 py-2 text-left transition-colors hover:border-indigo-300 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-indigo-600"
                   >
-                    <span className="break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{d.title}</span>
+                    <span className="flex items-start gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
+                      <Presentation className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" /><span className="min-w-0 flex-1 break-words">{d.title}</span><span className="mt-0.5"><DemoTemplateMark demo={d} /></span>
+                    </span>
                     <span className="inline-flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300"><User className="h-3 w-3" />{d.ownerName}</span>
                     <span className="text-xs text-gray-500 dark:text-gray-400">{d.scheduledStart ? formatDemoTime(d.scheduledStart, i18n.language) : t('demos.no_time')}</span>
                     {d.products.length > 0 && <span className="flex flex-wrap gap-1">{d.products.map((p) => <ProductPill key={p.id} product={p} />)}</span>}

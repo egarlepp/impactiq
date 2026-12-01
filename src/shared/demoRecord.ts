@@ -83,6 +83,8 @@ export interface DemoSummary {
   nextStep: string
   followUps: DemoFollowUp[]
   reviewedAt: string | null
+  /** The Demo Template the plan was started from, by name; null when none was used. */
+  templateName: string | null
   /** The linked activity's logged effort, when the demo was planned from one. */
   effortHours: number | null
   /** The Opportunity (or other record) and Account on the linked activity. */

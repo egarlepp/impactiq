@@ -5488,10 +5488,22 @@
       "activity_has_demo": "A demo is already planned from this activity.",
       "note_not_available": "One of those notes is not yours, so it cannot be attached to this demo.",
       "template_invalid": "That template could not be saved. Check the name and the choices on the form.",
-      "template_limit": "This list already holds the most templates it can. Delete one first."
+      "template_limit": "This list already holds the most templates it can. Delete one first.",
+      "template_not_available": "That template is not available to you."
     },
     "products": {
       "import_invalid": "Choose at least one item to import."
+    },
+    "demo_assessment": {
+      "demo_data": "Sample demos come with sample coaching. Run it on a demo of your own.",
+      "team_off": "AI is off for this team. A team admin can turn it on under Admin → Activities & Rules → AI Assessments → Settings.",
+      "unavailable": "The AI Assistant is off or has no provider for demo coaching.",
+      "over_budget": "The AI Assistant has reached this month's budget.",
+      "team_over_budget": "Your team has reached its AI limit for this month.",
+      "no_transcript": "No linked call recording has a transcript to read.",
+      "too_short": "That is too short to be a transcript. Paste or upload the whole call.",
+      "failed": "The AI did not return usable coaching. Try again.",
+      "not_run": "Coaching has not been run for this demo yet."
     }
   },
   "changelog": {
@@ -5998,7 +6010,8 @@
       "notes_chat": "Ask My Notes",
       "connection_test": "Connection test",
       "activity_ai_notes": "AI Notes",
-      "activity_ai_assessments": "AI Assessments"
+      "activity_ai_assessments": "AI Assessments",
+      "demo_assessment": "Demo coaching"
     },
     "statuses": {
       "ok": "OK",
@@ -6031,7 +6044,8 @@
       "note_link_suggest": "Picks out company and deal names in a note to find {{crm}} records to link. The AI Link Suggestions panel on My Notes.",
       "notes_chat": "Answers questions from a person's own notes, with citations. The Ask My Notes panel on My Notes.",
       "activity_ai_notes": "Writes notes from a call's Gong transcript. The AI Notes tab on the activity drawer and the AI view on My Notes.",
-      "activity_ai_assessments": "Scores a call transcript against the assessments assigned to its activity type. The Assessments tab on the activity drawer (Leaders) and the AI Assessment Scores dashboard."
+      "activity_ai_assessments": "Scores a call transcript against the assessments assigned to its activity type. The Assessments tab on the activity drawer (Leaders) and the AI Assessment Scores dashboard.",
+      "demo_assessment": "Reads a demo's transcript and writes coaching for the presenter, plus levels and scores for their leaders, against the assessments assigned to demo types. The Coaching tab on the Demos page."
     },
     "feature_off_effect": {
       "activity_classify": "When off: meetings are typed by keyword rules, each person's Non-Activity keywords and the team's default type; anything else shows No Match.",
@@ -6039,7 +6053,8 @@
       "note_link_suggest": "When off: link suggestions still work, matching plain words instead of AI.",
       "notes_chat": "When off: the Ask My Notes panel is hidden.",
       "activity_ai_notes": "When off: existing AI Notes stay readable, but new ones can't be generated.",
-      "activity_ai_assessments": "When off: no new scores are made and Run assessment is refused; past scores stay on the dashboard."
+      "activity_ai_assessments": "When off: no new scores are made and Run assessment is refused; past scores stay on the dashboard.",
+      "demo_assessment": "When off: no new demo coaching can be run; coaching already written stays readable."
     },
     "define_assessments": "Define Assessments",
     "define_assessments_hint": "Criteria, weights and which activity types each assessment runs on are set under Activities & Rules → AI Assessments."
@@ -6270,7 +6285,11 @@
       "objections_title": "Likely objections",
       "competitors_title": "Competitors",
       "expand_all": "Expand all",
-      "collapse_all": "Collapse all"
+      "collapse_all": "Collapse all",
+      "jump_label": "Run sheet sections",
+      "jump_to": "Go to {{section}}",
+      "expand_sections": "Expand all sections",
+      "collapse_sections": "Collapse all sections"
     },
     "activity": {
       "plan": "Plan a Demo",
@@ -6322,7 +6341,8 @@
       "rename": "Rename",
       "delete": "Delete",
       "products_count_one": "{{count}} product",
-      "products_count_other": "{{count}} products"
+      "products_count_other": "{{count}} products",
+      "used": "Planned from the template \"{{name}}\""
     },
     "metrics": {
       "show": "Metrics",
@@ -6346,6 +6366,7 @@
       "projects": "Projects",
       "history": "History",
       "review": "Review",
+      "coaching": "Coaching",
       "notes": "Notes"
     },
     "overview": {
@@ -6459,6 +6480,75 @@
     },
     "workspace": {
       "pick": "Pick a demo from the list."
+    },
+    "coaching": {
+      "run_title": "Get coaching on this demo",
+      "rerun_title": "Run again with a new transcript",
+      "run_hint": "Paste or upload the transcript of the demo. AI reads it once and writes what you did, what to do better next time and what you may have missed.",
+      "assigned": "Assessed against: {{names}}",
+      "none_assigned": "No assessment is assigned to this demo's activity type, so you get general coaching only.",
+      "paste_placeholder": "Paste the transcript here, or upload a .txt, .vtt or .srt file",
+      "paste_label": "Transcript",
+      "clear": "Clear",
+      "chars": "{{used}} of {{max}} characters",
+      "not_stored": "The transcript is read once and not kept",
+      "file_too_large": "That file is too large to be a transcript.",
+      "upload": "Upload File",
+      "run": "Run Coaching",
+      "rerun": "Run Again",
+      "running": "Reading the transcript…",
+      "use_calls": "Use Linked Call Recordings ({{calls}})",
+      "use_calls_hint": "Reads the transcripts of the call recordings linked to this demo's activity.",
+      "blocked": {
+        "demo_data": "Sample demos come with sample coaching. Coaching runs on your own demos.",
+        "team_off": "AI is off for this team. A team admin can turn it on under Admin → Activities & Rules → AI Assessments → Settings.",
+        "unavailable": "The AI Assistant is off or has no provider for demo coaching. An App Admin sets it up under Admin → Integrations → AI Assistant.",
+        "over_budget": "The AI Assistant has reached this month's budget. Coaching is back on the 1st.",
+        "team_over_budget": "Your team has reached its AI limit for this month."
+      },
+      "hidden_title": "Coaching is private",
+      "hidden_hint": "Only {{name}} and their leaders read the coaching on this demo.",
+      "presenter_note": "This is coaching for you. You see what happened and how to get better, never a score. Your leaders see the same coaching with scores.",
+      "leader_note_banner": "Only leaders see the levels and scores. {{name}} sees the same coaching without them.",
+      "empty_title": "No coaching yet",
+      "empty_leader_hint": "Coaching appears once {{name}} runs it on the demo's transcript.",
+      "summary_title": "What happened",
+      "summary_empty": "No summary was written.",
+      "source_calls": "From linked call recordings",
+      "source_file": "From {{name}}",
+      "source_paste": "From a pasted transcript",
+      "run_by": "Run by {{name}}, {{when}}",
+      "someone": "someone",
+      "ai_written": "Written by AI. Check it against what you remember.",
+      "truncated": "The transcript was too long to read whole, so the end of the call is not covered.",
+      "strengths_title": "What went well",
+      "improvements_title": "What to do better",
+      "missed_title": "What you may have missed",
+      "points_empty": "Nothing to note here.",
+      "criteria_title": "By criterion",
+      "level": "Level {{level}} of 5",
+      "not_observed": "Not observed",
+      "weight": "Weight {{weight}}",
+      "score": "Score {{score}}",
+      "score_hint": "Out of 100. Criteria not observed on the call count as zero.",
+      "score_observed": "Observed {{score}}",
+      "score_observed_none": "Observed —",
+      "score_observed_hint": "Out of 100, over the criteria the call showed evidence for.",
+      "not_observed_count": "{{missing}} of {{total}} not observed",
+      "leader_title": "Your overall score",
+      "leader_hint": "Only leaders see this. The presenter never does.",
+      "leader_score": {
+        "1": "Well below expectations",
+        "2": "Below expectations",
+        "3": "Meets expectations",
+        "4": "Above expectations",
+        "5": "Outstanding"
+      },
+      "leader_score_none": "Not scored yet",
+      "leader_note": "Leader note",
+      "leader_note_placeholder": "What stood out, and what you want to see next time",
+      "leader_save": "Save Score",
+      "leader_by": "Scored by {{name}}, {{when}}"
     }
   }
 }
