@@ -2059,6 +2059,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.495.0 (Demos page as a three-pane workspace with a review and a leaders' board; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.495.1 (Demos page as a three-pane workspace with a review and a leaders' board, board columns with colored top borders; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

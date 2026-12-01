@@ -3347,3 +3347,5 @@
   Projects tab and attendee names from the Outlook meeting. The lockfile also moves `websocket-driver` (pulled in by
   jsforce) from 0.7.5 to 0.8.3 for three denial-of-service advisories, which had started failing the dependency audit
   on `main` too.
+- **v1.495.1** — Demos team board: each column gets a 4px top border in the color its heading already used
+  (`COLUMN[key].top` in `DemoBoard.tsx`: sky, amber, rose, emerald, with a lighter shade in dark mode). Styling only.

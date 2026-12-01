@@ -15,6 +15,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.495.1',
+    date: '2026-12-01',
+    highlights: [
+      { category: 'improvement', text: 'On the Demos team board, each column now has a top border in its own color (Planning blue, Ready amber, Needs review red, Reviewed green), so the columns are easier to tell apart.' },
+    ],
+  },
+  {
     version: '1.495.0',
     date: '2026-12-01',
     highlights: [
