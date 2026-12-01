@@ -5,18 +5,18 @@ import { AlertCircle, Presentation } from 'lucide-react'
 import { PageHeader } from '../components/ui/page-header.js'
 import { Spinner } from '../components/ui/spinner.js'
 import { api } from '../lib/api.js'
+import { cn } from '../lib/utils.js'
 import { useTeam } from '../hooks/useTeam.js'
 import { useCurrentUser } from '../hooks/useCurrentUser.js'
 import { useDemosEnabled, useDemosSettled } from '../store/demos.js'
-import { DemoList } from '../components/demos/DemoList.js'
 import { DemoPlanForm } from '../components/demos/DemoPlanForm.js'
-import { DemoRunSheet } from '../components/demos/DemoRunSheet.js'
+import { DemoWorkspace } from '../components/demos/DemoWorkspace.js'
 import { ERROR_BOX } from '../components/demos/demoUi.js'
 import type { DemoActivityLink, DemoDetail } from '../../shared/demoRecord.js'
 
-// Demos (docs/demos.md, phase 3): the demos a person planned, Plan a Demo, and
-// each demo's run sheet. One page for /demos, /demos/new, /demos/:id and
-// /demos/:id/edit. Hidden, and bounced to Activities, while Demos is off.
+// Demos (docs/demos.md, phase 3): the three-pane workspace (the demos, the
+// chosen demo in tabs, what it is for) and Plan a Demo. One page for /demos,
+// /demos/new, /demos/:id and /demos/:id/edit. Hidden, and bounced to Activities, while Demos is off.
 
 export type DemosView = 'list' | 'new' | 'sheet' | 'edit'
 
@@ -64,20 +64,22 @@ export default function Demos({ view }: { view: DemosView }) {
   const { id } = useParams()
   const { active } = useTeam()
   const { user } = useCurrentUser()
-  const { demo, error } = useDemo(view === 'sheet' || view === 'edit' ? id : undefined)
+  const { demo, error } = useDemo(view === 'edit' ? id : undefined)
   const [search] = useSearchParams()
   const activityId = view === 'new' && enabled ? search.get('activityId') : null
   const { link, error: linkError } = useActivityLink(activityId)
 
   if (settled && !enabled) return <Navigate to="/" replace />
+  // The list and a demo share one three-pane workspace, which scrolls each pane by itself.
+  const workspace = view === 'list' || view === 'sheet'
 
   // A new demo is planned for the team picked in the sidebar; under All Teams, for the person's default team.
   const teamId = active && !active.isAll ? active.id : user?.defaultTeamId ?? user?.memberships[0]?.teamId ?? null
-  const subtitle = view === 'new' ? t('demos.subtitle_new') : view === 'edit' ? t('demos.subtitle_edit') : view === 'sheet' ? t('demos.subtitle_sheet') : t('demos.subtitle')
+  const subtitle = view === 'new' ? t('demos.subtitle_new') : view === 'edit' ? t('demos.subtitle_edit') : t('demos.subtitle')
 
   let body: React.ReactNode
   if (!settled) body = <div className="flex justify-center p-10"><Spinner /></div>
-  else if (view === 'list') body = <DemoList />
+  else if (workspace) body = <DemoWorkspace selectedId={view === 'sheet' ? id ?? null : null} />
   else if (view === 'new' && activityId) {
     // Planned from an activity: its team, name, time and length. An activity that already has a demo opens that demo.
     if (linkError) body = <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(linkError === 'errors.not_found' ? 'demos.activity.not_found' : linkError, { defaultValue: linkError })}</span></div>
@@ -90,13 +92,12 @@ export default function Demos({ view }: { view: DemosView }) {
       : <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.no_team')}</span></div>
   } else if (error) body = <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(error === 'errors.not_found' ? 'demos.not_found' : error, { defaultValue: error })}</span></div>
   else if (!demo) body = <div className="flex justify-center p-10"><Spinner /></div>
-  else if (view === 'edit') body = demo.isOwner && demo.status === 'planned' ? <DemoPlanForm teamId={demo.teamId} demo={demo} /> : <Navigate to={`/demos/${demo.id}`} replace />
-  else body = <DemoRunSheet demo={demo} />
+  else body = demo.isOwner && demo.status === 'planned' ? <DemoPlanForm teamId={demo.teamId} demo={demo} /> : <Navigate to={`/demos/${demo.id}`} replace />
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <PageHeader icon={Presentation} title={t('nav.demos')} subtitle={subtitle} />
-      <div className="relative flex-1 overflow-y-auto bg-gray-100 p-4 md:p-6 dark:bg-gray-900 print:bg-white print:p-0">{body}</div>
+      <div className={cn('relative flex-1 overflow-y-auto bg-gray-100 dark:bg-gray-900 print:bg-white print:p-0', workspace ? 'p-3 md:overflow-hidden md:p-4 print:overflow-visible!' : 'p-4 md:p-6')}>{body}</div>
     </div>
   )
 }

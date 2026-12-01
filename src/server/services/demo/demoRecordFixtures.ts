@@ -3,6 +3,7 @@ import { db } from '../../db/index.js'
 import { activities, activityNotes, demoNotes, demoPains, demoProducts, demos, demoTemplateProducts, demoTemplates, teamActivityTypes } from '../../../../drizzle/schema.js'
 import { MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../../shared/demoPlan.js'
 import type { ExpectedOutcomeKey } from '../../../shared/demoRecord.js'
+import type { DemoFollowUp, DemoOutcomeKey } from '../../../shared/demoReview.js'
 
 // Sample planned demos for Demo Data (v1.493.0), so the Demos page and the
 // demo button on activities have something to show. Every demo belongs to the
@@ -53,6 +54,60 @@ export const DEMO_RECORD_FIXTURES: DemoRecordFixture[] = [
   },
 ]
 
+interface DemoReviewFixture {
+  outcome: DemoOutcomeKey
+  summary: string
+  nextStep: string
+  /** Follow-ups, with how many days after the demo each is due. */
+  followUps: { text: string; done: boolean; dueInDays: number | null }[]
+}
+
+/**
+ * What came of the reviewed sample demos (v1.495.0), used in turn. Each
+ * person's newest past demo is left without one, so it shows as Needs review.
+ */
+export const DEMO_REVIEW_FIXTURES: DemoReviewFixture[] = [
+  {
+    outcome: 'landed_well',
+    summary: 'The intake and ownership flow matched how they want to work. They asked how approvals are delegated during leave, and whether reports can be scheduled.',
+    nextStep: 'Technical deep dive with their administrator',
+    followUps: [
+      { text: 'Send the recording and the run sheet', done: true, dueInDays: 1 },
+      { text: 'Answer the delegation question in writing', done: true, dueInDays: 2 },
+      { text: 'Book the technical deep dive', done: false, dueInDays: 7 },
+    ],
+  },
+  {
+    outcome: 'mixed',
+    summary: 'The board landed with operations, less so with finance, who wanted their own measures in it. We ran out of time before the export step.',
+    nextStep: 'Second session for finance with their measures loaded',
+    followUps: [
+      { text: 'Ask finance for their month-end measures', done: true, dueInDays: 2 },
+      { text: 'Prepare a board with those measures', done: false, dueInDays: 6 },
+    ],
+  },
+  {
+    outcome: 'did_not_land',
+    summary: 'They expected a hosted option in their own region, which changed what they wanted to see. Most of the planned steps did not apply.',
+    nextStep: 'Check regional hosting options before any follow-up',
+    followUps: [
+      { text: 'Confirm regional hosting options', done: false, dueInDays: 3 },
+    ],
+  },
+  {
+    outcome: 'landed_well',
+    summary: 'One sync shown end to end was enough. They want to try it against their own ticketing tool.',
+    nextStep: 'Start an evaluation with their test system',
+    followUps: [
+      { text: 'Send the evaluation plan', done: true, dueInDays: 2 },
+      { text: 'Agree success criteria with their IT lead', done: false, dueInDays: 5 },
+    ],
+  },
+]
+
+const DAY = 86_400_000
+const dayOf = (d: Date): string => d.toISOString().slice(0, 10)
+
 /** An activity the generator made, with what a demo planned from it needs. */
 export interface DemoRecordActivity {
   id: string
@@ -83,7 +138,7 @@ const clampMinutes = (start: Date, end: Date): number =>
 /**
  * Marks the demo team's Demo type as a demo type and plans sample demos:
  * a couple from each of the first few people's past Demo activities (those
- * show Review demo), and upcoming ones owned by the generating admin (one
+ * show Review demo; the newest still needs its review, the older has an outcome), and upcoming ones owned by the generating admin (one
  * inside the hour, two later, one with no time yet). Returns how many it made.
  */
 export async function seedDemoRecords(opts: {
@@ -102,7 +157,9 @@ export async function seedDemoRecords(opts: {
   let made = 0
   let turn = 0
 
-  async function plan(args: { userId: string; title: (audience: string) => string; start: Date | null; minutes: number | null; activityId: string | null }): Promise<void> {
+  let reviewTurn = 0
+
+  async function plan(args: { userId: string; title: (audience: string) => string; start: Date | null; minutes: number | null; activityId: string | null; reviewed?: boolean }): Promise<void> {
     const fixture = DEMO_RECORD_FIXTURES[turn % DEMO_RECORD_FIXTURES.length]!
     turn += 1
     const productIds = fixture.products.map((n) => productIdByName.get(n)).filter((id): id is string => !!id)
@@ -120,10 +177,26 @@ export async function seedDemoRecords(opts: {
       roles: fixture.roles,
       expectedOutcomes: fixture.outcomes,
       notes: fixture.notes,
+      ...reviewOf(args.reviewed === true && args.start ? args.start : null, args.minutes),
     }).returning({ id: demos.id })
     if (!row) return
     await db.insert(demoProducts).values(productIds.map((productId, position) => ({ demoId: row.id, productId, position })))
     made += 1
+  }
+
+  /** The review columns of a demo reviewed the day after its meeting; nothing for one still waiting. */
+  function reviewOf(start: Date | null, minutes: number | null): Partial<typeof demos.$inferInsert> {
+    if (!start) return {}
+    const review = DEMO_REVIEW_FIXTURES[reviewTurn % DEMO_REVIEW_FIXTURES.length]!
+    reviewTurn += 1
+    const ended = start.getTime() + (minutes ?? 60) * 60_000
+    const followUps: DemoFollowUp[] = review.followUps.map((f, i) => ({
+      id: `demo-follow-up-${reviewTurn}-${i + 1}`, text: f.text, done: f.done, due: f.dueInDays === null ? null : dayOf(new Date(ended + f.dueInDays * DAY)),
+    }))
+    return {
+      status: 'completed', outcome: review.outcome, outcomeSummary: review.summary, nextStep: review.nextStep, followUps,
+      reviewedAt: new Date(Math.min(now.getTime(), ended + DAY)),
+    }
   }
 
   // Demos planned from past Demo activities, newest first, a few people only.
@@ -138,8 +211,10 @@ export async function seedDemoRecords(opts: {
   // The admin first, so their own week shows a Review demo when they have a Demo activity.
   const owners = [...byPerson.keys()].sort((a, b) => Number(b === adminUserId) - Number(a === adminUserId)).slice(0, LINKED_PEOPLE)
   for (const userId of owners) {
-    for (const a of byPerson.get(userId)!.slice(0, LINKED_PER_PERSON)) {
+    // The newest is left waiting for its review; the older ones have an outcome.
+    for (const [i, a] of byPerson.get(userId)!.slice(0, LINKED_PER_PERSON).entries()) {
       await plan({
+        reviewed: i > 0,
         userId,
         title: (audience) => `${a.accountName ?? a.title}, ${audience}`,
         start: a.start,

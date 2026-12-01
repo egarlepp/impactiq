@@ -6,9 +6,9 @@ import { rolePermissions, teamMembers, users } from '../../../../drizzle/schema.
 // - The page needs Role Management's "demos" key (App Admins and team "admin"
 //   members always have it), the same union across a person's roles that
 //   /auth/me uses to show the page.
-// - A demo is seen by the person who planned it, by an App Admin, and by a
-//   leader, team admin or admin of the demo's team (or of any team, with
-//   can-see-all-teams). Only the owner changes it.
+// - A demo is seen by the person who planned it, by an App Admin, by everyone
+//   on the demo's team (v1.495.0: teammates see each other's demos) and by a
+//   leader with can-see-all-teams. Only the owner changes it.
 
 export const DEMOS_PAGE_KEY = 'demos'
 const LEADER_ROLES: readonly string[] = ['leader', 'team_admin', 'admin']
@@ -18,6 +18,8 @@ export interface DemosAccess {
   isAppAdmin: boolean
   /** Teams whose demos the caller sees as a leader; 'all' for an App Admin or a leader who can see all teams. */
   leads: string[] | 'all'
+  /** Teams the caller is on, whose demos they can read. */
+  memberOf: string[]
 }
 
 export function decideDemosAccess(input: {
@@ -26,7 +28,7 @@ export function decideDemosAccess(input: {
   memberships: readonly { teamId: string; role: string }[]
   grantedRoles: readonly string[]
 }): DemosAccess {
-  if (input.isAppAdmin) return { hasPage: true, isAppAdmin: true, leads: 'all' }
+  if (input.isAppAdmin) return { hasPage: true, isAppAdmin: true, leads: 'all', memberOf: input.memberships.map((m) => m.teamId) }
   const roles = new Set(input.memberships.map((m) => m.role))
   const hasPage = roles.has('admin') || input.grantedRoles.some((r) => roles.has(r))
   const leaderTeams = input.memberships.filter((m) => LEADER_ROLES.includes(m.role)).map((m) => m.teamId)
@@ -34,6 +36,7 @@ export function decideDemosAccess(input: {
     hasPage,
     isAppAdmin: false,
     leads: input.canSeeAllTeams && leaderTeams.length > 0 ? 'all' : leaderTeams,
+    memberOf: input.memberships.map((m) => m.teamId),
   }
 }
 
@@ -59,5 +62,13 @@ export const leadsAnyTeam = (access: DemosAccess): boolean => access.leads === '
 
 export function canSeeDemo(access: DemosAccess, callerId: string, demo: { userId: string; teamId: string }): boolean {
   if (demo.userId === callerId) return true
-  return access.leads === 'all' || access.leads.includes(demo.teamId)
+  return access.leads === 'all' || access.leads.includes(demo.teamId) || access.memberOf.includes(demo.teamId)
+}
+
+/** Whether the page offers "My Team's Demos": the caller is on a team, or leads one. */
+export const seesTeamDemos = (access: DemosAccess): boolean => access.memberOf.length > 0 || leadsAnyTeam(access)
+
+/** The teams whose demos the caller reads, or 'all'. */
+export function readableDemoTeams(access: DemosAccess): string[] | 'all' {
+  return access.leads === 'all' ? 'all' : [...new Set([...access.leads, ...access.memberOf])]
 }

@@ -6161,10 +6161,9 @@
   },
   "demos": {
     "plan_a_demo": "Plan a Demo",
-    "subtitle": "The demos you planned, and the plan for each one.",
+    "subtitle": "Your demos: the plan for each one, and what came of it.",
     "subtitle_new": "Pick the products, the meeting length and who is on the call.",
     "subtitle_edit": "Change this demo. The plan updates as you go.",
-    "subtitle_sheet": "What to show, in order, fitted to the meeting.",
     "no_time": "No meeting time",
     "no_length": "No set length",
     "minutes": "{{count}} min",
@@ -6173,20 +6172,30 @@
     "status": {
       "planned": "Planned",
       "starting_soon": "Starts soon",
-      "meeting_passed": "Meeting time passed",
       "in_progress": "In progress",
       "completed": "Completed",
-      "abandoned": "Abandoned"
+      "abandoned": "Abandoned",
+      "needs_review": "Needs review"
     },
     "list": {
       "scope_label": "Show",
-      "scope_mine": "My demos",
-      "scope_team": "My team's demos",
-      "count": "Demos: {{count}}",
+      "scope_mine": "My Demos",
+      "scope_team": "My Team's Demos",
       "empty": "You have not planned a demo yet.",
       "empty_team": "Nobody on your teams has planned a demo yet.",
       "empty_hint": "Plan a Demo builds a run sheet from your products' demo steps, cut to fit the meeting.",
-      "roles": "On the call: {{count}}"
+      "group_by": "Group by",
+      "by_date": "Group by date",
+      "by_status": "Group by status",
+      "by_review": "Needs review: {{count}}",
+      "group_today": "Today",
+      "group_week": "This week",
+      "group_all": "All time",
+      "group_upcoming": "Upcoming",
+      "group_needs_review": "Needs review",
+      "group_past": "Reviewed",
+      "review_hint": "A demo needs a review once its meeting has ended. Open it and record the outcome on the Review tab.",
+      "review_empty": "Nothing is waiting for a review."
     },
     "form": {
       "section_meeting": "The meeting",
@@ -6311,6 +6320,137 @@
       "delete": "Delete",
       "products_count_one": "{{count}} product",
       "products_count_other": "{{count}} products"
+    },
+    "metrics": {
+      "show": "Metrics",
+      "hours_value": "{{hours}} h",
+      "none": "None planned",
+      "now": "Now",
+      "hours_minutes": "{{hours}} h {{minutes}} min",
+      "days": "{{count}} days",
+      "upcoming": "Upcoming",
+      "until_next": "Until next demo",
+      "needs_review": "Needs review",
+      "completed_today": "Completed today",
+      "hours_week": "Hours this week",
+      "quarter_value": "Demos: {{count}} · {{hours}}",
+      "quarter": "This quarter"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "runsheet": "Run sheet",
+      "lifecycle": "Lifecycle",
+      "projects": "Projects",
+      "history": "History",
+      "review": "Review",
+      "notes": "Notes"
+    },
+    "overview": {
+      "no_roles": "No roles were chosen for this demo.",
+      "plan_title": "The plan",
+      "open_run_sheet": "Open Run Sheet"
+    },
+    "lifecycle": {
+      "now": "Now",
+      "before": "Before",
+      "before_hint": "Decide what to show and to whom.",
+      "during": "During",
+      "during_hint": "Follow the run sheet in the meeting.",
+      "after": "After",
+      "after_hint": "Record what came of it and what happens next.",
+      "products": "Products: {{count}}",
+      "roles": "Roles on the call: {{count}}",
+      "pain": "Main pain: {{pain}}",
+      "pain_none": "No main pain chosen",
+      "expects": "Expected: {{outcomes}}",
+      "expects_none": "No expected outcome chosen",
+      "notes": "Prep notes: {{count}}",
+      "edit_plan": "Edit Plan",
+      "discovery": "Discovery questions: {{count}}",
+      "objections": "Likely objections: {{count}}",
+      "competitors": "Competitor cards: {{count}}",
+      "outcome": "Outcome: {{outcome}}",
+      "outcome_none": "No outcome recorded",
+      "next_step": "Next step: {{step}}",
+      "next_step_none": "No next step recorded",
+      "follow_ups": "Follow-ups done: {{done}} of {{total}}",
+      "open_review": "Open Review"
+    },
+    "projects": {
+      "empty": "No Project is linked to this demo.",
+      "empty_hint": "The Project comes from the activity this demo was planned from. Link a Project on that activity and it shows here.",
+      "no_activity_hint": "This demo was not planned from an activity, so it has no Project. Plan a demo from an activity to tie the two together.",
+      "type": "Type",
+      "status": "Status",
+      "stage": "Stage",
+      "start": "Start",
+      "end": "End",
+      "source_hint": "Taken from the linked activity, as last refreshed from {{crm}}."
+    },
+    "history": {
+      "none": "No other demos yet.",
+      "empty": "No history for this demo yet.",
+      "empty_hint": "Other demos for the same record show here once this demo's activity is linked to a record in {{crm}}.",
+      "account_hint": "Demos for this account that are not on the record above."
+    },
+    "notes_tab": {
+      "empty": "No notes on this demo.",
+      "empty_hint": "Edit the demo to add prep notes or attach notes from My Notes."
+    },
+    "review": {
+      "title": "What came of it",
+      "outcome_label": "Outcome",
+      "outcome_none": "Not recorded yet",
+      "outcome_hint": "Saving an outcome marks the demo as reviewed.",
+      "summary_label": "Summary",
+      "summary_placeholder": "What landed, what did not, and what the audience asked.",
+      "next_step_label": "Next step",
+      "next_step_placeholder": "e.g. Technical deep dive next week",
+      "follow_ups_label": "Follow-ups",
+      "follow_ups_empty": "No follow-ups yet.",
+      "follow_up_done": "Done",
+      "follow_up_text": "Follow-up",
+      "follow_up_placeholder": "What needs doing",
+      "follow_up_due": "Due date",
+      "follow_up_remove": "Remove follow-up",
+      "follow_up_add": "Add Follow-up",
+      "save": "Save Review",
+      "saved": "Saved",
+      "pick_outcome": "Pick an outcome to finish the review",
+      "needs_review_banner": "This demo's meeting has ended. Record what came of it.",
+      "not_reviewed": "Not reviewed yet",
+      "not_reviewed_hint": "{{name}} has not recorded an outcome for this demo.",
+      "outcome": {
+        "landed_well": "Landed well",
+        "mixed": "Mixed",
+        "did_not_land": "Did not land",
+        "no_show": "No-show",
+        "rescheduled": "Rescheduled"
+      }
+    },
+    "rail": {
+      "for_title": "What it is for",
+      "no_record": "The activity this demo was planned from is not linked to a record in {{crm}}.",
+      "no_activity": "This demo was not planned from an activity.",
+      "activity_title": "Activity",
+      "activity_submitted": "Submitted",
+      "activity_draft": "Draft",
+      "open_activity": "Open Activity",
+      "after_title": "After the demo",
+      "review_now": "Review Now"
+    },
+    "board": {
+      "view_workspace": "Workspace view",
+      "view_board": "Team board",
+      "planning": "Planning",
+      "ready": "Ready",
+      "needs_review": "Needs review",
+      "reviewed": "Reviewed",
+      "empty": "No demos here.",
+      "open_demo": "Open Demo"
+    },
+    "workspace": {
+      "pick": "Pick a demo from the list."
     }
   }
 }

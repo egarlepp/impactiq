@@ -6161,10 +6161,9 @@
   },
   "demos": {
     "plan_a_demo": "デモを計画",
-    "subtitle": "計画したデモと、それぞれのプランです。",
+    "subtitle": "あなたのデモ: それぞれのプランと結果。",
     "subtitle_new": "製品、会議の長さ、参加者を選びます。",
     "subtitle_edit": "このデモを変更します。プランは入力に合わせて更新されます。",
-    "subtitle_sheet": "会議に合わせた、見せる内容と順番です。",
     "no_time": "日時未定",
     "no_length": "長さの指定なし",
     "minutes": "{{count}} 分",
@@ -6173,20 +6172,30 @@
     "status": {
       "planned": "計画済み",
       "starting_soon": "まもなく開始",
-      "meeting_passed": "会議時刻を過ぎました",
       "in_progress": "進行中",
       "completed": "完了",
-      "abandoned": "中止"
+      "abandoned": "中止",
+      "needs_review": "レビューが必要"
     },
     "list": {
       "scope_label": "表示",
       "scope_mine": "自分のデモ",
       "scope_team": "チームのデモ",
-      "count": "デモ: {{count}}",
       "empty": "まだデモを計画していません。",
       "empty_team": "あなたのチームでは、まだ誰もデモを計画していません。",
       "empty_hint": "「デモを計画」は、製品のデモステップから会議の長さに合わせた進行表を作成します。",
-      "roles": "参加者: {{count}}"
+      "group_by": "グループ化",
+      "by_date": "日付でグループ化",
+      "by_status": "ステータスでグループ化",
+      "by_review": "レビューが必要: {{count}} 件",
+      "group_today": "今日",
+      "group_week": "今週",
+      "group_all": "全期間",
+      "group_upcoming": "今後の予定",
+      "group_needs_review": "レビューが必要",
+      "group_past": "レビュー済み",
+      "review_hint": "会議が終了したデモにはレビューが必要です。デモを開き、「レビュー」タブで結果を記録してください。",
+      "review_empty": "レビュー待ちのデモはありません。"
     },
     "form": {
       "section_meeting": "会議",
@@ -6311,6 +6320,137 @@
       "delete": "削除",
       "products_count_one": "製品 {{count}} 件",
       "products_count_other": "製品 {{count}} 件"
+    },
+    "metrics": {
+      "show": "指標",
+      "hours_value": "{{hours}} 時間",
+      "none": "予定なし",
+      "now": "進行中",
+      "hours_minutes": "{{hours}} 時間 {{minutes}} 分",
+      "days": "{{count}} 日",
+      "upcoming": "今後の予定",
+      "until_next": "次のデモまで",
+      "needs_review": "レビューが必要",
+      "completed_today": "本日完了",
+      "hours_week": "今週の時間",
+      "quarter_value": "デモ: {{count}} 件 · {{hours}}",
+      "quarter": "今四半期"
+    },
+    "tabs": {
+      "overview": "概要",
+      "runsheet": "進行表",
+      "lifecycle": "ライフサイクル",
+      "projects": "プロジェクト",
+      "history": "履歴",
+      "review": "レビュー",
+      "notes": "ノート"
+    },
+    "overview": {
+      "no_roles": "このデモには役割が選択されていません。",
+      "plan_title": "プラン",
+      "open_run_sheet": "進行表を開く"
+    },
+    "lifecycle": {
+      "now": "現在",
+      "before": "事前",
+      "before_hint": "何を誰に見せるかを決めます。",
+      "during": "実施中",
+      "during_hint": "会議では進行表に沿って進めます。",
+      "after": "事後",
+      "after_hint": "結果と次に行うことを記録します。",
+      "products": "製品: {{count}} 件",
+      "roles": "参加する役割: {{count}} 件",
+      "pain": "主な課題: {{pain}}",
+      "pain_none": "主な課題が未選択です",
+      "expects": "期待: {{outcomes}}",
+      "expects_none": "期待される成果が未選択です",
+      "notes": "準備メモ: {{count}} 件",
+      "edit_plan": "プランを編集",
+      "discovery": "ディスカバリー質問: {{count}} 件",
+      "objections": "想定される反論: {{count}} 件",
+      "competitors": "競合カード: {{count}} 件",
+      "outcome": "結果: {{outcome}}",
+      "outcome_none": "結果が未記録です",
+      "next_step": "次のステップ: {{step}}",
+      "next_step_none": "次のステップが未記録です",
+      "follow_ups": "完了したフォローアップ: {{total}} 件中 {{done}} 件",
+      "open_review": "レビューを開く"
+    },
+    "projects": {
+      "empty": "このデモにリンクされたプロジェクトはありません。",
+      "empty_hint": "プロジェクトは、このデモの計画元のアクティビティから取得されます。そのアクティビティにプロジェクトをリンクすると、ここに表示されます。",
+      "no_activity_hint": "このデモはアクティビティから計画されていないため、プロジェクトがありません。アクティビティからデモを計画すると両方が結び付きます。",
+      "type": "タイプ",
+      "status": "ステータス",
+      "stage": "ステージ",
+      "start": "開始",
+      "end": "終了",
+      "source_hint": "リンクされたアクティビティから取得した、{{crm}} の最終更新時点の情報です。"
+    },
+    "history": {
+      "none": "他のデモはまだありません。",
+      "empty": "このデモの履歴はまだありません。",
+      "empty_hint": "このデモのアクティビティが {{crm}} のレコードにリンクされると、同じレコードの他のデモがここに表示されます。",
+      "account_hint": "上のレコード以外の、この取引先のデモです。"
+    },
+    "notes_tab": {
+      "empty": "このデモにノートはありません。",
+      "empty_hint": "デモを編集して準備メモを追加するか、マイノートからノートを添付してください。"
+    },
+    "review": {
+      "title": "結果",
+      "outcome_label": "結果",
+      "outcome_none": "未記録",
+      "outcome_hint": "結果を保存すると、デモはレビュー済みになります。",
+      "summary_label": "要約",
+      "summary_placeholder": "うまく伝わった点、伝わらなかった点、参加者からの質問。",
+      "next_step_label": "次のステップ",
+      "next_step_placeholder": "例: 来週、技術的な詳細セッション",
+      "follow_ups_label": "フォローアップ",
+      "follow_ups_empty": "フォローアップはまだありません。",
+      "follow_up_done": "完了",
+      "follow_up_text": "フォローアップ",
+      "follow_up_placeholder": "必要な作業",
+      "follow_up_due": "期日",
+      "follow_up_remove": "フォローアップを削除",
+      "follow_up_add": "フォローアップを追加",
+      "save": "レビューを保存",
+      "saved": "保存しました",
+      "pick_outcome": "レビューを完了するには結果を選択してください",
+      "needs_review_banner": "このデモの会議は終了しました。結果を記録してください。",
+      "not_reviewed": "未レビュー",
+      "not_reviewed_hint": "{{name}} さんはこのデモの結果をまだ記録していません。",
+      "outcome": {
+        "landed_well": "好評だった",
+        "mixed": "一部好評",
+        "did_not_land": "響かなかった",
+        "no_show": "相手が欠席",
+        "rescheduled": "日程変更"
+      }
+    },
+    "rail": {
+      "for_title": "対象",
+      "no_record": "このデモの計画元のアクティビティは、{{crm}} のレコードにリンクされていません。",
+      "no_activity": "このデモはアクティビティから計画されていません。",
+      "activity_title": "アクティビティ",
+      "activity_submitted": "提出済み",
+      "activity_draft": "下書き",
+      "open_activity": "アクティビティを開く",
+      "after_title": "デモの後",
+      "review_now": "今すぐレビュー"
+    },
+    "board": {
+      "view_workspace": "ワークスペース表示",
+      "view_board": "チームボード",
+      "planning": "計画中",
+      "ready": "準備完了",
+      "needs_review": "レビューが必要",
+      "reviewed": "レビュー済み",
+      "empty": "デモはありません。",
+      "open_demo": "デモを開く"
+    },
+    "workspace": {
+      "pick": "一覧からデモを選択してください。"
     }
   }
 }

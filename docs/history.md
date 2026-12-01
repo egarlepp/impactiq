@@ -3332,3 +3332,18 @@
   A demo does not record its template, so editing one never changes planned demos. Products a team cannot plan with are
   left out on apply and named. Demo Data seeds four team templates. The AI Assistant page's AI Assessments row now links
   to Admin → Activities & Rules → AI Assessments: the editor already existed but nothing on that page pointed to it.
+- **v1.495.0 (Demos page layout, 2026-12-01)**: the Demos page became a three-pane workspace (`DemoWorkspace.tsx`): the
+  list (`DemoSideList`, grouped by date or status, plus a red Needs review toggle with a count under My Demos), the
+  demo in tabs (Overview, Run sheet, Lifecycle, Projects, History, Review, Notes) and a context rail. Metric cards in the
+  App Health tile style can be hidden (remembered per browser). Leaders can switch to a board with a drawer. A demo now
+  has a review (migration 0197: `outcome`, `outcome_summary`, `next_step`, `follow_ups`, `reviewed_at`;
+  `PATCH /api/demos/:id/review`, owner only): saving an outcome marks it completed, and a demo whose meeting ended with no
+  outcome "needs review" (`demoNeedsReview()`, never stored). Access widened on Eric's decision: teammates read each
+  other's demos (`canSeeDemo()` includes `memberOf`), still owner-only for writes. Hours and the Opportunity / Account
+  come from the linked activity and are sent only when that activity is submitted or the caller's own. All grouping and
+  metrics are worked out on the client from the list (`src/shared/demoBoard.ts`; the quarter card follows the fiscal
+  calendar set in Admin, as Eric asked), so there is no metrics endpoint to keep
+  in step. Not in this release: the demo AI assessment (coaching and the leader's score), live CriteriaIQ criteria on the
+  Projects tab and attendee names from the Outlook meeting. The lockfile also moves `websocket-driver` (pulled in by
+  jsforce) from 0.7.5 to 0.8.3 for three denial-of-service advisories, which had started failing the dependency audit
+  on `main` too.

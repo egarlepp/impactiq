@@ -1958,6 +1958,12 @@ export const demos = pgTable('demos', {
   expectedOutcomes: text('expected_outcomes').array().notNull().default([]),
   expectedOutcomeOther: text('expected_outcome_other').notNull().default(''),
   notes: text('notes').notNull().default(''),
+  // What came of the demo, written by its owner after the meeting (v1.495.0, src/shared/demoReview.ts).
+  outcome: text('outcome'),
+  outcomeSummary: text('outcome_summary').notNull().default(''),
+  nextStep: text('next_step').notNull().default(''),
+  followUps: jsonb('follow_ups').$type<{ id: string; text: string; done: boolean; due: string | null }[]>().notNull().default([]),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
