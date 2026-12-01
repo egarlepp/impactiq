@@ -38,7 +38,7 @@ export async function runSeed() {
   // Meeting and None are intentionally left blank (no card on the Guide page).
   const activityTypeValues = [
     {
-      name: 'Demo', crmObjectType: 'Event' as const, sortOrder: 1,
+      name: 'Demo', crmObjectType: 'Event' as const, sortOrder: 1, isDemoType: true,
       useThisWhen: "You're showing product capabilities to address a customer's stated or anticipated requirements.",
       usuallyAttachTo: 'Opportunity',
       examples: 'Product demo, use-case demo, architecture walkthrough with product, custom demo',

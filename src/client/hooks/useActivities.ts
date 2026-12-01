@@ -66,6 +66,10 @@ export interface Activity {
   activityTypeSfObject: 'Event' | 'Task'
   activityTypeColor: string | null
   activityTypeIcon: string | null
+  // v1.493.0: the type is marked "This is a demo type", and the caller's own
+  // demo planned from this activity, if any (the card's demo button).
+  activityTypeIsDemo?: boolean
+  demoId?: string | null
   // v1.256.0: optional Subtype selection under activityTypeId — see
   // teamActivityTypeSubtypes / ActivityForm.tsx's Subtype picker.
   subtypeId?: string | null

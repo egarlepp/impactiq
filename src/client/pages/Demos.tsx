@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, useParams } from 'react-router-dom'
+import { Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { AlertCircle, Presentation } from 'lucide-react'
 import { PageHeader } from '../components/ui/page-header.js'
 import { Spinner } from '../components/ui/spinner.js'
@@ -12,7 +12,7 @@ import { DemoList } from '../components/demos/DemoList.js'
 import { DemoPlanForm } from '../components/demos/DemoPlanForm.js'
 import { DemoRunSheet } from '../components/demos/DemoRunSheet.js'
 import { ERROR_BOX } from '../components/demos/demoUi.js'
-import type { DemoDetail } from '../../shared/demoRecord.js'
+import type { DemoActivityLink, DemoDetail } from '../../shared/demoRecord.js'
 
 // Demos (docs/demos.md, phase 3): the demos a person planned, Plan a Demo, and
 // each demo's run sheet. One page for /demos, /demos/new, /demos/:id and
@@ -38,6 +38,25 @@ function useDemo(id: string | undefined): { demo: DemoDetail | null; error: stri
   return { demo, error }
 }
 
+/** The activity Plan a Demo was opened from (?activityId=), once loaded. */
+function useActivityLink(activityId: string | null): { link: DemoActivityLink | null; error: string | null } {
+  const [link, setLink] = useState<DemoActivityLink | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    if (!activityId) return
+    let cancelled = false
+    setLink(null)
+    setError(null)
+    void api.get<DemoActivityLink>(`/api/demos/activity/${encodeURIComponent(activityId)}`).then((res) => {
+      if (cancelled) return
+      if (res.data) setLink(res.data)
+      else setError(res.error ?? 'errors.network')
+    })
+    return () => { cancelled = true }
+  }, [activityId])
+  return { link, error }
+}
+
 export default function Demos({ view }: { view: DemosView }) {
   const { t } = useTranslation()
   const enabled = useDemosEnabled()
@@ -46,6 +65,9 @@ export default function Demos({ view }: { view: DemosView }) {
   const { active } = useTeam()
   const { user } = useCurrentUser()
   const { demo, error } = useDemo(view === 'sheet' || view === 'edit' ? id : undefined)
+  const [search] = useSearchParams()
+  const activityId = view === 'new' && enabled ? search.get('activityId') : null
+  const { link, error: linkError } = useActivityLink(activityId)
 
   if (settled && !enabled) return <Navigate to="/" replace />
 
@@ -56,7 +78,13 @@ export default function Demos({ view }: { view: DemosView }) {
   let body: React.ReactNode
   if (!settled) body = <div className="flex justify-center p-10"><Spinner /></div>
   else if (view === 'list') body = <DemoList />
-  else if (view === 'new') {
+  else if (view === 'new' && activityId) {
+    // Planned from an activity: its team, name, time and length. An activity that already has a demo opens that demo.
+    if (linkError) body = <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(linkError === 'errors.not_found' ? 'demos.activity.not_found' : linkError, { defaultValue: linkError })}</span></div>
+    else if (!link) body = <div className="flex justify-center p-10"><Spinner /></div>
+    else if (link.demoId) body = <Navigate to={`/demos/${link.demoId}`} replace />
+    else body = <DemoPlanForm key={link.activityId} teamId={link.teamId} activity={link} />
+  } else if (view === 'new') {
     body = teamId
       ? <DemoPlanForm key={teamId} teamId={teamId} />
       : <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.no_team')}</span></div>

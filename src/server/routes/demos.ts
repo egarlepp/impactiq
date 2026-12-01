@@ -1,10 +1,10 @@
 import { Router, type NextFunction, type Request, type Response } from 'express'
 import { z } from 'zod'
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import {
   demoCompetitorCards, demoDiscoveryQuestions, demoObjections, demoPainProducts, demoPains, demoProducts,
-  demoRoles, demoSteps, demos, productTeams, products, users,
+  activities, activityNotes, demoNotes, demoRoles, demoSteps, demos, productTeams, products, users,
 } from '../../../drizzle/schema.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
 import { requireDemosEnabled } from '../middleware/demos.js'
@@ -14,9 +14,9 @@ import { buildDemoPlan, MAX_DEMO_PRODUCTS, MAX_MEETING_MINUTES, MIN_MEETING_MINU
 import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoPain, DemoRole } from '../../shared/demoContent.js'
 import type { DemoStep } from '../../shared/demoSteps.js'
 import {
-  cleanDemoRoles, cleanExpectedOutcomes, DEMO_LIST_MAX, DEMO_NOTES_MAX, DEMO_OUTCOME_OTHER_MAX, DEMO_ROLES_PER_DEMO_MAX,
+  cleanDemoRoles, cleanExpectedOutcomes, DEMO_ATTACHED_NOTES_MAX, DEMO_LIST_MAX, DEMO_NOTE_CHOICES_MAX, DEMO_NOTE_SNIPPET_MAX, DEMO_NOTES_MAX, DEMO_OUTCOME_OTHER_MAX, DEMO_ROLES_PER_DEMO_MAX,
   DEMO_TITLE_MAX, EXPECTED_OUTCOME_KEYS,
-  type DemoDetail, type DemoPlanningOptions, type DemoProductRef, type DemoSummary,
+  type DemoActivityLink, type DemoDetail, type DemoNoteRef, type DemoPlanningOptions, type DemoProductRef, type DemoSummary,
 } from '../../shared/demoRecord.js'
 import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
 
@@ -48,9 +48,12 @@ const roles = z.array(z.string().max(DEMO_LABEL_MAX)).max(DEMO_ROLES_PER_DEMO_MA
 const expectedOutcomes = z.array(z.enum(EXPECTED_OUTCOME_KEYS)).max(EXPECTED_OUTCOME_KEYS.length)
 const expectedOutcomeOther = z.string().trim().max(DEMO_OUTCOME_OTHER_MAX)
 const notes = z.string().max(DEMO_NOTES_MAX)
+const noteIds = z.array(uuid).max(DEMO_ATTACHED_NOTES_MAX)
 
 const createSchema = z.object({
   teamId: uuid,
+  // The activity the demo is planned from (the demo button on a demo activity).
+  activityId: uuid.nullable().default(null),
   title,
   productIds,
   meetingMinutes: meetingMinutes.default(null),
@@ -60,15 +63,18 @@ const createSchema = z.object({
   expectedOutcomes: expectedOutcomes.default([]),
   expectedOutcomeOther: expectedOutcomeOther.default(''),
   notes: notes.default(''),
+  noteIds: noteIds.default([]),
 })
 const patchSchema = z.object({
-  title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, expectedOutcomes, expectedOutcomeOther, notes,
+  title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, expectedOutcomes, expectedOutcomeOther, notes, noteIds,
 }).partial()
 
 const invalid = { data: null, error: 'errors.demos.demo_invalid', meta: {} }
 const notFound = { data: null, error: 'errors.not_found', meta: {} }
 const forbidden = { data: null, error: 'errors.forbidden', meta: {} }
 const productUnavailable = { data: null, error: 'errors.demos.product_not_available', meta: {} }
+const activityUnavailable = { data: null, error: 'errors.demos.activity_not_available', meta: {} }
+const noteUnavailable = { data: null, error: 'errors.demos.note_not_available', meta: {} }
 const painMissing = { data: null, error: 'errors.demos.pain_not_found', meta: {} }
 
 type DemoRow = typeof demos.$inferSelect
@@ -115,6 +121,7 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     ownerName: ownerName.get(r.userId) ?? '',
     isOwner: r.userId === callerId,
     teamId: r.teamId,
+    activityId: r.activityId,
     scheduledStart: r.scheduledStart ? r.scheduledStart.toISOString() : null,
     meetingMinutes: r.meetingMinutes,
     products: refs.get(r.id) ?? [],
@@ -196,6 +203,80 @@ demosRouter.get('/options', async (req, res) => {
   res.json({ data, error: null, meta: {} })
 })
 
+const noteSelect = {
+  id: activityNotes.id,
+  activityId: activityNotes.activityId,
+  activityTitle: activities.title,
+  activityIsPrivateMeeting: activities.isPrivateMeeting,
+  activityDate: activities.startDatetime,
+  isPrivate: activityNotes.isPrivate,
+  body: activityNotes.body,
+  createdBy: activityNotes.createdBy,
+} as const
+
+function noteRef(r: { id: string; activityId: string; activityTitle: string; activityIsPrivateMeeting: boolean | null; activityDate: Date; isPrivate: boolean; body: string }, bodyMax?: number): DemoNoteRef {
+  const privateMeeting = !!r.activityIsPrivateMeeting
+  return {
+    id: r.id,
+    activityId: r.activityId,
+    // A private meeting's subject is never sent, the same as on My Notes.
+    activityTitle: privateMeeting ? null : r.activityTitle,
+    activityIsPrivateMeeting: privateMeeting,
+    activityDate: r.activityDate.toISOString(),
+    isPrivate: r.isPrivate,
+    body: bodyMax === undefined ? r.body : r.body.slice(0, bodyMax),
+  }
+}
+
+/** True when every id is a note the caller wrote. Only those can be attached to their demo. */
+async function ownsNotes(userId: string, ids: readonly string[]): Promise<boolean> {
+  if (ids.length === 0) return true
+  const rows = await db.select({ id: activityNotes.id }).from(activityNotes)
+    .where(and(inArray(activityNotes.id, [...ids]), eq(activityNotes.createdBy, userId)))
+  return rows.length === ids.length
+}
+
+// GET /api/demos/notes — the caller's own My Notes notes, newest first, to
+// attach to a demo. Only the first part of each note is sent.
+demosRouter.get('/notes', async (req, res) => {
+  const rows = await db.select(noteSelect).from(activityNotes)
+    .innerJoin(activities, eq(activities.id, activityNotes.activityId))
+    .where(eq(activityNotes.createdBy, req.user!.id))
+    .orderBy(desc(activityNotes.updatedAt))
+    .limit(DEMO_NOTE_CHOICES_MAX)
+  res.json({ data: rows.map((r) => noteRef(r, DEMO_NOTE_SNIPPET_MAX)), error: null, meta: {} })
+})
+
+/** The meeting length an activity's start and end give, kept inside what a demo allows. */
+function activityMinutes(start: Date, end: Date): number {
+  const minutes = Math.round((end.getTime() - start.getTime()) / 60_000)
+  return Math.min(MAX_MEETING_MINUTES, Math.max(MIN_MEETING_MINUTES, minutes))
+}
+
+// GET /api/demos/activity/:activityId — what Plan a Demo starts from when it
+// is opened from one of the caller's own activities: its name, time and
+// length, and the demo already planned from it, if any.
+demosRouter.get('/activity/:activityId', async (req, res) => {
+  const id = uuid.safeParse(req.params['activityId'])
+  if (!id.success) { res.status(404).json(notFound); return }
+  const [activity] = await db.select({
+    id: activities.id, userId: activities.userId, teamId: activities.teamId, title: activities.title,
+    start: activities.startDatetime, end: activities.endDatetime,
+  }).from(activities).where(eq(activities.id, id.data)).limit(1)
+  // Someone else's activity answers the same as one that does not exist.
+  if (!activity || activity.userId !== req.user!.id) { res.status(404).json(notFound); return }
+  const [existing] = await db.select({ id: demos.id }).from(demos).where(eq(demos.activityId, activity.id)).limit(1)
+  const data: DemoActivityLink = {
+    activityId: activity.id,
+    teamId: activity.teamId,
+    title: activity.title,
+    scheduledStart: activity.start.toISOString(),
+    meetingMinutes: activityMinutes(activity.start, activity.end),
+    demoId: existing?.id ?? null,
+  }
+  res.json({ data, error: null, meta: {} })
+})
+
 // POST /api/demos — plan a demo for one of the caller's teams.
 demosRouter.post('/', async (req, res) => {
   const parsed = createSchema.safeParse(req.body)
@@ -207,11 +288,21 @@ demosRouter.post('/', async (req, res) => {
   if (ids.some((id) => !plannable.has(id))) { res.status(400).json(productUnavailable); return }
   const painLabel = await painLabelFor(body.painId)
   if (painLabel === 'missing') { res.status(400).json(painMissing); return }
+  if (body.activityId) {
+    const [activity] = await db.select({ userId: activities.userId, teamId: activities.teamId }).from(activities)
+      .where(eq(activities.id, body.activityId)).limit(1)
+    if (!activity || activity.userId !== req.user!.id || activity.teamId !== body.teamId) { res.status(400).json(activityUnavailable); return }
+    const [existing] = await db.select({ id: demos.id }).from(demos).where(eq(demos.activityId, body.activityId)).limit(1)
+    if (existing) { res.status(409).json({ data: null, error: 'errors.demos.activity_has_demo', meta: { demoId: existing.id } }); return }
+  }
+  const attach = [...new Set(body.noteIds)]
+  if (!(await ownsNotes(req.user!.id, attach))) { res.status(400).json(noteUnavailable); return }
   const outcomes = cleanExpectedOutcomes(body.expectedOutcomes)
   const row = await db.transaction(async (tx) => {
     const [created] = await tx.insert(demos).values({
       userId: req.user!.id,
       teamId: body.teamId,
+      activityId: body.activityId,
       title: body.title,
       meetingMinutes: body.meetingMinutes,
       scheduledStart: body.scheduledStart ? new Date(body.scheduledStart) : null,
@@ -223,6 +314,7 @@ demosRouter.post('/', async (req, res) => {
       notes: body.notes,
     }).returning()
     await tx.insert(demoProducts).values(ids.map((productId, position) => ({ demoId: created!.id, productId, position })))
+    if (attach.length > 0) await tx.insert(demoNotes).values(attach.map((noteId, position) => ({ demoId: created!.id, noteId, position })))
     return created!
   })
   const [summary] = await summarize([row], req.user!.id)
@@ -238,18 +330,27 @@ demosRouter.get('/:id', async (req, res) => {
   const byProduct = <T extends { productId: string; position: number }>(rows: T[]): T[] =>
     [...rows].sort((a, b) => ids.indexOf(a.productId) - ids.indexOf(b.productId) || a.position - b.position)
   const none = ids.length === 0
-  const [steps, discovery, objections, competitors, closing] = await Promise.all([
+  const [steps, discovery, objections, competitors, closing, attached] = await Promise.all([
     none ? [] : db.select().from(demoSteps).where(inArray(demoSteps.productId, ids)),
     none ? [] : db.select().from(demoDiscoveryQuestions).where(inArray(demoDiscoveryQuestions.productId, ids)),
     none ? [] : db.select().from(demoObjections).where(inArray(demoObjections.productId, ids)),
     none ? [] : db.select().from(demoCompetitorCards).where(inArray(demoCompetitorCards.productId, ids)),
     none ? [] : db.select({ id: products.id, name: products.name, question: products.closingQuestion }).from(products).where(inArray(products.id, ids)),
+    db.select(noteSelect).from(demoNotes)
+      .innerJoin(activityNotes, eq(activityNotes.id, demoNotes.noteId))
+      .innerJoin(activities, eq(activities.id, activityNotes.activityId))
+      .where(eq(demoNotes.demoId, row.id))
+      .orderBy(asc(demoNotes.position)),
   ])
+  // A note marked private stays with its author and App Admins, the same as on My Notes; a leader reading the demo does not get it.
+  const seesPrivate = accessOf(req).isAppAdmin
+  const attachedNotes = attached.filter((n) => !n.isPrivate || n.createdBy === req.user!.id || seesPrivate).map((n) => noteRef(n))
   const iso = <T extends { updatedAt: Date }>(r: T): Omit<T, 'updatedAt'> & { updatedAt: string } => ({ ...r, updatedAt: r.updatedAt.toISOString() })
   const plan = buildDemoPlan<DemoStep>(ids, steps.map((s) => iso(s)), row.meetingMinutes)
   const data: DemoDetail = {
     ...summary!,
     plan,
+    attachedNotes,
     discovery: byProduct(discovery).map((r) => iso(r)) satisfies DemoDiscoveryQuestion[],
     objections: byProduct(objections).map((r) => iso(r)) satisfies DemoObjection[],
     competitors: byProduct(competitors).map((r) => iso(r)) satisfies DemoCompetitorCard[],
@@ -287,6 +388,8 @@ demosRouter.patch('/:id', async (req, res) => {
     if (found === 'missing') { res.status(400).json(painMissing); return }
     painLabel = found
   }
+  const attach = body.noteIds === undefined ? null : [...new Set(body.noteIds)]
+  if (attach && !(await ownsNotes(req.user!.id, attach))) { res.status(400).json(noteUnavailable); return }
   const outcomes = body.expectedOutcomes === undefined ? undefined : cleanExpectedOutcomes(body.expectedOutcomes)
   const keepsOther = (outcomes ?? cleanExpectedOutcomes(row.expectedOutcomes)).includes('other')
   const changes = definedEntries({
@@ -305,6 +408,10 @@ demosRouter.patch('/:id', async (req, res) => {
     if (nextProducts) {
       await tx.delete(demoProducts).where(eq(demoProducts.demoId, row.id))
       await tx.insert(demoProducts).values(nextProducts.map((productId, position) => ({ demoId: row.id, productId, position })))
+    }
+    if (attach) {
+      await tx.delete(demoNotes).where(eq(demoNotes.demoId, row.id))
+      if (attach.length > 0) await tx.insert(demoNotes).values(attach.map((noteId, position) => ({ demoId: row.id, noteId, position })))
     }
     return next!
   })

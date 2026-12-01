@@ -5,7 +5,7 @@ import express from 'express'
 import { eq } from 'drizzle-orm'
 import type { AddressInfo } from 'node:net'
 import type { TestDb } from '../db/testDb.js'
-import type { DemoDetail, DemoPlanningOptions, DemoSummary } from '../../shared/demoRecord.js'
+import type { DemoActivityLink, DemoDetail, DemoNoteRef, DemoPlanningOptions, DemoSummary } from '../../shared/demoRecord.js'
 
 vi.mock('../db/index.js', async () => {
   const actual = await vi.importActual<typeof import('../db/index.js')>('../db/index.js')
@@ -256,5 +256,113 @@ describe('planning a demo', () => {
     expect((await call(ids.rep, 'DELETE', `/${demoId}`)).status).toBe(200)
     expect((await call(ids.rep, 'GET', `/${demoId}`)).status).toBe(404)
     expect(await testDb.select().from(schema.demoProducts).where(eq(schema.demoProducts.demoId, demoId))).toEqual([])
+  })
+})
+
+describe('a demo planned from an activity', () => {
+  let activityId = ''
+  let demoId = ''
+
+  beforeAll(async () => {
+    const [type] = await testDb.insert(schema.teamActivityTypes).values({ teamId: ids.team, name: 'Demo', sortOrder: 1, isDemoType: true }).returning()
+    const [activity] = await testDb.insert(schema.activities).values({
+      userId: ids.rep, teamId: ids.team, activityTypeId: type!.id, title: 'Globex walkthrough', status: 'submitted',
+      startDatetime: new Date('2027-02-03T15:00:00.000Z'), endDatetime: new Date('2027-02-03T15:45:00.000Z'), effortHours: '0.75',
+    }).returning()
+    activityId = activity!.id
+  })
+
+  it('offers the activity\'s name, time and length to its owner only', async () => {
+    const res = await call<DemoActivityLink>(ids.rep, 'GET', `/activity/${activityId}`)
+    expect(res.status).toBe(200)
+    expect(res.json.data).toEqual({
+      activityId, teamId: ids.team, title: 'Globex walkthrough', scheduledStart: '2027-02-03T15:00:00.000Z', meetingMinutes: 45, demoId: null,
+    })
+    expect((await call(ids.leader, 'GET', `/activity/${activityId}`)).status).toBe(404)
+    expect((await call(ids.rep, 'GET', '/activity/not-an-id')).status).toBe(404)
+  })
+
+  it('refuses an activity that is someone else\'s or in another team', async () => {
+    const body = { title: 'Globex', productIds: [ids.shield], activityId }
+    expect((await call(ids.peer, 'POST', '/', { ...body, teamId: ids.team })).json.error).toBe('errors.demos.activity_not_available')
+    expect((await call(ids.admin, 'POST', '/', { ...body, teamId: ids.otherTeam, productIds: [ids.foreign] })).json.error).toBe('errors.demos.activity_not_available')
+  })
+
+  it('plans one demo per activity and points back to it', async () => {
+    const res = await call<DemoSummary>(ids.rep, 'POST', '/', { teamId: ids.team, title: 'Globex', productIds: [ids.shield], activityId, meetingMinutes: 45 })
+    expect(res.status).toBe(201)
+    expect(res.json.data.activityId).toBe(activityId)
+    demoId = res.json.data.id
+    expect((await call<DemoActivityLink>(ids.rep, 'GET', `/activity/${activityId}`)).json.data.demoId).toBe(demoId)
+    const again = await call(ids.rep, 'POST', '/', { teamId: ids.team, title: 'Globex again', productIds: [ids.shield], activityId })
+    expect([again.status, again.json.error, again.json.meta['demoId']]).toEqual([409, 'errors.demos.activity_has_demo', demoId])
+  })
+
+  it('keeps the demo, without its link, when the activity is deleted', async () => {
+    await testDb.delete(schema.activities).where(eq(schema.activities.id, activityId))
+    const res = await call<DemoDetail>(ids.rep, 'GET', `/${demoId}`)
+    expect(res.status).toBe(200)
+    expect(res.json.data.activityId).toBeNull()
+  })
+})
+
+describe('notes from My Notes attached to a demo', () => {
+  const note = { shared: '', secret: '', onPrivateMeeting: '', peers: '' }
+  let demoId = ''
+
+  beforeAll(async () => {
+    const [type] = await testDb.insert(schema.teamActivityTypes).values({ teamId: ids.team, name: 'Discovery', sortOrder: 2 }).returning()
+    const activity = async (userId: string, title: string, isPrivateMeeting = false) => {
+      const [row] = await testDb.insert(schema.activities).values({
+        userId, teamId: ids.team, activityTypeId: type!.id, title, status: 'submitted', isPrivateMeeting,
+        startDatetime: new Date('2027-01-20T15:00:00.000Z'), endDatetime: new Date('2027-01-20T16:00:00.000Z'), effortHours: '1',
+      }).returning()
+      return row!.id
+    }
+    const write = async (activityId: string, createdBy: string, body: string, isPrivate = false) => {
+      const [row] = await testDb.insert(schema.activityNotes).values({ activityId, createdBy, body, isPrivate }).returning()
+      return row!.id
+    }
+    const open = await activity(ids.rep, 'Initech discovery')
+    note.shared = await write(open, ids.rep, '**Restore** takes them two days today. ' + 'x'.repeat(400))
+    note.secret = await write(open, ids.rep, 'Champion is leaving in March.', true)
+    note.onPrivateMeeting = await write(await activity(ids.rep, 'Confidential board prep', true), ids.rep, 'Budget is approved.')
+    note.peers = await write(await activity(ids.peer, 'Peer call'), ids.peer, 'Not the rep\'s note.')
+  })
+
+  it('lists only the caller\'s own notes, shortened, and never a private meeting\'s name', async () => {
+    const res = await call<DemoNoteRef[]>(ids.rep, 'GET', '/notes')
+    expect(res.status).toBe(200)
+    expect(res.json.data.map((n) => n.id).sort()).toEqual([note.shared, note.secret, note.onPrivateMeeting].sort())
+    const shared = res.json.data.find((n) => n.id === note.shared)!
+    expect([shared.activityTitle, shared.body.length, shared.isPrivate]).toEqual(['Initech discovery', 240, false])
+    expect(res.json.data.find((n) => n.id === note.onPrivateMeeting)).toMatchObject({ activityTitle: null, activityIsPrivateMeeting: true })
+  })
+
+  it('attaches the owner\'s notes in order and refuses someone else\'s', async () => {
+    const body = { teamId: ids.team, title: 'Initech follow-up', productIds: [ids.shield] }
+    expect((await call(ids.rep, 'POST', '/', { ...body, noteIds: [note.shared, note.peers] })).json.error).toBe('errors.demos.note_not_available')
+    const res = await call<DemoSummary>(ids.rep, 'POST', '/', { ...body, noteIds: [note.secret, note.shared, note.secret] })
+    expect(res.status).toBe(201)
+    demoId = res.json.data.id
+    const sheet = await call<DemoDetail>(ids.rep, 'GET', `/${demoId}`)
+    expect(sheet.json.data.attachedNotes.map((n) => n.id)).toEqual([note.secret, note.shared])
+    expect(sheet.json.data.attachedNotes[1]!.body.length).toBeGreaterThan(400)
+  })
+
+  it('keeps a private note from the owner\'s leader but shows it to an App Admin', async () => {
+    expect((await call<DemoDetail>(ids.leader, 'GET', `/${demoId}`)).json.data.attachedNotes.map((n) => n.id)).toEqual([note.shared])
+    expect((await call<DemoDetail>(ids.admin, 'GET', `/${demoId}`)).json.data.attachedNotes.map((n) => n.id)).toEqual([note.secret, note.shared])
+  })
+
+  it('replaces the attached notes on a change and drops a note deleted from My Notes', async () => {
+    expect((await call(ids.rep, 'PATCH', `/${demoId}`, { noteIds: [note.peers] })).json.error).toBe('errors.demos.note_not_available')
+    // A change that does not mention notes leaves them alone.
+    await call(ids.rep, 'PATCH', `/${demoId}`, { title: 'Initech second call' })
+    expect((await call<DemoDetail>(ids.rep, 'GET', `/${demoId}`)).json.data.attachedNotes).toHaveLength(2)
+    await call(ids.rep, 'PATCH', `/${demoId}`, { noteIds: [note.onPrivateMeeting, note.shared] })
+    await testDb.delete(schema.activityNotes).where(eq(schema.activityNotes.id, note.shared))
+    const left = (await call<DemoDetail>(ids.rep, 'GET', `/${demoId}`)).json.data.attachedNotes
+    expect(left).toEqual([expect.objectContaining({ id: note.onPrivateMeeting, activityTitle: null, body: 'Budget is approved.' })])
   })
 })

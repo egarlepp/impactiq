@@ -88,6 +88,8 @@ activityTypesRoutes.post('/activity-types', requireAppAdmin, async (req, res) =>
     useThisWhen: z.string().max(4000).nullable().optional(),
     usuallyAttachTo: z.string().max(4000).nullable().optional(),
     examples: z.string().max(4000).nullable().optional(),
+    // v1.493.0: activities of this type get the demo button (docs/demos.md).
+    isDemoType: z.boolean().optional(),
   })
   const parsed = schema.safeParse(req.body)
   if (!parsed.success) { res.status(400).json({ data: null, error: parsed.error.message, meta: {} }); return }
@@ -98,6 +100,7 @@ activityTypesRoutes.post('/activity-types', requireAppAdmin, async (req, res) =>
       useThisWhen: parsed.data.useThisWhen?.trim() || null,
       usuallyAttachTo: parsed.data.usuallyAttachTo?.trim() || null,
       examples: parsed.data.examples?.trim() || null,
+      isDemoType: parsed.data.isDemoType ?? false,
     })
     .returning()
   if (!inserted) { res.status(500).json({ data: null, error: 'errors.database.insert_failed', meta: {} }); return }
@@ -120,6 +123,8 @@ activityTypesRoutes.post('/teams/:teamId/activity-types', requireRole('admin'), 
     useThisWhen: z.string().max(4000).nullable().optional(),
     usuallyAttachTo: z.string().max(4000).nullable().optional(),
     examples: z.string().max(4000).nullable().optional(),
+    // v1.493.0: activities of this type get the demo button (docs/demos.md).
+    isDemoType: z.boolean().optional(),
   })
   const parsed = schema.safeParse(req.body)
   if (!parsed.success) { res.status(400).json({ data: null, error: parsed.error.message, meta: {} }); return }
@@ -130,6 +135,7 @@ activityTypesRoutes.post('/teams/:teamId/activity-types', requireRole('admin'), 
       useThisWhen: parsed.data.useThisWhen?.trim() || null,
       usuallyAttachTo: parsed.data.usuallyAttachTo?.trim() || null,
       examples: parsed.data.examples?.trim() || null,
+      isDemoType: parsed.data.isDemoType ?? false,
     })
     .returning()
   if (!inserted) { res.status(500).json({ data: null, error: 'errors.database.insert_failed', meta: {} }); return }
@@ -153,6 +159,8 @@ activityTypesRoutes.patch('/activity-types/:typeId', requireAppAdmin, async (req
     useThisWhen: z.string().max(4000).nullable().optional(),
     usuallyAttachTo: z.string().max(4000).nullable().optional(),
     examples: z.string().max(4000).nullable().optional(),
+    // v1.493.0: activities of this type get the demo button (docs/demos.md).
+    isDemoType: z.boolean().optional(),
   })
   const parsed = schema.safeParse(req.body)
   if (!parsed.success) { res.status(400).json({ data: null, error: parsed.error.message, meta: {} }); return }
@@ -188,6 +196,8 @@ activityTypesRoutes.patch('/teams/:teamId/activity-types/:typeId', requireRole('
     useThisWhen: z.string().max(4000).nullable().optional(),
     usuallyAttachTo: z.string().max(4000).nullable().optional(),
     examples: z.string().max(4000).nullable().optional(),
+    // v1.493.0: activities of this type get the demo button (docs/demos.md).
+    isDemoType: z.boolean().optional(),
   })
   const parsed = schema.safeParse(req.body)
   if (!parsed.success) { res.status(400).json({ data: null, error: parsed.error.message, meta: {} }); return }

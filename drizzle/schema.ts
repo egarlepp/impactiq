@@ -343,6 +343,9 @@ export const teamActivityTypes = pgTable(
     // many-to-many (see activityTypeTeams) — the per-team uniqueness is
     // therefore just "unset any other row with the same teamId".
     isDefaultSuggestion: boolean('is_default_suggestion').default(false).notNull(),
+    // v1.493.0: activities of this type get the Plan a Demo / Start a Demo /
+    // Review demo button (docs/demos.md). Set by a checkbox, never by the name.
+    isDemoType: boolean('is_demo_type').default(false).notNull(),
     // v1.255.0: Guide fields — free text surfaced read-only on the new
     // Guide page so reps have an in-app reference for when to use this
     // type, what it's usually attached to, and worked examples. Optional;
@@ -1941,7 +1944,7 @@ export const demos = pgTable('demos', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').notNull().references((): AnyPgColumn => teams.id, { onDelete: 'cascade' }),
-  // Set when the demo is tied to an activity or a calendar meeting (phase 3, next slice).
+  // Set when the demo was planned from an activity (one demo per activity, migration 0195).
   activityId: uuid('activity_id').references((): AnyPgColumn => activities.id, { onDelete: 'set null' }),
   outlookEventId: text('outlook_event_id'),
   // Who the demo is for (the customer or prospect), or any name the presenter gives it.
@@ -1964,6 +1967,14 @@ export const demoProducts = pgTable('demo_products', {
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),
 }, (t) => [primaryKey({ columns: [t.demoId, t.productId] })])
+
+// My Notes notes attached to a demo as prep material (v1.493.0), in the order
+// attached. Only the demo's owner attaches their own notes.
+export const demoNotes = pgTable('demo_notes', {
+  demoId: uuid('demo_id').notNull().references(() => demos.id, { onDelete: 'cascade' }),
+  noteId: uuid('note_id').notNull().references((): AnyPgColumn => activityNotes.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+}, (t) => [primaryKey({ columns: [t.demoId, t.noteId] })])
 
 export const productTeams = pgTable('product_teams', {
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),

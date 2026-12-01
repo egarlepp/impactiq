@@ -17,6 +17,7 @@ import type { Activity } from '../../hooks/useActivities.js'
 import { api } from '../../lib/api.js'
 import { formatRelativeTime } from '../../lib/time.js'
 import { DynamicIcon } from '../ui/icon-picker.js'
+import { DemoActivityButton } from '../demos/DemoActivityButton.js'
 import { useOpportunityAccounts } from '../../hooks/useOpportunityAccounts.js'
 import { evalTypeIcon } from '../../lib/sf-icons.js'
 import { useTeam } from '../../hooks/useTeam.js'
@@ -235,6 +236,7 @@ export function ActivityCard({ activity, teamId, onEdit, onReload, compact = fal
                 )}
               </button>
             )}
+            <DemoActivityButton activity={activity} />
             {activity.crmRecordId && user?.sfInstanceUrl && (
               <a
                 href={`${user.sfInstanceUrl.replace(/\/$/, '')}/lightning/r/${activity.activityTypeSfObject}/${activity.crmRecordId}/view`}

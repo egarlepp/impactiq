@@ -1,6 +1,6 @@
 import { useState, useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, Pencil, Trash2, X, Save, PlugZap, Star, Tags, LifeBuoy, Eye, Sparkles, Ticket, CircleSlash } from 'lucide-react'
+import { Plus, Pencil, Trash2, X, Save, PlugZap, Star, Tags, LifeBuoy, Eye, Sparkles, Ticket, CircleSlash, Presentation } from 'lucide-react'
 import { cn } from '../../lib/utils.js'
 import { api } from '../../lib/api.js'
 import { Button } from '../ui/button.js'
@@ -19,6 +19,7 @@ import { MarkdownProse } from '../ui/markdown-prose.js'
 import { ActivityTypesTransfer } from './ActivityTypesTransfer.js'
 import { useEvaluationSource } from '../../store/evaluationSource.js'
 import { useCrmProvider } from '../../store/crmProvider.js'
+import { useDemosEnabled } from '../../store/demos.js'
 import { CRITERIAIQ_RELATED_TYPE } from '../../../shared/evaluationSource.js'
 import type { HubspotProjectObject, HubspotPropertyField } from '../../../shared/hubspot.js'
 import { CRM_DISPLAY_NAMES } from '../../../shared/crmProvider.js'
@@ -54,6 +55,8 @@ interface ActivityType {
   // reads team_activity_types.teamId directly rather than the shared/
   // junction assignment global types use.
   isDefaultSuggestion?: boolean
+  // v1.493.0: activities of this type get the demo button (docs/demos.md).
+  isDemoType?: boolean
   // v1.255.0: Guide fields — see the "Classify Activity" section below
   // and the Guide page (src/client/pages/Guide.tsx) that reads them.
   useThisWhen?: string | null
@@ -64,6 +67,7 @@ interface ActivityType {
 interface FormState {
   name: string
   isActive: boolean
+  isDemoType: boolean
   crmObjectType: 'Event' | 'Task'
   teamIds: string[]
   color: string
@@ -81,6 +85,7 @@ const DEFAULT_COLOR = '#64748B'
 
 export function ActivityTypesConfig({ teamId, globalView }: { teamId: string; globalView?: boolean }) {
   const { t } = useTranslation()
+  const demosOn = useDemosEnabled()
   const extrasCtx = useCrmProvider() === 'hubspot' ? 'hubspot' : undefined
   const { teams, reloadTeams } = useTeam()
   const { user } = useCurrentUser()
@@ -110,7 +115,7 @@ export function ActivityTypesConfig({ teamId, globalView }: { teamId: string; gl
   // GuideDistinctionsEditor (which owns its own load state) refetches
   // without the parent needing to know its internals.
   const [distinctionsReloadKey, setDistinctionsReloadKey] = useState(0)
-  const emptyForm = (initialTeamIds: string[]): FormState => ({ name: '', isActive: true, crmObjectType: 'Event', teamIds: initialTeamIds, color: DEFAULT_COLOR, icon: null, crmPicklistValue: '', sfPicklistIsActive: true, fallbackValue: '', typicalDurationMinutes: '', useThisWhen: '', usuallyAttachTo: '', examples: '' })
+  const emptyForm = (initialTeamIds: string[]): FormState => ({ name: '', isActive: true, isDemoType: false, crmObjectType: 'Event', teamIds: initialTeamIds, color: DEFAULT_COLOR, icon: null, crmPicklistValue: '', sfPicklistIsActive: true, fallbackValue: '', typicalDurationMinutes: '', useThisWhen: '', usuallyAttachTo: '', examples: '' })
   const [createForm, setCreateForm] = useState<FormState>(emptyForm(globalView ? [] : [teamId]))
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editForm, setEditForm] = useState<FormState>(emptyForm([]))
@@ -148,6 +153,7 @@ export function ActivityTypesConfig({ teamId, globalView }: { teamId: string; gl
       color: createForm.color,
       ...(createForm.icon ? { icon: createForm.icon } : {}),
       crmPicklistValue: createForm.crmPicklistValue.trim() || null,
+      isDemoType: createForm.isDemoType,
       useThisWhen: createForm.useThisWhen.trim() || null,
       usuallyAttachTo: createForm.usuallyAttachTo.trim() || null,
       examples: createForm.examples.trim() || null,
@@ -175,6 +181,7 @@ export function ActivityTypesConfig({ teamId, globalView }: { teamId: string; gl
     setEditForm({
       name: type.name,
       isActive: type.isActive,
+      isDemoType: type.isDemoType ?? false,
       crmObjectType: type.crmObjectType,
       teamIds: type.teamIds,
       color: type.color ?? DEFAULT_COLOR,
@@ -195,6 +202,7 @@ export function ActivityTypesConfig({ teamId, globalView }: { teamId: string; gl
     await update(editingId, {
       name: editForm.name.trim(),
       isActive: editForm.isActive,
+      isDemoType: editForm.isDemoType,
       crmObjectType: editForm.crmObjectType,
       teamIds: editForm.teamIds,
       color: editForm.color,
@@ -378,6 +386,12 @@ export function ActivityTypesConfig({ teamId, globalView }: { teamId: string; gl
                       </Badge>
                     </button>
                   )}
+                  {demosOn && type.isDemoType && (
+                    <Badge variant="outline" className="shrink-0 gap-1 text-[10px]" title={t('admin.activity_types.demo_type_hint')}>
+                      <Presentation className="h-2.5 w-2.5" />
+                      {t('admin.activity_types.demo_type_badge')}
+                    </Badge>
+                  )}
                 </span>
                 {type.crmPicklistValue && type.crmPicklistValue !== type.name && (
                   <span className="ml-5 text-[10px] text-gray-500 dark:text-gray-400" title={t('admin.activity_types.sf_picklist_value_hint')}>
@@ -462,6 +476,7 @@ interface FormCardProps {
 
 function FormCard({ title, form, setForm, onSubmit, onCancel, saving, showTeamPicker, showSfMappingSection, extraSection }: FormCardProps) {
   const { t } = useTranslation()
+  const demosOn = useDemosEnabled()
   const [sfPicklistValues, setSfPicklistValues] = useState<{ value: string; label: string; active: boolean }[]>([])
   const [sfPicklistLoading, setSfPicklistLoading] = useState(false)
   const [sfPicklistError, setSfPicklistError] = useState<string | null>(null)
@@ -505,6 +520,20 @@ function FormCard({ title, form, setForm, onSubmit, onCancel, saving, showTeamPi
               {t('admin.activity_types.active_hint')}
             </span>
           </label>
+          {demosOn && (
+            <label className="mt-1 flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+              <input
+                type="checkbox"
+                checked={form.isDemoType}
+                onChange={(e) => setForm({ ...form, isDemoType: e.target.checked })}
+                className="h-3.5 w-3.5"
+              />
+              {t('admin.activity_types.demo_type_label')}
+              <span className="text-[10px] text-gray-500 dark:text-gray-400">
+                {t('admin.activity_types.demo_type_hint')}
+              </span>
+            </label>
+          )}
         </div>
         <div className="flex flex-col gap-1">
           <Label>{t('admin.activity_types.sf_object')}</Label>

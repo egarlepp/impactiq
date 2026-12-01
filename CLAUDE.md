@@ -1513,6 +1513,10 @@ All team-scoped screens require an active team; global sections live under Globa
   `src/shared/demoRecord.ts`): a planned demo's plan is never stored, `buildDemoPlan()` runs on every read. Check access
   through `services/demos/access.ts` (page key `demos`; owner and their leaders read, only the owner writes). A page
   that needs Demos on sets `needsDemos` in `APP_PAGES`.
+- *(v1.493+)* **Demo types and the demo button**: an activity type is a demo type only by `is_demo_type` (the checkbox),
+  never by its name. The button's wording comes from `demoActivityAction()`; one demo per activity (`demos.activity_id`).
+  Notes attached to a demo (`demo_notes`) must be the owner's own, and a private one is sent only to its author and
+  App Admins. Demo Data's planned demos are in `services/demo/demoRecordFixtures.ts`.
 - *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/admin/productsImport.ts`, mapping in
   `src/shared/criteriaiqImport.ts`): preview then apply, matched by `products.criteriaiq_ref`, never deletes or renames.
 
@@ -2047,6 +2051,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: November 2026 — v1.492.0 (Demos page under Work: plan a demo and open its run sheet; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.493.0 (Demo types, the demo button on activities and notes from My Notes on a demo; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

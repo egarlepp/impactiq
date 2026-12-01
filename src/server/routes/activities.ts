@@ -1,7 +1,8 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { db } from '../db/index.js'
-import { activities, activitySyncAudit, teamActivityTypes, teamMembers, users, activityProducts, products, activityNotes, activityCrmTickets, crmLeadAccountLink, activityGongCalls } from '../../../drizzle/schema.js'
+import { activities, activitySyncAudit, teamActivityTypes, teamMembers, users, activityProducts, products, activityNotes, activityCrmTickets, crmLeadAccountLink, activityGongCalls, demos } from '../../../drizzle/schema.js'
+import { isDemosEnabled } from '../services/demos/settings.js'
 import { and, eq, gte, lte, desc, inArray, sql, or, ilike } from 'drizzle-orm'
 import { requireAuth } from '../middleware/auth.js'
 import { getAccessibleTeamIds, requireRole } from '../middleware/rbac.js'
@@ -683,6 +684,8 @@ activitiesRouter.get('/', async (req, res) => {
       activityTypeSfObject: teamActivityTypes.crmObjectType,
       activityTypeColor: teamActivityTypes.color,
       activityTypeIcon: teamActivityTypes.icon,
+      // v1.493.0: the type is marked "This is a demo type" (docs/demos.md).
+      activityTypeIsDemo: teamActivityTypes.isDemoType,
       // v1.256.0: so the Edit drawer's Subtype picker (a second dropdown
       // next to Activity Type) can hydrate from the weekly-list row it
       // already has, with no extra round-trip.
@@ -783,8 +786,19 @@ activitiesRouter.get('/', async (req, res) => {
     : []
   const gongCallCountByActivity = new Map<string, number>(gongCounts.map((n) => [n.activityId, Number(n.cnt) || 0]))
 
+  // v1.493.0: the caller's own demo planned from each activity (one per
+  // activity), so the card's demo button opens it. Skipped while Demos is off.
+  const demoRows = activityIds.length && await isDemosEnabled()
+    ? await db.select({ activityId: demos.activityId, id: demos.id }).from(demos)
+        .where(and(inArray(demos.activityId, activityIds), eq(demos.userId, callerId)))
+    : []
+  const demoIdByActivity = new Map<string, string>()
+  for (const d of demoRows) if (d.activityId) demoIdByActivity.set(d.activityId, d.id)
+
   const decorated = rows.map((r) => ({
     ...r,
+    activityTypeIsDemo: r.activityTypeIsDemo ?? false,
+    demoId: demoIdByActivity.get(r.id) ?? null,
     // Coalesce type fields for orphaned rows (leftJoin can yield nulls) so the
     // client renders a placeholder instead of breaking.
     activityTypeName: r.activityTypeName ?? '(Unknown type)',

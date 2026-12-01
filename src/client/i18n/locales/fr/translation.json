@@ -2611,7 +2611,8 @@
           "subtypeOrder": "Sous-types",
           "assignedToTeam": "Attribué à l'équipe",
           "guideDistinctions": "Guide : distinctions",
-          "subtypesEnabled": "Activer les sous-types"
+          "subtypesEnabled": "Activer les sous-types",
+          "isDemoType": "Type de démo"
         },
         "import": "Importer",
         "assessments_applied": "Évaluations IA : {{created}} créées, {{updated}} mises à jour, {{assigned}} affectations ajoutées.",
@@ -2659,7 +2660,10 @@
       "sf_picklist_value_default_option": "— utiliser le nom du type d'activité —",
       "sf_picklist_value_hint": "Laissez vide pour écrire le nom du type d'activité dans {{crm}}. Définissez une valeur de remplacement pour regrouper plusieurs types d'activité sous la même valeur de type {{crmShort}}.",
       "sf_picklist_value_arrow": "→ {{crmShort}} :",
-      "fallback_hint_v2": "Utilisée uniquement lorsque {{crm}} ne propose plus cette valeur. Partagée par tous les types d'activité associés à la même valeur {{crmShort}}."
+      "fallback_hint_v2": "Utilisée uniquement lorsque {{crm}} ne propose plus cette valeur. Partagée par tous les types d'activité associés à la même valeur {{crmShort}}.",
+      "demo_type_label": "Ceci est un type de démo",
+      "demo_type_hint": "(les activités de ce type reçoivent le bouton « Planifier une démo »)",
+      "demo_type_badge": "Type de démo"
     },
     "icon_picker": {
       "pick": "Choisir une icône",
@@ -5459,7 +5463,10 @@
       "demo_invalid": "Vérifiez la démo : il lui faut un nom, au moins un produit et une durée de réunion entre 10 et 480 minutes.",
       "product_not_available": "L'un de ces produits n'est pas publié pour les démos dans cette équipe.",
       "pain_not_found": "Ce problème n'existe plus. Choisissez-en un autre.",
-      "demo_not_editable": "Cette démo a déjà été réalisée, son plan ne peut plus être modifié."
+      "demo_not_editable": "Cette démo a déjà été réalisée, son plan ne peut plus être modifié.",
+      "activity_not_available": "Cette activité n'est pas la vôtre ou appartient à une autre équipe, une démo ne peut donc pas être planifiée à partir d'elle.",
+      "activity_has_demo": "Une démo est déjà planifiée à partir de cette activité.",
+      "note_not_available": "L'une de ces notes n'est pas la vôtre, elle ne peut donc pas être jointe à cette démo."
     },
     "products": {
       "import_invalid": "Choisissez au moins un élément à importer."
@@ -6208,7 +6215,8 @@
       "plan_empty": "Choisissez un produit pour voir le plan.",
       "plan_no_steps": "Les produits choisis n'ont pas encore d'étapes de démo.",
       "save_changes": "Enregistrer les modifications",
-      "save_new": "Enregistrer la démo"
+      "save_new": "Enregistrer la démo",
+      "from_activity": "Depuis votre activité. Son nom, son horaire et sa durée sont préremplis ; modifiez-les si besoin."
     },
     "plan": {
       "steps_minutes": "Étapes : {{count}} · {{minutes}} min",
@@ -6247,6 +6255,28 @@
       "closing_title": "Question de conclusion",
       "objections_title": "Objections probables",
       "competitors_title": "Concurrents"
+    },
+    "activity": {
+      "plan": "Planifier une démo",
+      "plan_hint": "Planifiez la démo de cette réunion : produits, participants et ce qui tient dans le temps.",
+      "start": "Démarrer une démo",
+      "start_hint": "Cette réunion commence dans moins d'une heure. Ouvrez sa démo.",
+      "review": "Revoir la démo",
+      "review_hint": "Ouvrez la démo planifiée pour cette réunion.",
+      "log": "Consigner une démo",
+      "log_hint": "Aucune démo n'a été planifiée pour cette réunion. Notez ce qui a été montré.",
+      "not_found": "Cette activité n'existe pas ou n'est pas la vôtre."
+    },
+    "notes": {
+      "field": "Notes de Mes notes",
+      "field_hint": "Joignez des notes rédigées sur des activités précédentes. Elles apparaissent sur la feuille de route, sous vos notes de préparation.",
+      "attach": "Joindre depuis Mes notes",
+      "remove": "Retirer de cette démo",
+      "none": "Vous n'avez encore rédigé aucune note. Les notes se rédigent sur une activité et sont listées dans Mes notes.",
+      "search": "Rechercher dans vos notes",
+      "no_match": "Aucune note ne correspond.",
+      "hint": "Vos notes les plus récentes sont listées. Jusqu'à {{max}} par démo.",
+      "private": "Privée"
     }
   }
 }

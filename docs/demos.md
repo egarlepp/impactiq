@@ -180,10 +180,37 @@ Phase 2 is complete with this.
 - `demoPhase()` (plan / start / review from the meeting time) is used for the status pill now and for the Plan a Demo /
   Start a Demo button in the next slice.
 
+### Demo types, the button on activities, notes from My Notes (v1.493.0)
+
+- **Demo type:** `team_activity_types.is_demo_type` (migration 0195), the "This is a demo type" checkbox on Admin →
+  Activity Types (shown while Demos is on). Migration 0195 marks types named "Demo" once, and new teams' default Demo
+  type starts marked; after that only the checkbox decides, never the name. Carried by Activity Types Export / Import
+  (a file without the field leaves the team's setting alone).
+- **The button** (`components/demos/DemoActivityButton.tsx`, on `ActivityCard`): shown to the activity's owner when
+  Demos is on, the type is a demo type and they have the `demos` page. `demoActivityAction()`
+  (`src/shared/demoRecord.ts`) names it: Plan a Demo until an hour before the start, Start a Demo until the end, then
+  Review demo (a demo was planned from it) or Log a demo (none was). It opens the demo, or `/demos/new?activityId=`.
+  Start a Demo opens the run sheet for now; running a demo is phase 4.
+- **One demo per activity:** `demos.activity_id` with a unique index. `GET /api/demos/activity/:activityId` (owner only)
+  gives the name, time and length the form starts from and the demo already planned; `POST /api/demos` takes
+  `activityId` (own activity, same team) and answers 409 `errors.demos.activity_has_demo` with `meta.demoId` for a
+  second one. The weekly list (`GET /api/activities`) returns `activityTypeIsDemo` and the caller's own `demoId`.
+  Deleting the activity keeps the demo and clears the link.
+- **Notes from My Notes:** `demo_notes` (demo, note, position). The form's picker (`DemoNotePicker.tsx`) lists the
+  caller's own notes from `GET /api/demos/notes` (newest 200, first 240 characters each); `noteIds` on create and
+  change must all be notes the caller wrote (`errors.demos.note_not_available`), at most 20. The run sheet shows them
+  in full under the prep notes. A note marked private is sent only to its author and App Admins, so a leader reading
+  the demo does not get it; a private meeting's name is never sent. Deleting a note removes it from the demo.
+- **Demo Data** (`services/demo/demoRecordFixtures.ts`): marks the demo team's Demo type, plans a demo from up to two
+  past Demo activities of up to four people, plans four upcoming ones for the generating admin (one inside the hour,
+  one with no time), and attaches up to two of each owner's shared notes. All in the demo team, so Remove takes them.
+  Demo Data does not turn the Demos switch on.
+- **Sidebar:** Work is Activities, Demos, Scheduling, My Notes.
+
 ### Still to build in phase 3
 
-- The "This is a demo type" checkbox on activity types, and Plan a Demo / Start a Demo / Review demo on those activities.
 - Picking the Outlook meeting (its length becomes the meeting length) and the ad hoc demo's own calendar block.
+- The demo button on suggested meetings that are not logged as an activity yet.
 - The Demo Library under Learn.
 
 ## Phases still to build
