@@ -6173,9 +6173,9 @@
       "planned": "計画済み",
       "starting_soon": "まもなく開始",
       "in_progress": "進行中",
-      "completed": "完了",
       "abandoned": "中止",
-      "needs_review": "レビューが必要"
+      "needs_review": "レビューが必要",
+      "reviewed": "レビュー済み"
     },
     "list": {
       "scope_label": "表示",
@@ -6190,12 +6190,13 @@
       "by_review": "レビューが必要: {{count}} 件",
       "group_today": "今日",
       "group_week": "今週",
-      "group_all": "全期間",
       "group_upcoming": "今後の予定",
       "group_needs_review": "レビューが必要",
       "group_past": "レビュー済み",
       "review_hint": "会議が終了したデモにはレビューが必要です。デモを開き、「レビュー」タブで結果を記録してください。",
-      "review_empty": "レビュー待ちのデモはありません。"
+      "review_empty": "レビュー待ちのデモはありません。",
+      "group_quarter": "今四半期 · {{quarter}}",
+      "group_other": "他の四半期・日時なし"
     },
     "form": {
       "section_meeting": "会議",
@@ -6267,7 +6268,9 @@
       "discovery_title": "ディスカバリー質問",
       "closing_title": "クロージングの質問",
       "objections_title": "想定される反論",
-      "competitors_title": "競合"
+      "competitors_title": "競合",
+      "expand_all": "すべて展開",
+      "collapse_all": "すべて折りたたむ"
     },
     "activity": {
       "plan": "デモを計画",
@@ -6388,10 +6391,15 @@
       "source_hint": "リンクされたアクティビティから取得した、{{crm}} の最終更新時点の情報です。"
     },
     "history": {
-      "none": "他のデモはまだありません。",
       "empty": "このデモの履歴はまだありません。",
-      "empty_hint": "このデモのアクティビティが {{crm}} のレコードにリンクされると、同じレコードの他のデモがここに表示されます。",
-      "account_hint": "上のレコード以外の、この取引先のデモです。"
+      "empty_hint": "このデモのアクティビティが {{crm}} のレコードにリンクされると、同じレコードのアクティビティがここに表示されます。",
+      "this_demo": "このデモ",
+      "has_demo": "デモ",
+      "account_direct": "アカウントに直接",
+      "group_summary_one": "{{count}} 件のアクティビティ · {{hours}} 時間",
+      "group_summary_other": "{{count}} 件のアクティビティ · {{hours}} 時間",
+      "mode_one_hint": "このデモの対象レコードについて ImpactIQ に記録されたアクティビティです。",
+      "mode_all_hint": "このアカウントについて ImpactIQ に記録されたすべてのアクティビティを、レコードごとにまとめて表示します。アクティビティのあるレコードのみ表示されます。"
     },
     "notes_tab": {
       "empty": "このデモにノートはありません。",

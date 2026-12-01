@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.496.0',
+    date: '2026-12-01',
+    highlights: [
+      { category: 'feature', text: 'A demo\'s History tab now lists the activities logged for its Opportunity, or for the whole Account with each Opportunity as a group you can fold. Only activities you are allowed to see are listed, and a private meeting never shows its name.' },
+      { category: 'improvement', text: 'Demos list: the date view shows This quarter (your fiscal calendar) folded by month in place of All time, the status view has colored headings with icons, and a demo with an outcome now reads Reviewed.' },
+      { category: 'improvement', text: 'Run sheet: every section folds, and so does each step, with Collapse all and Expand all. Printing still gives the whole sheet.' },
+      { category: 'improvement', text: 'Demos page: the demo icon sits beside each demo name, My Demos and My Team\'s Demos have icons, and the Metrics switch lost its box.' },
+    ],
+  },
+  {
     version: '1.495.1',
     date: '2026-12-01',
     highlights: [

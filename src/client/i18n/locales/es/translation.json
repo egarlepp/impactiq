@@ -6173,9 +6173,9 @@
       "planned": "Planificada",
       "starting_soon": "Empieza pronto",
       "in_progress": "En curso",
-      "completed": "Completada",
       "abandoned": "Abandonada",
-      "needs_review": "Necesita revisión"
+      "needs_review": "Necesita revisión",
+      "reviewed": "Revisada"
     },
     "list": {
       "scope_label": "Mostrar",
@@ -6190,12 +6190,13 @@
       "by_review": "Necesitan revisión: {{count}}",
       "group_today": "Hoy",
       "group_week": "Esta semana",
-      "group_all": "Todo el tiempo",
       "group_upcoming": "Próximas",
       "group_needs_review": "Necesitan revisión",
       "group_past": "Revisadas",
       "review_hint": "Una demo necesita revisión cuando termina su reunión. Ábrela y registra el resultado en la pestaña Revisión.",
-      "review_empty": "No hay nada pendiente de revisión."
+      "review_empty": "No hay nada pendiente de revisión.",
+      "group_quarter": "Este trimestre · {{quarter}}",
+      "group_other": "Otros trimestres y sin hora"
     },
     "form": {
       "section_meeting": "La reunión",
@@ -6267,7 +6268,9 @@
       "discovery_title": "Preguntas de descubrimiento",
       "closing_title": "Pregunta de cierre",
       "objections_title": "Objeciones probables",
-      "competitors_title": "Competidores"
+      "competitors_title": "Competidores",
+      "expand_all": "Expandir todo",
+      "collapse_all": "Contraer todo"
     },
     "activity": {
       "plan": "Planificar una demo",
@@ -6388,10 +6391,15 @@
       "source_hint": "Tomado de la actividad vinculada, según la última actualización desde {{crm}}."
     },
     "history": {
-      "none": "Aún no hay otras demos.",
-      "empty": "Esta demo aún no tiene historial.",
-      "empty_hint": "Las demás demos del mismo registro aparecen aquí cuando la actividad de esta demo está vinculada a un registro en {{crm}}.",
-      "account_hint": "Demos de esta cuenta que no pertenecen al registro de arriba."
+      "empty": "Aún no hay historial para esta demo.",
+      "empty_hint": "Las actividades del mismo registro aparecen aquí cuando la actividad de esta demo está vinculada a un registro en {{crm}}.",
+      "this_demo": "Esta demo",
+      "has_demo": "Demo",
+      "account_direct": "Directamente en la cuenta",
+      "group_summary_one": "{{count}} actividad · {{hours}} h",
+      "group_summary_other": "{{count}} actividades · {{hours}} h",
+      "mode_one_hint": "Actividades registradas en ImpactIQ para el registro al que corresponde esta demo.",
+      "mode_all_hint": "Todas las actividades registradas en ImpactIQ para esta cuenta, agrupadas por registro. Solo se muestran los registros con actividades."
     },
     "notes_tab": {
       "empty": "Esta demo no tiene notas.",

@@ -6173,9 +6173,9 @@
       "planned": "Geplant",
       "starting_soon": "Beginnt bald",
       "in_progress": "Läuft",
-      "completed": "Abgeschlossen",
       "abandoned": "Abgebrochen",
-      "needs_review": "Überprüfung nötig"
+      "needs_review": "Überprüfung nötig",
+      "reviewed": "Ausgewertet"
     },
     "list": {
       "scope_label": "Anzeigen",
@@ -6190,12 +6190,13 @@
       "by_review": "Überprüfung nötig: {{count}}",
       "group_today": "Heute",
       "group_week": "Diese Woche",
-      "group_all": "Gesamter Zeitraum",
       "group_upcoming": "Anstehend",
       "group_needs_review": "Überprüfung nötig",
       "group_past": "Überprüft",
       "review_hint": "Eine Demo muss überprüft werden, sobald ihre Besprechung beendet ist. Öffnen Sie sie und halten Sie das Ergebnis auf dem Tab „Überprüfung“ fest.",
-      "review_empty": "Nichts wartet auf eine Überprüfung."
+      "review_empty": "Nichts wartet auf eine Überprüfung.",
+      "group_quarter": "Dieses Quartal · {{quarter}}",
+      "group_other": "Andere Quartale und ohne Termin"
     },
     "form": {
       "section_meeting": "Der Termin",
@@ -6267,7 +6268,9 @@
       "discovery_title": "Discovery-Fragen",
       "closing_title": "Abschlussfrage",
       "objections_title": "Wahrscheinliche Einwände",
-      "competitors_title": "Wettbewerber"
+      "competitors_title": "Wettbewerber",
+      "expand_all": "Alle aufklappen",
+      "collapse_all": "Alle zuklappen"
     },
     "activity": {
       "plan": "Demo planen",
@@ -6388,10 +6391,15 @@
       "source_hint": "Aus der verknüpften Aktivität übernommen, zuletzt aus {{crm}} aktualisiert."
     },
     "history": {
-      "none": "Noch keine weiteren Demos.",
       "empty": "Noch kein Verlauf für diese Demo.",
-      "empty_hint": "Weitere Demos zum selben Datensatz erscheinen hier, sobald die Aktivität dieser Demo mit einem Datensatz in {{crm}} verknüpft ist.",
-      "account_hint": "Demos für diesen Account, die nicht zum Datensatz oben gehören."
+      "empty_hint": "Aktivitäten zum selben Datensatz erscheinen hier, sobald die Aktivität dieser Demo mit einem Datensatz in {{crm}} verknüpft ist.",
+      "this_demo": "Diese Demo",
+      "has_demo": "Demo",
+      "account_direct": "Direkt am Account",
+      "group_summary_one": "{{count}} Aktivität · {{hours}} Std.",
+      "group_summary_other": "{{count}} Aktivitäten · {{hours}} Std.",
+      "mode_one_hint": "In ImpactIQ erfasste Aktivitäten für den Datensatz, zu dem diese Demo gehört.",
+      "mode_all_hint": "Alle in ImpactIQ erfassten Aktivitäten für diesen Account, gruppiert nach dem zugehörigen Datensatz. Nur Datensätze mit Aktivitäten werden angezeigt."
     },
     "notes_tab": {
       "empty": "Keine Notizen zu dieser Demo.",

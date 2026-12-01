@@ -498,20 +498,36 @@ describe('reviewing a demo and its history', () => {
     const asRep = (await call<DemoDetail>(ids.rep, 'GET', `/${id}`)).json.data
     expect([asRep.effortHours, asRep.crm, asRep.activity]).toEqual([null, null, null])
     expect((await call<DemoDetail>(ids.peer, 'GET', `/${id}`)).json.data.activity?.status).toBe('draft')
-    expect((await call<import('../../shared/demoRecord.js').DemoHistory>(ids.rep, 'GET', `/${demo.first}/history`)).json.data.opportunity?.demos.map((d) => d.title)).toEqual(['Hooli deep dive'])
+    // The draft is the peer's, so the rep's History leaves it out and the peer's own includes it.
+    type H = import('../../shared/demoRecord.js').DemoHistory
+    const titles = async (as: string) => (await call<H>(as, 'GET', `/${demo.first}/history`)).json.data.groups[0]!.activities.map((a) => a.title).sort()
+    expect(await titles(ids.rep)).toEqual(['Hooli deep dive', 'Hooli first look'])
+    expect(await titles(ids.peer)).toEqual(['Draft one', 'Hooli deep dive', 'Hooli first look'])
     await call(ids.peer, 'DELETE', `/${id}`)
   })
 
-  it('lists other demos on the same Opportunity and Account the caller can see', async () => {
+  it('lists the activities on the same Opportunity and Account the caller can read, grouped by Opportunity', async () => {
     type H = import('../../shared/demoRecord.js').DemoHistory
+    // A private meeting straight on the Account, and a non-demo activity on the Opportunity.
+    await activityFor(ids.peer, ids.team, 'Secret sync', { crmWhatId: 'ACC-1', crmWhatType: 'Account', crmWhatName: 'Hooli', isPrivateMeeting: true })
+    await activityFor(ids.peer, ids.team, 'Hooli discovery', { ...opp, salesStage: 'Proposal' })
     const rep = (await call<H>(ids.rep, 'GET', `/${demo.first}/history`)).json.data
-    expect(rep.opportunity).toMatchObject({ name: 'Hooli expansion' })
-    expect(rep.opportunity?.demos.map((d) => d.title)).toEqual(['Hooli deep dive'])
-    // The other team's demo is on the same Account, but the rep cannot see it.
-    expect(rep.account).toEqual({ name: 'Hooli', demos: [] })
+    expect([rep.opportunity, rep.account]).toEqual([{ name: 'Hooli expansion' }, { name: 'Hooli' }])
+    // The other team's Opportunity is on the same Account, but the rep cannot see that team.
+    expect(rep.groups.map((g) => [g.kind, g.name, g.isCurrent, g.activities.length])).toEqual([['opportunity', 'Hooli expansion', true, 3], ['account', 'Hooli', false, 1]])
+    const current = rep.groups[0]!
+    expect([current.hours, current.stage]).toEqual([4.5, 'Proposal'])
+    const first = current.activities.find((a) => a.title === 'Hooli first look')!
+    expect([first.isCurrent, first.isOwner, first.demoId, first.typeName, first.effortHours]).toEqual([true, true, demo.first, 'Demo', 1.5])
+    const second = current.activities.find((a) => a.title === 'Hooli deep dive')!
+    expect([second.isCurrent, second.isOwner, second.demoId]).toEqual([false, false, demo.second])
+    expect(current.activities.find((a) => a.title === 'Hooli discovery')!.demoId).toBeNull()
+    // A private meeting keeps its name to itself.
+    expect(rep.groups[1]!.activities[0]).toMatchObject({ title: null, ownerName: expect.any(String) })
     const admin = (await call<H>(ids.admin, 'GET', `/${demo.first}/history`)).json.data
-    expect(admin.account?.demos.map((d) => d.title)).toEqual(['Hooli other team'])
-    expect((await call<H>(ids.rep, 'GET', `/${demo.unlinked}/history`)).json.data).toEqual({ opportunity: null, account: null })
+    expect(admin.groups.map((g) => g.name)).toEqual(['Hooli expansion', 'Hooli renewal', 'Hooli'])
+    expect(admin.groups[1]!.activities[0]!.demoId).toBe(demo.other)
+    expect((await call<H>(ids.rep, 'GET', `/${demo.unlinked}/history`)).json.data).toEqual({ opportunity: null, account: null, groups: [] })
     expect((await call(ids.otherLeader, 'GET', `/${demo.first}/history`)).status).toBe(404)
   })
 

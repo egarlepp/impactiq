@@ -26,11 +26,17 @@ describe('demoBoard', () => {
     expect(list.filter((d) => demoNeedsReview(d, now)).map((d) => d.id)).toEqual(['monday-ended'])
   })
 
-  it('groups by date: today, the rest of this week, everything else', () => {
+  it('groups by date: today, the rest of this week, the quarter by month, everything else', () => {
     const g = groupDemosByDate(list, now)
     expect(g.today.map((d) => d.id)).toEqual(['soon', 'later-today'])
     expect(g.week.map((d) => d.id)).toEqual(['monday-ended', 'dropped', 'friday'])
-    expect(g.all.map((d) => d.id)).toEqual(['next-week', 'october', 'no-time'])
+    // The rest of the quarter by month, the current month first; no time goes to "other".
+    expect(g.quarter.map((m) => [new Date(m.monthStart).getMonth(), m.demos.map((d) => d.id)])).toEqual([[11, ['next-week']], [9, ['october']]])
+    expect(g.other.map((d) => d.id)).toEqual(['no-time'])
+    // A fiscal year starting in November: October belongs to the quarter before.
+    const fiscal = groupDemosByDate(list, now, { mode: 'fiscal', startMonth: 11 })
+    expect(fiscal.quarter.map((m) => m.demos.map((d) => d.id))).toEqual([['next-week']])
+    expect(fiscal.other.map((d) => d.id)).toEqual(['october', 'no-time'])
     const week = weekBounds(now)
     expect([new Date(week.start).getDay(), (week.end - week.start) / 86_400_000]).toEqual([1, 7])
   })

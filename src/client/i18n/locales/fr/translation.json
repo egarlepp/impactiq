@@ -6173,9 +6173,9 @@
       "planned": "Planifiée",
       "starting_soon": "Commence bientôt",
       "in_progress": "En cours",
-      "completed": "Terminée",
       "abandoned": "Abandonnée",
-      "needs_review": "À revoir"
+      "needs_review": "À revoir",
+      "reviewed": "Évaluée"
     },
     "list": {
       "scope_label": "Afficher",
@@ -6190,12 +6190,13 @@
       "by_review": "À revoir : {{count}}",
       "group_today": "Aujourd'hui",
       "group_week": "Cette semaine",
-      "group_all": "Toute la période",
       "group_upcoming": "À venir",
       "group_needs_review": "À revoir",
       "group_past": "Revues",
       "review_hint": "Une démo est à revoir dès que sa réunion est terminée. Ouvrez-la et notez le résultat dans l'onglet Revue.",
-      "review_empty": "Rien n'attend de revue."
+      "review_empty": "Rien n'attend de revue.",
+      "group_quarter": "Ce trimestre · {{quarter}}",
+      "group_other": "Autres trimestres et sans horaire"
     },
     "form": {
       "section_meeting": "La réunion",
@@ -6267,7 +6268,9 @@
       "discovery_title": "Questions de découverte",
       "closing_title": "Question de conclusion",
       "objections_title": "Objections probables",
-      "competitors_title": "Concurrents"
+      "competitors_title": "Concurrents",
+      "expand_all": "Tout développer",
+      "collapse_all": "Tout réduire"
     },
     "activity": {
       "plan": "Planifier une démo",
@@ -6388,10 +6391,15 @@
       "source_hint": "Repris de l'activité liée, tel qu'actualisé pour la dernière fois depuis {{crm}}."
     },
     "history": {
-      "none": "Aucune autre démo pour l'instant.",
       "empty": "Pas encore d'historique pour cette démo.",
-      "empty_hint": "Les autres démos du même enregistrement apparaissent ici dès que l'activité de cette démo est liée à un enregistrement dans {{crm}}.",
-      "account_hint": "Démos de ce compte qui ne portent pas sur l'enregistrement ci-dessus."
+      "empty_hint": "Les activités du même enregistrement s'affichent ici une fois l'activité de cette démo liée à un enregistrement dans {{crm}}.",
+      "this_demo": "Cette démo",
+      "has_demo": "Démo",
+      "account_direct": "Directement sur le compte",
+      "group_summary_one": "{{count}} activité · {{hours}} h",
+      "group_summary_other": "{{count}} activités · {{hours}} h",
+      "mode_one_hint": "Activités enregistrées dans ImpactIQ pour l'enregistrement concerné par cette démo.",
+      "mode_all_hint": "Toutes les activités enregistrées dans ImpactIQ pour ce compte, regroupées par enregistrement. Seuls les enregistrements ayant des activités s'affichent."
     },
     "notes_tab": {
       "empty": "Aucune note sur cette démo.",

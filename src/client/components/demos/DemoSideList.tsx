@@ -1,14 +1,15 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { CalendarDays, ChevronDown, ChevronRight, ClipboardCheck, ListChecks, Presentation } from 'lucide-react'
+import { CalendarClock, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, ListChecks, Presentation } from 'lucide-react'
 import { cn } from '../../lib/utils.js'
-import { groupDemosByDate, groupDemosByStatus } from '../../../shared/demoBoard.js'
+import { groupDemosByDate, groupDemosByStatus, type DemoQuarterConfig } from '../../../shared/demoBoard.js'
 import type { DemoSummary } from '../../../shared/demoRecord.js'
 import { DemoStatusPill, formatDemoTime } from './demoUi.js'
 
 // The left pane of the Demos page: the demos, grouped by date (Today, This
-// week, All time) or by status, or only the ones waiting for a review.
+// week, This quarter month by month, Other) or by status (Upcoming, Needs
+// review, Reviewed), or only the ones waiting for a review.
 
 export type DemoListGroup = 'date' | 'status' | 'review'
 
@@ -30,7 +31,9 @@ function Item({ demo, selected, showOwner, href }: { demo: DemoSummary; selected
           : 'border-gray-200 bg-white hover:border-indigo-200 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-indigo-800',
       )}
     >
-      <span className="break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{demo.title}</span>
+      <span className="flex items-start gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
+        <Presentation className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" /><span className="min-w-0 break-words">{demo.title}</span>
+      </span>
       <span className="text-xs text-gray-500 dark:text-gray-400">
         {demo.scheduledStart ? formatDemoTime(demo.scheduledStart, i18n.language) : t('demos.no_time')}
         {showOwner && !demo.isOwner && ` · ${demo.ownerName}`}
@@ -40,7 +43,15 @@ function Item({ demo, selected, showOwner, href }: { demo: DemoSummary; selected
   )
 }
 
-export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewCount, hrefFor }: {
+type Tone = 'plain' | 'upcoming' | 'review' | 'reviewed'
+const TONE: Record<Tone, { className: string; icon: typeof CalendarDays | null }> = {
+  plain: { className: '', icon: null },
+  upcoming: { className: 'font-bold text-sky-700 dark:text-sky-300', icon: CalendarClock },
+  review: { className: 'font-bold text-rose-700 dark:text-rose-400', icon: ClipboardCheck },
+  reviewed: { className: 'font-bold text-emerald-700 dark:text-emerald-300', icon: CheckCircle2 },
+}
+
+export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewCount, hrefFor, fiscal, quarterLabel }: {
   demos: DemoSummary[]
   selectedId: string | null
   scope: 'mine' | 'team'
@@ -49,37 +60,74 @@ export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewC
   /** The caller's own demos waiting for a review. */
   reviewCount: number
   hrefFor: (id: string) => string
+  /** The app's fiscal calendar, which decides what "this quarter" is. */
+  fiscal: DemoQuarterConfig
+  quarterLabel: string
 }) {
-  const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const { t, i18n } = useTranslation()
+  // Folds the reader has flipped from their starting state, by key.
+  const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set())
+  const isOpen = (key: string, startsOpen: boolean) => flipped.has(key) !== startsOpen
+  const flip = (key: string) => setFlipped((prev) => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next })
   const item = (d: DemoSummary) => <Item key={d.id} demo={d} selected={d.id === selectedId} showOwner={scope === 'team'} href={hrefFor(d.id)} />
-  const section = (label: string, list: DemoSummary[], needs = false) => list.length > 0 && (
+  const heading = (label: string, count: number, tone: Tone) => {
+    const Icon = TONE[tone].icon
+    return <>{Icon && <Icon className="h-3 w-3" />}{label} · {count}</>
+  }
+  const section = (label: string, list: DemoSummary[], tone: Tone = 'plain') => list.length > 0 && (
     <>
-      <p className={cn(GROUP_LABEL, needs && 'font-bold text-rose-700 dark:text-rose-400')}>{needs && <ClipboardCheck className="h-3 w-3" />}{label} · {list.length}</p>
+      <p className={cn(GROUP_LABEL, TONE[tone].className)}>{heading(label, list.length, tone)}</p>
       {list.map(item)}
     </>
   )
-  const fold = (label: string, list: DemoSummary[]) => list.length > 0 && (
-    <>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={cn(GROUP_LABEL, 'hover:text-gray-700 dark:hover:text-gray-200')}>
-        {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}{label} · {list.length}
-      </button>
-      {open && list.map(item)}
-    </>
-  )
+  const fold = (key: string, label: string, count: number, startsOpen: boolean, children: () => React.ReactNode, tone: Tone = 'plain', nested = false) => {
+    if (count === 0) return null
+    const open = isOpen(key, startsOpen)
+    return (
+      <>
+        <button
+          type="button" onClick={() => flip(key)} aria-expanded={open}
+          className={cn(GROUP_LABEL, 'text-left hover:text-gray-700 dark:hover:text-gray-200', TONE[tone].className, nested && 'pl-4 pt-1 normal-case tracking-normal')}
+        >
+          {open ? <ChevronDown className="h-3 w-3 shrink-0" /> : <ChevronRight className="h-3 w-3 shrink-0" />}{heading(label, count, tone)}
+        </button>
+        {open && children()}
+      </>
+    )
+  }
 
   let body: React.ReactNode
   if (group === 'review') {
     const waiting = groupDemosByStatus(demos.filter((d) => d.isOwner)).needs_review
     body = waiting.length > 0
-      ? <>{section(t('demos.list.group_needs_review'), waiting, true)}<p className="px-1 text-xs text-gray-500 dark:text-gray-400">{t('demos.list.review_hint')}</p></>
+      ? <>{section(t('demos.list.group_needs_review'), waiting, 'review')}<p className="px-1 text-xs text-gray-500 dark:text-gray-400">{t('demos.list.review_hint')}</p></>
       : <p className="px-1 pt-2 text-xs text-gray-500 dark:text-gray-400">{t('demos.list.review_empty')}</p>
   } else if (group === 'date') {
-    const g = groupDemosByDate(demos)
-    body = <>{section(t('demos.list.group_today'), g.today)}{section(t('demos.list.group_week'), g.week)}{fold(t('demos.list.group_all'), g.all)}</>
+    const now = new Date()
+    const g = groupDemosByDate(demos, now, fiscal)
+    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
+    const inQuarter = g.quarter.reduce((n, m) => n + m.demos.length, 0)
+    body = (
+      <>
+        {section(t('demos.list.group_today'), g.today)}
+        {section(t('demos.list.group_week'), g.week)}
+        {fold('quarter', t('demos.list.group_quarter', { quarter: quarterLabel }), inQuarter, true, () => g.quarter.map((m) => (
+          <Fragment key={m.monthStart}>
+            {fold(`month-${m.monthStart}`, new Date(m.monthStart).toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' }), m.demos.length, m.monthStart === thisMonth, () => m.demos.map(item), 'plain', true)}
+          </Fragment>
+        )))}
+        {fold('other', t('demos.list.group_other'), g.other.length, false, () => g.other.map(item))}
+      </>
+    )
   } else {
     const g = groupDemosByStatus(demos)
-    body = <>{section(t('demos.list.group_upcoming'), g.upcoming)}{section(t('demos.list.group_needs_review'), g.needs_review, true)}{fold(t('demos.list.group_past'), g.past)}</>
+    body = (
+      <>
+        {section(t('demos.list.group_upcoming'), g.upcoming, 'upcoming')}
+        {section(t('demos.list.group_needs_review'), g.needs_review, 'review')}
+        {fold('reviewed', t('demos.list.group_past'), g.past.length, false, () => g.past.map(item), 'reviewed')}
+      </>
+    )
   }
 
   const toggle = (g: DemoListGroup, Icon: typeof CalendarDays, label: string) => (

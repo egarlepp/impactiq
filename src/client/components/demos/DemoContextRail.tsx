@@ -9,7 +9,7 @@ import { cn } from '../../lib/utils.js'
 import type { DemoDetail, DemoSummary } from '../../../shared/demoRecord.js'
 import { followUpProgress } from '../../../shared/demoReview.js'
 import { demoNeedsReview } from '../../../shared/demoBoard.js'
-import { ERROR_BOX, MUTED_PILL, OK_PILL, REVIEW_PILL, formatDemoDay, formatDemoTime } from './demoUi.js'
+import { ERROR_BOX, MUTED_PILL, OK_PILL, REVIEW_PILL, formatDemoDay, formatDemoTime, localDay } from './demoUi.js'
 
 // The right pane of the Demos page: what the demo is for (the Opportunity and
 // Account on its activity), the activity itself, and where the review stands.
@@ -19,13 +19,6 @@ const RAIL_TITLE = 'mb-2 flex items-center gap-1.5 text-xs font-semibold upperca
 const ROW = 'flex items-start gap-2 text-sm text-gray-800 dark:text-gray-200'
 const ROW_ICON = 'mt-0.5 h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500'
 const MUTED = 'text-xs text-gray-500 dark:text-gray-400'
-
-/** The day (yyyy-MM-dd, the reader's own) an activity starts on, for the weekly view's deep link. */
-function localDay(iso: string): string {
-  const d = new Date(iso)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
 
 export function DemoContextRail({ demo, onReview, onSaved }: { demo: DemoDetail; onReview: () => void; onSaved: (saved: DemoSummary) => void }) {
   const { t, i18n } = useTranslation()
