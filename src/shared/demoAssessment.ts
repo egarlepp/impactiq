@@ -159,6 +159,29 @@ export const HIDDEN_DEMO_ASSESSMENT: DemoAssessmentView = {
 }
 
 /**
+ * A caption line without its markup: everything between "<" and ">" goes,
+ * except that a voice tag keeps its speaker (<v Dana Lee>Hello</v> reads
+ * "Dana Lee: Hello"). Read character by character, so no "<" or ">" is left.
+ */
+function stripCaptionTags(line: string): string {
+  let out = ''
+  let tag: string | null = null
+  for (const ch of line) {
+    if (tag === null) {
+      if (ch === '<') tag = ''
+      else if (ch !== '>') out += ch
+    } else if (ch === '>') {
+      const voice = /^v\s+(.+)$/i.exec(tag.trim())
+      if (voice) out += `${voice[1]!.trim()}: `
+      tag = null
+    } else if (ch !== '<') {
+      tag += ch
+    }
+  }
+  return out.trim()
+}
+
+/**
  * A pasted or uploaded transcript as plain text: caption files (.vtt, .srt)
  * lose their cue numbers and timing lines, blank runs collapse. The words and
  * speaker names stay as they are.
@@ -175,8 +198,7 @@ export function cleanTranscriptText(raw: string): string {
       continue
     }
     blank = false
-    // Caption voice tags: <v Dana Lee>Hello</v> reads "Dana Lee: Hello".
-    out.push(line.replace(/<v\s+([^>]+)>/g, '$1: ').replace(/<\/?[a-z][^>]*>/gi, ''))
+    out.push(stripCaptionTags(line))
   }
   while (out.length > 0 && out[out.length - 1] === '') out.pop()
   return out.join('\n')
