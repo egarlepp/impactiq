@@ -6,6 +6,7 @@
 import type { CutReason, PlanStepInput } from './demoPlan.js'
 import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoPain, DemoRole } from './demoContent.js'
 import type { DemoStep } from './demoSteps.js'
+import type { DemoFollowUp, DemoOutcomeKey } from './demoReview.js'
 
 export const DEMO_STATUSES = ['planned', 'in_progress', 'completed', 'abandoned'] as const
 export type DemoStatus = (typeof DEMO_STATUSES)[number]
@@ -76,8 +77,50 @@ export interface DemoSummary {
   expectedOutcomes: ExpectedOutcomeKey[]
   expectedOutcomeOther: string
   notes: string
+  /** What came of the demo; null until its owner reviews it. */
+  outcome: DemoOutcomeKey | null
+  outcomeSummary: string
+  nextStep: string
+  followUps: DemoFollowUp[]
+  reviewedAt: string | null
+  /** The linked activity's logged effort, when the demo was planned from one. */
+  effortHours: number | null
+  /** The Opportunity (or other record) and Account on the linked activity. */
+  crm: DemoCrmContext | null
   createdAt: string
   updatedAt: string
+}
+
+/** What the linked activity says the demo is for. Names only; ids stay on the activity. */
+export interface DemoCrmContext {
+  whatType: string | null
+  whatName: string | null
+  accountName: string | null
+}
+
+/** The Project (evaluation) on the linked activity, as last refreshed from the CRM. */
+export interface DemoProjectRef {
+  name: string
+  status: string | null
+  stage: string | null
+  type: string | null
+  startDate: string | null
+  endDate: string | null
+}
+
+/** The activity a demo was planned from. A private meeting's name is never sent. */
+export interface DemoActivityRef {
+  id: string
+  title: string | null
+  start: string
+  effortHours: number
+  status: 'draft' | 'submitted'
+}
+
+/** Other demos the caller can see for the same Opportunity and the same Account. */
+export interface DemoHistory {
+  opportunity: { name: string; demos: DemoSummary[] } | null
+  account: { name: string; demos: DemoSummary[] } | null
 }
 
 /**
@@ -156,6 +199,9 @@ export interface DemoDetail extends DemoSummary {
   attachedNotes: DemoNoteRef[]
   /** Each product's closing question, for products that have one. */
   closingQuestions: { productId: string; productName: string; question: string }[]
+  /** The activity the demo was planned from, for readers who may see that activity's team. */
+  activity: DemoActivityRef | null
+  project: DemoProjectRef | null
 }
 
 /** Trims role labels and drops blanks and repeats (case-insensitive), keeping the first spelling. */

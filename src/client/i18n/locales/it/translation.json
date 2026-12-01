@@ -6161,10 +6161,9 @@
   },
   "demos": {
     "plan_a_demo": "Pianifica una demo",
-    "subtitle": "Le demo che hai pianificato e il piano di ciascuna.",
+    "subtitle": "Le tue demo: il piano di ciascuna e cosa ne è venuto fuori.",
     "subtitle_new": "Scegli i prodotti, la durata della riunione e chi partecipa.",
     "subtitle_edit": "Modifica questa demo. Il piano si aggiorna man mano.",
-    "subtitle_sheet": "Cosa mostrare, in ordine, adattato alla riunione.",
     "no_time": "Nessun orario",
     "no_length": "Nessuna durata fissa",
     "minutes": "{{count}} min",
@@ -6173,20 +6172,30 @@
     "status": {
       "planned": "Pianificata",
       "starting_soon": "Inizia a breve",
-      "meeting_passed": "Orario superato",
       "in_progress": "In corso",
       "completed": "Completata",
-      "abandoned": "Abbandonata"
+      "abandoned": "Abbandonata",
+      "needs_review": "Da rivedere"
     },
     "list": {
       "scope_label": "Mostra",
       "scope_mine": "Le mie demo",
-      "scope_team": "Le demo del mio team",
-      "count": "Demo: {{count}}",
+      "scope_team": "Demo del mio team",
       "empty": "Non hai ancora pianificato una demo.",
       "empty_team": "Nessuno nei tuoi team ha ancora pianificato una demo.",
       "empty_hint": "\"Pianifica una demo\" crea una scaletta dai passaggi demo dei tuoi prodotti, adattata alla riunione.",
-      "roles": "Partecipanti: {{count}}"
+      "group_by": "Raggruppa per",
+      "by_date": "Raggruppa per data",
+      "by_status": "Raggruppa per stato",
+      "by_review": "Da rivedere: {{count}}",
+      "group_today": "Oggi",
+      "group_week": "Questa settimana",
+      "group_all": "Tutto il periodo",
+      "group_upcoming": "In arrivo",
+      "group_needs_review": "Da rivedere",
+      "group_past": "Riviste",
+      "review_hint": "Una demo va rivista quando la riunione è terminata. Aprila e registra l'esito nella scheda Revisione.",
+      "review_empty": "Niente in attesa di revisione."
     },
     "form": {
       "section_meeting": "La riunione",
@@ -6311,6 +6320,137 @@
       "delete": "Elimina",
       "products_count_one": "{{count}} prodotto",
       "products_count_other": "{{count}} prodotti"
+    },
+    "metrics": {
+      "show": "Metriche",
+      "hours_value": "{{hours}} h",
+      "none": "Nessuna pianificata",
+      "now": "Adesso",
+      "hours_minutes": "{{hours}} h {{minutes}} min",
+      "days": "{{count}} giorni",
+      "upcoming": "In arrivo",
+      "until_next": "Alla prossima demo",
+      "needs_review": "Da rivedere",
+      "completed_today": "Completate oggi",
+      "hours_week": "Ore questa settimana",
+      "quarter_value": "Demo: {{count}} · {{hours}}",
+      "quarter": "Questo trimestre"
+    },
+    "tabs": {
+      "overview": "Panoramica",
+      "runsheet": "Scaletta",
+      "lifecycle": "Ciclo di vita",
+      "projects": "Progetti",
+      "history": "Cronologia",
+      "review": "Revisione",
+      "notes": "Note"
+    },
+    "overview": {
+      "no_roles": "Nessun ruolo scelto per questa demo.",
+      "plan_title": "Il piano",
+      "open_run_sheet": "Apri la scaletta"
+    },
+    "lifecycle": {
+      "now": "Adesso",
+      "before": "Prima",
+      "before_hint": "Decidere cosa mostrare e a chi.",
+      "during": "Durante",
+      "during_hint": "Seguire la scaletta in riunione.",
+      "after": "Dopo",
+      "after_hint": "Registrare cosa ne è venuto fuori e cosa succede dopo.",
+      "products": "Prodotti: {{count}}",
+      "roles": "Ruoli in chiamata: {{count}}",
+      "pain": "Problema principale: {{pain}}",
+      "pain_none": "Nessun problema principale scelto",
+      "expects": "Atteso: {{outcomes}}",
+      "expects_none": "Nessun risultato atteso scelto",
+      "notes": "Note di preparazione: {{count}}",
+      "edit_plan": "Modifica il piano",
+      "discovery": "Domande di discovery: {{count}}",
+      "objections": "Obiezioni probabili: {{count}}",
+      "competitors": "Schede concorrenti: {{count}}",
+      "outcome": "Esito: {{outcome}}",
+      "outcome_none": "Nessun esito registrato",
+      "next_step": "Prossimo passo: {{step}}",
+      "next_step_none": "Nessun prossimo passo registrato",
+      "follow_ups": "Follow-up completati: {{done}} di {{total}}",
+      "open_review": "Apri la revisione"
+    },
+    "projects": {
+      "empty": "Nessun progetto è collegato a questa demo.",
+      "empty_hint": "Il progetto viene dall'attività da cui è stata pianificata questa demo. Collega un progetto a quell'attività e comparirà qui.",
+      "no_activity_hint": "Questa demo non è stata pianificata da un'attività, quindi non ha un progetto. Pianifica una demo da un'attività per collegare le due cose.",
+      "type": "Tipo",
+      "status": "Stato",
+      "stage": "Fase",
+      "start": "Inizio",
+      "end": "Fine",
+      "source_hint": "Preso dall'attività collegata, secondo l'ultimo aggiornamento da {{crm}}."
+    },
+    "history": {
+      "none": "Ancora nessun'altra demo.",
+      "empty": "Ancora nessuna cronologia per questa demo.",
+      "empty_hint": "Le altre demo dello stesso record compaiono qui quando l'attività di questa demo è collegata a un record in {{crm}}.",
+      "account_hint": "Demo di questo account che non riguardano il record qui sopra."
+    },
+    "notes_tab": {
+      "empty": "Nessuna nota su questa demo.",
+      "empty_hint": "Modifica la demo per aggiungere note di preparazione o allegare note da Le mie note."
+    },
+    "review": {
+      "title": "Cosa ne è venuto fuori",
+      "outcome_label": "Esito",
+      "outcome_none": "Non ancora registrato",
+      "outcome_hint": "Salvando un esito la demo risulta rivista.",
+      "summary_label": "Riepilogo",
+      "summary_placeholder": "Cosa ha funzionato, cosa no e cosa ha chiesto il pubblico.",
+      "next_step_label": "Prossimo passo",
+      "next_step_placeholder": "es. Approfondimento tecnico la prossima settimana",
+      "follow_ups_label": "Follow-up",
+      "follow_ups_empty": "Ancora nessun follow-up.",
+      "follow_up_done": "Fatto",
+      "follow_up_text": "Follow-up",
+      "follow_up_placeholder": "Cosa c'è da fare",
+      "follow_up_due": "Scadenza",
+      "follow_up_remove": "Rimuovi follow-up",
+      "follow_up_add": "Aggiungi follow-up",
+      "save": "Salva revisione",
+      "saved": "Salvato",
+      "pick_outcome": "Scegli un esito per completare la revisione",
+      "needs_review_banner": "La riunione di questa demo è terminata. Registra cosa ne è venuto fuori.",
+      "not_reviewed": "Non ancora rivista",
+      "not_reviewed_hint": "{{name}} non ha ancora registrato un esito per questa demo.",
+      "outcome": {
+        "landed_well": "È andata bene",
+        "mixed": "Esito misto",
+        "did_not_land": "Non ha convinto",
+        "no_show": "Cliente assente",
+        "rescheduled": "Riprogrammata"
+      }
+    },
+    "rail": {
+      "for_title": "A cosa serve",
+      "no_record": "L'attività da cui è stata pianificata questa demo non è collegata a un record in {{crm}}.",
+      "no_activity": "Questa demo non è stata pianificata da un'attività.",
+      "activity_title": "Attività",
+      "activity_submitted": "Inviata",
+      "activity_draft": "Bozza",
+      "open_activity": "Apri attività",
+      "after_title": "Dopo la demo",
+      "review_now": "Rivedi ora"
+    },
+    "board": {
+      "view_workspace": "Vista di lavoro",
+      "view_board": "Bacheca del team",
+      "planning": "In pianificazione",
+      "ready": "Pronta",
+      "needs_review": "Da rivedere",
+      "reviewed": "Riviste",
+      "empty": "Nessuna demo qui.",
+      "open_demo": "Apri demo"
+    },
+    "workspace": {
+      "pick": "Scegli una demo dall'elenco."
     }
   }
 }

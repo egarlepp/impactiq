@@ -229,6 +229,40 @@ Phase 2 is complete with this.
 - **Demo Data** seeds four team templates for the demo team (`seedDemoTemplates()`, `demoRecordFixtures.ts`).
 - The AI Assistant page's AI Assessments row links to Admin → Activities & Rules → AI Assessments, where they are defined.
 
+### Demos page layout and the review (v1.495.0)
+
+- **Three panes** (`components/demos/DemoWorkspace.tsx`, used for `/demos` and `/demos/:id`): the list, the chosen demo
+  in tabs, and a context rail. Each pane scrolls by itself; below 768px one pane shows at a time, and below `xl` the rail
+  moves under the tabs. The open tab, the team filter and the board are in the URL (`?tab=`, `?scope=team`,
+  `?view=board`). On a wide screen the first demo opens by itself.
+- **List** (`DemoSideList.tsx`): grouped Today / This week / All time (folded) by default, or by status (Upcoming, Needs
+  review, Reviewed folded). Under My Demos a third toggle shows only the demos waiting for a review; it is red with a
+  count when there are any. The Show filter (My Demos / My Team's Demos) is offered to anyone on a team.
+- **Needs review** is never stored: `demoNeedsReview()` (`src/shared/demoBoard.ts`) is a demo that is not completed or
+  abandoned and whose meeting has ended. That file also holds the grouping, the board columns and `demoMetrics()`; all
+  of it runs on the client over the list the page already has, in the reader's timezone.
+- **Metric cards** (`DemoMetricCards.tsx`, App Health tile style): Upcoming, Until next demo, Needs review, Completed
+  today, Hours this week, This quarter (calendar quarter). A demo's hours are the linked activity's effort, else the
+  meeting length. The Metrics checkbox hides them (localStorage, per browser). They cover the demos in the list, so they
+  follow the Show filter.
+- **Tabs** (`DemoTabs.tsx`, `DemoRunSheet.tsx`, `DemoReviewTab.tsx`): Overview (facts, who is on the call from the
+  chosen roles, the plan), Run sheet (what prints), Lifecycle (before / during / after), Projects (the Project on the
+  linked activity), History (other demos on the same Opportunity and the same Account, `GET /api/demos/:id/history`,
+  matched through the linked activities), Review and Notes.
+- **Review** (`src/shared/demoReview.ts`, migration 0197, `PATCH /api/demos/:id/review`, owner only): an outcome
+  (`landed_well`, `mixed`, `did_not_land`, `no_show`, `rescheduled`), a summary, the next step and up to 20 follow-ups
+  (text, done, due day). Setting an outcome sets `status = completed` and `reviewed_at`; clearing it puts the demo back to
+  planned. Every field is optional in the request, so ticking a follow-up in the rail sends only the follow-ups.
+- **Who reads a demo**: the owner, their leaders, App Admins and now teammates (`canSeeDemo()`,
+  `services/demos/access.ts`). Writes stay owner-only. The linked activity's hours, Opportunity, Account and Project are
+  sent only when that activity is submitted or the caller's own, and a private meeting's name never is.
+- **Leaders' board** (`DemoBoard.tsx`, `meta.isLeader`): Planning, Ready (starts today or within the hour), Needs
+  review, Reviewed; a card opens a drawer built from the list row, with a link to the demo.
+- **Demo Data**: each person's newest sample demo from a past activity is left needing review; the older ones get an
+  outcome, a summary and follow-ups (`DEMO_REVIEW_FIXTURES`).
+- **Not built yet**: the demo AI assessment (transcript-based coaching for the presenter, scores and an overall score
+  for leaders), live CriteriaIQ criteria on the Projects tab (phase 5), attendee names (needs the Outlook meeting link).
+
 ### Still to build in phase 3
 
 - Picking the Outlook meeting (its length becomes the meeting length) and the ad hoc demo's own calendar block.

@@ -1,0 +1,68 @@
+import type { ComponentType } from 'react'
+import { useTranslation } from 'react-i18next'
+import { BarChart3, CalendarClock, CheckCircle2, ClipboardCheck, Clock, Timer } from 'lucide-react'
+import { cn } from '../../lib/utils.js'
+import type { DemoMetrics } from '../../../shared/demoBoard.js'
+
+// The Demos page's metric cards, in the App Health tile style (tinted card,
+// icon by the number, the same icon as a watermark) at a compact size.
+
+type Tone = 'info' | 'warn' | 'alert' | 'ok' | 'plain'
+
+const TONE: Record<Tone, { card: string; icon: string; text: string; watermark: string }> = {
+  info: {
+    card: 'border-sky-200 bg-sky-50 dark:border-sky-900/50 dark:bg-sky-950',
+    icon: 'text-sky-600 dark:text-sky-400', text: 'text-sky-700 dark:text-sky-300', watermark: 'text-sky-600/10 dark:text-sky-400/10',
+  },
+  warn: {
+    card: 'border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950',
+    icon: 'text-amber-600 dark:text-amber-400', text: 'text-amber-700 dark:text-amber-300', watermark: 'text-amber-600/10 dark:text-amber-400/10',
+  },
+  alert: {
+    card: 'border-rose-200 bg-rose-50 dark:border-rose-900/50 dark:bg-rose-950',
+    icon: 'text-rose-600 dark:text-rose-400', text: 'text-rose-700 dark:text-rose-300', watermark: 'text-rose-600/10 dark:text-rose-400/10',
+  },
+  ok: {
+    card: 'border-emerald-200 bg-emerald-50 dark:border-emerald-900/50 dark:bg-emerald-950',
+    icon: 'text-emerald-600 dark:text-emerald-400', text: 'text-emerald-700 dark:text-emerald-300', watermark: 'text-emerald-600/10 dark:text-emerald-400/10',
+  },
+  plain: {
+    card: 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800',
+    icon: 'text-gray-400 dark:text-gray-500', text: 'text-gray-800 dark:text-gray-100', watermark: 'text-gray-400/10 dark:text-gray-500/10',
+  },
+}
+
+function Card({ icon: Icon, tone, value, label, small }: { icon: ComponentType<{ className?: string }>; tone: Tone; value: string; label: string; small?: boolean }) {
+  const s = TONE[tone]
+  return (
+    <div className={cn('relative overflow-hidden rounded-xl border px-3 py-2.5', s.card)}>
+      <Icon className={cn('pointer-events-none absolute -right-1 top-1/2 h-12 w-12 -translate-y-1/2', s.watermark)} aria-hidden="true" />
+      <p className={cn('flex h-7 items-center gap-1.5 font-bold leading-none', small ? 'text-sm' : 'text-xl', s.text)}>
+        <Icon className={cn('h-4 w-4 shrink-0', s.icon)} />
+        <span className="min-w-0 truncate">{value}</span>
+      </p>
+      <p className="mt-0.5 truncate text-xs text-gray-600 dark:text-gray-400">{label}</p>
+    </div>
+  )
+}
+
+export function DemoMetricCards({ metrics }: { metrics: DemoMetrics }) {
+  const { t } = useTranslation()
+  const hours = (n: number) => t('demos.metrics.hours_value', { hours: n.toLocaleString(undefined, { maximumFractionDigits: 1 }) })
+  const next = metrics.minutesToNext
+  const untilNext = next === null ? t('demos.metrics.none')
+    : next === 0 ? t('demos.metrics.now')
+    : next < 60 ? t('demos.minutes', { count: next })
+    : next < 2880 ? t('demos.metrics.hours_minutes', { hours: Math.floor(next / 60), minutes: next % 60 })
+    : t('demos.metrics.days', { count: Math.floor(next / 1440) })
+  return (
+    <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6 print:hidden">
+      <Card icon={CalendarClock} tone="info" value={String(metrics.upcoming)} label={t('demos.metrics.upcoming')} />
+      <Card icon={Timer} tone={next !== null && next <= 60 ? 'warn' : 'plain'} value={untilNext} label={t('demos.metrics.until_next')} />
+      <Card icon={ClipboardCheck} tone={metrics.needsReview > 0 ? 'alert' : 'ok'} value={String(metrics.needsReview)} label={t('demos.metrics.needs_review')} />
+      <Card icon={CheckCircle2} tone="ok" value={String(metrics.completedToday)} label={t('demos.metrics.completed_today')} />
+      <Card icon={Clock} tone="plain" value={hours(metrics.hoursThisWeek)} label={t('demos.metrics.hours_week')} />
+      <Card icon={BarChart3} tone="plain" small value={t('demos.metrics.quarter_value', { count: metrics.quarterDemos, hours: hours(metrics.quarterHours) })} label={t('demos.metrics.quarter')} />
+    </div>
+  )
+}

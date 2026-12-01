@@ -1,6 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from 'express'
 import { z } from 'zod'
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, ne, or, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import {
   demoCompetitorCards, demoDiscoveryQuestions, demoObjections, demoPainProducts, demoPains, demoProducts,
@@ -8,7 +8,7 @@ import {
 } from '../../../drizzle/schema.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
 import { requireDemosEnabled } from '../middleware/demos.js'
-import { canSeeDemo, demosAccess, leadsAnyTeam, type DemosAccess } from '../services/demos/access.js'
+import { canSeeDemo, demosAccess, leadsAnyTeam, readableDemoTeams, seesTeamDemos, type DemosAccess } from '../services/demos/access.js'
 import { definedEntries } from '../lib/records.js'
 import { buildDemoPlan, MAX_DEMO_PRODUCTS, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../shared/demoPlan.js'
 import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoPain, DemoRole } from '../../shared/demoContent.js'
@@ -16,15 +16,18 @@ import type { DemoStep } from '../../shared/demoSteps.js'
 import {
   cleanDemoRoles, cleanExpectedOutcomes, DEMO_ATTACHED_NOTES_MAX, DEMO_LIST_MAX, DEMO_NOTE_CHOICES_MAX, DEMO_NOTE_SNIPPET_MAX, DEMO_NOTES_MAX, DEMO_OUTCOME_OTHER_MAX, DEMO_ROLES_PER_DEMO_MAX,
   DEMO_TITLE_MAX, EXPECTED_OUTCOME_KEYS,
-  type DemoActivityLink, type DemoDetail, type DemoNoteRef, type DemoPlanningOptions, type DemoProductRef, type DemoSummary,
+  type DemoActivityLink, type DemoActivityRef, type DemoDetail, type DemoHistory, type DemoNoteRef, type DemoPlanningOptions, type DemoProductRef, type DemoProjectRef, type DemoSummary,
 } from '../../shared/demoRecord.js'
+import {
+  cleanFollowUps, DEMO_FOLLOW_UP_TEXT_MAX, DEMO_FOLLOW_UPS_MAX, DEMO_NEXT_STEP_MAX, DEMO_OUTCOME_KEYS, DEMO_OUTCOME_SUMMARY_MAX, isDemoOutcomeKey,
+} from '../../shared/demoReview.js'
 import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
 import { demoTemplatesRouter } from './demoTemplates.js'
 
 // The Demos page (docs/demos.md, phase 3): plan a demo and open its run sheet.
 // Every route is refused while Demos is off and needs Role Management's
-// "demos" page key. A demo is read by its owner and their leaders
-// (services/demos/access.ts) and changed only by its owner.
+// "demos" page key. A demo is read by its owner, their teammates and their
+// leaders (services/demos/access.ts) and changed only by its owner.
 export const demosRouter = Router()
 
 type DemosRequest = Request & { demosAccess?: DemosAccess }
@@ -72,6 +75,20 @@ const patchSchema = z.object({
   title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, expectedOutcomes, expectedOutcomeOther, notes, noteIds,
 }).partial()
 
+// What came of the demo (the Review tab). Every field is optional, so ticking
+// a follow-up sends only the follow-ups.
+const reviewSchema = z.object({
+  outcome: z.enum(DEMO_OUTCOME_KEYS).nullable(),
+  outcomeSummary: z.string().trim().max(DEMO_OUTCOME_SUMMARY_MAX),
+  nextStep: z.string().trim().max(DEMO_NEXT_STEP_MAX),
+  followUps: z.array(z.object({
+    id: z.string().min(1).max(64),
+    text: z.string().max(DEMO_FOLLOW_UP_TEXT_MAX),
+    done: z.boolean(),
+    due: z.string().max(10).nullable(),
+  })).max(DEMO_FOLLOW_UPS_MAX),
+}).partial()
+
 const invalid = { data: null, error: 'errors.demos.demo_invalid', meta: {} }
 const notFound = { data: null, error: 'errors.not_found', meta: {} }
 const forbidden = { data: null, error: 'errors.forbidden', meta: {} }
@@ -111,12 +128,21 @@ async function productRefs(demoIds: readonly string[]): Promise<Map<string, Demo
 
 async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary[]> {
   if (rows.length === 0) return []
-  const [refs, owners] = await Promise.all([
+  const activityIds = rows.flatMap((r) => (r.activityId ? [r.activityId] : []))
+  const [refs, owners, linked] = await Promise.all([
     productRefs(rows.map((r) => r.id)),
     db.select({ id: users.id, name: users.displayName }).from(users).where(inArray(users.id, [...new Set(rows.map((r) => r.userId))])),
+    activityIds.length === 0 ? [] : db.select({
+      id: activities.id, userId: activities.userId, status: activities.status, effortHours: activities.effortHours,
+      whatType: activities.crmWhatType, whatName: activities.crmWhatName, accountName: activities.crmAccountName,
+    }).from(activities).where(inArray(activities.id, activityIds)),
   ])
   const ownerName = new Map(owners.map((o) => [o.id, o.name]))
-  return rows.map((r) => ({
+  // A teammate reads a linked activity's hours and CRM names only once it is submitted, the same as the activity itself.
+  const activity = new Map(linked.filter((a) => a.status === 'submitted' || a.userId === callerId).map((a) => [a.id, a]))
+  return rows.map((r) => {
+    const a = r.activityId ? activity.get(r.activityId) : undefined
+    return {
     id: r.id,
     title: r.title,
     status: r.status,
@@ -134,9 +160,17 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     expectedOutcomes: cleanExpectedOutcomes(r.expectedOutcomes),
     expectedOutcomeOther: r.expectedOutcomeOther,
     notes: r.notes,
+    outcome: isDemoOutcomeKey(r.outcome) ? r.outcome : null,
+    outcomeSummary: r.outcomeSummary,
+    nextStep: r.nextStep,
+    followUps: cleanFollowUps(r.followUps),
+    reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : null,
+    effortHours: a ? Number(a.effortHours) : null,
+    crm: a && (a.whatName || a.accountName) ? { whatType: a.whatType, whatName: a.whatName, accountName: a.accountName } : null,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
-  }))
+    }
+  })
 }
 
 /** The demo when it exists and the caller may see it; otherwise answers 404 and returns null. */
@@ -155,20 +189,22 @@ async function painLabelFor(painId: string | null): Promise<string | null | 'mis
   return pain ? pain.label : 'missing'
 }
 
-// GET /api/demos?scope=mine|team — the caller's own demos, or (leaders) the
-// demos of the teams they lead. Newest meeting first.
+// GET /api/demos?scope=mine|team — the caller's own demos, or the demos of the
+// teams they are on or lead. Newest meeting first. meta.isLeader says whether
+// the page offers the leaders' board.
 demosRouter.get('/', async (req, res) => {
   const access = accessOf(req)
   const scope = queryString(req, 'scope') === 'team' ? 'team' : 'mine'
-  const canSeeTeam = leadsAnyTeam(access)
+  const canSeeTeam = seesTeamDemos(access)
   if (scope === 'team' && !canSeeTeam) { res.status(403).json(forbidden); return }
+  const teams = readableDemoTeams(access)
   const where = scope === 'mine'
     ? eq(demos.userId, req.user!.id)
-    : access.leads === 'all' ? undefined : inArray(demos.teamId, access.leads)
+    : teams === 'all' ? undefined : inArray(demos.teamId, teams)
   const rows = await db.select().from(demos).where(where)
     .orderBy(sql`coalesce(${demos.scheduledStart}, ${demos.createdAt}) desc`)
     .limit(DEMO_LIST_MAX)
-  res.json({ data: await summarize(rows, req.user!.id), error: null, meta: { canSeeTeam } })
+  res.json({ data: await summarize(rows, req.user!.id), error: null, meta: { canSeeTeam, isLeader: leadsAnyTeam(access) } })
 })
 
 // GET /api/demos/options?teamId= — what the Plan a Demo form offers for a team.
@@ -324,6 +360,95 @@ demosRouter.post('/', async (req, res) => {
   res.status(201).json({ data: summary, error: null, meta: {} })
 })
 
+/**
+ * The activity a demo was planned from and the Project on it. A teammate gets
+ * them only once the activity is submitted; a private meeting's name is never sent.
+ */
+async function linkedActivity(row: DemoRow, callerId: string): Promise<{ activity: DemoActivityRef | null; project: DemoProjectRef | null }> {
+  if (!row.activityId) return { activity: null, project: null }
+  const [a] = await db.select({
+    id: activities.id, userId: activities.userId, status: activities.status, title: activities.title, isPrivateMeeting: activities.isPrivateMeeting,
+    start: activities.startDatetime, effortHours: activities.effortHours,
+    relatedName: activities.crmRelatedName, evalStatus: activities.crmEvalStatus, evalStage: activities.crmEvalStage, evalType: activities.crmEvalType,
+    evalStart: activities.crmEvalStartDate, evalEnd: activities.crmEvalEndDate,
+  }).from(activities).where(eq(activities.id, row.activityId)).limit(1)
+  if (!a || (a.status !== 'submitted' && a.userId !== callerId)) return { activity: null, project: null }
+  return {
+    activity: { id: a.id, title: a.isPrivateMeeting ? null : a.title, start: a.start.toISOString(), effortHours: Number(a.effortHours), status: a.status },
+    project: a.relatedName
+      ? { name: a.relatedName, status: a.evalStatus, stage: a.evalStage, type: a.evalType, startDate: a.evalStart, endDate: a.evalEnd }
+      : null,
+  }
+}
+
+// GET /api/demos/:id/history — other demos the caller can see for the same
+// Opportunity and the same Account, matched through the linked activities.
+demosRouter.get('/:id/history', async (req, res) => {
+  const row = await readableDemo(req, res)
+  if (!row) return
+  const empty: DemoHistory = { opportunity: null, account: null }
+  if (!row.activityId) { res.json({ data: empty, error: null, meta: {} }); return }
+  const [own] = await db.select({
+    userId: activities.userId, status: activities.status, whatId: activities.crmWhatId, whatType: activities.crmWhatType, whatName: activities.crmWhatName,
+    accountId: activities.crmAccountId, accountName: activities.crmAccountName,
+  }).from(activities).where(eq(activities.id, row.activityId)).limit(1)
+  if (!own || (own.status !== 'submitted' && own.userId !== req.user!.id)) { res.json({ data: empty, error: null, meta: {} }); return }
+  // An activity linked straight to an Account has the Account as its "what".
+  const accountId = own.accountId ?? (own.whatType === 'Account' ? own.whatId : null)
+  const accountName = own.accountName ?? (own.whatType === 'Account' ? own.whatName : null)
+  const opportunityId = own.whatType === 'Opportunity' ? own.whatId : null
+  const matches = [
+    ...(opportunityId ? [eq(activities.crmWhatId, opportunityId)] : []),
+    ...(accountId ? [eq(activities.crmAccountId, accountId), eq(activities.crmWhatId, accountId)] : []),
+  ]
+  if (matches.length === 0) { res.json({ data: empty, error: null, meta: {} }); return }
+  const teams = readableDemoTeams(accessOf(req))
+  const found = await db.select({ demo: demos, whatId: activities.crmWhatId, activityStatus: activities.status, activityUserId: activities.userId })
+    .from(demos)
+    .innerJoin(activities, eq(activities.id, demos.activityId))
+    .where(and(
+      ne(demos.id, row.id),
+      or(...matches),
+      teams === 'all' ? undefined : or(eq(demos.userId, req.user!.id), inArray(demos.teamId, teams.length > 0 ? teams : [row.teamId])),
+    ))
+    .orderBy(sql`coalesce(${demos.scheduledStart}, ${demos.createdAt}) desc`)
+    .limit(DEMO_LIST_MAX)
+  // The link itself is only shown once the other activity is submitted (or is the caller's own).
+  const visible = found.filter((f) => canSeeDemo(accessOf(req), req.user!.id, f.demo) && (f.activityStatus === 'submitted' || f.activityUserId === req.user!.id))
+  const summaries = await summarize(visible.map((f) => f.demo), req.user!.id)
+  const onOpportunity = new Set(visible.filter((f) => opportunityId && f.whatId === opportunityId).map((f) => f.demo.id))
+  const data: DemoHistory = {
+    opportunity: opportunityId ? { name: own.whatName ?? '', demos: summaries.filter((d) => onOpportunity.has(d.id)) } : null,
+    account: accountId ? { name: accountName ?? '', demos: summaries.filter((d) => !onOpportunity.has(d.id)) } : null,
+  }
+  res.json({ data, error: null, meta: {} })
+})
+
+// PATCH /api/demos/:id/review — the owner records what came of the demo and
+// its follow-ups. Setting an outcome marks the demo completed; clearing it
+// puts the demo back to planned.
+demosRouter.patch('/:id/review', async (req, res) => {
+  const row = await readableDemo(req, res)
+  if (!row) return
+  if (row.userId !== req.user!.id) { res.status(403).json(forbidden); return }
+  const parsed = reviewSchema.safeParse(req.body)
+  if (!parsed.success) { res.status(400).json(invalid); return }
+  const body = parsed.data
+  const outcomeChange = body.outcome === undefined || body.outcome === row.outcome
+    ? {}
+    : body.outcome === null
+      ? { outcome: null, status: 'planned' as const, reviewedAt: null }
+      : { outcome: body.outcome, status: 'completed' as const, reviewedAt: row.reviewedAt ?? new Date() }
+  const changes = definedEntries({
+    outcomeSummary: body.outcomeSummary,
+    nextStep: body.nextStep,
+    followUps: body.followUps === undefined ? undefined : cleanFollowUps(body.followUps),
+  })
+  const [updated] = await db.update(demos).set({ ...changes, ...outcomeChange, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()
+  const [summary] = await summarize([updated!], req.user!.id)
+  res.json({ data: summary, error: null, meta: {} })
+})
+
 // GET /api/demos/:id — the demo, its plan and the content to prepare from.
 demosRouter.get('/:id', async (req, res) => {
   const row = await readableDemo(req, res)
@@ -349,10 +474,13 @@ demosRouter.get('/:id', async (req, res) => {
   const seesPrivate = accessOf(req).isAppAdmin
   const attachedNotes = attached.filter((n) => !n.isPrivate || n.createdBy === req.user!.id || seesPrivate).map((n) => noteRef(n))
   const iso = <T extends { updatedAt: Date }>(r: T): Omit<T, 'updatedAt'> & { updatedAt: string } => ({ ...r, updatedAt: r.updatedAt.toISOString() })
+  const { activity, project } = await linkedActivity(row, req.user!.id)
   const plan = buildDemoPlan<DemoStep>(ids, steps.map((s) => iso(s)), row.meetingMinutes)
   const data: DemoDetail = {
     ...summary!,
     plan,
+    activity,
+    project,
     attachedNotes,
     discovery: byProduct(discovery).map((r) => iso(r)) satisfies DemoDiscoveryQuestion[],
     objections: byProduct(objections).map((r) => iso(r)) satisfies DemoObjection[],

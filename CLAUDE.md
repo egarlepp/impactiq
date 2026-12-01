@@ -1511,7 +1511,7 @@ All team-scoped screens require an active team; global sections live under Globa
   never by name. A new demo content type gets fixtures there too.
 - *(v1.492+)* **Demos page** (Work, `pages/Demos.tsx`, `/api/demos` in `routes/demos.ts`, types in
   `src/shared/demoRecord.ts`): a planned demo's plan is never stored, `buildDemoPlan()` runs on every read. Check access
-  through `services/demos/access.ts` (page key `demos`; owner and their leaders read, only the owner writes). A page
+  through `services/demos/access.ts` (page key `demos`; owner, their leaders and, since v1.495, teammates read; only the owner writes). A page
   that needs Demos on sets `needsDemos` in `APP_PAGES`.
 - *(v1.493+)* **Demo types and the demo button**: an activity type is a demo type only by `is_demo_type` (the checkbox),
   never by its name. The button's wording comes from `demoActivityAction()`; one demo per activity (`demos.activity_id`).
@@ -1520,6 +1520,11 @@ All team-scoped screens require an active team; global sections live under Globa
 - *(v1.494+)* **Demo Templates** (`routes/demoTemplates.ts`, `src/shared/demoTemplate.ts`, `demos/DemoTemplateBar.tsx`):
   personal, team (leaders manage) or system (App Admins manage), managed on the Plan a Demo form. A new choice on that
   form goes in the template too; apply through `demoTemplateChoices()`. A demo never stores its template.
+- *(v1.495+)* **Demos page layout and the review** (`demos/DemoWorkspace.tsx`, `src/shared/demoBoard.ts`,
+  `src/shared/demoReview.ts`): three panes, tabs in `?tab=`, leaders' board in `?view=board`. "Needs review" is
+  `demoNeedsReview()`, never a stored status; grouping and metric cards are worked out on the client from the list.
+  Teammates read each other's demos, writes and `PATCH /:id/review` stay owner-only. Anything taken from the linked
+  activity (hours, Opportunity, Account, Project) is sent only when that activity is submitted or the caller's own.
 - *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/admin/productsImport.ts`, mapping in
   `src/shared/criteriaiqImport.ts`): preview then apply, matched by `products.criteriaiq_ref`, never deletes or renames.
 
@@ -2054,6 +2059,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.494.0 (Demo Templates on Plan a Demo: personal, team and system; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.495.0 (Demos page as a three-pane workspace with a review and a leaders' board; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

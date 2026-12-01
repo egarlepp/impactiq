@@ -1,0 +1,286 @@
+import type { ComponentType, ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import {
+  AlertTriangle, Building2, CalendarClock, CheckCircle2, Circle, ClipboardCheck, Clock, FlaskConical, Flame, History, ListChecks, Pencil,
+  PlayCircle, Scissors, StickyNote, Target, User, Users,
+} from 'lucide-react'
+import { Button, buttonVariants } from '../ui/button.js'
+import { DynamicIcon } from '../ui/icon-picker.js'
+import { MarkdownProse } from '../ui/markdown-prose.js'
+import { Spinner } from '../ui/spinner.js'
+import { cn } from '../../lib/utils.js'
+import { useCrmLabelContext } from '../../store/crmProvider.js'
+import { demoPhase, type DemoDetail, type DemoHistory, type DemoSummary } from '../../../shared/demoRecord.js'
+import { followUpProgress } from '../../../shared/demoReview.js'
+import { NoteTitle } from './DemoNotePicker.js'
+import { CARD, DemoStatusPill, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDemoDay, formatDemoTime } from './demoUi.js'
+
+// The Demos page's tabs other than the run sheet and the review: Overview,
+// Lifecycle, Projects, History and Notes. Each reads the demo the page already
+// loaded; only History has its own request (made by the page).
+
+export type DemoTab = 'overview' | 'runsheet' | 'lifecycle' | 'projects' | 'history' | 'review' | 'notes'
+export const DEMO_TABS: readonly DemoTab[] = ['overview', 'runsheet', 'lifecycle', 'projects', 'history', 'review', 'notes']
+
+export function isDemoTab(v: unknown): v is DemoTab {
+  return typeof v === 'string' && (DEMO_TABS as readonly string[]).includes(v)
+}
+
+export const SECTION_TITLE = 'mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100'
+export const LABEL = 'text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'
+export const BODY = 'text-sm text-gray-800 dark:text-gray-200'
+const ACCENT = 'h-4 w-4 text-indigo-600 dark:text-indigo-400'
+const MUTED = 'text-sm text-gray-500 dark:text-gray-400'
+
+type Icon = ComponentType<{ className?: string }>
+
+function Empty({ icon: IconC, title, hint }: { icon: Icon; title: string; hint?: string }) {
+  return (
+    <div className={cn(CARD, 'flex flex-col items-center gap-2 py-8 text-center')}>
+      <IconC className="h-7 w-7 text-indigo-500 dark:text-indigo-400" />
+      <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</p>
+      {hint && <p className="max-w-prose text-sm text-gray-500 dark:text-gray-400">{hint}</p>}
+    </div>
+  )
+}
+
+function useExpectedOutcomes(demo: DemoSummary): string[] {
+  const { t } = useTranslation()
+  return demo.expectedOutcomes.map((k) => (k === 'other' && demo.expectedOutcomeOther ? demo.expectedOutcomeOther : t(`demos.outcome.${k}`)))
+}
+
+export function DemoOverviewTab({ demo, onTab }: { demo: DemoDetail; onTab: (tab: DemoTab) => void }) {
+  const { t, i18n } = useTranslation()
+  const outcomes = useExpectedOutcomes(demo)
+  const timeCut = demo.plan.cut.filter((c) => c.reason === 'time')
+  const facts: { icon: Icon; label: string; value: string }[] = [
+    { icon: CalendarClock, label: t('demos.sheet.when'), value: demo.scheduledStart ? formatDemoTime(demo.scheduledStart, i18n.language) : t('demos.no_time') },
+    { icon: Clock, label: t('demos.sheet.length'), value: demo.meetingMinutes === null ? t('demos.no_length') : t('demos.minutes', { count: demo.meetingMinutes }) },
+    { icon: Flame, label: t('demos.form.field_pain'), value: demo.painLabel ?? t('demos.sheet.not_set') },
+    { icon: Target, label: t('demos.form.field_outcomes'), value: outcomes.join('; ') || t('demos.sheet.not_set') },
+    { icon: User, label: t('demos.sheet.owner'), value: demo.ownerName },
+  ]
+  return (
+    <div className="flex flex-col gap-3">
+      <section className={CARD}>
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+          {facts.map((f) => (
+            <div key={f.label} className="flex items-start gap-2">
+              <f.icon className="mt-0.5 h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" />
+              <div className="min-w-0">
+                <dt className={LABEL}>{f.label}</dt>
+                <dd className={cn(BODY, 'break-words')}>{f.value}</dd>
+              </div>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className={CARD}>
+        <h3 className={SECTION_TITLE}><Users className={ACCENT} />{t('demos.form.field_roles')}</h3>
+        {demo.roles.length === 0
+          ? <p className={MUTED}>{t('demos.overview.no_roles')}</p>
+          : <div className="flex flex-wrap gap-1">{demo.roles.map((r) => <span key={r} className={MUTED_PILL}><User className="h-3 w-3" />{r}</span>)}</div>}
+      </section>
+
+      <section className={CARD}>
+        <h3 className={SECTION_TITLE}><ListChecks className={ACCENT} />{t('demos.overview.plan_title')}</h3>
+        {demo.plan.steps.length === 0 ? (
+          <div className={WARN_PILL}><AlertTriangle className="h-3 w-3" />{t('demos.form.plan_no_steps')}</div>
+        ) : (
+          <>
+            <div className="mb-3 flex flex-wrap gap-1">
+              <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.plan.steps_minutes', { count: demo.plan.steps.length, minutes: demo.plan.plannedMinutes })}</span>
+              {demo.plan.meetingMinutes !== null && <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('demos.plan.reserve', { minutes: demo.plan.reserveMinutes })}</span>}
+              {timeCut.length > 0 && <span className={WARN_PILL}><Scissors className="h-3 w-3" />{t('demos.plan.cut_count', { count: timeCut.length })}</span>}
+            </div>
+            <ol className="flex flex-col divide-y divide-gray-100 dark:divide-gray-700">
+              {demo.plan.steps.map((s, i) => (
+                <li key={s.id} className="flex items-center gap-2 py-1.5">
+                  <DynamicIcon name={s.icon} className="h-4 w-4 shrink-0" style={s.iconColor ? { color: s.iconColor } : undefined} />
+                  <span className={cn(BODY, 'min-w-0 flex-1 break-words')}>{i + 1}. {s.title}</span>
+                  <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{t('demos.minutes', { count: s.durationMinutes })}</span>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-3">
+              <Button size="sm" variant="outline" onClick={() => onTab('runsheet')}><ListChecks className="h-3.5 w-3.5" />{t('demos.overview.open_run_sheet')}</Button>
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  )
+}
+
+function Check({ done, children }: { done: boolean; children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+      {done
+        ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-gray-300 dark:text-gray-600" />}
+      <span className="min-w-0 break-words">{children}</span>
+    </li>
+  )
+}
+
+/** Before, during and after the meeting: what is in place at each point. */
+export function DemoLifecycleTab({ demo, onTab }: { demo: DemoDetail; onTab: (tab: DemoTab) => void }) {
+  const { t, i18n } = useTranslation()
+  const outcomes = useExpectedOutcomes(demo)
+  const closed = demo.status === 'completed' || demo.status === 'abandoned'
+  const phase = closed ? 'review' : demoPhase(demo.scheduledStart, demo.meetingMinutes)
+  const progress = followUpProgress(demo.followUps)
+  const column = (key: 'plan' | 'start' | 'review', icon: Icon, title: string, hint: string, items: ReactNode, action: ReactNode) => (
+    <section className={cn(CARD, 'flex flex-col gap-3', phase === key && 'border-indigo-300 ring-1 ring-indigo-200 dark:border-indigo-700 dark:ring-indigo-900')}>
+      <div>
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
+          {(() => { const I = icon; return <I className={ACCENT} /> })()}{title}
+          {phase === key && <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2 py-0.5 text-[11px] font-medium text-white"><PlayCircle className="h-3 w-3" />{t('demos.lifecycle.now')}</span>}
+        </h3>
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{hint}</p>
+      </div>
+      <ul className="flex flex-col gap-1.5">{items}</ul>
+      <div className="mt-auto">{action}</div>
+    </section>
+  )
+  return (
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+      {column('plan', CalendarClock, t('demos.lifecycle.before'), t('demos.lifecycle.before_hint'), (
+        <>
+          <Check done={demo.products.length > 0}>{t('demos.lifecycle.products', { count: demo.products.length })}</Check>
+          <Check done={demo.roles.length > 0}>{t('demos.lifecycle.roles', { count: demo.roles.length })}</Check>
+          <Check done={demo.painLabel !== null}>{demo.painLabel ? t('demos.lifecycle.pain', { pain: demo.painLabel }) : t('demos.lifecycle.pain_none')}</Check>
+          <Check done={outcomes.length > 0}>{outcomes.length > 0 ? t('demos.lifecycle.expects', { outcomes: outcomes.join('; ') }) : t('demos.lifecycle.expects_none')}</Check>
+          <Check done={demo.notes.trim() !== '' || demo.attachedNotes.length > 0}>{t('demos.lifecycle.notes', { count: demo.attachedNotes.length + (demo.notes.trim() ? 1 : 0) })}</Check>
+        </>
+      ), demo.isOwner && demo.status === 'planned'
+        ? <Link to={`/demos/${demo.id}/edit`} className={buttonVariants({ variant: 'outline', size: 'sm' })}><Pencil className="h-3.5 w-3.5" />{t('demos.lifecycle.edit_plan')}</Link>
+        : null)}
+      {column('start', PlayCircle, t('demos.lifecycle.during'), t('demos.lifecycle.during_hint'), (
+        <>
+          <Check done={demo.scheduledStart !== null}>{demo.scheduledStart ? formatDemoTime(demo.scheduledStart, i18n.language) : t('demos.no_time')}</Check>
+          <Check done={demo.plan.steps.length > 0}>{t('demos.plan.steps_minutes', { count: demo.plan.steps.length, minutes: demo.plan.plannedMinutes })}</Check>
+          <Check done={demo.discovery.length > 0}>{t('demos.lifecycle.discovery', { count: demo.discovery.length })}</Check>
+          <Check done={demo.objections.length > 0}>{t('demos.lifecycle.objections', { count: demo.objections.length })}</Check>
+          <Check done={demo.competitors.length > 0}>{t('demos.lifecycle.competitors', { count: demo.competitors.length })}</Check>
+        </>
+      ), <Button size="sm" variant="outline" onClick={() => onTab('runsheet')}><ListChecks className="h-3.5 w-3.5" />{t('demos.overview.open_run_sheet')}</Button>)}
+      {column('review', ClipboardCheck, t('demos.lifecycle.after'), t('demos.lifecycle.after_hint'), (
+        <>
+          <Check done={demo.outcome !== null}>{demo.outcome ? t('demos.lifecycle.outcome', { outcome: t(`demos.review.outcome.${demo.outcome}`) }) : t('demos.lifecycle.outcome_none')}</Check>
+          <Check done={demo.nextStep.trim() !== ''}>{demo.nextStep.trim() ? t('demos.lifecycle.next_step', { step: demo.nextStep }) : t('demos.lifecycle.next_step_none')}</Check>
+          <Check done={progress.total > 0 && progress.done === progress.total}>{t('demos.lifecycle.follow_ups', progress)}</Check>
+        </>
+      ), <Button size="sm" variant="outline" onClick={() => onTab('review')}><ClipboardCheck className="h-3.5 w-3.5" />{t('demos.lifecycle.open_review')}</Button>)}
+    </div>
+  )
+}
+
+/** The Project on the activity the demo was planned from. */
+export function DemoProjectsTab({ demo }: { demo: DemoDetail }) {
+  const { t, i18n } = useTranslation()
+  const p = demo.project
+  if (!p) return <Empty icon={FlaskConical} title={t('demos.projects.empty')} hint={t(demo.activityId ? 'demos.projects.empty_hint' : 'demos.projects.no_activity_hint')} />
+  const rows: { label: string; value: string | null }[] = [
+    { label: t('demos.projects.type'), value: p.type },
+    { label: t('demos.projects.status'), value: p.status },
+    { label: t('demos.projects.stage'), value: p.stage },
+    { label: t('demos.projects.start'), value: p.startDate ? formatDemoDay(p.startDate, i18n.language) : null },
+    { label: t('demos.projects.end'), value: p.endDate ? formatDemoDay(p.endDate, i18n.language) : null },
+  ]
+  return (
+    <section className={CARD}>
+      <h3 className={SECTION_TITLE}><FlaskConical className={ACCENT} />{p.name}</h3>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
+        {rows.map((r) => (
+          <div key={r.label} className="min-w-0">
+            <dt className={LABEL}>{r.label}</dt>
+            <dd className={cn(BODY, 'break-words')}>{r.value ?? t('demos.sheet.not_set')}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">{t('demos.projects.source_hint')}</p>
+    </section>
+  )
+}
+
+function HistoryList({ icon: IconC, title, hint, demos, hrefFor }: { icon: Icon; title: string; hint?: string; demos: DemoSummary[]; hrefFor: (id: string) => string }) {
+  const { t, i18n } = useTranslation()
+  return (
+    <section className={CARD}>
+      <h3 className={cn(SECTION_TITLE, hint && 'mb-1')}><IconC className={ACCENT} /><span className="min-w-0 break-words">{title}</span></h3>
+      {hint && <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">{hint}</p>}
+      {demos.length === 0 ? <p className={MUTED}>{t('demos.history.none')}</p> : (
+        <ul className="flex flex-col gap-2">
+          {demos.map((d) => (
+            <li key={d.id}>
+              <Link to={hrefFor(d.id)} className="flex flex-col gap-1 rounded-md border border-gray-200 p-2.5 transition-colors hover:border-indigo-300 dark:border-gray-700 dark:hover:border-indigo-600">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{d.title}</span>
+                  <DemoStatusPill demo={d} />
+                  {d.outcome && <span className={MUTED_PILL}><ClipboardCheck className="h-3 w-3" />{t(`demos.review.outcome.${d.outcome}`)}</span>}
+                </span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">
+                  {d.scheduledStart ? formatDemoTime(d.scheduledStart, i18n.language) : t('demos.no_time')} · {d.ownerName}
+                </span>
+                {d.products.length > 0 && <span className="flex flex-wrap gap-1">{d.products.map((p) => <ProductPill key={p.id} product={p} />)}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+/** Other demos for the same Opportunity and the same Account. */
+export function DemoHistoryTab({ history, hrefFor }: { history: DemoHistory | null; hrefFor: (id: string) => string }) {
+  const { t } = useTranslation()
+  const crmCtx = useCrmLabelContext()
+  if (!history) return <div className="flex justify-center p-10"><Spinner /></div>
+  if (!history.opportunity && !history.account) return <Empty icon={History} title={t('demos.history.empty')} hint={t('demos.history.empty_hint')} />
+  return (
+    <div className="flex flex-col gap-3">
+      {history.opportunity && <HistoryList icon={Target} title={`${t('sf.opportunity', { context: crmCtx })}: ${history.opportunity.name}`} demos={history.opportunity.demos} hrefFor={hrefFor} />}
+      {history.account && (
+        <HistoryList
+          icon={Building2} title={`${t('sf.account', { context: crmCtx })}: ${history.account.name}`} demos={history.account.demos} hrefFor={hrefFor}
+          hint={history.opportunity ? t('demos.history.account_hint') : undefined}
+        />
+      )}
+    </div>
+  )
+}
+
+/** Prep notes and the My Notes notes attached to the demo. */
+export function DemoNotesTab({ demo }: { demo: DemoDetail }) {
+  const { t } = useTranslation()
+  if (!demo.notes.trim() && demo.attachedNotes.length === 0) {
+    return <Empty icon={StickyNote} title={t('demos.notes_tab.empty')} hint={demo.isOwner && demo.status === 'planned' ? t('demos.notes_tab.empty_hint') : undefined} />
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      {demo.notes.trim() && (
+        <section className={CARD}>
+          <h3 className={SECTION_TITLE}><StickyNote className={ACCENT} />{t('demos.form.field_notes')}</h3>
+          <p className={cn(BODY, 'whitespace-pre-wrap break-words')}>{demo.notes}</p>
+        </section>
+      )}
+      {demo.attachedNotes.length > 0 && (
+        <section className={CARD}>
+          <h3 className={SECTION_TITLE}><StickyNote className={ACCENT} />{t('demos.notes.field')}</h3>
+          <ul className="flex flex-col gap-2">
+            {demo.attachedNotes.map((n) => (
+              <li key={n.id} className="rounded-md border border-gray-200 p-2.5 dark:border-gray-700">
+                <NoteTitle note={n} />
+                <MarkdownProse className={cn(BODY, 'mt-1 break-words')}>{n.body}</MarkdownProse>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}

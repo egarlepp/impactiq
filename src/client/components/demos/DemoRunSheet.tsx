@@ -1,23 +1,20 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router-dom'
 import {
-  AlertCircle, AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, Clock, Flame, HelpCircle, Info, ListChecks, MessageCircleQuestion,
-  Pencil, Printer, Scissors, ShieldQuestion, Swords, Target, Trash2, User, Users,
+  AlertTriangle, CalendarClock, CheckCircle2, Clock, Flame, HelpCircle, Info, ListChecks, MessageCircleQuestion,
+  Scissors, ShieldQuestion, Swords, Target, User, Users,
 } from 'lucide-react'
-import { api } from '../../lib/api.js'
-import { Button, buttonVariants } from '../ui/button.js'
 import { DynamicIcon } from '../ui/icon-picker.js'
 import { cn } from '../../lib/utils.js'
 import type { DiscoveryImpactType } from '../../../shared/demoContent.js'
 import type { DemoDetail } from '../../../shared/demoRecord.js'
 import { MarkdownProse } from '../ui/markdown-prose.js'
 import { NoteTitle } from './DemoNotePicker.js'
-import { CARD, ERROR_BOX, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDemoTime } from './demoUi.js'
+import { CARD, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDemoTime } from './demoUi.js'
 
-// One demo's run sheet: what was planned, the steps that fit the meeting and
-// the content to prepare from. Prints as a page to take along (the app's
-// print rules hide the sidebar and header).
+// One demo's run sheet (the Run sheet tab of the Demos page): the steps that
+// fit the meeting and the content to prepare from. Prints as a page to take
+// along; the card with the meeting's facts shows only on paper, since the page
+// has them on Overview.
 
 const SECTION_TITLE = 'mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100'
 const LABEL = 'text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'
@@ -31,24 +28,10 @@ const IMPACT: Record<DiscoveryImpactType, { icon: typeof Info; className: string
 
 export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
   const { t, i18n } = useTranslation()
-  const navigate = useNavigate()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const productName = new Map(demo.products.map((p) => [p.id, p.name]))
   const several = demo.products.length > 1
   const timeCut = demo.plan.cut.filter((c) => c.reason === 'time')
   const outcomes = demo.expectedOutcomes.map((k) => (k === 'other' && demo.expectedOutcomeOther ? demo.expectedOutcomeOther : t(`demos.outcome.${k}`)))
-  const editable = demo.isOwner && demo.status === 'planned'
-
-  async function remove() {
-    if (!window.confirm(t('demos.sheet.delete_confirm', { title: demo.title }))) return
-    setBusy(true)
-    setError(null)
-    const res = await api.delete<{ id: string }>(`/api/demos/${demo.id}`)
-    setBusy(false)
-    if (!res.data) { setError(res.error ?? 'errors.network'); return }
-    navigate('/demos')
-  }
 
   const facts: { icon: typeof Info; label: string; value: string }[] = [
     { icon: CalendarClock, label: t('demos.sheet.when'), value: demo.scheduledStart ? formatDemoTime(demo.scheduledStart, i18n.language) : t('demos.no_time') },
@@ -60,19 +43,8 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
   ]
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 print:max-w-none">
-      <div className="flex flex-wrap items-center gap-2 print:hidden">
-        <Link to="/demos" className={buttonVariants({ variant: 'ghost', size: 'sm' })}><ArrowLeft className="h-3.5 w-3.5" />{t('demos.sheet.back')}</Link>
-        <div className="ml-auto flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => window.print()}><Printer className="h-3.5 w-3.5" />{t('demos.sheet.print')}</Button>
-          {editable && <Link to={`/demos/${demo.id}/edit`} className={buttonVariants({ variant: 'outline', size: 'sm' })}><Pencil className="h-3.5 w-3.5" />{t('common.edit')}</Link>}
-          {demo.isOwner && <Button size="sm" variant="destructive" disabled={busy} onClick={() => void remove()}><Trash2 className="h-3.5 w-3.5" />{t('common.delete')}</Button>}
-        </div>
-      </div>
-
-      {error && <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(error, { defaultValue: error })}</span></div>}
-
-      <section className={CARD}>
+    <div className="flex w-full flex-col gap-4">
+      <section className={cn(CARD, 'hidden print:block')}>
         <p className={LABEL}>{t('demos.sheet.kicker')}</p>
         <h2 className="mt-1 break-words text-xl font-semibold text-gray-900 dark:text-gray-100">{demo.title}</h2>
         <div className="mt-2 flex flex-wrap gap-1">{demo.products.map((p) => <ProductPill key={p.id} product={p} />)}</div>

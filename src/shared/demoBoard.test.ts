@@ -1,0 +1,72 @@
+import { describe, it, expect } from 'vitest'
+import { demoBoardColumn, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, weekBounds } from './demoBoard.js'
+import { cleanFollowUps, followUpProgress } from './demoReview.js'
+import type { DemoSummary } from './demoRecord.js'
+
+// Wednesday 2 December 2026, 10:00 local time.
+const now = new Date(2026, 11, 2, 10, 0)
+const at = (day: number, hour: number, month = 11) => new Date(2026, month, day, hour, 0).toISOString()
+type D = Pick<DemoSummary, 'id' | 'status' | 'scheduledStart' | 'meetingMinutes' | 'reviewedAt' | 'effortHours'>
+const demo = (id: string, scheduledStart: string | null, extra: Partial<D> = {}): D =>
+  ({ id, status: 'planned', scheduledStart, meetingMinutes: 60, reviewedAt: null, effortHours: null, ...extra })
+
+const list: D[] = [
+  demo('soon', at(2, 10)), // starts now
+  demo('later-today', at(2, 15)),
+  demo('friday', at(4, 9), { meetingMinutes: 90 }),
+  demo('monday-ended', at(30, 9, 10), { effortHours: 2 }), // Mon 30 Nov: this week, needs review
+  demo('next-week', at(8, 9)),
+  demo('no-time', null),
+  demo('october', at(20, 9, 9), { status: 'completed', reviewedAt: new Date(2026, 11, 2, 8, 0).toISOString(), meetingMinutes: 30 }),
+  demo('dropped', at(1, 9), { status: 'abandoned' }),
+]
+
+describe('demoBoard', () => {
+  it('needs review once the meeting ended with no outcome', () => {
+    expect(list.filter((d) => demoNeedsReview(d, now)).map((d) => d.id)).toEqual(['monday-ended'])
+  })
+
+  it('groups by date: today, the rest of this week, everything else', () => {
+    const g = groupDemosByDate(list, now)
+    expect(g.today.map((d) => d.id)).toEqual(['soon', 'later-today'])
+    expect(g.week.map((d) => d.id)).toEqual(['monday-ended', 'dropped', 'friday'])
+    expect(g.all.map((d) => d.id)).toEqual(['next-week', 'october', 'no-time'])
+    const week = weekBounds(now)
+    expect([new Date(week.start).getDay(), (week.end - week.start) / 86_400_000]).toEqual([1, 7])
+  })
+
+  it('groups by status', () => {
+    const g = groupDemosByStatus(list, now)
+    expect(g.upcoming.map((d) => d.id)).toEqual(['soon', 'later-today', 'friday', 'next-week', 'no-time'])
+    expect(g.needs_review.map((d) => d.id)).toEqual(['monday-ended'])
+    expect(g.past.map((d) => d.id)).toEqual(['dropped', 'october'])
+  })
+
+  it('puts each demo in a board column', () => {
+    expect(list.map((d) => demoBoardColumn(d, now))).toEqual(['ready', 'ready', 'planning', 'needs_review', 'planning', 'planning', 'reviewed', 'reviewed'])
+  })
+
+  it('works out the metric cards', () => {
+    expect(demoMetrics(list, now)).toEqual({
+      upcoming: 5, minutesToNext: 0, needsReview: 1, completedToday: 1,
+      // This week: soon 1 + later-today 1 + friday 1.5 + monday-ended 2 (logged effort); the abandoned one is left out.
+      hoursThisWeek: 5.5,
+      // The quarter also has next-week (1) and October's (0.5).
+      quarterDemos: 6, quarterHours: 7,
+    })
+    expect(demoMetrics([demo('x', null)], now).minutesToNext).toBeNull()
+    expect(demoMetrics([demo('x', at(2, 12))], now).minutesToNext).toBe(120)
+  })
+})
+
+describe('demoReview', () => {
+  it('cleans follow-ups', () => {
+    expect(cleanFollowUps([
+      { id: 'a', text: '  Send it ', done: false, due: '2026-12-04' },
+      { id: 'a', text: 'Repeat', done: false, due: null },
+      { id: 'b', text: '', done: true, due: null },
+      { id: 'c', text: 'Call', done: true, due: 'Friday' },
+    ])).toEqual([{ id: 'a', text: 'Send it', done: false, due: '2026-12-04' }, { id: 'c', text: 'Call', done: true, due: null }])
+    expect(followUpProgress([{ done: true }, { done: false }])).toEqual({ done: 1, total: 2 })
+  })
+})

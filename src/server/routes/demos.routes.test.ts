@@ -196,31 +196,33 @@ describe('planning a demo', () => {
     expect(d.closingQuestions).toEqual([{ productId: ids.vault, productName: 'Acme Vault', question: 'Does this cover what you need to restore?' }])
   })
 
-  it('shows a demo to its owner, their leader and an App Admin only', async () => {
+  it('shows a demo to its owner, their team and an App Admin only', async () => {
     expect((await call(ids.leader, 'GET', `/${demoId}`)).status).toBe(200)
     expect((await call(ids.admin, 'GET', `/${demoId}`)).status).toBe(200)
     expect((await call<DemoDetail>(ids.leader, 'GET', `/${demoId}`)).json.data.isOwner).toBe(false)
-    expect((await call(ids.peer, 'GET', `/${demoId}`)).status).toBe(404)
+    // Teammates see each other's demos (v1.495.0); another team does not.
+    expect((await call<DemoDetail>(ids.peer, 'GET', `/${demoId}`)).json.data.isOwner).toBe(false)
     expect((await call(ids.otherLeader, 'GET', `/${demoId}`)).status).toBe(404)
     expect((await call(ids.rep, 'GET', '/not-an-id')).status).toBe(404)
   })
 
-  it('lists a person\'s own demos, and a team\'s demos to its leaders', async () => {
+  it('lists a person\'s own demos, and a team\'s demos to everyone on it', async () => {
     const mine = await call<DemoSummary[]>(ids.rep, 'GET', '')
     expect(mine.json.data.map((d) => d.title)).toEqual(['Initech'])
-    expect(mine.json.meta['canSeeTeam']).toBe(false)
+    expect([mine.json.meta['canSeeTeam'], mine.json.meta['isLeader']]).toEqual([true, false])
     expect((await call<DemoSummary[]>(ids.peer, 'GET', '')).json.data).toEqual([])
-    expect((await call(ids.rep, 'GET', '?scope=team')).status).toBe(403)
+    expect((await call<DemoSummary[]>(ids.peer, 'GET', '?scope=team')).json.data.map((d) => [d.title, d.isOwner])).toEqual([['Initech', false]])
     const led = await call<DemoSummary[]>(ids.leader, 'GET', '?scope=team')
     expect(led.json.data.map((d) => [d.title, d.ownerName])).toEqual([['Initech', 'Rep One']])
-    expect(led.json.meta['canSeeTeam']).toBe(true)
+    expect([led.json.meta['canSeeTeam'], led.json.meta['isLeader']]).toEqual([true, true])
     expect((await call<DemoSummary[]>(ids.otherLeader, 'GET', '?scope=team')).json.data).toEqual([])
     expect((await call<DemoSummary[]>(ids.admin, 'GET', '?scope=team')).json.data).toHaveLength(1)
   })
 
   it('lets only the owner change it, and only the fields sent', async () => {
     expect((await call(ids.leader, 'PATCH', `/${demoId}`, { title: 'Mine now' })).status).toBe(403)
-    expect((await call(ids.peer, 'PATCH', `/${demoId}`, { title: 'Mine now' })).status).toBe(404)
+    expect((await call(ids.peer, 'PATCH', `/${demoId}`, { title: 'Mine now' })).status).toBe(403)
+    expect((await call(ids.otherLeader, 'PATCH', `/${demoId}`, { title: 'Mine now' })).status).toBe(404)
     const res = await call<DemoSummary>(ids.rep, 'PATCH', `/${demoId}`, { meetingMinutes: null, expectedOutcomes: ['evaluation'], productIds: [ids.vault] })
     expect(res.status).toBe(200)
     expect(res.json.data).toMatchObject({ title: 'Initech', meetingMinutes: null, painLabel: 'Slow restores', expectedOutcomes: ['evaluation'], expectedOutcomeOther: '' })
@@ -452,5 +454,90 @@ describe('demo templates', () => {
     expect((await call(ids.rep, 'GET', '/templates')).json.error).toBe('errors.demos.disabled')
     expect((await call(ids.rep, 'POST', '/templates', { scope: 'personal', name: 'Off' })).json.error).toBe('errors.demos.disabled')
     await setDemos(true)
+  })
+})
+
+describe('reviewing a demo and its history', () => {
+  const demo = { first: '', second: '', other: '', unlinked: '' }
+  const activityFor = async (userId: string, teamId: string, title: string, crm: Record<string, unknown>, status: 'draft' | 'submitted' = 'submitted') => {
+    const [type] = await testDb.select().from(schema.teamActivityTypes).where(eq(schema.teamActivityTypes.teamId, teamId)).limit(1)
+    const typeId = type?.id ?? (await testDb.insert(schema.teamActivityTypes).values({ teamId, name: 'Demo', sortOrder: 1 }).returning())[0]!.id
+    const [a] = await testDb.insert(schema.activities).values({
+      userId, teamId, activityTypeId: typeId, title, status, effortHours: '1.50',
+      startDatetime: new Date('2027-03-01T15:00:00.000Z'), endDatetime: new Date('2027-03-01T16:00:00.000Z'), ...crm,
+    }).returning()
+    return a!.id
+  }
+  const opp = { crmWhatId: 'OPP-1', crmWhatType: 'Opportunity' as const, crmWhatName: 'Hooli expansion', crmAccountId: 'ACC-1', crmAccountName: 'Hooli' }
+
+  beforeAll(async () => {
+    const plan = async (as: string, teamId: string, title: string, productId: string, activityId: string | null) =>
+      (await call<DemoSummary>(as, 'POST', '/', { teamId, title, productIds: [productId], activityId })).json.data.id
+    demo.first = await plan(ids.rep, ids.team, 'Hooli first look', ids.shield, await activityFor(ids.rep, ids.team, 'Hooli first look', { ...opp, crmRelatedName: 'Hooli POV', crmEvalStatus: 'On track' }))
+    demo.second = await plan(ids.peer, ids.team, 'Hooli deep dive', ids.shield, await activityFor(ids.peer, ids.team, 'Hooli deep dive', opp))
+    // Same Account, a different Opportunity, in a team the rep is not on.
+    demo.other = await plan(ids.otherLeader, ids.otherTeam, 'Hooli other team', ids.foreign,
+      await activityFor(ids.otherLeader, ids.otherTeam, 'Hooli other', { crmWhatId: 'OPP-2', crmWhatType: 'Opportunity', crmWhatName: 'Hooli renewal', crmAccountId: 'ACC-1', crmAccountName: 'Hooli' }))
+    demo.unlinked = await plan(ids.rep, ids.team, 'No activity', ids.shield, null)
+  })
+
+  it('sends the linked activity\'s hours, CRM names and Project', async () => {
+    const d = (await call<DemoDetail>(ids.rep, 'GET', `/${demo.first}`)).json.data
+    expect(d.effortHours).toBe(1.5)
+    expect(d.crm).toEqual({ whatType: 'Opportunity', whatName: 'Hooli expansion', accountName: 'Hooli' })
+    expect(d.project).toMatchObject({ name: 'Hooli POV', status: 'On track' })
+    expect(d.activity).toMatchObject({ title: 'Hooli first look', effortHours: 1.5, status: 'submitted' })
+    const none = (await call<DemoDetail>(ids.rep, 'GET', `/${demo.unlinked}`)).json.data
+    expect([none.effortHours, none.crm, none.activity, none.project]).toEqual([null, null, null, null])
+  })
+
+  it('keeps a teammate\'s draft activity out of the demo', async () => {
+    const id = (await call<DemoSummary>(ids.peer, 'POST', '/', {
+      teamId: ids.team, title: 'Draft one', productIds: [ids.shield], activityId: await activityFor(ids.peer, ids.team, 'Draft one', opp, 'draft'),
+    })).json.data.id
+    const asRep = (await call<DemoDetail>(ids.rep, 'GET', `/${id}`)).json.data
+    expect([asRep.effortHours, asRep.crm, asRep.activity]).toEqual([null, null, null])
+    expect((await call<DemoDetail>(ids.peer, 'GET', `/${id}`)).json.data.activity?.status).toBe('draft')
+    expect((await call<import('../../shared/demoRecord.js').DemoHistory>(ids.rep, 'GET', `/${demo.first}/history`)).json.data.opportunity?.demos.map((d) => d.title)).toEqual(['Hooli deep dive'])
+    await call(ids.peer, 'DELETE', `/${id}`)
+  })
+
+  it('lists other demos on the same Opportunity and Account the caller can see', async () => {
+    type H = import('../../shared/demoRecord.js').DemoHistory
+    const rep = (await call<H>(ids.rep, 'GET', `/${demo.first}/history`)).json.data
+    expect(rep.opportunity).toMatchObject({ name: 'Hooli expansion' })
+    expect(rep.opportunity?.demos.map((d) => d.title)).toEqual(['Hooli deep dive'])
+    // The other team's demo is on the same Account, but the rep cannot see it.
+    expect(rep.account).toEqual({ name: 'Hooli', demos: [] })
+    const admin = (await call<H>(ids.admin, 'GET', `/${demo.first}/history`)).json.data
+    expect(admin.account?.demos.map((d) => d.title)).toEqual(['Hooli other team'])
+    expect((await call<H>(ids.rep, 'GET', `/${demo.unlinked}/history`)).json.data).toEqual({ opportunity: null, account: null })
+    expect((await call(ids.otherLeader, 'GET', `/${demo.first}/history`)).status).toBe(404)
+  })
+
+  it('lets only the owner record the outcome and follow-ups', async () => {
+    expect((await call(ids.peer, 'PATCH', `/${demo.first}/review`, { outcome: 'mixed' })).status).toBe(403)
+    expect((await call(ids.leader, 'PATCH', `/${demo.first}/review`, { outcome: 'mixed' })).status).toBe(403)
+    expect((await call(ids.otherLeader, 'PATCH', `/${demo.first}/review`, { outcome: 'mixed' })).status).toBe(404)
+    expect((await call(ids.rep, 'PATCH', `/${demo.first}/review`, { outcome: 'great' })).status).toBe(400)
+    const res = await call<DemoSummary>(ids.rep, 'PATCH', `/${demo.first}/review`, {
+      outcome: 'landed_well', outcomeSummary: ' They asked for pricing. ', nextStep: 'Proposal',
+      followUps: [{ id: 'a', text: ' Send the recording ', done: false, due: '2027-03-05' }, { id: 'b', text: '   ', done: false, due: null }, { id: 'c', text: 'Book review', done: true, due: 'soon' }],
+    })
+    expect(res.status).toBe(200)
+    expect(res.json.data).toMatchObject({
+      status: 'completed', outcome: 'landed_well', outcomeSummary: 'They asked for pricing.', nextStep: 'Proposal',
+      followUps: [{ id: 'a', text: 'Send the recording', done: false, due: '2027-03-05' }, { id: 'c', text: 'Book review', done: true, due: null }],
+    })
+    const reviewedAt = res.json.data.reviewedAt
+    expect(reviewedAt).not.toBeNull()
+    // Ticking a follow-up sends only the follow-ups and keeps the rest.
+    const ticked = await call<DemoSummary>(ids.rep, 'PATCH', `/${demo.first}/review`, { followUps: [{ id: 'a', text: 'Send the recording', done: true, due: '2027-03-05' }] })
+    expect(ticked.json.data).toMatchObject({ status: 'completed', outcome: 'landed_well', nextStep: 'Proposal', reviewedAt })
+    expect(ticked.json.data.followUps).toHaveLength(1)
+    // A reviewed demo's plan is closed; clearing the outcome reopens it.
+    expect((await call(ids.rep, 'PATCH', `/${demo.first}`, { title: 'Changed' })).status).toBe(409)
+    const cleared = await call<DemoSummary>(ids.rep, 'PATCH', `/${demo.first}/review`, { outcome: null })
+    expect(cleared.json.data).toMatchObject({ status: 'planned', outcome: null, reviewedAt: null })
   })
 })

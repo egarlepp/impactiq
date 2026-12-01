@@ -1,6 +1,8 @@
-import { Package } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { CalendarClock, CheckCircle2, ClipboardCheck, Package, PlayCircle, XCircle } from 'lucide-react'
 import { DynamicIcon, getIconComponent } from '../ui/icon-picker.js'
-import type { DemoProductRef } from '../../../shared/demoRecord.js'
+import { demoPhase, type DemoProductRef, type DemoSummary } from '../../../shared/demoRecord.js'
+import { demoNeedsReview } from '../../../shared/demoBoard.js'
 
 // Small pieces shared by the Demos page's list, form and run sheet.
 
@@ -10,6 +12,7 @@ export const MUTED_PILL = `${PILL} border-gray-200 bg-gray-50 text-gray-600 dark
 export const INFO_PILL = `${PILL} border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300`
 export const WARN_PILL = `${PILL} border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300`
 export const OK_PILL = `${PILL} border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300`
+export const REVIEW_PILL = `${PILL} border-rose-200 bg-rose-50 font-bold text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300`
 export const ERROR_BOX = 'flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300'
 
 /** A product's own icon in its color, or the generic product icon. */
@@ -40,4 +43,22 @@ export function fromLocalInput(value: string): string | null {
   if (!value) return null
   const d = new Date(value)
   return Number.isNaN(d.getTime()) ? null : d.toISOString()
+}
+
+/** A local day (yyyy-MM-dd) in the reader's language. */
+export function formatDemoDay(day: string, language: string): string {
+  const [y, m, d] = day.split('-').map(Number)
+  if (!y || !m || !d) return day
+  return new Date(y, m - 1, d).toLocaleDateString(language, { dateStyle: 'medium' })
+}
+
+/** Where a demo stands: reviewed, needs review, starting soon or planned. */
+export function DemoStatusPill({ demo }: { demo: Pick<DemoSummary, 'status' | 'scheduledStart' | 'meetingMinutes'> }) {
+  const { t } = useTranslation()
+  if (demo.status === 'completed') return <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.status.completed')}</span>
+  if (demo.status === 'abandoned') return <span className={MUTED_PILL}><XCircle className="h-3 w-3" />{t('demos.status.abandoned')}</span>
+  if (demoNeedsReview(demo)) return <span className={REVIEW_PILL}><ClipboardCheck className="h-3 w-3" />{t('demos.status.needs_review')}</span>
+  if (demo.status === 'in_progress') return <span className={INFO_PILL}><PlayCircle className="h-3 w-3" />{t('demos.status.in_progress')}</span>
+  if (demoPhase(demo.scheduledStart, demo.meetingMinutes) === 'start') return <span className={WARN_PILL}><PlayCircle className="h-3 w-3" />{t('demos.status.starting_soon')}</span>
+  return <span className={INFO_PILL}><CalendarClock className="h-3 w-3" />{t('demos.status.planned')}</span>
 }

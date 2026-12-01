@@ -6161,10 +6161,9 @@
   },
   "demos": {
     "plan_a_demo": "Planifier une démo",
-    "subtitle": "Les démos que vous avez planifiées et le plan de chacune.",
+    "subtitle": "Vos démos : le plan de chacune et ce qu'il en est ressorti.",
     "subtitle_new": "Choisissez les produits, la durée de la réunion et les participants.",
     "subtitle_edit": "Modifiez cette démo. Le plan se met à jour au fur et à mesure.",
-    "subtitle_sheet": "Ce qu'il faut montrer, dans l'ordre, adapté à la réunion.",
     "no_time": "Pas d'horaire",
     "no_length": "Pas de durée fixe",
     "minutes": "{{count}} min",
@@ -6173,20 +6172,30 @@
     "status": {
       "planned": "Planifiée",
       "starting_soon": "Commence bientôt",
-      "meeting_passed": "Horaire dépassé",
       "in_progress": "En cours",
       "completed": "Terminée",
-      "abandoned": "Abandonnée"
+      "abandoned": "Abandonnée",
+      "needs_review": "À revoir"
     },
     "list": {
       "scope_label": "Afficher",
       "scope_mine": "Mes démos",
-      "scope_team": "Les démos de mon équipe",
-      "count": "Démos : {{count}}",
+      "scope_team": "Démos de mon équipe",
       "empty": "Vous n'avez pas encore planifié de démo.",
       "empty_team": "Personne dans vos équipes n'a encore planifié de démo.",
       "empty_hint": "« Planifier une démo » crée une feuille de route à partir des étapes de démo de vos produits, ajustée à la réunion.",
-      "roles": "Participants : {{count}}"
+      "group_by": "Regrouper par",
+      "by_date": "Regrouper par date",
+      "by_status": "Regrouper par statut",
+      "by_review": "À revoir : {{count}}",
+      "group_today": "Aujourd'hui",
+      "group_week": "Cette semaine",
+      "group_all": "Toute la période",
+      "group_upcoming": "À venir",
+      "group_needs_review": "À revoir",
+      "group_past": "Revues",
+      "review_hint": "Une démo est à revoir dès que sa réunion est terminée. Ouvrez-la et notez le résultat dans l'onglet Revue.",
+      "review_empty": "Rien n'attend de revue."
     },
     "form": {
       "section_meeting": "La réunion",
@@ -6311,6 +6320,137 @@
       "delete": "Supprimer",
       "products_count_one": "{{count}} produit",
       "products_count_other": "{{count}} produits"
+    },
+    "metrics": {
+      "show": "Indicateurs",
+      "hours_value": "{{hours}} h",
+      "none": "Aucune prévue",
+      "now": "Maintenant",
+      "hours_minutes": "{{hours}} h {{minutes}} min",
+      "days": "{{count}} jours",
+      "upcoming": "À venir",
+      "until_next": "Avant la prochaine démo",
+      "needs_review": "À revoir",
+      "completed_today": "Terminées aujourd'hui",
+      "hours_week": "Heures cette semaine",
+      "quarter_value": "Démos : {{count}} · {{hours}}",
+      "quarter": "Ce trimestre"
+    },
+    "tabs": {
+      "overview": "Aperçu",
+      "runsheet": "Déroulé",
+      "lifecycle": "Cycle de vie",
+      "projects": "Projets",
+      "history": "Historique",
+      "review": "Revue",
+      "notes": "Notes"
+    },
+    "overview": {
+      "no_roles": "Aucun rôle n'a été choisi pour cette démo.",
+      "plan_title": "Le plan",
+      "open_run_sheet": "Ouvrir le déroulé"
+    },
+    "lifecycle": {
+      "now": "Maintenant",
+      "before": "Avant",
+      "before_hint": "Décider quoi montrer et à qui.",
+      "during": "Pendant",
+      "during_hint": "Suivre le déroulé pendant la réunion.",
+      "after": "Après",
+      "after_hint": "Noter ce qu'il en est ressorti et la suite.",
+      "products": "Produits : {{count}}",
+      "roles": "Rôles présents : {{count}}",
+      "pain": "Problème principal : {{pain}}",
+      "pain_none": "Aucun problème principal choisi",
+      "expects": "Attendu : {{outcomes}}",
+      "expects_none": "Aucun résultat attendu choisi",
+      "notes": "Notes de préparation : {{count}}",
+      "edit_plan": "Modifier le plan",
+      "discovery": "Questions de découverte : {{count}}",
+      "objections": "Objections probables : {{count}}",
+      "competitors": "Fiches concurrents : {{count}}",
+      "outcome": "Résultat : {{outcome}}",
+      "outcome_none": "Aucun résultat noté",
+      "next_step": "Prochaine étape : {{step}}",
+      "next_step_none": "Aucune prochaine étape notée",
+      "follow_ups": "Suivis terminés : {{done}} sur {{total}}",
+      "open_review": "Ouvrir la revue"
+    },
+    "projects": {
+      "empty": "Aucun projet n'est lié à cette démo.",
+      "empty_hint": "Le projet vient de l'activité à partir de laquelle cette démo a été planifiée. Liez un projet à cette activité et il apparaîtra ici.",
+      "no_activity_hint": "Cette démo n'a pas été planifiée à partir d'une activité, elle n'a donc pas de projet. Planifiez une démo depuis une activité pour relier les deux.",
+      "type": "Type",
+      "status": "Statut",
+      "stage": "Étape",
+      "start": "Début",
+      "end": "Fin",
+      "source_hint": "Repris de l'activité liée, tel qu'actualisé pour la dernière fois depuis {{crm}}."
+    },
+    "history": {
+      "none": "Aucune autre démo pour l'instant.",
+      "empty": "Pas encore d'historique pour cette démo.",
+      "empty_hint": "Les autres démos du même enregistrement apparaissent ici dès que l'activité de cette démo est liée à un enregistrement dans {{crm}}.",
+      "account_hint": "Démos de ce compte qui ne portent pas sur l'enregistrement ci-dessus."
+    },
+    "notes_tab": {
+      "empty": "Aucune note sur cette démo.",
+      "empty_hint": "Modifiez la démo pour ajouter des notes de préparation ou joindre des notes depuis Mes notes."
+    },
+    "review": {
+      "title": "Ce qu'il en est ressorti",
+      "outcome_label": "Résultat",
+      "outcome_none": "Pas encore noté",
+      "outcome_hint": "Enregistrer un résultat marque la démo comme revue.",
+      "summary_label": "Résumé",
+      "summary_placeholder": "Ce qui a porté, ce qui n'a pas porté et les questions du public.",
+      "next_step_label": "Prochaine étape",
+      "next_step_placeholder": "p. ex. Approfondissement technique la semaine prochaine",
+      "follow_ups_label": "Suivis",
+      "follow_ups_empty": "Aucun suivi pour l'instant.",
+      "follow_up_done": "Terminé",
+      "follow_up_text": "Suivi",
+      "follow_up_placeholder": "Ce qu'il faut faire",
+      "follow_up_due": "Échéance",
+      "follow_up_remove": "Supprimer le suivi",
+      "follow_up_add": "Ajouter un suivi",
+      "save": "Enregistrer la revue",
+      "saved": "Enregistré",
+      "pick_outcome": "Choisissez un résultat pour terminer la revue",
+      "needs_review_banner": "La réunion de cette démo est terminée. Notez ce qu'il en est ressorti.",
+      "not_reviewed": "Pas encore revue",
+      "not_reviewed_hint": "{{name}} n'a pas encore noté de résultat pour cette démo.",
+      "outcome": {
+        "landed_well": "Bien passée",
+        "mixed": "Mitigée",
+        "did_not_land": "N'a pas convaincu",
+        "no_show": "Absence du client",
+        "rescheduled": "Reportée"
+      }
+    },
+    "rail": {
+      "for_title": "À quoi elle sert",
+      "no_record": "L'activité à partir de laquelle cette démo a été planifiée n'est liée à aucun enregistrement dans {{crm}}.",
+      "no_activity": "Cette démo n'a pas été planifiée à partir d'une activité.",
+      "activity_title": "Activité",
+      "activity_submitted": "Soumise",
+      "activity_draft": "Brouillon",
+      "open_activity": "Ouvrir l'activité",
+      "after_title": "Après la démo",
+      "review_now": "Revoir maintenant"
+    },
+    "board": {
+      "view_workspace": "Vue espace de travail",
+      "view_board": "Tableau de l'équipe",
+      "planning": "En préparation",
+      "ready": "Prête",
+      "needs_review": "À revoir",
+      "reviewed": "Revues",
+      "empty": "Aucune démo ici.",
+      "open_demo": "Ouvrir la démo"
+    },
+    "workspace": {
+      "pick": "Choisissez une démo dans la liste."
     }
   }
 }
