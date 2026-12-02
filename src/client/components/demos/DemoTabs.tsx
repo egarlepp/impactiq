@@ -15,6 +15,7 @@ import { demoPhase, type DemoDetail, type DemoHistory, type DemoHistoryActivity,
 import { followUpProgress } from '../../../shared/demoReview.js'
 import { NoteTitle } from './DemoNotePicker.js'
 import { DemoPeopleCard } from './DemoPeopleCard.js'
+import { DemoBriefCard } from './DemoBriefCard.js'
 import { CARD, INFO_PILL, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDemoAcv, formatDemoDay, formatDemoTime, localDay } from './demoUi.js'
 
 // The Demos page's tabs other than the run sheet and the review: Overview,
@@ -83,6 +84,8 @@ export function DemoOverviewTab({ demo, onTab }: { demo: DemoDetail; onTab: (tab
       </section>
 
       <DemoPeopleCard demo={demo} />
+
+      <DemoBriefCard demo={demo} />
 
       <section className={CARD}>
         <h3 className={SECTION_TITLE}><ListChecks className={ACCENT} />{t('demos.overview.plan_title')}</h3>

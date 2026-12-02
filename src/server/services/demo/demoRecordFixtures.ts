@@ -3,6 +3,7 @@ import { db } from '../../db/index.js'
 import { activities, activityNotes, demoNotes, demoPains, demoProducts, demos, demoTemplateProducts, demoTemplates, teamActivityTypes, teamActivityTypeSubtypes } from '../../../../drizzle/schema.js'
 import { MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../../shared/demoPlan.js'
 import type { ExpectedOutcomeKey } from '../../../shared/demoRecord.js'
+import type { DemoBriefContent } from '../../../shared/demoBrief.js'
 import type { DemoFollowUp, DemoOutcomeKey } from '../../../shared/demoReview.js'
 
 // The activities table under another name: seedDemoRecords takes the sample activities as `activities`.
@@ -24,6 +25,8 @@ interface DemoRecordFixture {
   outcomes: ExpectedOutcomeKey[]
   audience: string
   notes: string
+  /** A sample prep brief, as the AI Assistant would write it (src/shared/demoBrief.ts). Shown on the upcoming demos. */
+  brief: DemoBriefContent
 }
 
 /** Used in turn for the demos planned from past activities and the upcoming ones. */
@@ -33,33 +36,69 @@ export const DEMO_RECORD_FIXTURES: DemoRecordFixture[] = [
     roles: ['Operations Manager', 'Business Analyst'], outcomes: ['evaluation'],
     customer: [['Morgan Hale', 'Operations Manager'], ['Priya Nair', 'Business Analyst']], internal: [['Robin Vale', 'Product Specialist']],
     notes: 'They route requests by email today. Keep it on intake and ownership; skip reporting unless asked.',
+    brief: {
+      summary: 'The operations team routes requests by email and nobody clearly owns them. This demo has to show intake and ownership in Core Platform well enough for them to agree to an evaluation.',
+      focus: ['Start from one request arriving and show who owns it at every point.', 'Let Morgan Hale see the manager\'s view of open requests, since ownership is the stated pain.', 'Keep reporting out unless they ask for it, as the notes say.'],
+      watch: ['Priya Nair may ask how their current email routing is moved over; the plan has no step for it.'],
+      questions: ['How many requests arrive in a normal week, and through which mailboxes?', 'Who decides today when a request has no obvious owner?', 'What would an evaluation have to prove for you to go ahead?'],
+    },
   },
   {
     products: ['Analytics'], pain: 'Monthly reporting is built by hand', audience: 'finance and operations',
     roles: ['VP Operations', 'Business Analyst'], outcomes: ['deep_dive', 'proposal'],
     customer: [['Elena Costa', 'VP Operations']],
     notes: 'Their month-end pack takes four days. Bring a board with their own measures if the sample data allows.',
+    brief: {
+      summary: 'Their month-end pack takes four days and is built by hand. The demo should show one board in Analytics replacing part of that pack, and lead to a deeper session and a proposal.',
+      focus: ['Open on a finished board, then show how it is built.', 'Use their own measures if the sample data allows, as the notes say.', 'Show the export, because the pack is still sent as a document.'],
+      watch: ['Finance is in the audience but only the VP Operations is named: check who else joins.', 'A board with sample measures may not convince finance.'],
+      questions: ['Which part of the month-end pack takes the longest?', 'Who reads the pack, and what do they do with it?', 'Which measures would you want on the first board?'],
+    },
   },
   {
     products: ['Security Add-on', 'Core Platform'], pain: 'Audit findings on access reviews', audience: 'security team',
     roles: ['Security Lead', 'Compliance Officer', 'IT Director'], outcomes: ['security_review'],
     customer: [['Tomas Brandt', 'Security Lead'], ['Aiko Mori', 'Compliance Officer'], ['Lena Voss', 'Compliance Officer']], internal: [['Sam Okoro', 'Security Architect']],
     notes: 'An audit is due next quarter. Lead with access reviews and the leaver flow.',
+    brief: {
+      summary: 'An audit is due next quarter and earlier audits found gaps in access reviews. The security team wants to see how Security Add-on and Core Platform close them, and expects a security review to follow.',
+      focus: ['Lead with an access review from start to sign-off.', 'Show the leaver flow end to end, including what the audit trail records.', 'Give the two compliance officers the evidence view, since they answer to the auditor.'],
+      watch: ['Three roles with different concerns in one meeting: agree at the start what each needs to see.', 'Sam Okoro joins from our side: decide beforehand who takes the architecture questions.'],
+      questions: ['Which audit findings have to be closed before next quarter?', 'How are access reviews done today, and how long does one take?', 'What will the security review ask for after this demo?'],
+    },
   },
   {
     products: ['Integrations Hub'], pain: 'The same data is typed into several systems', audience: 'IT team',
     roles: ['Integration Developer', 'System Administrator'], outcomes: ['evaluation', 'another_demo'],
     notes: 'Two systems matter to them: the ERP and the ticketing tool. Show one sync end to end.',
+    brief: {
+      summary: 'The same data is typed into several systems. For the IT team two systems matter, the ERP and the ticketing tool, and one sync shown end to end is what should earn an evaluation or a second demo.',
+      focus: ['Show one record changing in one system and arriving in the other.', 'Show what happens when a sync fails, and where an administrator sees it.', 'Keep to the two systems they named.'],
+      watch: ['No names are on the plan yet: find out who the Integration Developer is.', 'They may ask about systems beyond the two in the notes.'],
+      questions: ['Which records are typed twice today, and by whom?', 'Which system should be the source of truth for each?', 'Who would run the evaluation on your side?'],
+    },
   },
   {
     products: ['Core Platform', 'Analytics'], pain: 'Too many tools that do not talk to each other', audience: 'executive briefing',
     roles: ['Chief Operating Officer', 'Chief Information Officer'], outcomes: ['executive_briefing', 'decision'],
     notes: 'Thirty minutes of attention at most. Open with the outcome, one workflow, one board, then stop.',
+    brief: {
+      summary: 'An executive briefing for the COO and CIO, whose problem is too many tools that do not talk to each other. There are thirty minutes of attention at most, and the aim is a decision.',
+      focus: ['Open with the outcome, not the product.', 'Show one workflow in Core Platform and one board in Analytics, then stop.', 'Leave time for the decision conversation.'],
+      watch: ['Two products in a short meeting: steps may have been left out for time, so check the plan.', 'No names are on the plan for either executive.'],
+      questions: ['Which of today\'s tools would you retire first?', 'What does a decision depend on, and who else is part of it?'],
+    },
   },
   {
     products: ['Security Add-on'], pain: 'Leavers keep access for too long', audience: 'IT and HR',
     roles: ['IT Director', 'System Administrator'], outcomes: ['shortlist'],
     notes: 'They are comparing two vendors. Be ready for the pricing question.',
+    brief: {
+      summary: 'IT and HR want leavers to lose access on time. They are comparing two vendors and this demo is for the shortlist, so expect direct comparisons.',
+      focus: ['Show a leaver losing access across systems in one flow.', 'Show how HR starts the flow without IT.', 'Make the difference from doing this by hand concrete: time and missed accounts.'],
+      watch: ['The pricing question will come, as the notes say.', 'HR is in the title of the meeting but not among the listed roles.'],
+      questions: ['How long does a leaver keep access today, on average?', 'What is the other vendor being judged on?', 'Who signs off the shortlist?'],
+    },
   },
 ]
 
@@ -179,7 +218,7 @@ export async function seedDemoRecords(opts: {
 
   let reviewTurn = 0
 
-  async function plan(args: { userId: string; title: (audience: string) => string; start: Date | null; minutes: number | null; activityId: string | null; reviewed?: boolean }): Promise<void> {
+  async function plan(args: { userId: string; title: (audience: string) => string; start: Date | null; minutes: number | null; activityId: string | null; reviewed?: boolean; brief?: boolean }): Promise<void> {
     const fixture = DEMO_RECORD_FIXTURES[turn % DEMO_RECORD_FIXTURES.length]!
     turn += 1
     const productIds = fixture.products.map((n) => productIdByName.get(n)).filter((id): id is string => !!id)
@@ -204,6 +243,8 @@ export async function seedDemoRecords(opts: {
       subtypeId: subtype?.id ?? null,
       subtypeName: subtype?.name ?? null,
       ...reviewOf(args.reviewed === true && args.start ? args.start : null, args.minutes),
+      // A sample brief, so the Overview shows one without an AI request (Demo Data never makes one).
+      ...(args.brief ? { prepBrief: { ...fixture.brief }, prepBriefAt: new Date(now.getTime() - HOUR) } : {}),
     }).returning({ id: demos.id })
     if (!row) return
     await db.insert(demoProducts).values(productIds.map((productId, position) => ({ demoId: row.id, productId, position })))
@@ -260,6 +301,7 @@ export async function seedDemoRecords(opts: {
       start: slot.minutes === null ? null : new Date(now.getTime() + slot.inHours * HOUR),
       minutes: slot.minutes,
       activityId: null,
+      brief: slot.minutes !== null,
     })
   }
   return made

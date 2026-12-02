@@ -9,6 +9,7 @@ import {
   ListChecks,
   MessageSquare,
   NotebookPen,
+  ScrollText,
   Sparkles,
   GraduationCap,
   Wallet,
@@ -32,6 +33,7 @@ export const FEATURE_ICONS: Record<AiFeature, LucideIcon> = {
   demo_assessment: GraduationCap,
   demo_wrapup: ClipboardPaste,
   demo_rescue: LifeBuoy,
+  demo_brief: ScrollText,
 }
 
 // Usage rows also carry features that aren't routable (the provider test).

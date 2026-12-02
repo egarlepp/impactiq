@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.513.0',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'feature', text: "Demos: Write Prep Brief on a demo's Overview. The AI Assistant writes a short brief (where things stand, what to focus on, what to watch for, questions to ask) from the plan, who is on the call, the linked activity, earlier activities and demos with the customer and your attached notes." },
+      { category: 'improvement', text: 'A brief is one AI request per click and is saved on the demo, so opening the demo again costs nothing. Only the demo\'s owner sees it.' },
+      { category: 'improvement', text: 'AI Assistant: the prep brief is its own feature, with its own on and off switch, provider choice and line in the usage log.' },
+    ],
+  },
+  {
     version: '1.512.0',
     date: '2026-12-02',
     highlights: [
