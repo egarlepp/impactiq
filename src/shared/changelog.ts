@@ -15,6 +15,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.507.1',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'fix', text: 'Activities: once a demo is planned, its monitor icon (and Start Demo) is back in the title row, to the right of the transcripts icon. Only the Plan Demo pill sits under the time.' },
+    ],
+  },
+  {
     version: '1.507.0',
     date: '2026-12-02',
     highlights: [

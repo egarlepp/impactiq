@@ -1515,8 +1515,9 @@ All team-scoped screens require an active team; global sections live under Globa
   that needs Demos on sets `needsDemos` in `APP_PAGES`.
 - *(v1.493+)* **Demo types and the demo button**: an activity type is a demo type only by `is_demo_type` (the checkbox),
   never by its name. One demo per activity (`demos.activity_id`). *(v1.502+)* The button (`DemoButton`) is on logged
-  activities and on meetings suggested as a demo type, in the time column under the time (`TimeRail` children, v1.507+):
-  Plan Demo with no demo, a monitor icon once there is one. A
+  activities and on meetings suggested as a demo type, in two slots (v1.507.1+): the Plan Demo pill, with no demo, is the
+  only thing under the time (`slot="rail"`, `TimeRail` children); once there is a demo, the monitor icon (or Start Demo)
+  is in the title row right of the transcripts icon (`slot="title"`). A
   suggested meeting is handed to the form in router state, never in the URL.
   Notes attached to a demo (`demo_notes`) must be the owner's own, and a private one is sent only to its author and
   App Admins. Demo Data's planned demos are in `services/demo/demoRecordFixtures.ts`.
@@ -2103,6 +2104,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.507.0 (Demos: the wrap-up of a demo into its activity; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.507.1 (Demos: the wrap-up of a demo into its activity; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

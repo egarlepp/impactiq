@@ -189,7 +189,7 @@ Phase 2 is complete with this.
   (a file without the field leaves the team's setting alone).
 - **The button** (`components/demos/DemoActivityButton.tsx`, on `ActivityCard` and, since v1.502.0, on
   `SuggestedActivityCard`): shown to the owner when Demos is on, the (suggested) type is a demo type and they have the
-  `demos` page. It sits in the card's time column, under the times (`TimeRail` children, v1.507.0, from Eric's review; a long label wraps inside the pill because the column is narrow). With no demo it is the **Plan Demo** pill (monitor-activity icon), whatever the time. With a demo the
+  `demos` page. It has two slots (v1.507.1, from Eric's review): only the Plan Demo pill sits in the card's time column, under the times (`slot="rail"`, `TimeRail` children; a long label wraps inside the pill because the column is narrow), and a planned demo's monitor icon or Start Demo pill sits in the title row, right of the transcripts icon (`slot="title"`). With no demo it is the **Plan Demo** pill (monitor-activity icon), whatever the time. With a demo the
   pill gives way to a monitor-check icon with a hover message that opens the demo; it is filled in the review colour
   while `demoNeedsReview()` holds and then opens the Review tab. In the hour before the meeting it is the Start Demo
   pill, which opens the presenter view (v1.503.0, phase 4).

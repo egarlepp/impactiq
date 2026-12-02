@@ -314,6 +314,7 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
         <TimeRail startTime={startTime} endTime={endTime} hours={durH} color={isPrivate ? null : color} muted={isNonActivity}>
           {canPlanDemos && !isNonActivity && suggestion.suggestedActivityTypeIsDemo && (
             <DemoButton
+              slot="rail"
               start={suggestion.start} end={suggestion.end}
               demoId={suggestion.demoId ?? null} needsReview={!!suggestion.demoNeedsReview}
               planTo="/demos/new"
@@ -407,6 +408,15 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
             >
               {t('activity.suggested.unmatched')}
             </Badge>
+          )}
+          {canPlanDemos && !isNonActivity && suggestion.suggestedActivityTypeIsDemo && (
+            <DemoButton
+              slot="title"
+              start={suggestion.start} end={suggestion.end}
+              demoId={suggestion.demoId ?? null} needsReview={!!suggestion.demoNeedsReview}
+              planTo="/demos/new"
+              planState={{ teamId, meeting: { id: suggestion.outlookEventId, title: isPrivate ? null : suggestion.subject, start: suggestion.start, end: suggestion.end } }}
+            />
           )}
           {suggestion.suggestionSource === 'keyword' ? (
             <button
