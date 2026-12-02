@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.511.0',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'feature', text: 'Demos: Ask AI in Rescue Me. After Find, one click writes a short answer you can say out loud, from the saved answers and documentation passages found for the question, and names the pages it used.' },
+      { category: 'improvement', text: 'Ask AI makes one AI request per click, none when nothing was found, and only for the presenter. It follows the AI Assistant budget and the team AI switch, and is hidden where AI is off.' },
+      { category: 'improvement', text: 'AI Assistant: Rescue Me, Ask AI is its own feature, so an App Admin can turn it off or route it to another provider.' },
+    ],
+  },
+  {
     version: '1.510.0',
     date: '2026-12-02',
     highlights: [

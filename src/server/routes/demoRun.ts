@@ -5,19 +5,21 @@ import { db } from '../db/index.js'
 import { demoProducts, demoRescueAnswerProducts, demoRescueAnswers, demos } from '../../../drizzle/schema.js'
 import { canSeeDemo, demosAccess } from '../services/demos/access.js'
 import { docsAvailable, searchDocs } from '../services/docSources/search.js'
+import { askRescue, canAskRescue } from '../services/demos/rescueAsk.js'
 import { rateLimit } from '../middleware/rate-limit.js'
 import { DOC_SEARCH_QUERY_MAX } from '../../shared/docSources.js'
 import {
-  cleanRunState, DEMO_RUN_DOC_HITS, DEMO_RUN_ID_MAX, DEMO_RUN_KEYS_MAX, DEMO_RUN_STEP_NOTE_MAX, DEMO_RUN_STEP_SECONDS_MAX,
+  cleanRunState, DEMO_RUN_ASK_QUESTION_MAX, DEMO_RUN_DOC_HITS, DEMO_RUN_ID_MAX, DEMO_RUN_KEYS_MAX, DEMO_RUN_STEP_NOTE_MAX, DEMO_RUN_STEP_SECONDS_MAX,
   type DemoRun, type DemoRunRescue, type DemoRunState, type DemoRunView,
 } from '../../shared/demoRun.js'
 
 // Running a demo (docs/demos.md, phase 4), mounted at /api/demos/:id/run
 // behind the Demos switch and the "demos" page key (routes/demos.ts). Anyone
 // who can read the demo reads its run, without the presenter's step notes;
-// only the owner starts, saves, pauses, ends or resets it. No AI call anywhere:
-// Rescue Me here is the word search over the saved answers, plus (v1.510.0) a
-// full-text search of the documentation copied for the demo's products.
+// only the owner starts, saves, pauses, ends or resets it. Rescue Me here is
+// the word search over the saved answers, plus (v1.510.0) a full-text search
+// of the documentation copied for the demo's products: no AI call. The one AI
+// call in this file is POST /ask (v1.511.0), on the owner's click of Ask AI.
 export const demoRunRouter = Router({ mergeParams: true })
 
 type DemoRow = typeof demos.$inferSelect
@@ -97,7 +99,9 @@ demoRunRouter.get('/', async (req, res) => {
   if (!row) return
   const productIds = await productIdsOf(row.id)
   const [rescue, docs] = await Promise.all([rescueFor(productIds), docsAvailable(productIds)])
-  const data: DemoRunView = { run: runOf(row, req.user!.id), rescue, docs }
+  // Ask AI is offered only where it can run and has something to read.
+  const ask = (docs || rescue.length > 0) && await canAskRescue(req.user!.id, row)
+  const data: DemoRunView = { run: runOf(row, req.user!.id), rescue, docs, ask }
   res.json({ data, error: null, meta: {} })
 })
 
@@ -113,6 +117,21 @@ demoRunRouter.get('/docs', docSearchLimit, async (req, res) => {
   if (!q.success) { res.status(400).json(invalid); return }
   const hits = await searchDocs(q.data, { productIds: await productIdsOf(row.id), limit: DEMO_RUN_DOC_HITS })
   res.json({ data: hits, error: null, meta: {} })
+})
+
+// POST /api/demos/:id/run/ask — Ask AI: one short answer to the question from
+// the saved answers and documentation passages Find shows for it. Owner only,
+// one runAi() call per click, none when nothing was found. Nothing is stored.
+const askLimit = rateLimit({ windowMs: 60_000, max: 6, keyFn: (req) => req.user!.id })
+demoRunRouter.post('/ask', askLimit, async (req, res) => {
+  const row = await loadDemo(req, res, true)
+  if (!row) return
+  const parsed = z.object({ q: z.string().trim().min(1).max(DEMO_RUN_ASK_QUESTION_MAX) }).safeParse(req.body)
+  if (!parsed.success) { res.status(400).json(invalid); return }
+  const productIds = await productIdsOf(row.id)
+  const result = await askRescue(req.user!.id, row, parsed.data.q, { productIds, rescue: await rescueFor(productIds) })
+  if (!result.ok) { res.status(result.status).json({ data: null, error: result.error, meta: {} }); return }
+  res.json({ data: result.data, error: null, meta: {} })
 })
 
 // POST /api/demos/:id/run/start — starts the clock. Starting a run that is

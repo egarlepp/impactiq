@@ -47,16 +47,25 @@ export async function docsAvailable(productIds: readonly string[]): Promise<bool
 }
 
 export async function searchDocs(query: string, opts: DocSearchOptions = {}): Promise<DocSearchHit[]> {
+  // websearch_to_tsquery joins terms with "&"; the fallback in searchDocPassages() runs the same query with "|",
+  // which matches any of them. The text is cast straight back (::tsquery) rather than parsed by to_tsquery, which
+  // would stem the already stemmed words again.
+  return (await searchDocPassages(query, opts)).map(({ body: _body, ...hit }) => hit)
+}
+
+/** A search hit with the section's own text, for a reader that needs more than the highlighted snippet. */
+export type DocPassage = DocSearchHit & { body: string }
+
+/** The same search as `searchDocs()`, same order, each hit with its whole section. Still no AI call. */
+export async function searchDocPassages(query: string, opts: DocSearchOptions = {}): Promise<DocPassage[]> {
   const q = query.trim().slice(0, DOC_SEARCH_QUERY_MAX)
   if (!q) return []
   const all = await runSearch(sql`websearch_to_tsquery('english', ${q})`, opts)
   if (all.length > 0) return all
-  // websearch_to_tsquery joins terms with "&"; the same query with "|" matches any of them. The text is cast
-  // straight back (::tsquery) rather than parsed by to_tsquery, which would stem the already stemmed words again.
   return runSearch(sql`replace(websearch_to_tsquery('english', ${q})::text, ' & ', ' | ')::tsquery`, opts)
 }
 
-async function runSearch(tsquery: SQL, opts: DocSearchOptions): Promise<DocSearchHit[]> {
+async function runSearch(tsquery: SQL, opts: DocSearchOptions): Promise<DocPassage[]> {
   const limit = Math.min(Math.max(Math.trunc(opts.limit ?? DOC_SEARCH_LIMIT_DEFAULT), 1), DOC_SEARCH_LIMIT_MAX)
   const forProduct = sourceScope(opts)
   const rows = await db.select({
@@ -67,6 +76,7 @@ async function runSearch(tsquery: SQL, opts: DocSearchOptions): Promise<DocSearc
     heading: docChunks.heading,
     url: docPages.url,
     snippet: sql<string>`ts_headline('english', ${docChunks.body}, ${tsquery}, ${HEADLINE_OPTIONS})`,
+    body: docChunks.body,
   })
     .from(docChunks)
     .innerJoin(docPages, eq(docPages.id, docChunks.pageId))
