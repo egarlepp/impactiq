@@ -9,6 +9,7 @@ import pt from './locales/pt/translation.json' with { type: 'json' }
 import it from './locales/it/translation.json' with { type: 'json' }
 import { crmWordingVariables, DEFAULT_CRM_PROVIDER, type CrmProviderId } from '../../shared/crmProvider.js'
 import { DEFAULT_TERMINOLOGY, terminologyWordingVariables, type Terminology } from '../../shared/terminology.js'
+import { DEFAULT_TRANSCRIPT_PROVIDER, transcriptWordingVariables, type TranscriptProviderId } from '../../shared/transcriptProvider.js'
 
 // Supported languages — English is the only one with a complete translation
 // today; the others fall back to English at the resource level until their
@@ -42,10 +43,15 @@ i18n.use(initReactI18next).init({
   supportedLngs: SUPPORTED_LANGUAGES.map((l) => l.code),
   // {{crm}} / {{crmShort}} name the install's CRM in every string; see
   // applyCrmWording() below. {{evalTerm}} / {{evalWork}} are the org's word
-  // for an evaluation; see applyTerminologyWording().
+  // for an evaluation; see applyTerminologyWording(). {{transcriptProvider}}
+  // names the call transcript provider; see applyTranscriptWording().
   interpolation: {
     escapeValue: false,
-    defaultVariables: { ...crmWordingVariables(DEFAULT_CRM_PROVIDER), ...terminologyWordingVariables(DEFAULT_TERMINOLOGY) },
+    defaultVariables: {
+      ...crmWordingVariables(DEFAULT_CRM_PROVIDER),
+      ...terminologyWordingVariables(DEFAULT_TERMINOLOGY),
+      ...transcriptWordingVariables(DEFAULT_TRANSCRIPT_PROVIDER),
+    },
   },
 })
 
@@ -73,6 +79,18 @@ export function applyTerminologyWording(terminology: Terminology) {
   const interp = i18n.options.interpolation ?? (i18n.options.interpolation = {})
   const cur = interp.defaultVariables ?? {}
   if (cur['evalTerm'] === next.evalTerm && cur['evalWork'] === next.evalWork) return
+  interp.defaultVariables = { ...cur, ...next }
+  i18n.emit('languageChanged', i18n.language)
+}
+
+// Point {{transcriptProvider}} at the active call transcript provider, the
+// same way as applyCrmWording(). Gong is the only provider today, so nothing
+// calls this yet; the provider switch will.
+export function applyTranscriptWording(provider: TranscriptProviderId) {
+  const next = transcriptWordingVariables(provider)
+  const interp = i18n.options.interpolation ?? (i18n.options.interpolation = {})
+  const cur = interp.defaultVariables ?? {}
+  if (cur['transcriptProvider'] === next.transcriptProvider) return
   interp.defaultVariables = { ...cur, ...next }
   i18n.emit('languageChanged', i18n.language)
 }

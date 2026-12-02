@@ -378,6 +378,6 @@ block (`src/shared/demoMeeting.ts`, `services/demos/meetings.ts`, migration 0200
 4. **Running a demo:** the presenter view for one monitor (floating mini window) and two or more (pop-out window), and
    the wrap-up into the activity.
 5. **AI and Documentation Sources:** Rescue Me, the prep brief, CriteriaIQ project requests.
-6. **Call Transcripts:** one provider at a time (Gong, Kaia, Granola or Microsoft Teams), switchable.
+6. **Call Transcripts:** one provider at a time (Gong, Kaia, Granola or Microsoft Teams), switchable. The provider's name in the text is already `{{transcriptProvider}}` (v1.500.1), so this phase only has to add ids to `src/shared/transcriptProvider.ts` and call `applyTranscriptWording()`.
 7. **Demos dashboards** (the per-person table is for leaders only), event webhooks and MCP tools.
 8. **Presenter extras:** phone companion, privacy key, offline queue.

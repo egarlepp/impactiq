@@ -1712,6 +1712,10 @@ says "SF") in every locale; i18next fills it from the active CRM with no extra `
 string"). Add a `_<providerId>` context variant only when the wording differs beyond the name, and pass
 `context: useCrmLabelContext()` for it.
 
+**So is the call transcript provider's name** *(v1.500.1+)*: write `{{transcriptProvider}}` (`src/shared/transcriptProvider.ts`,
+"Gong" today) in every string outside that provider's own settings card, errors, job and health lines.
+`transcriptProvider.test.ts` fails on a literal name anywhere else.
+
 The same rule extends to server-side error message keys returned in `{ error: 'errors.foo.bar' }` responses — the client renders them via `t()`, so the key must exist in all seven locales.
 
 ---
@@ -2075,6 +2079,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.500.0 (Demos: pick the Outlook meeting on Plan a Demo, or add a calendar block; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.500.1 (the call transcript provider's name is `{{transcriptProvider}}` in every locale, §15. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*
