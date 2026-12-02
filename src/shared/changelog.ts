@@ -15,6 +15,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.500.1',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'improvement', text: 'The call transcript provider\'s name on the Transcripts tab, AI Notes, AI Assessments and Role Management is now filled in from the provider in use instead of being written into the text. It still reads Gong, the only provider today.' },
+    ],
+  },
+  {
     version: '1.500.0',
     date: '2026-12-01',
     highlights: [
