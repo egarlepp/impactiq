@@ -1,0 +1,87 @@
+// The Outlook meeting a demo is for (docs/demos.md, phase 3). A presenter
+// picks one of their own upcoming meetings on the Plan a Demo form, and the
+// meeting's time and length become the demo's. A demo with no meeting can ask
+// for a block on the presenter's own calendar instead; nobody is invited.
+// Pure types and helpers, shared by the routes and the form.
+import { MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from './demoPlan.js'
+
+/** How far ahead the form offers meetings, in days. */
+export const DEMO_MEETING_DAYS_AHEAD = 14
+/** How far back, so a meeting that started earlier today is still offered. */
+export const DEMO_MEETING_HOURS_BACK = 12
+/** The most meetings the form is sent. */
+export const DEMO_MEETING_CHOICES_MAX = 200
+/** Outlook event ids are opaque; only their length is checked. */
+export const DEMO_MEETING_ID_MAX = 1024
+
+/** One of the caller's own Outlook meetings, as the form offers it. */
+export interface DemoMeetingChoice {
+  id: string
+  /** Null for a meeting marked private or confidential in Outlook: its subject is never sent. */
+  subject: string | null
+  isPrivate: boolean
+  start: string
+  end: string
+  /** The meeting's length, kept inside what a demo allows. */
+  minutes: number
+  /** One of the caller's demos already on this meeting, if any. */
+  demoId: string | null
+}
+
+/** What the form needs to know about the caller's calendar. */
+export interface DemoMeetingMeta {
+  /** A calendar is connected (or sample data stands in for one). */
+  connected: boolean
+  /** ImpactIQ may add events to the caller's calendar (My Settings, Outlook write-back). */
+  canWrite: boolean
+}
+
+/** What happened to the calendar block when a demo was saved. */
+export type DemoCalendarResult = 'created' | 'updated' | 'removed' | 'failed' | 'reconnect'
+
+/** The fields of a calendar event that decide whether it can be a demo's meeting. */
+export interface MeetingCandidate {
+  isAllDay?: boolean | null
+  isCancelled?: boolean | null
+  responseStatus?: string | null
+}
+
+/** A meeting the presenter could demo in: not all day, not cancelled, not declined. */
+export function isPickableMeeting(ev: MeetingCandidate): boolean {
+  return !ev.isAllDay && !ev.isCancelled && ev.responseStatus !== 'declined'
+}
+
+/** The demo length a meeting's start and end give, kept inside what a demo allows. */
+export function meetingMinutesBetween(start: string | Date, end: string | Date): number {
+  const s = start instanceof Date ? start.getTime() : Date.parse(start)
+  const e = end instanceof Date ? end.getTime() : Date.parse(end)
+  const minutes = Number.isNaN(s) || Number.isNaN(e) ? MIN_MEETING_MINUTES : Math.round((e - s) / 60_000)
+  return Math.min(MAX_MEETING_MINUTES, Math.max(MIN_MEETING_MINUTES, minutes))
+}
+
+/** The window of meetings the form offers, from a little before now. */
+export function demoMeetingWindow(now: Date = new Date()): { from: Date; to: Date } {
+  return {
+    from: new Date(now.getTime() - DEMO_MEETING_HOURS_BACK * 3_600_000),
+    to: new Date(now.getTime() + DEMO_MEETING_DAYS_AHEAD * 86_400_000),
+  }
+}
+
+export interface DemoMeetingDay {
+  /** Local calendar day, yyyy-MM-dd. */
+  day: string
+  meetings: DemoMeetingChoice[]
+}
+
+/** Meetings by local day, earliest first. `dayOf` turns a start time into the viewer's own calendar day. */
+export function groupMeetingsByDay(meetings: readonly DemoMeetingChoice[], dayOf: (iso: string) => string): DemoMeetingDay[] {
+  const sorted = [...meetings].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+  const out: DemoMeetingDay[] = []
+  for (const m of sorted) {
+    const day = dayOf(m.start)
+    const last = out[out.length - 1]
+    if (last && last.day === day) last.meetings.push(m)
+    else out.push({ day, meetings: [m] })
+  }
+  return out
+}

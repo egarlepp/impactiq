@@ -67,6 +67,12 @@ export interface DemoSummary {
   teamId: string
   /** The activity the demo was planned from, if any. */
   activityId: string | null
+  /**
+   * The Outlook meeting the demo is on, or null. `block` is true when ImpactIQ
+   * made it as a block on the owner's calendar. The id is sent only to the
+   * owner, for a meeting they picked, so the form can keep it; it is never shown.
+   */
+  meeting: { id: string | null; block: boolean } | null
   scheduledStart: string | null
   meetingMinutes: number | null
   /** The products the demo covers, in the order chosen. A product deleted since is gone from the list. */

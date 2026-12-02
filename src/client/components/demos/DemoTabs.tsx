@@ -2,7 +2,7 @@ import { useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import {
-  AlertTriangle, Building2, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, Circle, ClipboardCheck, Clock, Flag, FlaskConical, Flame, History, ListChecks, Lock,
+  AlertTriangle, Building2, CalendarCheck, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, Circle, ClipboardCheck, Clock, Flag, FlaskConical, Flame, History, ListChecks, Lock,
   MapPin, Pencil, PlayCircle, Presentation, Scissors, StickyNote, Tag, Target, User, Users,
 } from 'lucide-react'
 import { Button, buttonVariants } from '../ui/button.js'
@@ -57,6 +57,7 @@ export function DemoOverviewTab({ demo, onTab }: { demo: DemoDetail; onTab: (tab
   const facts: { icon: Icon; label: string; value: string }[] = [
     { icon: CalendarClock, label: t('demos.sheet.when'), value: demo.scheduledStart ? formatDemoTime(demo.scheduledStart, i18n.language) : t('demos.no_time') },
     { icon: Clock, label: t('demos.sheet.length'), value: demo.meetingMinutes === null ? t('demos.no_length') : t('demos.minutes', { count: demo.meetingMinutes }) },
+    ...(demo.meeting ? [{ icon: CalendarCheck, label: t('demos.meeting.fact'), value: t(demo.meeting.block ? 'demos.meeting.fact_block' : 'demos.meeting.fact_meeting') }] : []),
     { icon: Flame, label: t('demos.form.field_pain'), value: demo.painLabel ?? t('demos.sheet.not_set') },
     { icon: Target, label: t('demos.form.field_outcomes'), value: outcomes.join('; ') || t('demos.sheet.not_set') },
     { icon: User, label: t('demos.sheet.owner'), value: demo.ownerName },

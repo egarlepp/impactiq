@@ -39,8 +39,8 @@ export function DemoTemplateBar({ teamId, current, onApply, applied, skipped, ke
   applied: DemoTemplate | null
   /** Names of that template's products this team cannot plan with. */
   skipped: string[]
-  /** True when the meeting length was kept from the activity instead of the template. */
-  keptLength: boolean
+  /** Where the meeting length was kept from instead of the template: the activity or the picked Outlook meeting. */
+  keptLength: 'activity' | 'meeting' | null
 }) {
   const { t } = useTranslation()
   const [templates, setTemplates] = useState<DemoTemplate[] | null>(null)
@@ -153,7 +153,7 @@ export function DemoTemplateBar({ teamId, current, onApply, applied, skipped, ke
       {(applied || saved) && (
         <div className="mt-2 flex flex-wrap gap-1">
           {applied && <span className={INFO_PILL}><LayoutTemplate className="h-3 w-3" />{t('demos.templates.applied', { name: applied.name })}</span>}
-          {applied && keptLength && <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('demos.templates.kept_length')}</span>}
+          {applied && keptLength && <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t(keptLength === 'meeting' ? 'demos.templates.kept_length_meeting' : 'demos.templates.kept_length')}</span>}
           {applied && skipped.length > 0 && <span className={cn(WARN_PILL, 'shrink')}><AlertTriangle className="h-3 w-3 shrink-0" /><span className="min-w-0 break-words">{t('demos.templates.skipped', { names: skipped.join(', ') })}</span></span>}
           {saved && <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.templates.saved')}</span>}
         </div>
