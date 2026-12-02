@@ -8,6 +8,7 @@ import type { AddressInfo } from 'node:net'
 import type { TestDb } from '../db/testDb.js'
 import type { DemoDetail, DemoSummary } from '../../shared/demoRecord.js'
 import type { DemoRun, DemoRunView } from '../../shared/demoRun.js'
+import type { DocSearchHit } from '../../shared/docSources.js'
 
 vi.mock('../db/index.js', async () => {
   const actual = await vi.importActual<typeof import('../db/index.js')>('../db/index.js')
@@ -190,5 +191,48 @@ describe('running a demo', () => {
   it('answers 404 for a demo that does not exist', async () => {
     expect((await call(ids.rep, 'GET', `/${crypto.randomUUID()}/run`)).status).toBe(404)
     expect((await call(ids.rep, 'POST', `/not-an-id/run/start`)).status).toBe(404)
+  })
+})
+
+// v1.510.0: Rescue Me also reads the documentation copied for the demo's products.
+describe('Rescue Me from the documentation', () => {
+  const docs = (as: string, q: string) => call<DocSearchHit[]>(as, 'GET', `/${ids.demo}/run/docs?q=${encodeURIComponent(q)}`)
+
+  async function source(name: string, opts: { allProducts: boolean; productIds?: string[]; enabled?: boolean }, heading: string, body: string) {
+    const [src] = await testDb.insert(schema.docSources).values({
+      name, location: 'acme/docs', allProducts: opts.allProducts, enabled: opts.enabled ?? true, pageCount: 1,
+    }).returning()
+    if (opts.productIds?.length) await testDb.insert(schema.docSourceProducts).values(opts.productIds.map((productId) => ({ sourceId: src!.id, productId })))
+    const [page] = await testDb.insert(schema.docPages).values({
+      sourceId: src!.id, path: `${name}.md`, url: `https://example.com/${encodeURIComponent(name)}`, title: `${name} guide`, revision: 'r1', bytes: body.length, fetchedAt: new Date(),
+    }).returning()
+    await testDb.insert(schema.docChunks).values({ pageId: page!.id, sourceId: src!.id, position: 0, heading, body })
+  }
+
+  it('says there is none until a source covers the demo, then searches only those sources', async () => {
+    expect((await call<DemoRunView>(ids.rep, 'GET', `/${ids.demo}/run`)).json.data.docs).toBe(false)
+    // A source for a product the demo does not show, and a switched-off one, never count.
+    await source('Other product', { allProducts: false, productIds: [ids.other] }, 'Retention windows', 'Retention is kept for ninety days on the other product.')
+    await source('Switched off', { allProducts: true, enabled: false }, 'Retention windows', 'Retention is switched off here.')
+    expect((await call<DemoRunView>(ids.rep, 'GET', `/${ids.demo}/run`)).json.data.docs).toBe(false)
+    expect((await docs(ids.rep, 'retention')).json.data).toEqual([])
+
+    await source('Vault docs', { allProducts: false, productIds: [ids.vault] }, 'Retention windows', 'Vault keeps every backup for thirty days by default.')
+    await source('Platform docs', { allProducts: true }, 'Single sign-on', 'Every person signs in with single sign-on. Retention of sessions is eight hours.')
+    expect((await call<DemoRunView>(ids.rep, 'GET', `/${ids.demo}/run`)).json.data.docs).toBe(true)
+
+    const found = await docs(ids.rep, 'retention')
+    expect(found.status).toBe(200)
+    expect(found.json.data.map((h) => h.sourceName).sort()).toEqual(['Platform docs', 'Vault docs'])
+    // The heading match ranks first, and the passage marks the matched word.
+    expect(found.json.data[0]!.sourceName).toBe('Vault docs')
+    expect(found.json.data[0]!.url).toBe('https://example.com/Vault%20docs')
+    expect(found.json.data.find((h) => h.sourceName === 'Platform docs')!.snippet).toContain('⟦Retention⟧')
+  })
+
+  it('is open to anyone who can read the demo and to nobody else, and needs a question', async () => {
+    expect((await docs(ids.peer, 'single sign-on')).json.data.map((h) => h.heading)).toEqual(['Single sign-on'])
+    expect((await docs(ids.outsider, 'retention')).status).not.toBe(200)
+    expect((await docs(ids.rep, '   ')).status).toBe(400)
   })
 })

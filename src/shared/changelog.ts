@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.510.0',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'feature', text: "Demos: Rescue Me in the presenter view also searches the documentation copied for the demo's products. Under the saved answers it shows the matching passages, with the matched words marked and a link to the page." },
+      { category: 'improvement', text: 'Rescue Me still makes no AI call: the documentation is searched by word, and only when you click Find.' },
+    ],
+  },
+  {
     version: '1.509.2',
     date: '2026-12-02',
     highlights: [

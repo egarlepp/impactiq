@@ -603,8 +603,23 @@ and the search is Postgres full-text search.
   delete|sync`.
 - **Demo Data** adds two sample sources (`services/demo/docSourceFixtures.ts`): invented pages for the generic demo
   products, marked `is_sample`. They are searchable, can't be edited or copied, and are removed by that flag.
-- **Not built yet:** Rescue Me reading these pages in the presenter view, the Ask AI button (one `runAi()` call, only
+- **Not built yet:** the Ask AI button (one `runAi()` call, only
   on a click), other source kinds (a website, Context7, file upload), and a GitHub tile on App Health.
+
+### Rescue Me from the documentation (v1.510.0)
+
+In the presenter view, **Find** in Rescue Me also searches the copied documentation. **No AI call.**
+
+- `GET /api/demos/:id/run` sends `docs: boolean` (`docsAvailable()`): an enabled source with at least one page covers
+  one of the demo's products or every product. Rescue Me shows its search box when there are saved answers or `docs`.
+- `GET /api/demos/:id/run/docs?q=` (`routes/demoRun.ts`): `searchDocs(q, { productIds })` over the demo's products, at
+  most `DEMO_RUN_DOC_HITS` (4) passages. Anyone who can read the demo may ask; 40 requests a minute per person. It is
+  called once per click of Find, never while typing.
+- `searchDocs()` takes `productIds` for several products at once (`sourceScope()` in `services/docSources/search.ts`);
+  an empty list leaves only the sources for every product.
+- The panel lists saved answers first, then **From the documentation**: heading, the passage with matched words marked
+  (`splitDocSnippet()`), the page and source names and a link that opens the page in a new tab.
+- Not done yet: the same search in the Demo Library, and **Ask AI** (one `runAi()` call on a click, over these passages).
 
 ## Phases still to build
 5. **The rest of phase 5:** Rescue Me over the copied documentation, Ask AI, the prep brief, CriteriaIQ project requests.

@@ -33,11 +33,18 @@ export interface DemoRun {
 /** A Rescue Me answer as the presenter view gets it, for the demo's products only. */
 export type DemoRunRescue = Pick<DemoRescueAnswer, 'id' | 'question' | 'answer' | 'keywords' | 'allProducts' | 'productIds'>
 
-/** What `GET /api/demos/:id/run` answers: the run (null before it starts) and the answers Rescue Me searches. */
+/**
+ * What `GET /api/demos/:id/run` answers: the run (null before it starts), the answers Rescue Me searches, and
+ * whether copied documentation covers the demo's products (v1.510.0), so Rescue Me offers to search it.
+ */
 export interface DemoRunView {
   run: DemoRun | null
   rescue: DemoRunRescue[]
+  docs: boolean
 }
+
+/** The most documentation passages Rescue Me shows for one question. */
+export const DEMO_RUN_DOC_HITS = 4
 
 export const DEMO_RUN_STEP_NOTE_MAX = 2000
 /** The most steps, notes or competitors one run keeps (a plan is far shorter). */

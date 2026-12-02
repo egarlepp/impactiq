@@ -8,7 +8,9 @@ import {
 // Full-text search over copied documentation sections (Postgres tsvector,
 // English stemming, no AI call). Headings weigh more than body text.
 // `productId` keeps the sources for that product plus the ones for every
-// product; without it every enabled source is searched.
+// product, and `productIds` does the same for several products (a demo's; an
+// empty list leaves only the sources for every product). Without either, every
+// enabled source is searched.
 //
 // Sections containing every word are preferred. When none do, any-word matches
 // are returned, best first, because a question asked out loud rarely uses the
@@ -20,7 +22,28 @@ const HEADLINE_OPTIONS = `StartSel=${DOC_SNIPPET_START}, StopSel=${DOC_SNIPPET_E
 
 export interface DocSearchOptions {
   productId?: string
+  /** Several products at once; wins over `productId`. */
+  productIds?: readonly string[]
   limit?: number
+}
+
+const LINKED = sql`EXISTS (SELECT 1 FROM doc_source_products dsp WHERE dsp.source_id = ${docSources.id})`
+const linkedTo = (productId: string): SQL => sql`EXISTS (SELECT 1 FROM doc_source_products dsp WHERE dsp.source_id = ${docSources.id} AND dsp.product_id = ${productId}::uuid)`
+
+/** Which sources a search reads. A source left with no product (its products were deleted) is never read. */
+function sourceScope(opts: Pick<DocSearchOptions, 'productId' | 'productIds'>): SQL {
+  const ids = opts.productIds ?? (opts.productId ? [opts.productId] : null)
+  if (ids === null) return sql`(${docSources.allProducts} OR ${LINKED})`
+  if (ids.length === 0) return sql`${docSources.allProducts}`
+  return sql`(${docSources.allProducts} OR ${sql.join(ids.map(linkedTo), sql` OR `)})`
+}
+
+/** Whether any copied page could answer for these products, so a screen offers the search only when it can find something. */
+export async function docsAvailable(productIds: readonly string[]): Promise<boolean> {
+  const [row] = await db.select({ id: docSources.id }).from(docSources)
+    .where(and(eq(docSources.enabled, true), sql`${docSources.pageCount} > 0`, sourceScope({ productIds })))
+    .limit(1)
+  return !!row
 }
 
 export async function searchDocs(query: string, opts: DocSearchOptions = {}): Promise<DocSearchHit[]> {
@@ -35,9 +58,7 @@ export async function searchDocs(query: string, opts: DocSearchOptions = {}): Pr
 
 async function runSearch(tsquery: SQL, opts: DocSearchOptions): Promise<DocSearchHit[]> {
   const limit = Math.min(Math.max(Math.trunc(opts.limit ?? DOC_SEARCH_LIMIT_DEFAULT), 1), DOC_SEARCH_LIMIT_MAX)
-  const forProduct = opts.productId
-    ? sql`(${docSources.allProducts} OR EXISTS (SELECT 1 FROM doc_source_products dsp WHERE dsp.source_id = ${docSources.id} AND dsp.product_id = ${opts.productId}::uuid))`
-    : sql`(${docSources.allProducts} OR EXISTS (SELECT 1 FROM doc_source_products dsp WHERE dsp.source_id = ${docSources.id}))`
+  const forProduct = sourceScope(opts)
   const rows = await db.select({
     chunkId: docChunks.id,
     sourceId: docSources.id,
