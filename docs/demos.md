@@ -393,6 +393,13 @@ A demo keeps the Subtype of the demo, taken from the Subtypes of the team's demo
   Activity. The requirement is the form's; the route only refuses an id the team does not offer
   (`errors.demos.subtype_not_available`), so demos planned before this still save from other screens. A demo planned
   from an activity starts with that activity's Subtype (`DemoActivityLink.subtypeId`).
+- **Pipeline Influenced** (v1.502.0): `DemoSummary.pipeline` is `{ acv, key }` when the demo's activity is on an
+  Opportunity (a HubSpot Deal is stored as one) and has an ACV (`activities.acv`); `pipelineOf()` in `routes/demos.ts`.
+  The key is a hash of the Opportunity id, so two demos on one Opportunity can be told from two Opportunities while the
+  CRM id stays on the activity. Like the activity's hours, a teammate gets it only once the activity is submitted. Demo
+  Details shows it, and `demoMetrics().pipelineThisWeek` is the metric card: demos whose meeting fell in this week and
+  has ended, not abandoned and not a no-show or rescheduled, each Opportunity once at its highest ACV. Shown in USD
+  (`formatDemoAcv()`), the same as the Activities page's ACV figures; there is no display-currency conversion here.
 - **A linked activity's Subtype wins** (v1.502.0): when the demo's activity has a Subtype, every read shows that one
   (`DemoSummary.subtypeFromActivity`), so a Subtype set or changed on the activity shows on the demo, including demos
   planned before v1.501.0. The form then shows the field locked ("change it on the activity"). Like everything taken

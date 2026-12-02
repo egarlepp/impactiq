@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { Router, type NextFunction, type Request, type Response } from 'express'
 import { z } from 'zod'
 import { and, asc, desc, eq, inArray, ne, or, sql } from 'drizzle-orm'
@@ -13,7 +14,7 @@ import type { DemoStep } from '../../shared/demoSteps.js'
 import {
   cleanDemoRoles, cleanExpectedOutcomes, DEMO_ATTACHED_NOTES_MAX, DEMO_LIST_MAX, DEMO_NOTE_CHOICES_MAX, DEMO_NOTE_SNIPPET_MAX, DEMO_NOTES_MAX, DEMO_OUTCOME_OTHER_MAX, DEMO_ROLES_PER_DEMO_MAX,
   DEMO_HISTORY_MAX, DEMO_TITLE_MAX, EXPECTED_OUTCOME_KEYS,
-  type DemoActivityLink, type DemoActivityRef, type DemoDetail, type DemoHistory, type DemoHistoryGroup, type DemoNoteRef, type DemoPlanningOptions, type DemoProductRef, type DemoProjectRef, type DemoSummary,
+  type DemoActivityLink, type DemoActivityRef, type DemoDetail, type DemoHistory, type DemoHistoryGroup, type DemoNoteRef, type DemoPipeline, type DemoPlanningOptions, type DemoProductRef, type DemoProjectRef, type DemoSummary,
 } from '../../shared/demoRecord.js'
 import {
   cleanFollowUps, DEMO_FOLLOW_UP_TEXT_MAX, DEMO_FOLLOW_UPS_MAX, DEMO_NEXT_STEP_MAX, DEMO_OUTCOME_KEYS, DEMO_OUTCOME_SUMMARY_MAX, isDemoOutcomeKey,
@@ -151,6 +152,17 @@ async function productRefs(demoIds: readonly string[]): Promise<Map<string, Demo
   return out
 }
 
+/**
+ * The ACV of the Opportunity (or Deal) on the demo's activity, when it has
+ * one. The key tells two demos on the same Opportunity apart from two
+ * Opportunities without sending the CRM id: ids stay on the activity.
+ */
+function pipelineOf(a: { whatType: string | null; whatId: string | null; acv: string | null }): DemoPipeline | null {
+  const acv = Number(a.acv)
+  if (a.whatType !== 'Opportunity' || !a.whatId || !Number.isFinite(acv) || acv <= 0) return null
+  return { acv, key: createHash('sha256').update(a.whatId).digest('hex').slice(0, 16) }
+}
+
 async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary[]> {
   if (rows.length === 0) return []
   const activityIds = rows.flatMap((r) => (r.activityId ? [r.activityId] : []))
@@ -161,6 +173,7 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
       id: activities.id, userId: activities.userId, status: activities.status, effortHours: activities.effortHours,
       whatType: activities.crmWhatType, whatName: activities.crmWhatName, accountName: activities.crmAccountName,
       subtypeId: activities.subtypeId, subtypeName: activities.subtypeName,
+      whatId: activities.crmWhatId, acv: activities.acv,
     }).from(activities).where(inArray(activities.id, activityIds)),
   ])
   const ownerName = new Map(owners.map((o) => [o.id, o.name]))
@@ -200,6 +213,7 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     subtypeFromActivity: !!a?.subtypeName,
     effortHours: a ? Number(a.effortHours) : null,
     crm: a && (a.whatName || a.accountName) ? { whatType: a.whatType, whatName: a.whatName, accountName: a.accountName } : null,
+    pipeline: a ? pipelineOf(a) : null,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
     }

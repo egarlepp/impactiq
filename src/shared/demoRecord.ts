@@ -100,6 +100,8 @@ export interface DemoSummary {
   effortHours: number | null
   /** The Opportunity (or other record) and Account on the linked activity. */
   crm: DemoCrmContext | null
+  /** The ACV of the Opportunity on the linked activity; null when there is none. */
+  pipeline: DemoPipeline | null
   createdAt: string
   updatedAt: string
 }
@@ -109,6 +111,13 @@ export interface DemoCrmContext {
   whatType: string | null
   whatName: string | null
   accountName: string | null
+}
+
+/** Pipeline a demo influenced: the linked activity's Opportunity ACV. */
+export interface DemoPipeline {
+  acv: number
+  /** Same for every demo on the same Opportunity, so its ACV is counted once. Not the CRM id. */
+  key: string
 }
 
 /** The Project (evaluation) on the linked activity, as last refreshed from the CRM. */

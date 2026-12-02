@@ -81,3 +81,12 @@ export function DemoTemplateMark({ demo, className = 'h-3.5 w-3.5' }: { demo: Pi
     </span>
   )
 }
+
+/** An ACV as money (USD, like the Activities page's ACV figures), compact for a metric card. */
+export function formatDemoAcv(acv: number, language: string, compact = false): string {
+  try {
+    return new Intl.NumberFormat(language, { style: 'currency', currency: 'USD', maximumFractionDigits: compact && acv >= 1000 ? 1 : 0, ...(compact ? { notation: 'compact' as const } : {}) }).format(acv)
+  } catch {
+    return 'USD ' + Math.round(acv).toLocaleString('en-US')
+  }
+}

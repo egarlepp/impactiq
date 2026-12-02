@@ -556,6 +556,19 @@ describe('reviewing a demo and its history', () => {
     expect([none.effortHours, none.crm, none.activity, none.project]).toEqual([null, null, null, null])
   })
 
+  it('sends the Opportunity\'s ACV as pipeline, with one key per Opportunity and never its id', async () => {
+    await testDb.update(schema.activities).set({ acv: '180000.00' }).where(eq(schema.activities.crmWhatId, 'OPP-1'))
+    const first = (await call<DemoDetail>(ids.rep, 'GET', `/${demo.first}`)).json.data
+    const second = (await call<DemoDetail>(ids.rep, 'GET', `/${demo.second}`)).json.data
+    expect(first.pipeline).toMatchObject({ acv: 180000 })
+    expect(second.pipeline).toEqual(first.pipeline)
+    expect(JSON.stringify(first.pipeline)).not.toContain('OPP-1')
+    // No ACV, no activity, or an Account instead of an Opportunity: nothing.
+    expect((await call<DemoDetail>(ids.rep, 'GET', `/${demo.unlinked}`)).json.data.pipeline).toBeNull()
+    await testDb.update(schema.activities).set({ acv: null }).where(eq(schema.activities.crmWhatId, 'OPP-1'))
+    expect((await call<DemoDetail>(ids.rep, 'GET', `/${demo.first}`)).json.data.pipeline).toBeNull()
+  })
+
   it('keeps a teammate\'s draft activity out of the demo', async () => {
     const id = (await call<DemoSummary>(ids.peer, 'POST', '/', {
       teamId: ids.team, title: 'Draft one', productIds: [ids.shield], activityId: await activityFor(ids.peer, ids.team, 'Draft one', opp, 'draft'),

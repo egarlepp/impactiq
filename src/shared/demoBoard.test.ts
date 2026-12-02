@@ -57,11 +57,27 @@ describe('demoBoard', () => {
       upcoming: 5, minutesToNext: 0, needsReview: 1, completedToday: 1,
       // This week: soon 1 + later-today 1 + friday 1.5 + monday-ended 2 (logged effort); the abandoned one is left out.
       hoursThisWeek: 5.5,
+      pipelineThisWeek: 0,
       // The quarter also has next-week (1) and October's (0.5).
       quarterDemos: 6, quarterHours: 7,
     })
     expect(demoMetrics([demo('x', null)], now).minutesToNext).toBeNull()
     expect(demoMetrics([demo('x', at(2, 12))], now).minutesToNext).toBe(120)
+  })
+
+  it('counts each Opportunity once in the week\'s pipeline, for demos done only', () => {
+    const acme = { acv: 180000, key: 'acme' }
+    const done = (id: string, extra: Record<string, unknown> = {}) => ({ ...demo(id, at(30, 9, 10)), outcome: null, pipeline: acme, ...extra })
+    expect(demoMetrics([
+      done('a'),
+      done('b', { pipeline: { acv: 200000, key: 'acme' } }), // the same Opportunity: its highest ACV, once
+      done('c', { pipeline: { acv: 50000, key: 'beta' }, status: 'completed', outcome: 'landed_well' }),
+      done('no-show', { pipeline: { acv: 9000, key: 'gamma' }, status: 'completed', outcome: 'no_show' }),
+      done('dropped', { pipeline: { acv: 7000, key: 'delta' }, status: 'abandoned' }),
+      done('none', { pipeline: null }),
+      { ...demo('friday', at(4, 9)), outcome: null, pipeline: { acv: 4000, key: 'later' } }, // not held yet
+      { ...demo('october', at(20, 9, 9)), outcome: null, pipeline: { acv: 3000, key: 'old' } }, // another week
+    ], now).pipelineThisWeek).toBe(250000)
   })
 })
 

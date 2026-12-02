@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle, Building2, CalendarCheck, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, Circle, ClipboardCheck, Clock, ClosedCaption, Flag, FlaskConical, Flame, History, ListChecks, Lock,
-  MapPin, MonitorPlay, Pencil, PlayCircle, Presentation, Scissors, StickyNote, Tag, Target, User, Users,
+  MapPin, MonitorPlay, Pencil, PlayCircle, Presentation, Scissors, StickyNote, Tag, Target, TrendingUp, User, Users,
 } from 'lucide-react'
 import { Button, buttonVariants } from '../ui/button.js'
 import { DynamicIcon, getIconComponent } from '../ui/icon-picker.js'
@@ -14,7 +14,7 @@ import { useCrmLabelContext } from '../../store/crmProvider.js'
 import { demoPhase, type DemoDetail, type DemoHistory, type DemoHistoryActivity, type DemoHistoryGroup, type DemoSummary } from '../../../shared/demoRecord.js'
 import { followUpProgress } from '../../../shared/demoReview.js'
 import { NoteTitle } from './DemoNotePicker.js'
-import { CARD, INFO_PILL, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDemoDay, formatDemoTime, localDay } from './demoUi.js'
+import { CARD, INFO_PILL, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDemoAcv, formatDemoDay, formatDemoTime, localDay } from './demoUi.js'
 
 // The Demos page's tabs other than the run sheet and the review: Overview,
 // Lifecycle, Projects, History and Notes. Each reads the demo the page already
@@ -61,6 +61,7 @@ export function DemoOverviewTab({ demo, onTab }: { demo: DemoDetail; onTab: (tab
     ...(demo.subtypeName ? [{ icon: MonitorPlay, label: t('demos.form.field_subtype'), value: demo.subtypeName }] : []),
     { icon: Flame, label: t('demos.form.field_pain'), value: demo.painLabel ?? t('demos.sheet.not_set') },
     { icon: Target, label: t('demos.form.field_outcomes'), value: outcomes.join('; ') || t('demos.sheet.not_set') },
+    ...(demo.pipeline ? [{ icon: TrendingUp, label: t('demos.overview.pipeline'), value: formatDemoAcv(demo.pipeline.acv, i18n.language) }] : []),
     { icon: User, label: t('demos.sheet.owner'), value: demo.ownerName },
   ]
   return (
