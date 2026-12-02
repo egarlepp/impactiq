@@ -70,6 +70,7 @@ export interface Activity {
   // demo planned from this activity, if any (the card's demo button).
   activityTypeIsDemo?: boolean
   demoId?: string | null
+  demoNeedsReview?: boolean
   // v1.256.0: optional Subtype selection under activityTypeId — see
   // teamActivityTypeSubtypes / ActivityForm.tsx's Subtype picker.
   subtypeId?: string | null

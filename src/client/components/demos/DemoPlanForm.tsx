@@ -19,7 +19,7 @@ import {
 import { DemoNotePicker } from './DemoNotePicker.js'
 import { DemoTemplateBar } from './DemoTemplateBar.js'
 import { demoTemplateChoices, type DemoTemplate } from '../../../shared/demoTemplate.js'
-import { groupMeetingsByDay, type DemoCalendarResult, type DemoMeetingChoice, type DemoMeetingMeta } from '../../../shared/demoMeeting.js'
+import { groupMeetingsByDay, meetingMinutesBetween, type DemoCalendarResult, type DemoMeetingChoice, type DemoMeetingMeta, type DemoMeetingPrefill } from '../../../shared/demoMeeting.js'
 import { CARD, ERROR_BOX, INFO_PILL, MUTED_PILL, OK_PILL, ProductIcon, WARN_PILL, fromLocalInput, localDay, toLocalInput } from './demoUi.js'
 
 // Plan a Demo, and the same form to change a planned demo. The products, the
@@ -33,21 +33,23 @@ const CHECK = 'h-4 w-4 rounded border-gray-300 dark:border-gray-600'
 const SECTION_TITLE = 'mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100'
 const HINT = 'text-xs text-gray-500 dark:text-gray-400'
 
-export function DemoPlanForm({ teamId, demo, activity }: {
+export function DemoPlanForm({ teamId, demo, activity, fromMeeting }: {
   /** The team the demo is planned for (the demo's own team when editing). */
   teamId: string
   /** The demo being changed, or undefined to plan a new one. */
   demo?: DemoSummary & { attachedNotes?: DemoNoteRef[] }
   /** The activity a new demo is planned from: it gives the name, time and length to start with. */
   activity?: DemoActivityLink
+  /** The suggested meeting a new demo is planned on: the form opens with it picked. */
+  fromMeeting?: DemoMeetingPrefill
 }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const [options, setOptions] = useState<DemoPlanningOptions | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [title, setTitle] = useState(demo?.title ?? activity?.title ?? '')
-  const [when, setWhen] = useState(toLocalInput(demo?.scheduledStart ?? activity?.scheduledStart ?? null))
-  const [minutes, setMinutes] = useState<number | null>(demo ? demo.meetingMinutes : activity?.meetingMinutes ?? 60)
+  const [title, setTitle] = useState(demo?.title ?? activity?.title ?? fromMeeting?.title?.slice(0, DEMO_TITLE_MAX) ?? '')
+  const [when, setWhen] = useState(toLocalInput(demo?.scheduledStart ?? activity?.scheduledStart ?? fromMeeting?.start ?? null))
+  const [minutes, setMinutes] = useState<number | null>(demo ? demo.meetingMinutes : activity?.meetingMinutes ?? (fromMeeting ? meetingMinutesBetween(fromMeeting.start, fromMeeting.end) : 60))
   const [productIds, setProductIds] = useState<string[]>(demo?.products.map((p) => p.id) ?? [])
   const [roles, setRoles] = useState<string[]>(demo?.roles ?? [])
   const [painId, setPainId] = useState<string | null>(demo?.painId ?? null)
@@ -67,7 +69,7 @@ export function DemoPlanForm({ teamId, demo, activity }: {
   const fromActivity = !!activity || !!demo?.activityId
   const [meetings, setMeetings] = useState<DemoMeetingChoice[] | null>(null)
   const [calendar, setCalendar] = useState<DemoMeetingMeta>({ connected: false, canWrite: false })
-  const [meetingId, setMeetingId] = useState<string | null>(demo?.meeting?.id ?? null)
+  const [meetingId, setMeetingId] = useState<string | null>(demo?.meeting?.id ?? fromMeeting?.id ?? null)
   const [block, setBlock] = useState(!!demo?.meeting?.block)
   // Set when the demo saved but its calendar block did not: the form gives way to that message.
   const [savedWith, setSavedWith] = useState<{ id: string; calendar: DemoCalendarResult } | null>(null)

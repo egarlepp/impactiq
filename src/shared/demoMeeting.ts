@@ -28,6 +28,27 @@ export interface DemoMeetingChoice {
   demoId: string | null
 }
 
+/**
+ * What Plan a Demo starts from when it is opened from a suggested meeting on
+ * the Activities page. Handed over in the router's state, never in the URL.
+ */
+export interface DemoMeetingPrefill {
+  id: string
+  /** Null for a private meeting: its subject is not carried along. */
+  title: string | null
+  start: string
+  end: string
+}
+
+export function isDemoMeetingPrefill(v: unknown): v is DemoMeetingPrefill {
+  if (typeof v !== 'object' || v === null) return false
+  const m = v as Record<string, unknown>
+  return typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= DEMO_MEETING_ID_MAX
+    && (m['title'] === null || typeof m['title'] === 'string')
+    && typeof m['start'] === 'string' && !Number.isNaN(Date.parse(m['start']))
+    && typeof m['end'] === 'string' && !Number.isNaN(Date.parse(m['end']))
+}
+
 /** What the form needs to know about the caller's calendar. */
 export interface DemoMeetingMeta {
   /** A calendar is connected (or sample data stands in for one). */

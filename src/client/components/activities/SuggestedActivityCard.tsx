@@ -17,6 +17,7 @@ import type { Activity } from '../../hooks/useActivities.js'
 import { useTeamProducts } from '../../hooks/useProducts.js'
 import { useCurrentUser } from '../../hooks/useCurrentUser.js'
 import { formatTimeInTZ } from '../../lib/tz.js'
+import { DemoButton, useCanPlanDemos } from '../demos/DemoActivityButton.js'
 
 interface Props {
   suggestion: Suggestion
@@ -141,6 +142,7 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
   // the background/border defer to the Non-Activity gray-out, since that
   // treatment already communicates "excluded" on its own.
   const isPrivate = suggestion.isPrivate
+  const canPlanDemos = useCanPlanDemos()
   const tintStyle = isNonActivity
     ? undefined
     : isPrivate && nonActivityColor
@@ -396,6 +398,14 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
             >
               {t('activity.suggested.unmatched')}
             </Badge>
+          )}
+          {canPlanDemos && !isNonActivity && suggestion.suggestedActivityTypeIsDemo && (
+            <DemoButton
+              start={suggestion.start} end={suggestion.end}
+              demoId={suggestion.demoId ?? null} needsReview={!!suggestion.demoNeedsReview}
+              planTo="/demos/new"
+              planState={{ teamId, meeting: { id: suggestion.outlookEventId, title: isPrivate ? null : suggestion.subject, start: suggestion.start, end: suggestion.end } }}
+            />
           )}
           {suggestion.suggestionSource === 'keyword' ? (
             <button

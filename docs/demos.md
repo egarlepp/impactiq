@@ -186,11 +186,19 @@ Phase 2 is complete with this.
   Activity Types (shown while Demos is on). Migration 0195 marks types named "Demo" once, and new teams' default Demo
   type starts marked; after that only the checkbox decides, never the name. Carried by Activity Types Export / Import
   (a file without the field leaves the team's setting alone).
-- **The button** (`components/demos/DemoActivityButton.tsx`, on `ActivityCard`): shown to the activity's owner when
-  Demos is on, the type is a demo type and they have the `demos` page. `demoActivityAction()`
-  (`src/shared/demoRecord.ts`) names it: Plan a Demo until an hour before the start, Start a Demo until the end, then
-  Review demo (a demo was planned from it) or Log a demo (none was). It opens the demo, or `/demos/new?activityId=`.
-  Start a Demo opens the run sheet for now; running a demo is phase 4.
+- **The button** (`components/demos/DemoActivityButton.tsx`, on `ActivityCard` and, since v1.501.0, on
+  `SuggestedActivityCard`): shown to the owner when Demos is on, the (suggested) type is a demo type and they have the
+  `demos` page. With no demo it is the **Plan a Demo** pill (monitor-activity icon), whatever the time. With a demo the
+  pill gives way to a monitor-check icon with a hover message that opens the demo; it is filled in the review colour
+  while `demoNeedsReview()` holds and then opens the Review tab. In the hour before the meeting it is the Start a Demo
+  pill, which opens the run sheet for now; running a demo is phase 4.
+- **From a logged activity** the pill opens `/demos/new?activityId=`. **From a suggested meeting** (not logged yet) it
+  opens `/demos/new` with the meeting in the router's state (`DemoMeetingPrefill`, never in the URL; a private
+  meeting's subject is not carried), and the form starts with that meeting picked, so the demo is saved on it like any
+  picked meeting. `GET /api/outlook/suggestions` sends `suggestedActivityTypeIsDemo`, `demoId` and `demoNeedsReview`
+  (`demoStateOnMeetings()`, the caller's own demos only, never when reading someone else's calendar), and
+  `GET /api/activities` sends `demoNeedsReview` beside `demoId`. When the meeting is later logged as an activity,
+  `adoptDemoForActivity()` makes the demo that activity's.
 - **One demo per activity:** `demos.activity_id` with a unique index. `GET /api/demos/activity/:activityId` (owner only)
   gives the name, time and length the form starts from and the demo already planned; `POST /api/demos` takes
   `activityId` (own activity, same team) and answers 409 `errors.demos.activity_has_demo` with `meta.demoId` for a
