@@ -105,6 +105,8 @@ export interface DemoSummary {
   /** When the presenter started running the demo and when they ended it (src/shared/demoRun.ts). */
   runStartedAt: string | null
   runEndedAt: string | null
+  /** When the owner last added the wrap-up to the linked activity (src/shared/demoWrapup.ts). */
+  wrappedUpAt: string | null
   createdAt: string
   updatedAt: string
 }

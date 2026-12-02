@@ -1983,6 +1983,10 @@ export const demos = pgTable('demos', {
   runPausedSeconds: integer('run_paused_seconds').notNull().default(0),
   runPauseCount: integer('run_pause_count').notNull().default(0),
   runState: jsonb('run_state').$type<Record<string, unknown>>().notNull().default({}),
+  // The wrap-up into the linked activity (v1.507.0, src/shared/demoWrapup.ts):
+  // when it was last added and the text that went into the activity's notes.
+  wrapupAt: timestamp('wrapup_at', { withTimezone: true }),
+  wrapupText: text('wrapup_text').notNull().default(''),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })

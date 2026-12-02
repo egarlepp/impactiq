@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.507.0',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'feature', text: 'Demos: Add to the Activity on the Review tab puts a summary of the demo into the notes of the activity it was planned from. Tick a part and its field opens, filled in from your review and the run; edit it and read the text before you add it.' },
+      { category: 'feature', text: 'Demos: From Transcript fills the ticked fields for you. Paste or upload the call\'s transcript, or use a linked call recording, and one AI read drafts the outcome, summary, next step, follow-ups and competitors for you to edit. The transcript is not kept.' },
+      { category: 'feature', text: 'Demos: the same card can set the activity\'s hours to the time presented. Your step notes stay out unless you tick them, and adding the summary again replaces the earlier text.' },
+      { category: 'improvement', text: 'Activities: the demo button now sits under the time on demo activities and reads Plan Demo.' },
+    ],
+  },
+  {
     version: '1.506.0',
     date: '2026-12-02',
     highlights: [

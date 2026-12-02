@@ -35,7 +35,7 @@ const stateSchema = z.object({
   competitorIds: z.array(id).max(DEMO_RUN_KEYS_MAX),
 }).partial()
 
-async function loadDemo(req: Request, res: Response, write: boolean): Promise<DemoRow | null> {
+export async function loadDemo(req: Request, res: Response, write: boolean): Promise<DemoRow | null> {
   const demoId = uuid.safeParse((req.params as Record<string, string | undefined>)['id'])
   if (!demoId.success) { res.status(404).json(notFound); return null }
   const [row] = await db.select().from(demos).where(eq(demos.id, demoId.data)).limit(1)

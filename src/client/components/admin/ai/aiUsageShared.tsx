@@ -3,6 +3,7 @@ import {
   Activity,
   CheckCircle2,
   ClipboardCheck,
+  ClipboardPaste,
   Link as LinkIcon,
   ListChecks,
   MessageSquare,
@@ -28,6 +29,7 @@ export const FEATURE_ICONS: Record<AiFeature, LucideIcon> = {
   activity_ai_notes: Sparkles,
   activity_ai_assessments: ClipboardCheck,
   demo_assessment: GraduationCap,
+  demo_wrapup: ClipboardPaste,
 }
 
 // Usage rows also carry features that aren't routable (the provider test).

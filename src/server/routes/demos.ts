@@ -23,6 +23,7 @@ import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
 import { demoTemplatesRouter, readableDemoTemplate } from './demoTemplates.js'
 import { demoLibraryRouter } from './demoLibrary.js'
 import { demoRunRouter } from './demoRun.js'
+import { demoWrapupRouter } from './demoWrapup.js'
 import {
   demoCalendarMeta, demosOnMeetings, findDemoMeeting, listDemoMeetings, meetingChoice, removeDemoCalendarBlock, saveDemoCalendarBlock,
 } from '../services/demos/meetings.js'
@@ -57,6 +58,7 @@ demosRouter.use('/templates', demoTemplatesRouter)
 demosRouter.use('/library', demoLibraryRouter)
 // Running a demo (phase 4): /:id/run and what is under it.
 demosRouter.use('/:id/run', demoRunRouter)
+demosRouter.use('/:id/wrapup', demoWrapupRouter)
 
 const accessOf = (req: Request): DemosAccess => (req as DemosRequest).demosAccess!
 
@@ -219,6 +221,7 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     pipeline: a ? pipelineOf(a) : null,
     runStartedAt: r.runStartedAt ? r.runStartedAt.toISOString() : null,
     runEndedAt: r.runEndedAt ? r.runEndedAt.toISOString() : null,
+    wrappedUpAt: r.wrapupAt ? r.wrapupAt.toISOString() : null,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
     }

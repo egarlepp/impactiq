@@ -5471,7 +5471,11 @@
       "subtype_not_available": "Esse subtipo não é um dos subtipos de demo desta equipe. Escolha outro.",
       "run_invalid": "Não foi possível salvar. Recarregue a página e tente de novo.",
       "run_not_running": "Esta demo não está sendo apresentada agora.",
-      "run_closed": "Esta demo já foi apresentada ou revisada. Remova o resultado e redefina a execução para apresentá-la de novo."
+      "run_closed": "Esta demo já foi apresentada ou revisada. Remova o resultado e redefina a execução para apresentá-la de novo.",
+      "wrapup_too_early": "O resumo de uma demo é adicionado depois que a execução termina ou a revisão tem um resultado.",
+      "wrapup_invalid": "Não foi possível adicionar. Recarregue a página e tente de novo.",
+      "wrapup_no_activity": "Esta demo não tem uma atividade sua à qual adicionar.",
+      "wrapup_too_long": "As notas da atividade ficariam longas demais. Encurte as notas ou desmarque algo."
     },
     "products": {
       "import_invalid": "Escolha pelo menos um item para importar."
@@ -5875,7 +5879,7 @@
     "notes_title": "Minhas notas",
     "notes_body": "**Minhas notas** (barra lateral) é um registro contínuo e pesquisável das notas que você anexou às suas próprias atividades — as mesmas notas subjacentes da aba Notas de uma atividade individual, só que vistas todas juntas em um único lugar.\n\n#### Organizando e encontrando notas\nAgrupe as notas por tipo de vínculo (Opportunity/Account/Projeto) ou por Account, ordene por data ou nome, e pesquise no texto de cada nota. Use o botão de expandir/recolher tudo no cabeçalho da página para ver tudo de uma vez.\n\n#### Vendo as notas dos seus colegas\nAtive **Mostrar as notas de todos os colegas** para ampliar a lista para toda nota em atividades às quais você tem acesso de equipe, agrupadas com um nome de proprietário sob cada registro do {{crm}}. Uma nota fica visível para sua equipe por padrão; seu autor pode marcar qualquer nota como **Privada**, o que a restringe apenas a ele/ela e aos App Admins — uma nota privada nunca aparece na visão \"todos os usuários\" de mais ninguém, não importa quem esteja olhando.\n\n#### Enviando uma nota para o {{crm}}\nQualquer nota pode ser enviada ao {{crm}} como um `ContentNote` na sua Opportunity ou Account vinculada (ou, para um Project/Evaluation vinculado, anexada como uma atualização datada às Engineer Notes) — veja **Vinculando ao {{crm}}** acima para o panorama completo.\n\n#### Perguntar às notas\nO painel **Perguntar às notas** no final da página responde a uma pergunta usando suas próprias notas como fonte — nunca as de um colega, independentemente de \"Mostrar as notas de todos os colegas\" estar ativado. Escolha **Todas as notas** para pesquisar tudo o que você já escreveu, ou **Esta nota** para limitar a resposta apenas à que você está vendo — em ambos os casos, ela cita de qual(is) nota(s) a resposta veio, para que você possa ir direto à fonte.",
     "demos_title": "Planejar e conduzir demos",
-    "demos_body": "A página **Demos** (barra lateral, abaixo de Atividades) é onde você planeja uma demo, a conduz com um roteiro e registra o resultado. Ela aparece quando um App Admin ativa as demos (**Admin → Integrações → Configurações de demos**).\n\n#### Planejar uma demo\nClique em **Planejar uma demo**, ou no botão de demo de uma atividade cujo tipo esteja marcado como tipo de demo; a demo assume então o nome, o horário e a duração da atividade. Escolha um ou mais produtos, a duração da reunião, quem participa, a dor principal e os resultados esperados. O ImpactIQ monta o plano com as etapas de demo de cada produto e deixa de fora as etapas opcionais para caber na reunião. Você pode anexar suas próprias notas de Minhas notas. No formulário, **Reunião do Outlook** lista as suas próprias reuniões das próximas duas semanas: escolha uma e a demo assume o horário e a duração dela. Sem reunião, marque **Adicionar esta demo ao meu calendário do Outlook** para colocar um bloco no seu próprio calendário; ninguém é convidado, e a gravação no calendário do Outlook precisa estar ativada em Minhas configurações. Se a sua equipe usa subtipos, escolha também o **Subtipo de demo**: uma demo planejada a partir de uma atividade começa com o subtipo dessa atividade, e ele aparece em Detalhes da demo e no quadro da equipe. Na página Atividades, uma atividade ou uma reunião sugerida de um tipo de demo tem o botão Planejar uma demo. Quando já existe uma demo, um ícone de monitor a abre em vez disso e fica destacado enquanto a demo aguarda a sua revisão.\n\n#### Modelos de demo\nSalve as escolhas do formulário como modelo para começar a próxima demo: pessoal (só você), de equipe (gerenciado pelos líderes) ou de sistema (gerenciado pelos App Admins e por quem tem acesso aos Playbooks). Uma demo planejada a partir de um modelo mostra um ícone de modelo em seus cartões; passe o cursor para ver o nome.\n\n#### O roteiro\nAbra uma demo e escolha **Roteiro**: as etapas (o que dizer, o que fazer, o que fixar), as perguntas de descoberta, a pergunta de fechamento, as objeções prováveis e os cartões de concorrentes. Os ícones no topo levam a uma seção, e o último recolhe ou expande todas as seções. **Imprimir** gera uma página para levar.\n\n#### Apresentar a demo\nClique em **Iniciar demo** em uma demo, ou em **Iniciar uma demo** na atividade dela na hora anterior à reunião. A visão do apresentador mostra uma etapa por vez (o que dizer, o que fazer, o que fixar) com o relógio ao lado do tempo previsto. Avance com **Próxima**, **Voltar** e **Pular**, ou pelo teclado (pressione **?** para ver os atalhos), e escreva uma nota em qualquer etapa; só você vê essas notas. **Pausar** para o relógio. Com um segundo monitor, **Janela própria** passa a vista do apresentador para a sua própria janela; com um só monitor, **Janela flutuante** mantém o passo atual e o relógio numa janela pequena por cima do que está a mostrar (Chrome e Edge). Ao lado da etapa, o **Resgate** encontra uma resposta salva para uma pergunta que fizeram, e as objeções, os cartões de concorrentes e as perguntas de descoberta ficam a um clique; marque um concorrente que tenha surgido. Tudo é salvo conforme você avança, então dá para fechar a página e **Retomar demo** depois. **Encerrar demo** para o relógio e leva você à revisão, onde **A execução** mostra o tempo apresentado e as etapas mostradas ou puladas. **Redefinir execução** descarta um ensaio.\n\n#### Depois da demo\nUma demo mostra **Precisam de revisão** quando a reunião termina. Na aba **Revisão**, registre o resultado, um resumo, o próximo passo e os acompanhamentos. **Histórico** lista as atividades da mesma oportunidade. Na aba **Coaching** você pode executar uma avaliação por IA da transcrição da chamada: você recebe orientação, e as pontuações vão apenas para seus líderes. Ela só é executada quando você clica. Quando a atividade da demo está vinculada a uma oportunidade com ACV, os detalhes da demo o mostram como **Pipeline influenciado**, e os cartões de métricas somam o valor da semana das demos realizadas, contando cada oportunidade uma vez.\n\n#### Quem vê o quê\nColegas de equipe podem ler as demos uns dos outros; só o proprietário pode alterar a sua. Os líderes também têm **Quadro da equipe** e as pontuações da avaliação.\n\n#### Biblioteca de demos\n**Biblioteca de demos** (barra lateral, abaixo de Guia) mostra a demo completa de cada produto publicado, com suas respostas do Resgate, e uma pesquisa em todo o conteúdo. Use-a para se preparar antes de haver uma reunião para planejar.\n\n#### De onde vem o conteúdo\nÉ escrito em **Playbooks → Conteúdo de demos** (barra lateral, depois de Demos) pelos App Admins e por quem recebeu a página Playbooks em Gerenciamento de perfis: Etapas da demo, Perguntas de descoberta, Objeções, Fichas de concorrentes, Respostas Resgate, Papéis de demo, Dores do cliente. Só são oferecidos os produtos marcados como publicados.",
+    "demos_body": "A página **Demos** (barra lateral, abaixo de Atividades) é onde você planeja uma demo, a conduz com um roteiro e registra o resultado. Ela aparece quando um App Admin ativa as demos (**Admin → Integrações → Configurações de demos**).\n\n#### Planejar uma demo\nClique em **Planejar uma demo**, ou no botão de demo de uma atividade cujo tipo esteja marcado como tipo de demo; a demo assume então o nome, o horário e a duração da atividade. Escolha um ou mais produtos, a duração da reunião, quem participa, a dor principal e os resultados esperados. O ImpactIQ monta o plano com as etapas de demo de cada produto e deixa de fora as etapas opcionais para caber na reunião. Você pode anexar suas próprias notas de Minhas notas. No formulário, **Reunião do Outlook** lista as suas próprias reuniões das próximas duas semanas: escolha uma e a demo assume o horário e a duração dela. Sem reunião, marque **Adicionar esta demo ao meu calendário do Outlook** para colocar um bloco no seu próprio calendário; ninguém é convidado, e a gravação no calendário do Outlook precisa estar ativada em Minhas configurações. Se a sua equipe usa subtipos, escolha também o **Subtipo de demo**: uma demo planejada a partir de uma atividade começa com o subtipo dessa atividade, e ele aparece em Detalhes da demo e no quadro da equipe. Na página Atividades, uma atividade ou uma reunião sugerida de um tipo de demo tem o botão **Planejar uma demo** abaixo do horário. Quando já existe uma demo, um ícone de monitor a abre em vez disso e fica destacado enquanto a demo aguarda a sua revisão.\n\n#### Modelos de demo\nSalve as escolhas do formulário como modelo para começar a próxima demo: pessoal (só você), de equipe (gerenciado pelos líderes) ou de sistema (gerenciado pelos App Admins e por quem tem acesso aos Playbooks). Uma demo planejada a partir de um modelo mostra um ícone de modelo em seus cartões; passe o cursor para ver o nome.\n\n#### O roteiro\nAbra uma demo e escolha **Roteiro**: as etapas (o que dizer, o que fazer, o que fixar), as perguntas de descoberta, a pergunta de fechamento, as objeções prováveis e os cartões de concorrentes. Os ícones no topo levam a uma seção, e o último recolhe ou expande todas as seções. **Imprimir** gera uma página para levar.\n\n#### Apresentar a demo\nClique em **Iniciar demo** em uma demo, ou em **Iniciar uma demo** na atividade dela na hora anterior à reunião. A visão do apresentador mostra uma etapa por vez (o que dizer, o que fazer, o que fixar) com o relógio ao lado do tempo previsto. Avance com **Próxima**, **Voltar** e **Pular**, ou pelo teclado (pressione **?** para ver os atalhos), e escreva uma nota em qualquer etapa; só você vê essas notas. **Pausar** para o relógio. Com um segundo monitor, **Janela própria** passa a vista do apresentador para a sua própria janela; com um só monitor, **Janela flutuante** mantém o passo atual e o relógio numa janela pequena por cima do que está a mostrar (Chrome e Edge). Ao lado da etapa, o **Resgate** encontra uma resposta salva para uma pergunta que fizeram, e as objeções, os cartões de concorrentes e as perguntas de descoberta ficam a um clique; marque um concorrente que tenha surgido. Tudo é salvo conforme você avança, então dá para fechar a página e **Retomar demo** depois. **Encerrar demo** para o relógio e leva você à revisão, onde **A execução** mostra o tempo apresentado e as etapas mostradas ou puladas. **Redefinir execução** descarta um ensaio.\n\n#### Depois da demo\nUma demo mostra **Precisam de revisão** quando a reunião termina. Na aba **Revisão**, registre o resultado, um resumo, o próximo passo e os acompanhamentos. **Histórico** lista as atividades da mesma oportunidade. Na aba **Coaching** você pode executar uma avaliação por IA da transcrição da chamada: você recebe orientação, e as pontuações vão apenas para seus líderes. Ela só é executada quando você clica. Quando a atividade da demo está vinculada a uma oportunidade com ACV, os detalhes da demo o mostram como **Pipeline influenciado**, e os cartões de métricas somam o valor da semana das demos realizadas, contando cada oportunidade uma vez.\n\n#### Quem vê o quê\nColegas de equipe podem ler as demos uns dos outros; só o proprietário pode alterar a sua. Os líderes também têm **Quadro da equipe** e as pontuações da avaliação.\n\n#### Biblioteca de demos\n**Biblioteca de demos** (barra lateral, abaixo de Guia) mostra a demo completa de cada produto publicado, com suas respostas do Resgate, e uma pesquisa em todo o conteúdo. Use-a para se preparar antes de haver uma reunião para planejar.\n\n#### Adicionar a demo à atividade\nDepois que a execução termina ou a revisão tem um resultado, **Adicionar à atividade** na aba Revisão coloca um resumo nas notas da atividade a partir da qual a demo foi planejada. Em **Manual**, marque uma parte e o campo dela abre, preenchido com a sua revisão e a execução; edite-o e o texto abaixo acompanha. Em **A partir da transcrição**, marque as partes que quiser, cole ou envie a transcrição da chamada, ou use as gravações de chamada vinculadas à atividade, e clique uma vez: a IA redige esses campos em uma única leitura, e você confere e edita. A transcrição não é guardada. Suas notas de etapa ficam de fora, a menos que você as marque. Você também pode ajustar as horas da atividade para o tempo apresentado. Nada é adicionado até você clicar, e adicionar de novo substitui o texto anterior.\n\n#### De onde vem o conteúdo\nÉ escrito em **Playbooks → Conteúdo de demos** (barra lateral, depois de Demos) pelos App Admins e por quem recebeu a página Playbooks em Gerenciamento de perfis: Etapas da demo, Perguntas de descoberta, Objeções, Fichas de concorrentes, Respostas Resgate, Papéis de demo, Dores do cliente. Só são oferecidos os produtos marcados como publicados.",
     "admin_title": "Orientação de Administração",
     "admin_body": "As telas de administração estão organizadas em **Admin** na barra lateral, em seis categorias. Não é preciso memorizar cada página — apenas saber qual categoria abrir:\n\n- **Configuration** — Team Management, Activity Types, {{crmShort}} Field Mappings, {{crmShort}} Picklist Config, Keyword Rules, Nudge Rules, Capacity Groups, Cost Groups, Activity Templates.\n- **Users & access** — User Management (funções, conexões, último login), Role Management (a matriz de permissões por página que controla o que cada função pode ver).\n- **Integrations** — Okta, {{crm}}, Microsoft Graph, Email, Slack, Sales Team Alignment, CRM Historical Import, MCP Server e App Updates.\n- **Global** — Teams, Subteams, Products, Calendars, Themes, Communications (modelos de e-mail).\n- **Workplace** — Flight Deck (a lista de verificação de boas-vindas no login) e Announcements (mensagens de transmissão).\n- **Monitoring** *(somente App Admin)* — App Health, Audit Log, Login History, CRM Sync, Activity Health, Nudge History, Scheduling.\n\n**App Health** é a tela padrão ao abrir Admin — o primeiro lugar a checar se algo parece lento ou quebrado. Se uma tela específica de equipe parecer vazia, verifique primeiro o seletor de equipe no topo da página; quase todas as telas de Admin são restritas por equipe.",
     "criteriaiq_title": "Conectar o CriteriaIQ",
@@ -6016,7 +6020,8 @@
       "connection_test": "Teste de conexão",
       "activity_ai_notes": "Notas de IA",
       "activity_ai_assessments": "Avaliações de IA",
-      "demo_assessment": "Coaching de demos"
+      "demo_assessment": "Coaching de demos",
+      "demo_wrapup": "Fechamento da demo"
     },
     "statuses": {
       "ok": "OK",
@@ -6050,7 +6055,8 @@
       "notes_chat": "Responde perguntas com base nas próprias notas da pessoa, com citações. O painel Perguntar às minhas notas em Minhas notas.",
       "activity_ai_notes": "Escreve notas a partir da transcrição do {{transcriptProvider}} de uma chamada. A aba Notas de IA no painel da atividade e a visão de IA em Minhas notas.",
       "activity_ai_assessments": "Pontua a transcrição de uma chamada pelas avaliações atribuídas ao seu tipo de atividade. A aba Avaliações no painel da atividade (líderes) e o painel Pontuações de avaliações de IA.",
-      "demo_assessment": "Lê a transcrição de uma demo e escreve coaching para quem apresenta, além de níveis e pontuações para os líderes, com base nas avaliações atribuídas aos tipos de demo. A aba Coaching da página Demos."
+      "demo_assessment": "Lê a transcrição de uma demo e escreve coaching para quem apresenta, além de níveis e pontuações para os líderes, com base nas avaliações atribuídas aos tipos de demo. A aba Coaching da página Demos.",
+      "demo_wrapup": "Lê uma vez a transcrição de uma demo e redige os campos do fechamento que o apresentador marcou (resultado, resumo, próximo passo, acompanhamentos, concorrentes). Adicionar à atividade na aba Revisão de uma demo, A partir da transcrição."
     },
     "feature_off_effect": {
       "activity_classify": "Desligado: as reuniões são tipificadas pelas regras de palavras-chave, pelas palavras-chave de Não atividade de cada pessoa e pelo tipo padrão da equipe; o restante mostra Sem correspondência.",
@@ -6059,7 +6065,8 @@
       "notes_chat": "Desligado: o painel Perguntar às minhas notas fica oculto.",
       "activity_ai_notes": "Desligado: as Notas de IA existentes continuam legíveis, mas novas não podem ser geradas.",
       "activity_ai_assessments": "Desligado: nenhuma pontuação nova é feita e Executar avaliação é recusado; pontuações anteriores ficam no painel.",
-      "demo_assessment": "Desligado: nenhum coaching novo de demo pode ser executado; o coaching já escrito continua legível."
+      "demo_assessment": "Desligado: nenhum coaching novo de demo pode ser executado; o coaching já escrito continua legível.",
+      "demo_wrapup": "Desligado: o fechamento é preenchido apenas à mão; A partir da transcrição não é oferecido."
     },
     "define_assessments": "Definir avaliações",
     "define_assessments_hint": "Os critérios, os pesos e os tipos de atividade de cada avaliação são definidos em Atividades e regras → Avaliações de IA."
@@ -6703,6 +6710,70 @@
         "rescue": "Perguntar ao Resgate",
         "notes": "Notas desta etapa",
         "help": "Mostrar estes atalhos"
+      }
+    },
+    "wrapup": {
+      "title": "Adicionar à atividade",
+      "hint": "Adiciona um resumo desta demo às notas da atividade a partir da qual ela foi planejada. As notas da atividade são lidas pela sua equipe e vão para {{crm}} com a atividade.",
+      "no_activity": "Esta demo não está vinculada a uma atividade, então não há onde adicionar o resumo. Planeje uma demo a partir da atividade ou reunião para usar isto.",
+      "include": "Incluir",
+      "part": {
+        "outcome": "Resultado",
+        "summary": "Resumo",
+        "nextStep": "Próximo passo",
+        "followUps": "Acompanhamentos",
+        "run": "Tempo apresentado e etapas",
+        "competitors": "Concorrentes mencionados",
+        "stepNotes": "Minhas notas de etapa"
+      },
+      "step_notes_hint": "Hoje só você as vê. Marcadas, passam a fazer parte das notas da atividade.",
+      "hours_label": "Definir as horas da atividade como o tempo apresentado ({{hours}} h)",
+      "hours_hint": "A atividade tem {{current}} h agora.",
+      "preview": "O que será adicionado",
+      "saved_review_hint": "As edições aqui mudam apenas o texto adicionado à atividade; a aba Revisão mantém as próprias respostas. Adicionar de novo substitui o texto adicionado antes.",
+      "add": "Adicionar à atividade",
+      "update": "Atualizar a atividade",
+      "added": "Adicionado {{when}}",
+      "done": "Adicionado à atividade",
+      "done_resynced": "Adicionado e enviado de novo para {{crm}}",
+      "text": {
+        "heading": "Resumo da demo: {{title}}",
+        "products": "Produtos",
+        "presented": "{{time}} de {{minutes}} min planejados",
+        "step_notes": "Notas de etapa"
+      },
+      "mode_label": "Como preencher",
+      "mode": {
+        "manual": "Manual",
+        "transcript": "A partir da transcrição"
+      },
+      "mode_hint": {
+        "manual": "Marque uma parte e o campo dela abre, preenchido com a sua revisão e a execução. Edite-o e o texto abaixo acompanha.",
+        "transcript": "Marque as partes que quiser, forneça uma transcrição e clique uma vez. A IA redige esses campos em uma única leitura; você confere e edita antes de qualquer coisa ser adicionada."
+      },
+      "blocked": {
+        "demo_data": "As demos de exemplo são preenchidas à mão. O preenchimento a partir de uma transcrição funciona nas suas próprias demos.",
+        "team_off": "A IA está desligada para esta equipe. Um administrador da equipe pode ligá-la em Admin → Atividades e regras → Avaliações de IA → Configurações.",
+        "unavailable": "O assistente de IA está desligado ou não tem provedor para o fechamento da demo. Um administrador do aplicativo o configura em Admin → Integrações → Assistente de IA.",
+        "over_budget": "O assistente de IA atingiu o orçamento deste mês. O preenchimento a partir de uma transcrição volta no dia 1; Manual continua funcionando.",
+        "team_over_budget": "Sua equipe atingiu o limite de IA deste mês. Manual continua funcionando."
+      },
+      "fill": "Preencher a partir da transcrição",
+      "fill_calls": "Usar gravações de chamada vinculadas ({{calls}})",
+      "fill_calls_hint": "Lê as transcrições das gravações de chamada vinculadas à atividade desta demo.",
+      "fill_hint": "Uma única leitura da IA preenche cada campo marcado que tem a faísca. O tempo apresentado e as notas de etapa sempre vêm da sua execução.",
+      "fill_none_ticked": "Marque pelo menos um: Resultado, Resumo, Próximo passo, Acompanhamentos ou Concorrentes mencionados.",
+      "fillable": "Pode ser preenchido a partir da transcrição",
+      "drafted": "Redigido pela IA a partir da transcrição. Confira com o que você lembra.",
+      "draft_pill": "Rascunho de IA",
+      "from_run_hint": "Vem da sua execução, não da transcrição.",
+      "placeholder": {
+        "summary": "O que foi mostrado e como foi recebido",
+        "nextStep": "O próximo passo combinado",
+        "followUps": "Um acompanhamento por linha",
+        "run": "Tempo apresentado e as etapas mostradas ou puladas",
+        "competitors": "Nomes, separados por vírgulas",
+        "stepNotes": "Uma nota por linha"
       }
     }
   }

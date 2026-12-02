@@ -179,7 +179,7 @@ Phase 2 is complete with this.
 - **Run sheet** (`components/demos/DemoRunSheet.tsx`): steps that fit, steps left out, discovery questions, closing
   questions, objections and competitor cards. Prints through the app's print rules.
 - `demoPhase()` (plan / start / review from the meeting time) is used for the status pill now and for the Plan a Demo /
-  Start a Demo button in the next slice.
+  Start Demo button in the next slice.
 
 ### Demo types, the button on activities, notes from My Notes (v1.493.0)
 
@@ -189,9 +189,9 @@ Phase 2 is complete with this.
   (a file without the field leaves the team's setting alone).
 - **The button** (`components/demos/DemoActivityButton.tsx`, on `ActivityCard` and, since v1.502.0, on
   `SuggestedActivityCard`): shown to the owner when Demos is on, the (suggested) type is a demo type and they have the
-  `demos` page. With no demo it is the **Plan a Demo** pill (monitor-activity icon), whatever the time. With a demo the
+  `demos` page. It sits in the card's time column, under the times (`TimeRail` children, v1.507.0, from Eric's review; a long label wraps inside the pill because the column is narrow). With no demo it is the **Plan Demo** pill (monitor-activity icon), whatever the time. With a demo the
   pill gives way to a monitor-check icon with a hover message that opens the demo; it is filled in the review colour
-  while `demoNeedsReview()` holds and then opens the Review tab. In the hour before the meeting it is the Start a Demo
+  while `demoNeedsReview()` holds and then opens the Review tab. In the hour before the meeting it is the Start Demo
   pill, which opens the presenter view (v1.503.0, phase 4).
 - **From a logged activity** the pill opens `/demos/new?activityId=`. **From a suggested meeting** (not logged yet) it
   opens `/demos/new` with the meeting in the router's state (`DemoMeetingPrefill`, never in the URL; a private
@@ -452,12 +452,11 @@ Phase 3 is complete with this.
 - **Rescue Me here is the word search** (`rescueScore()`) over the answers `GET /run` sends: the ones for every product
   and the ones linked to one of the demo's products, never one left with no product. No AI call, so it works with the
   AI Assistant off. The AI answer from documentation is phase 5.
-- **Where it starts**: Start Demo (or Resume Demo) on the demo's header for its owner, and the Start a Demo pill on
+- **Where it starts**: Start Demo (or Resume Demo) on the demo's header for its owner, and the Start Demo pill on
   the activity in the hour before the meeting, which now opens the presenter view.
 - **The Run** card on top of the Review tab (`DemoRunSummary.tsx`, `summarizeRun()`): started, time presented, pauses,
   steps shown, skipped and not reached, competitors mentioned, the presenter's step notes, and Reset Run.
-- **Not built yet in phase 4**: the pop-out window for two or more monitors and the floating mini window for one, and
-  the wrap-up into the activity (the run's time and summary on the linked activity).
+- The own window and the floating window came in v1.506.0 and the wrap-up into the activity in v1.507.0 (both below).
 
 ### The presenter view in its own window (v1.506.0)
 
@@ -487,6 +486,42 @@ Two buttons in the presenter view's header, for the two ways a demo is shared. C
 - Not checked outside headless Chromium: that the floating window really stays on top, and the timer throttling
   the tick is there for.
 
+### The wrap-up into the activity (v1.507.0)
+
+The last piece of phase 4. On the Review tab, **Add to the Activity** (`components/demos/DemoWrapupCard.tsx`) is shown
+to the demo's owner once the run ended or the review has an outcome (`demoCanWrapUp()`, `src/shared/demoWrapup.ts`).
+
+- **Nothing is written until the owner clicks.** The card has two modes (Eric's decision, 2026-12-02), and both end in
+  the same fields, the same preview and the same Add button.
+- **Manual.** All seven parts are listed (outcome, summary, next step, follow-ups, time presented and steps,
+  competitors mentioned, their step notes). Ticking a part opens its field, filled in from the review as last saved and
+  the ended run; the owner edits it and the preview follows. A part starts ticked when it has something to say, except
+  step notes: today only the presenter reads them, while activity notes are read by the team and go to the CRM with the
+  activity. Keep that default. Edits change only the text added to the activity, never the review.
+- **From Transcript.** The owner ticks parts, gives a transcript (pasted, a file, or the call recordings linked to the
+  demo's activity) and clicks **Fill from Transcript**. `POST /api/demos/:id/wrapup/fill`
+  (`services/demos/wrapupFill.ts`) makes **exactly one** `runAi()` call for all ticked fillable fields (outcome,
+  summary, next step, follow-ups, competitors; `DEMO_WRAPUP_FILL_PARTS`), never one per checkbox and never a chunked
+  read: a transcript over one pass (`DEMO_SINGLE_PASS_MAX_CHARS`) is cut and the card says so. The answer
+  (`parseWrapupFill()`, bounded) lands in the fields as a draft marked "AI draft" that the owner edits; nothing is
+  saved and the transcript is not stored. Time presented and step notes always come from the run. AI feature
+  `demo_wrapup` (own switch and routing on the AI Assistant page), under the team's AI switch and monthly limit, and
+  refused for the Demo Data team, the same checks as demo coaching (`runBlockedReason()`). `GET /api/demos/:id/wrapup`
+  answers whether a fill can run and the linked call count without calling the provider; when it can't, the mode shows
+  why and Manual still works. Both routes are owner only and the fill is rate limited (4 a minute per person).
+- **The text is built on the client** (`buildWrapupText()`) from the fields, so it is in the owner's language. The
+  server takes it as text (3,000 characters at most) and never reads step notes into an activity by itself.
+- **Route**: `POST /api/demos/:id/wrapup` (`routes/demoWrapup.ts`), body `{ text, effortHours? }`. Owner only; the
+  linked activity must be theirs, not archived and inside the activity's 90-day edit window. `applyWrapupToNotes()`
+  replaces the text added last time (`demos.wrapup_text`) where it still stands in the notes, else adds the new text
+  at the end, and refuses a result over the 5,000 characters an activity's notes hold (`errors.demos.wrapup_too_long`).
+  Both rows change in one transaction; `demos.wrapup_at` is sent as `wrappedUpAt`.
+- **Hours** change only when the owner ticks it: the time presented to the quarter hour (`wrapupEffortHours()`).
+- **CRM**: a submitted activity linked to a CRM record is set back to pending and queued (`queueCrmActivitySync()`),
+  the same path as any other edit, so the new notes and hours reach the CRM. A draft is not sent.
+- A demo with no linked activity has nowhere to write; the card says so. Adding to the activity makes no AI call.
+- Not checked against a live call recording tenant; the fill route is covered by route tests with the provider mocked.
+
 ## Playbooks (v1.504.0)
 
 From Eric's review: demo content should not need Admin, so the people who write it can be given just that.
@@ -509,7 +544,6 @@ From Eric's review: demo content should not need Admin, so the people who write 
   their `admin.demo_*` strings.
 
 ## Phases still to build
-4. **Running a demo, the rest:** the wrap-up into the activity.
 5. **AI and Documentation Sources:** Rescue Me, the prep brief, CriteriaIQ project requests.
 6. **Call Transcripts:** one provider at a time (Gong, Kaia, Granola or Microsoft Teams), switchable. The provider's name in the text is already `{{transcriptProvider}}` (v1.500.1), so this phase only has to add ids to `src/shared/transcriptProvider.ts` and call `applyTranscriptWording()`.
 7. **Demos dashboards** (the per-person table is for leaders only), event webhooks and MCP tools.

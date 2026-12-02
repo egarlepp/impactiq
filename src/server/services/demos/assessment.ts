@@ -15,6 +15,7 @@ import {
   type DemoRubricResult,
 } from '../../../shared/demoAssessment.js'
 import { aiAvailability, runAi, type AiResult } from '../ai/gateway.js'
+import type { AiFeature } from '../../../shared/ai.js'
 import { getAiNotesTeam, linkedCallIds, loadTranscriptCalls, teamOverLimit, type AiNotesTeam, type AskAi } from '../aiNotes/generate.js'
 import { transcriptText } from '../aiNotes/prompt.js'
 import { leadsAssessmentTeam } from '../aiAssessments/access.js'
@@ -62,11 +63,11 @@ async function seesDemoScores(callerId: string, demo: Pick<AssessedDemo, 'userId
 }
 
 // Why the presenter can't run it right now, or null. No Gong or AI call.
-async function runBlockedReason(isOwner: boolean, team: AiNotesTeam | null): Promise<DemoAssessmentBlockedReason | null> {
+export async function runBlockedReason(isOwner: boolean, team: AiNotesTeam | null, feature: AiFeature = 'demo_assessment'): Promise<DemoAssessmentBlockedReason | null> {
   if (!isOwner) return 'not_owner'
   if (team?.isDemo) return 'demo_data'
   if (!team?.enabled) return 'team_off'
-  const availability = await aiAvailability('demo_assessment')
+  const availability = await aiAvailability(feature)
   if (!availability.ok) return availability.reason === 'over_budget' ? 'over_budget' : 'unavailable'
   if (await teamOverLimit(team)) return 'team_over_budget'
   return null
@@ -74,7 +75,7 @@ async function runBlockedReason(isOwner: boolean, team: AiNotesTeam | null): Pro
 
 // Linked call recordings the presenter can pull from: the demo's own
 // activity only, and only while it is still theirs.
-async function pullableActivityId(demo: Pick<AssessedDemo, 'userId' | 'teamId' | 'activityId'>): Promise<string | null> {
+export async function pullableActivityId(demo: Pick<AssessedDemo, 'userId' | 'teamId' | 'activityId'>): Promise<string | null> {
   if (!demo.activityId) return null
   const [act] = await db.select({ userId: activities.userId }).from(activities).where(eq(activities.id, demo.activityId)).limit(1)
   if (!act || act.userId !== demo.userId) return null
@@ -132,7 +133,7 @@ export type DemoAssessmentResult =
   | { ok: true }
   | { ok: false; status: number; error: string }
 
-const BLOCKED_ERROR: Record<DemoAssessmentBlockedReason, { status: number; error: string }> = {
+export const BLOCKED_ERROR: Record<DemoAssessmentBlockedReason, { status: number; error: string }> = {
   not_owner: { status: 403, error: 'errors.forbidden' },
   demo_data: { status: 409, error: 'errors.demo_assessment.demo_data' },
   team_off: { status: 409, error: 'errors.demo_assessment.team_off' },
@@ -141,7 +142,7 @@ const BLOCKED_ERROR: Record<DemoAssessmentBlockedReason, { status: number; error
   team_over_budget: { status: 409, error: 'errors.demo_assessment.team_over_budget' },
 }
 
-function aiError(result: Extract<AiResult, { ok: false }>): { status: number; error: string } {
+export function aiError(result: Extract<AiResult, { ok: false }>): { status: number; error: string } {
   if (result.reason === 'error' && result.message === 'team_over_budget') return BLOCKED_ERROR.team_over_budget
   if (result.reason === 'over_budget') return BLOCKED_ERROR.over_budget
   if (result.reason === 'disabled' || result.reason === 'no_provider') return BLOCKED_ERROR.unavailable
