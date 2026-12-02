@@ -77,7 +77,8 @@
       "admin": "Verwaltung"
     },
     "demos": "Demos",
-    "demo_library": "Demo-Bibliothek"
+    "demo_library": "Demo-Bibliothek",
+    "playbooks": "Playbooks"
   },
   "settings": {
     "title": "Meine Einstellungen",
@@ -1947,7 +1948,7 @@
       "demo_discovery": "Discovery-Fragen",
       "demo_objections": "Einwände",
       "demo_competitors": "Wettbewerberkarten",
-      "demo_rescue": "Rescue-Me-Antworten",
+      "demo_rescue": "Rettungsanker-Antworten",
       "demo_roles": "Demo-Rollen",
       "demo_pains": "Pain Points"
     },
@@ -2030,14 +2031,8 @@
         "activities_ai_assessments": "Tab Bewertungen (Leiter)",
         "dashboard_ai_assessments": "Dashboard — KI-Bewertungsergebnisse",
         "admin_demo_settings": "Admin → Demo-Einstellungen",
-        "admin_demo_steps": "Admin → Demo-Schritte",
-        "admin_demo_discovery": "Admin → Discovery-Fragen",
-        "admin_demo_objections": "Admin → Einwände",
-        "admin_demo_competitors": "Admin → Wettbewerberkarten",
-        "admin_demo_rescue": "Admin → Rescue-Me-Antworten",
-        "admin_demo_roles": "Admin → Demo-Rollen",
-        "admin_demo_pains": "Admin → Pain Points",
-        "demos": "Demos"
+        "demos": "Demos",
+        "playbooks": "Playbooks"
       },
       "count_summary": "{{granted}}/{{total}} für {{role}} freigegeben"
     },
@@ -3431,7 +3426,7 @@
       "activity_names_placeholder": "Einer pro Zeile, z. B. Zero-Trust-Workshop",
       "activity_names_hint": "Optional. Namen, die Ihr Team tatsächlich verwendet. Etwa die Hälfte der Kundenmeetings und der ohne Meeting erfassten Aktivitäten erhält einen davon, gefolgt vom Account oder der Opportunity. Bis zu 50 Namen.",
       "gong_note": "Enthält Beispiel-Gong-Anrufe mit Transkripten zu aktuellen Kundenterminen, teils mit KI-Notizen, die noch geprüft werden müssen oder bereits geprüft sind. Sie werden ohne Gong-Verbindung angezeigt, und nichts wird an Gong oder die KI gesendet.",
-      "demos_note": "Enthält Beispiel-Demo-Inhalte für vier der Demo-Produkte: Demo-Schritte, Discovery-Fragen, Einwände, Wettbewerberkarten, Demo-Rollen, Pain Points und Rescue-Me-Antworten. Sie erscheinen unter Admin → Demo-Inhalte, solange Demos aktiviert ist, und werden mit den Demodaten entfernt."
+      "demos_note": "Enthält Beispiel-Demo-Inhalte für vier der Demo-Produkte: Demo-Schritte, Discovery-Fragen, Einwände, Wettbewerberkarten, Demo-Rollen, Pain Points und Rettungsanker-Antworten. Sie erscheinen unter Playbooks → Demo-Inhalte, solange Demos aktiviert ist, und werden mit den Demodaten entfernt."
     },
     "calendars": {
       "library_title": "Feiertagskalender-Bibliothek",
@@ -4795,7 +4790,7 @@
       "add_point": "Punkt hinzufügen"
     },
     "demo_rescue": {
-      "title": "Rescue-Me-Antworten",
+      "title": "Rettungsanker-Antworten",
       "description": "Kurze Antworten auf die schwierigen Fragen, die mitten in einer Demo aufkommen. Präsentierende tippen ein paar Wörter und erhalten die passendsten Antworten. Die hier hinterlegten Stichwörter entscheiden also, was gefunden wird.",
       "filter_label": "Produkt",
       "filter_all": "Alle Antworten",
@@ -4804,7 +4799,7 @@
       "count": "{{shown}} von {{total}}",
       "add": "Antwort hinzufügen",
       "orphan_warning": "Antworten ohne Produkt: {{count}}. Ihr Produkt wurde gelöscht, daher werden sie Präsentierenden nicht angeboten. Bearbeiten Sie jede, um ein Produkt zu wählen, oder löschen Sie sie.",
-      "empty": "Es gibt noch keine Rescue-Me-Antworten.",
+      "empty": "Es gibt noch keine Rettungsanker-Antworten.",
       "empty_hint": "Fügen Sie die Fragen hinzu, die Präsentierende schon einmal überrascht haben, jeweils mit der Antwort, die Sie sich gewünscht hätten.",
       "no_match": "Keine Antwort passt zu diesem Filter.",
       "every_product": "Alle Produkte",
@@ -4812,8 +4807,8 @@
       "no_keywords": "Keine Stichwörter",
       "no_keywords_hint": "Ohne Stichwörter wird diese Antwort nur über Wörter in der Frage oder der Antwort gefunden.",
       "delete_confirm": "Antwort auf „{{question}}“ löschen? Dies kann nicht rückgängig gemacht werden.",
-      "add_title": "Rescue-Me-Antwort hinzufügen",
-      "edit_title": "Rescue-Me-Antwort bearbeiten",
+      "add_title": "Rettungsanker-Antwort hinzufügen",
+      "edit_title": "Rettungsanker-Antwort bearbeiten",
       "field_question": "Frage",
       "field_question_placeholder": "z. B. Funktioniert es offline?",
       "field_answer": "Antwort",
@@ -5445,7 +5440,7 @@
     },
     "demos": {
       "settings_invalid": "Geben Sie an, ob Demos ein- oder ausgeschaltet ist.",
-      "disabled": "Demos ist ausgeschaltet. Ein App-Admin kann es unter Admin → Demo-Inhalte → Demo-Einstellungen einschalten.",
+      "disabled": "Demos ist ausgeschaltet. Ein App-Admin kann es unter Admin → Integrationen → Demo-Einstellungen einschalten.",
       "step_invalid": "Prüfen Sie den Schritt: Er braucht einen Titel und eine Dauer zwischen 0 und 120 Minuten.",
       "product_not_found": "Dieses Produkt existiert nicht mehr.",
       "step_limit": "Dieses Produkt hat bereits die maximale Anzahl an Schritten.",
@@ -5880,7 +5875,7 @@
     "notes_title": "Meine Notizen",
     "notes_body": "**Meine Notizen** (Seitenleiste) ist ein laufendes, durchsuchbares Protokoll der Notizen, die Sie Ihren eigenen Aktivitäten hinzugefügt haben — dieselben zugrunde liegenden Notizen wie im Notizen-Tab einer einzelnen Aktivität, nur an einem Ort zusammen betrachtet.\n\n#### Notizen organisieren und finden\nGruppieren Sie Notizen nach Verknüpfungstyp (Opportunity/Account/Projekt) oder nach Account, sortieren Sie nach Datum oder Name, und durchsuchen Sie den Text jeder Notiz. Nutzen Sie die Alle-ein-/ausklappen-Schaltfläche im Seitenkopf, um alles auf einmal zu sehen.\n\n#### Notizen Ihrer Kolleg:innen sehen\nSchalten Sie **Notizen aller Teammitglieder anzeigen** ein, um die Liste auf jede Notiz zu Aktivitäten zu erweitern, auf die Sie Teamzugriff haben, gruppiert mit einem Besitzernamen unter jedem {{crm}}-Datensatz. Eine Notiz ist standardmäßig für Ihr Team sichtbar; ihr Verfasser kann jede Notiz als **Privat** markieren, wodurch sie nur ihm/ihr selbst und App Admins vorbehalten bleibt — eine private Notiz erscheint niemals in der Ansicht \"alle Benutzer\" einer anderen Person, egal wer schaut.\n\n#### Eine Notiz nach {{crm}} pushen\nJede Notiz kann als `ContentNote` an die verknüpfte Opportunity oder den Account nach {{crm}} gepusht werden (oder, bei einem verknüpften Projekt/Evaluation, als datierte Aktualisierung an Engineer Notes angehängt werden) — siehe **Verknüpfung mit {{crm}}** oben für das vollständige Bild.\n\n#### Notizen fragen\nDas Panel **Notizen fragen** am unteren Seitenrand beantwortet eine Frage anhand Ihrer eigenen Notizen als Quellmaterial — nie anhand der Notizen eines Kollegen, unabhängig davon, ob \"Notizen aller Teammitglieder anzeigen\" aktiviert ist. Wählen Sie **Alle Notizen**, um alles zu durchsuchen, was Sie je geschrieben haben, oder **Diese Notiz**, um die Antwort auf die gerade angezeigte Notiz zu beschränken — in beiden Fällen wird angegeben, aus welcher Notiz die Antwort stammt, damit Sie direkt zur Quelle springen können.",
     "demos_title": "Demos planen und durchführen",
-    "demos_body": "Auf der Seite **Demos** (Seitenleiste, unter Aktivitäten) planst du eine Demo, führst sie anhand eines Ablaufplans durch und hältst das Ergebnis fest. Sie erscheint, sobald ein App-Admin Demos eingeschaltet hat (**Admin → Demo-Inhalte → Demo-Einstellungen**).\n\n#### Eine Demo planen\nKlicke auf **Demo planen** oder auf die Demo-Schaltfläche einer Aktivität, deren Typ als Demo-Typ markiert ist; die Demo übernimmt dann Name, Zeit und Dauer der Aktivität. Wähle ein oder mehrere Produkte, die Dauer des Termins, die Teilnehmenden, den wichtigsten Pain Point und die erwarteten Ergebnisse. ImpactIQ erstellt den Plan aus den Demo-Schritten jedes Produkts und lässt optionale Schritte weg, damit er in den Termin passt. Du kannst eigene Notizen aus Meine Notizen anhängen. Im Formular zeigt **Outlook-Besprechung** Ihre eigenen Besprechungen der nächsten zwei Wochen: Wählen Sie eine aus, und die Demo übernimmt deren Zeit und Dauer. Ohne Besprechung aktivieren Sie **Diese Demo in meinen Outlook-Kalender eintragen**, um einen Termin in Ihren eigenen Kalender einzutragen; niemand wird eingeladen, und das Zurückschreiben in den Outlook-Kalender muss in Meine Einstellungen aktiviert sein. Wenn Ihr Team Untertypen verwendet, wählen Sie auch den **Demo-Untertyp**: Eine aus einer Aktivität geplante Demo übernimmt zunächst deren Untertyp, und er erscheint unter Demo-Details und auf dem Team-Board. Auf der Seite Aktivitäten hat eine Aktivität oder ein vorgeschlagenes Meeting eines Demo-Typs die Schaltfläche Demo planen. Sobald es eine Demo gibt, öffnet stattdessen ein Monitorsymbol diese Demo; es ist hervorgehoben, solange die Demo auf Ihre Nachbereitung wartet.\n\n#### Demo-Vorlagen\nSpeichere die Auswahl des Formulars als Vorlage für die nächste Demo: persönlich (nur du), Team (Leiter verwalten sie) oder System (App-Admins verwalten sie). Eine aus einer Vorlage geplante Demo zeigt auf ihren Karten ein Vorlagensymbol; der Name erscheint, wenn du mit der Maus darauf zeigst.\n\n#### Der Ablaufplan\nÖffne eine Demo und wähle **Ablaufplan**: die Schritte (was du sagst, was du tust, was ankommen soll), Discovery-Fragen, die Abschlussfrage, wahrscheinliche Einwände und Wettbewerberkarten. Die Symbole oben springen zu einem Abschnitt, das letzte klappt alle Abschnitte ein oder aus. Mit **Drucken** bekommst du eine Seite zum Mitnehmen.\n\n#### Die Demo durchführen\nKlicke bei einer Demo auf **Demo starten** oder in der Stunde vor dem Termin bei der Aktivität auf **Demo starten**. Die Präsentationsansicht zeigt jeweils einen Schritt (was du sagst, was du tust, was ankommen soll) und die Uhr neben der geplanten Zeit. Wechsle mit **Weiter**, **Zurück** und **Überspringen** oder mit der Tastatur (drücke **?** für die Tastenkürzel) und schreibe zu jedem Schritt eine Notiz; nur du siehst diese Notizen. **Pause** hält die Uhr an. Neben dem Schritt findet **Rescue Me** eine gespeicherte Antwort auf eine gestellte Frage, und Einwände, Wettbewerberkarten und Discovery-Fragen sind einen Klick entfernt; markiere einen Wettbewerber, der genannt wurde. Alles wird laufend gespeichert, sodass du die Seite schließen und später **Demo fortsetzen** kannst. **Demo beenden** stoppt die Uhr und führt zur Überprüfung, wo **Der Durchlauf** die präsentierte Zeit und die gezeigten oder übersprungenen Schritte zeigt. **Durchlauf zurücksetzen** verwirft eine Probe.\n\n#### Nach der Demo\nEine Demo zeigt **Überprüfung nötig**, sobald ihr Termin vorbei ist. Halte auf dem Tab **Überprüfung** das Ergebnis, eine Zusammenfassung, den nächsten Schritt und Folgeaufgaben fest. **Verlauf** listet die Aktivitäten zur selben Opportunity. Auf dem Tab **Coaching** kannst du eine KI-Bewertung des Gesprächstranskripts starten: Du erhältst Coaching, die Punktzahlen sehen nur deine Leiter. Sie läuft nur, wenn du sie anklickst. Ist die Aktivität der Demo mit einer Opportunity mit ACV verknüpft, zeigen die Demo-Details ihn als **Beeinflusste Pipeline**, und die Kennzahlkarten summieren den Wochenwert der gehaltenen Demos; jede Opportunity zählt einmal.\n\n#### Wer sieht was\nTeammitglieder können die Demos der anderen lesen; ändern kann sie nur die Person, der sie gehört. Leiter sehen außerdem **Team-Board** und die Punktzahlen der Bewertung.\n\n#### Demo-Bibliothek\n**Demo-Bibliothek** (Seitenleiste, unter Leitfaden) zeigt die vollständige Demo jedes veröffentlichten Produkts samt Rescue-Me-Antworten und eine Suche über alles. Nutze sie zur Vorbereitung, bevor es einen Termin zu planen gibt.\n\n#### Woher die Inhalte kommen\nAdmins pflegen sie unter **Admin → Demo-Inhalte**: Demo-Schritte, Discovery-Fragen, Einwände, Wettbewerberkarten, Rescue-Me-Antworten, Demo-Rollen, Pain Points. Angeboten werden nur Produkte, die als veröffentlicht markiert sind.",
+    "demos_body": "Auf der Seite **Demos** (Seitenleiste, unter Aktivitäten) planst du eine Demo, führst sie anhand eines Ablaufplans durch und hältst das Ergebnis fest. Sie erscheint, sobald ein App-Admin Demos eingeschaltet hat (**Admin → Integrationen → Demo-Einstellungen**).\n\n#### Eine Demo planen\nKlicke auf **Demo planen** oder auf die Demo-Schaltfläche einer Aktivität, deren Typ als Demo-Typ markiert ist; die Demo übernimmt dann Name, Zeit und Dauer der Aktivität. Wähle ein oder mehrere Produkte, die Dauer des Termins, die Teilnehmenden, den wichtigsten Pain Point und die erwarteten Ergebnisse. ImpactIQ erstellt den Plan aus den Demo-Schritten jedes Produkts und lässt optionale Schritte weg, damit er in den Termin passt. Du kannst eigene Notizen aus Meine Notizen anhängen. Im Formular zeigt **Outlook-Besprechung** Ihre eigenen Besprechungen der nächsten zwei Wochen: Wählen Sie eine aus, und die Demo übernimmt deren Zeit und Dauer. Ohne Besprechung aktivieren Sie **Diese Demo in meinen Outlook-Kalender eintragen**, um einen Termin in Ihren eigenen Kalender einzutragen; niemand wird eingeladen, und das Zurückschreiben in den Outlook-Kalender muss in Meine Einstellungen aktiviert sein. Wenn Ihr Team Untertypen verwendet, wählen Sie auch den **Demo-Untertyp**: Eine aus einer Aktivität geplante Demo übernimmt zunächst deren Untertyp, und er erscheint unter Demo-Details und auf dem Team-Board. Auf der Seite Aktivitäten hat eine Aktivität oder ein vorgeschlagenes Meeting eines Demo-Typs die Schaltfläche Demo planen. Sobald es eine Demo gibt, öffnet stattdessen ein Monitorsymbol diese Demo; es ist hervorgehoben, solange die Demo auf Ihre Nachbereitung wartet.\n\n#### Demo-Vorlagen\nSpeichere die Auswahl des Formulars als Vorlage für die nächste Demo: persönlich (nur du), Team (Leiter verwalten sie) oder System (App-Admins und Personen mit Playbooks-Zugriff verwalten sie). Eine aus einer Vorlage geplante Demo zeigt auf ihren Karten ein Vorlagensymbol; der Name erscheint, wenn du mit der Maus darauf zeigst.\n\n#### Der Ablaufplan\nÖffne eine Demo und wähle **Ablaufplan**: die Schritte (was du sagst, was du tust, was ankommen soll), Discovery-Fragen, die Abschlussfrage, wahrscheinliche Einwände und Wettbewerberkarten. Die Symbole oben springen zu einem Abschnitt, das letzte klappt alle Abschnitte ein oder aus. Mit **Drucken** bekommst du eine Seite zum Mitnehmen.\n\n#### Die Demo durchführen\nKlicke bei einer Demo auf **Demo starten** oder in der Stunde vor dem Termin bei der Aktivität auf **Demo starten**. Die Präsentationsansicht zeigt jeweils einen Schritt (was du sagst, was du tust, was ankommen soll) und die Uhr neben der geplanten Zeit. Wechsle mit **Weiter**, **Zurück** und **Überspringen** oder mit der Tastatur (drücke **?** für die Tastenkürzel) und schreibe zu jedem Schritt eine Notiz; nur du siehst diese Notizen. **Pause** hält die Uhr an. Neben dem Schritt findet **Rettungsanker** eine gespeicherte Antwort auf eine gestellte Frage, und Einwände, Wettbewerberkarten und Discovery-Fragen sind einen Klick entfernt; markiere einen Wettbewerber, der genannt wurde. Alles wird laufend gespeichert, sodass du die Seite schließen und später **Demo fortsetzen** kannst. **Demo beenden** stoppt die Uhr und führt zur Überprüfung, wo **Der Durchlauf** die präsentierte Zeit und die gezeigten oder übersprungenen Schritte zeigt. **Durchlauf zurücksetzen** verwirft eine Probe.\n\n#### Nach der Demo\nEine Demo zeigt **Überprüfung nötig**, sobald ihr Termin vorbei ist. Halte auf dem Tab **Überprüfung** das Ergebnis, eine Zusammenfassung, den nächsten Schritt und Folgeaufgaben fest. **Verlauf** listet die Aktivitäten zur selben Opportunity. Auf dem Tab **Coaching** kannst du eine KI-Bewertung des Gesprächstranskripts starten: Du erhältst Coaching, die Punktzahlen sehen nur deine Leiter. Sie läuft nur, wenn du sie anklickst. Ist die Aktivität der Demo mit einer Opportunity mit ACV verknüpft, zeigen die Demo-Details ihn als **Beeinflusste Pipeline**, und die Kennzahlkarten summieren den Wochenwert der gehaltenen Demos; jede Opportunity zählt einmal.\n\n#### Wer sieht was\nTeammitglieder können die Demos der anderen lesen; ändern kann sie nur die Person, der sie gehört. Leiter sehen außerdem **Team-Board** und die Punktzahlen der Bewertung.\n\n#### Demo-Bibliothek\n**Demo-Bibliothek** (Seitenleiste, unter Leitfaden) zeigt die vollständige Demo jedes veröffentlichten Produkts samt Rettungsanker-Antworten und eine Suche über alles. Nutze sie zur Vorbereitung, bevor es einen Termin zu planen gibt.\n\n#### Woher die Inhalte kommen\nSie werden unter **Playbooks → Demo-Inhalte** (Seitenleiste, nach Demos) von App-Admins und allen gepflegt, die in „Rollenverwaltung“ die Seite Playbooks erhalten haben: Demo-Schritte, Discovery-Fragen, Einwände, Wettbewerberkarten, Rettungsanker-Antworten, Demo-Rollen, Pain Points. Angeboten werden nur Produkte, die als veröffentlicht markiert sind.",
     "admin_title": "Admin-Orientierung",
     "admin_body": "Admin-Bildschirme sind im Menü unter **Admin** in sechs Kategorien organisiert. Sie müssen nicht jede Seite auswendig kennen — nur wissen, welche Kategorie Sie öffnen müssen:\n\n- **Configuration** — Team Management, Activity Types, {{crmShort}} Field Mappings, {{crmShort}} Picklist Config, Keyword Rules, Nudge Rules, Capacity Groups, Cost Groups, Activity Templates.\n- **Users & access** — User Management (Rollen, Verbindungen, letzter Login), Role Management (die Seiten-Berechtigungsmatrix, die steuert, was jede Rolle sehen darf).\n- **Integrations** — Okta, {{crm}}, Microsoft Graph, E-Mail, Slack, Sales Team Alignment, CRM Historical Import, MCP Server und App Updates.\n- **Global** — Teams, Subteams, Products, Calendars, Themes, Communications (E-Mail-Vorlagen).\n- **Workplace** — Flight Deck (die Login-Onboarding-Checkliste) und Announcements (Rundschreiben).\n- **Monitoring** *(nur App Admin)* — App Health, Audit Log, Login History, CRM Sync, Activity Health, Nudge History, Scheduling.\n\n**App Health** ist der Standardbildschirm beim Öffnen von Admin — der erste Anlaufpunkt, wenn etwas langsam wirkt oder nicht stimmt. Wenn eine teamgebundene Seite leer aussieht, prüfen Sie zuerst den Team-Selektor oben auf der Seite; fast jede Admin-Seite ist teamgebunden.",
     "criteriaiq_title": "CriteriaIQ verbinden",
@@ -6571,8 +6566,8 @@
       "leader_by": "Bewertet von {{name}}, {{when}}"
     },
     "library": {
-      "subtitle": "Die Demo jedes veröffentlichten Produkts: Schritte, Discovery-Fragen, Einwände, Wettbewerberkarten und Rescue-Me-Antworten.",
-      "rescue_title": "Rescue-Me-Antworten",
+      "subtitle": "Die Demo jedes veröffentlichten Produkts: Schritte, Discovery-Fragen, Einwände, Wettbewerberkarten und Rettungsanker-Antworten.",
+      "rescue_title": "Rettungsanker-Antworten",
       "search_placeholder": "Bibliothek durchsuchen",
       "search_clear": "Suche löschen",
       "no_results": "Nichts in der Bibliothek passt zu dieser Suche.",
@@ -6614,7 +6609,7 @@
       "kicker": "Präsentationsansicht",
       "ready_body": "Mit dem Start der Demo läuft die Uhr. Sie können jederzeit pausieren und den Durchlauf danach zurücksetzen, falls dies eine Probe ist.",
       "start": "Demo starten",
-      "no_steps": "Diese Demo hat keine Schritte zum Präsentieren. Fügen Sie den Produkten unter Admin → Demo-Inhalte → Demo-Schritte Schritte hinzu oder wählen Sie andere Produkte.",
+      "no_steps": "Diese Demo hat keine Schritte zum Präsentieren. Fügen Sie den Produkten unter Playbooks → Demo-Inhalte → Demo-Schritte Schritte hinzu oder wählen Sie andere Produkte.",
       "back_to_demo": "Zurück zur Demo",
       "start_button": "Demo starten",
       "start_button_hint": "Präsentationsansicht öffnen. Die Uhr startet erst nach Ihrer Bestätigung.",
@@ -6624,7 +6619,7 @@
       "saved": "Gespeichert",
       "save_failed": "Nicht gespeichert, neuer Versuch",
       "why": "Warum dieser Schritt",
-      "rescue_empty": "Für diese Produkte sind noch keine Rescue-Me-Antworten gespeichert.",
+      "rescue_empty": "Für diese Produkte sind noch keine Rettungsanker-Antworten gespeichert.",
       "rescue_placeholder": "Geben Sie die gestellte Frage ein",
       "rescue_find": "Suchen",
       "rescue_none": "Keine gespeicherte Antwort passt. Versuchen Sie andere Wörter oder sehen Sie alle Antworten durch.",
@@ -6677,7 +6672,7 @@
       "summary_competitors": "Genannte Wettbewerber",
       "summary_notes": "Ihre Schrittnotizen",
       "tab": {
-        "rescue": "Rescue Me",
+        "rescue": "Rettungsanker",
         "objections": "Einwände",
         "competitors": "Wettbewerber",
         "discovery": "Discovery"
@@ -6687,7 +6682,7 @@
         "prev": "Vorheriger Schritt",
         "skip": "Diesen Schritt überspringen",
         "pause": "Pausieren oder fortsetzen",
-        "rescue": "Rescue Me fragen",
+        "rescue": "Rettungsanker fragen",
         "notes": "Notizen zu diesem Schritt",
         "help": "Diese Tastenkürzel anzeigen"
       }

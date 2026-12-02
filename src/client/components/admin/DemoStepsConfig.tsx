@@ -1,3 +1,4 @@
+import { useCurrentUser } from '../../hooks/useCurrentUser.js'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -23,7 +24,7 @@ import {
 import type { ProductDemoStatus } from '../../../shared/demos.js'
 import { FieldLabel, FormSaveBar, FormSection, FormSectionsToolbar, useFormSections } from './FormSection.js'
 
-// Admin → Demo Content → Demo Steps (docs/demos.md, phase 2). Pick a product,
+// Playbooks → Demo Content → Demo Steps (docs/demos.md, phase 2). Pick a product,
 // then write its demo as ordered steps: what to say, what to do on screen, the
 // points to land and a question to check in with.
 
@@ -124,6 +125,8 @@ function LinesEditor({ lines, onChange, maxLength, multiline, addLabel, removeLa
 
 export function DemoStepsConfig() {
   const { t } = useTranslation()
+  // Products are added under Admin → Products by App Admins, so only they get the link there.
+  const isAppAdmin = !!useCurrentUser().user?.isAppAdmin
   const [products, setProducts] = useState<ProductOption[] | null>(null)
   const [counts, setCounts] = useState<Record<string, number>>({})
   const [productId, setProductId] = useState('')
@@ -140,8 +143,8 @@ export function DemoStepsConfig() {
   useEffect(() => {
     let cancelled = false
     void Promise.all([
-      api.get<ProductOption[]>('/api/admin/products'),
-      api.get<{ productId: string; count: number }[]>('/api/admin/demo-steps/summary'),
+      api.get<ProductOption[]>('/api/playbooks/products'),
+      api.get<{ productId: string; count: number }[]>('/api/playbooks/demo-steps/summary'),
     ]).then(([list, summary]) => {
       if (cancelled) return
       if (!list.data) { setError(list.error); setProducts([]); return }
@@ -161,7 +164,7 @@ export function DemoStepsConfig() {
     if (!productId) { setSteps(null); return }
     let cancelled = false
     setSteps(null)
-    void api.get<DemoStep[]>(`/api/admin/demo-steps?productId=${encodeURIComponent(productId)}`).then((res) => {
+    void api.get<DemoStep[]>(`/api/playbooks/demo-steps?productId=${encodeURIComponent(productId)}`).then((res) => {
       // A slow answer for a product the admin has since switched away from is dropped.
       if (cancelled) return
       if (res.data) setSteps(res.data)
@@ -214,8 +217,8 @@ export function DemoStepsConfig() {
       iconColor: form.iconColor,
     }
     const res = editing === 'new'
-      ? await api.post<DemoStep>('/api/admin/demo-steps', { productId, ...body })
-      : await api.patch<DemoStep>(`/api/admin/demo-steps/${editing.id}`, body)
+      ? await api.post<DemoStep>('/api/playbooks/demo-steps', { productId, ...body })
+      : await api.patch<DemoStep>(`/api/playbooks/demo-steps/${editing.id}`, body)
     setSaving(false)
     if (!res.data) { setFormError(res.error); return }
     const saved = res.data
@@ -227,7 +230,7 @@ export function DemoStepsConfig() {
     if (!steps || !window.confirm(t('admin.demo_steps.delete_confirm', { title: step.title }))) return
     setBusyId(step.id)
     setError(null)
-    const res = await api.delete<{ id: string }>(`/api/admin/demo-steps/${step.id}`)
+    const res = await api.delete<{ id: string }>(`/api/playbooks/demo-steps/${step.id}`)
     setBusyId(null)
     if (!res.data) { setError(res.error); return }
     applySteps(steps.filter((s) => s.id !== step.id).map((s, i) => ({ ...s, position: i })))
@@ -243,7 +246,7 @@ export function DemoStepsConfig() {
     next.splice(target, 0, moved)
     setBusyId(moved.id)
     setError(null)
-    const res = await api.post<DemoStep[]>('/api/admin/demo-steps/reorder', { productId, ids: next.map((s) => s.id) })
+    const res = await api.post<DemoStep[]>('/api/playbooks/demo-steps/reorder', { productId, ids: next.map((s) => s.id) })
     setBusyId(null)
     if (!res.data) { setError(res.error); return }
     applySteps(res.data)
@@ -276,9 +279,11 @@ export function DemoStepsConfig() {
         <div className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center dark:border-gray-700 dark:bg-gray-900">
           <Package className="mx-auto mb-2 h-6 w-6 text-gray-400 dark:text-gray-500" />
           <p className="text-sm text-gray-600 dark:text-gray-300">{t('admin.demo_steps.no_products')}</p>
-          <a href="/admin?section=products" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400">
-            <Package className="h-3.5 w-3.5" />{t('admin.demo_steps.open_products')}
-          </a>
+          {isAppAdmin && (
+            <a href="/admin?section=products" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+              <Package className="h-3.5 w-3.5" />{t('admin.demo_steps.open_products')}
+            </a>
+          )}
         </div>
       ) : (
         <>

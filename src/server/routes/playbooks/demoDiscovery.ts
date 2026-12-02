@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { asc, eq } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { demoDiscoveryQuestions, products } from '../../../../drizzle/schema.js'
-import { requireAppAdmin } from '../../middleware/rbac.js'
+import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
@@ -13,13 +13,13 @@ import {
   DISCOVERY_OPTION_LABEL_MAX, cleanDiscoveryOptions, discoveryOptionsProblem,
 } from '../../../shared/demoContent.js'
 
-// Admin → Demo Content → Discovery Questions (docs/demos.md, phase 2). The
+// Playbooks → Demo Content → Discovery Questions (docs/demos.md, phase 2). The
 // questions a presenter asks before one product's demo, each with the answers
-// to pick from and what each answer means for the demo. App Admin only and
+// to pick from and what each answer means for the demo. Needs the Playbooks page key and is
 // refused while Demos is off. Ordering rules are in services/demos/ordered.ts.
 export const demoDiscoveryRoutes = Router()
 
-const gate = [requireAppAdmin, requireDemosEnabled]
+const gate = [requireDemosEnabled, requirePlaybooks]
 
 const uuid = z.string().uuid()
 const fields = {

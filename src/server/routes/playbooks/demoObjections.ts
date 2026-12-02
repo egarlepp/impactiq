@@ -3,19 +3,19 @@ import { z } from 'zod'
 import { asc, eq } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { demoObjections, products } from '../../../../drizzle/schema.js'
-import { requireAppAdmin } from '../../middleware/rbac.js'
+import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
 import { applyOrder, closeGaps, countForProduct, countsByProduct } from '../../services/demos/ordered.js'
 import { DEMO_CONTENT_PER_PRODUCT_MAX, DEMO_OBJECTION_ANSWER_MAX, DEMO_QUESTION_MAX } from '../../../shared/demoContent.js'
 
-// Admin → Demo Content → Objections (docs/demos.md, phase 2). What a buyer
-// pushes back with on one product, and the answer to give. App Admin only and
+// Playbooks → Demo Content → Objections (docs/demos.md, phase 2). What a buyer
+// pushes back with on one product, and the answer to give. Needs the Playbooks page key and is
 // refused while Demos is off. Ordering rules are in services/demos/ordered.ts.
 export const demoObjectionsRoutes = Router()
 
-const gate = [requireAppAdmin, requireDemosEnabled]
+const gate = [requireDemosEnabled, requirePlaybooks]
 
 const uuid = z.string().uuid()
 const fields = {

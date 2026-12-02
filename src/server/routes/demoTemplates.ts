@@ -5,6 +5,7 @@ import { db } from '../db/index.js'
 import { demoPains, demos, demoTemplateProducts, demoTemplates, products, teams } from '../../../drizzle/schema.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
 import type { DemosAccess } from '../services/demos/access.js'
+import { hasPlaybooksAccess } from '../services/playbooks/access.js'
 import { definedEntries } from '../lib/records.js'
 import { MAX_DEMO_PRODUCTS, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../shared/demoPlan.js'
 import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
@@ -22,11 +23,20 @@ import {
 // - personal: only its owner sees and changes it.
 // - team: everyone who can see the team reads it; the team's leaders, team
 //   admins and App Admins change it.
-// - system: everyone reads it; only App Admins change it.
+// - system: everyone reads it; App Admins and people with the Playbooks page key change it.
 export const demoTemplatesRouter = Router()
 
 type DemosRequest = Request & { demosAccess?: DemosAccess }
-const accessOf = (req: Request): DemosAccess => (req as DemosRequest).demosAccess!
+// System templates are managed by App Admins and, since v1.504.0, by anyone
+// with the Playbooks page key (the people who keep the shared demo content).
+type TemplateAccess = DemosAccess & { managesSystem: boolean }
+demoTemplatesRouter.use(async (req, _res, next) => {
+  const access = (req as DemosRequest).demosAccess!
+  const managesSystem = access.isAppAdmin || await hasPlaybooksAccess(req.user!.id)
+  ;(req as unknown as { templateAccess: TemplateAccess }).templateAccess = { ...access, managesSystem }
+  next()
+})
+const accessOf = (req: Request): TemplateAccess => (req as unknown as { templateAccess: TemplateAccess }).templateAccess
 
 const uuid = z.string().uuid()
 const content = {
@@ -69,9 +79,9 @@ type TemplateRow = typeof demoTemplates.$inferSelect
 const leadsTeam = (access: DemosAccess, teamId: string): boolean => access.leads === 'all' || access.leads.includes(teamId)
 
 /** Whether the caller may change or delete a template (or create one in that scope). */
-function canManage(access: DemosAccess, callerId: string, t: { scope: DemoTemplateScope; ownerId: string | null; teamId: string | null }): boolean {
+function canManage(access: TemplateAccess, callerId: string, t: { scope: DemoTemplateScope; ownerId: string | null; teamId: string | null }): boolean {
   if (t.scope === 'personal') return t.ownerId === callerId
-  if (t.scope === 'system') return access.isAppAdmin
+  if (t.scope === 'system') return access.managesSystem
   return access.isAppAdmin || (t.teamId !== null && leadsTeam(access, t.teamId))
 }
 
@@ -80,7 +90,7 @@ function queryString(req: Request, key: string): string | undefined {
   return typeof v === 'string' ? v : undefined
 }
 
-async function toTemplates(rows: TemplateRow[], access: DemosAccess, callerId: string): Promise<DemoTemplate[]> {
+async function toTemplates(rows: TemplateRow[], access: TemplateAccess, callerId: string): Promise<DemoTemplate[]> {
   if (rows.length === 0) return []
   const ids = rows.map((r) => r.id)
   const teamIds = [...new Set(rows.flatMap((r) => (r.teamId ? [r.teamId] : [])))]
@@ -166,7 +176,7 @@ demoTemplatesRouter.get('/', async (req, res) => {
   ))
   const scopes: DemoTemplateScope[] = ['personal']
   if (access.isAppAdmin || teamIds.some((id) => leadsTeam(access, id))) scopes.push('team')
-  if (access.isAppAdmin) scopes.push('system')
+  if (access.managesSystem) scopes.push('system')
   res.json({ data: await toTemplates(rows, access, req.user!.id), error: null, meta: { scopes } })
 })
 

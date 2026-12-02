@@ -613,7 +613,7 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | GET | `/api/dashboards/won-without-poc` | session |
 | GET | `/api/dashboards/wow-delta` | session |
 
-> The three Demos files below need a session, the Demos switch on and the `demos` page key (`routes/demos.ts`); who may read or change a demo is in `services/demos/access.ts`. The Admin → Demo Content routes live in `routes/admin/demo*.ts` under `/api/admin`. See `docs/demos.md`.
+> The three Demos files below need a session, the Demos switch on and the `demos` page key (`routes/demos.ts`); who may read or change a demo is in `services/demos/access.ts`. The Admin → Demo Content routes live in `routes/playbooks/` under `/api/playbooks` (v1.504+) and need the `playbooks` page key (`services/playbooks/access.ts`). See `docs/demos.md`.
 
 ## `demoLibrary.ts` (1 endpoints)
 

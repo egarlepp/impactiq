@@ -4,7 +4,7 @@ import { requireAppAdmin } from '../../middleware/rbac.js'
 import { logAudit } from '../../services/audit/log.js'
 import { getDemosSettings, setDemosSettings } from '../../services/demos/settings.js'
 
-// Admin → Demo Content → Demo Settings (src/shared/demos.ts). App Admin only:
+// Admin → Integrations → Demo Settings (src/shared/demos.ts). App Admin only:
 // the switch shows or hides Demos for every team. Everyone reads it via
 // GET /api/demos/settings.
 export const demosAdminRoutes = Router()

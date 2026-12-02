@@ -3,21 +3,21 @@ import { z } from 'zod'
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { demoPainProducts, demoPains } from '../../../../drizzle/schema.js'
-import { requireAppAdmin } from '../../middleware/rbac.js'
+import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
 import { scopeProductIds } from '../../services/demos/productScope.js'
 import { DEMO_LABEL_MAX, DEMO_PAINS_MAX, type DemoPain } from '../../../shared/demoContent.js'
 
-// Admin → Demo Content → Pains (docs/demos.md, phase 2). The problem a demo is
+// Playbooks → Demo Content → Pains (docs/demos.md, phase 2). The problem a demo is
 // aimed at, picked when planning one (`painsForProducts()` in
 // shared/demoContent.ts). A pain is for every product (`allProducts`) or for
 // the products it names; a save needs one or the other, and deleting a product
-// never widens a pain to every product. App Admin only, refused while Demos is off.
+// never widens a pain to every product. Needs the Playbooks page key, refused while Demos is off.
 export const demoPainsRoutes = Router()
 
-const gate = [requireAppAdmin, requireDemosEnabled]
+const gate = [requireDemosEnabled, requirePlaybooks]
 
 const uuid = z.string().uuid()
 const label = z.string().trim().min(1).max(DEMO_LABEL_MAX)

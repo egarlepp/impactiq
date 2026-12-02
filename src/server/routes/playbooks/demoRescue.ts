@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { demoRescueAnswerProducts, demoRescueAnswers } from '../../../../drizzle/schema.js'
-import { requireAppAdmin } from '../../middleware/rbac.js'
+import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
@@ -13,15 +13,15 @@ import {
   type DemoRescueAnswer,
 } from '../../../shared/demoContent.js'
 
-// Admin → Demo Content → Rescue Me Answers (docs/demos.md, phase 2). Ready
+// Playbooks → Demo Content → Rescue Me Answers (docs/demos.md, phase 2). Ready
 // answers to questions that come up mid-demo, found by keyword
 // (`searchRescueAnswers()` in shared/demoContent.ts). An answer is for every
 // product (`allProducts`) or for the products it names; a save needs one or the
-// other. Deleting a product never widens an answer to every product. App Admin
-// only and refused while Demos is off. Not ordered: the list is sorted by question.
+// other. Deleting a product never widens an answer to every product. Needs the
+// Playbooks page key and is refused while Demos is off. Not ordered: the list is sorted by question.
 export const demoRescueRoutes = Router()
 
-const gate = [requireAppAdmin, requireDemosEnabled]
+const gate = [requireDemosEnabled, requirePlaybooks]
 
 const uuid = z.string().uuid()
 const fields = {

@@ -13,7 +13,8 @@ import { useTeam } from '../../hooks/useTeam.js'
 import { dashboardHref, visibleDashboardGroups } from '../../lib/dashboardTabs.js'
 import { GUIDE_DISTINCTIONS_ANCHOR, guideCardTypes, guideTypeAnchor } from '../../lib/activityTypeGuide.js'
 import { SETTINGS_PAGE, visibleAppPages } from '../../lib/appPages.js'
-import { ADMIN_CATEGORIES, DEMOS_ONLY_SECTIONS, SECTION_ICONS, canOpenAdminSection } from '../../lib/adminSections.js'
+import { ADMIN_CATEGORIES, SECTION_ICONS, canOpenAdminSection } from '../../lib/adminSections.js'
+import { PLAYBOOK_GROUPS, PLAYBOOK_SECTION_ICONS, PLAYBOOKS_PAGE_KEY } from '../../lib/playbookSections.js'
 import { useDemosEnabled } from '../../store/demos.js'
 import { HOW_TO_USE_SECTION_PAGE_KEY, howToUseHref, howToUseSections } from '../../lib/howToUse.js'
 
@@ -210,7 +211,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
 
     const adminItems: ResultItem[] = hasPermission(user, 'admin')
       ? ADMIN_CATEGORIES.flatMap((cat) => cat.items
-        .filter((key) => canOpenAdminSection(user, key) && (demosEnabled || !DEMOS_ONLY_SECTIONS.includes(key)))
+        .filter((key) => canOpenAdminSection(user, key))
         .map((key) => ({
           key: `admin:${key}`,
           label: t(`admin.sections.${key}`, { context: crmCtx }),
@@ -221,6 +222,20 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
         .filter((i) => matches(i.label, needle) || (i.detail !== undefined && matches(i.detail, needle)))
         // A section whose own name matches outranks one matched only by its
         // category ("audit" → Audit Log before the rest of Monitoring & Audit).
+        .sort((a, b) => Number(matches(b.label, needle)) - Number(matches(a.label, needle)))
+        .slice(0, LOCAL_RESULTS_PER_GROUP)
+      : []
+
+    // Playbooks: the demo content pages, for anyone with the page key while Demos is on.
+    const playbookItems: ResultItem[] = demosEnabled && hasPermission(user, PLAYBOOKS_PAGE_KEY)
+      ? PLAYBOOK_GROUPS.flatMap((group) => group.items.map((key) => ({
+        key: `playbooks:${key}`,
+        label: t(`admin.sections.${key}`),
+        detail: `${t('nav.playbooks')} › ${t(group.labelKey)}`,
+        icon: PLAYBOOK_SECTION_ICONS[key],
+        href: `/playbooks?section=${key}`,
+      })))
+        .filter((i) => matches(i.label, needle) || matches(i.detail, needle))
         .sort((a, b) => Number(matches(b.label, needle)) - Number(matches(a.label, needle)))
         .slice(0, LOCAL_RESULTS_PER_GROUP)
       : []
@@ -259,6 +274,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
       { key: 'pages', label: t('search.groups.pages'), items: pages },
       { key: 'dashboards', label: t('search.groups.dashboards'), items: dashboards },
       { key: 'guide', label: t('search.groups.guide'), items: guide },
+      { key: 'playbooks', label: t('nav.playbooks'), items: playbookItems },
       { key: 'admin', label: t('search.groups.admin'), items: adminItems },
       { key: 'help', label: t('search.groups.help'), items: help },
       { key: 'activities', label: t('search.groups.activities'), items: acts },

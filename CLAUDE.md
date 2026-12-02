@@ -1494,17 +1494,17 @@ All team-scoped screens require an active team; global sections live under Globa
 - Products (Workplace) carries the demo fields and a `demo_status` (draft / published / retired) that is separate from
   `is_active`: only published products are offered when planning a demo. Keep "Products" as the name; no Solutions rename.
 - The Admin category holding Demo Data is "Sample Data" (key `demo`), so it isn't confused with Demos.
-- *(v1.485+)* **Demo Steps** (`routes/admin/demoSteps.ts`, `src/shared/demoSteps.ts`, table `demo_steps`): a product's demo
+- *(v1.485+)* **Demo Steps** (`routes/playbooks/demoSteps.ts`, `src/shared/demoSteps.ts`, table `demo_steps`): a product's demo
   as ordered steps. Every Demos route but the switch uses `requireDemosEnabled` (`middleware/demos.ts`); a Demo Content
-  page that needs Demos on goes in `DEMOS_ONLY_SECTIONS` (`lib/adminSections.ts`).
-- *(v1.486+)* **Discovery Questions** and **Objections** (`routes/admin/demoDiscovery.ts`, `demoObjections.ts`, `src/shared/demoContent.ts`):
+  page goes in `lib/playbookSections.ts` (v1.504+).
+- *(v1.486+)* **Discovery Questions** and **Objections** (`routes/playbooks/demoDiscovery.ts`, `demoObjections.ts`, `src/shared/demoContent.ts`):
   ordered per product like steps. A new page of that kind uses `services/demos/ordered.ts` and
   `components/admin/demoContent/` (`useProductContent()`, `ProductContentShell`) instead of its own copy.
-- *(v1.487+)* **Competitor Cards** (`routes/admin/demoCompetitors.ts`, ordered per product) and **Rescue Me Answers**
-  (`routes/admin/demoRescue.ts`): an answer covers every product (`all_products`) or the linked ones. Deleting a product
+- *(v1.487+)* **Competitor Cards** (`routes/playbooks/demoCompetitors.ts`, ordered per product) and **Rescue Me Answers**
+  (`routes/playbooks/demoRescue.ts`): an answer covers every product (`all_products`) or the linked ones. Deleting a product
   never widens an answer: one left with no product is kept but not offered. Search is `searchRescueAnswers()`, no AI call.
-- *(v1.488+)* **Demo Roles** (`routes/admin/demoRoles.ts`, grouped by `groupDemoRoles()`) and **Pains**
-  (`routes/admin/demoPains.ts`, scoped like Rescue Me answers). "Every product or chosen products" goes through
+- *(v1.488+)* **Demo Roles** (`routes/playbooks/demoRoles.ts`, grouped by `groupDemoRoles()`) and **Pains**
+  (`routes/playbooks/demoPains.ts`, scoped like Rescue Me answers). "Every product or chosen products" goes through
   `scopeProductIds()` (`services/demos/productScope.ts`) and `demoContent/ProductScopeField.tsx`, never a new copy.
 - *(v1.490+)* **Sample demo content** in Demo Data (`services/demo/demoContentFixtures.ts`): four `[Demo] ` products get
   a full demo; seeded roles, pains and Rescue Me answers are removed by the ids kept in `system_settings.demo_content_seed`,
@@ -1550,6 +1550,10 @@ All team-scoped screens require an active team; global sections live under Globa
   the run is columns on `demos` (`run_*`), owner-only writes, no AI call (Rescue Me there is `rescueScore()`). Step notes
   go only to the presenter. "Needs review" follows the run once there is one (`demoNeedsReview()`): pass `runStartedAt` /
   `runEndedAt` wherever it is called.
+- *(v1.504+)* **Playbooks** (`pages/Playbooks.tsx`, `lib/playbookSections.ts`, `/api/playbooks` in `routes/playbooks/`):
+  the demo content pages are a sidebar entry after Demos, not Admin sections. One page key, `playbooks`
+  (`hasPlaybooksAccess()`, `middleware/playbooks.ts`), covers them and system Demo Templates; no role has it by default.
+  Never mount a Playbooks route on `adminRouter`. Demo Settings is Admin → Integrations.
 - *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/admin/productsImport.ts`, mapping in
   `src/shared/criteriaiqImport.ts`): preview then apply, matched by `products.criteriaiq_ref`, never deletes or renames.
 
@@ -2088,6 +2092,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.503.0 (Demos: run a demo from the presenter view, with its clock, step notes and Rescue Me; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.504.0 (Playbooks: the demo content pages are a sidebar entry with their own permission; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

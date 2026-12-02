@@ -8,7 +8,7 @@ import { Spinner } from '../ui/spinner.js'
 import { setDemosSettingsState } from '../../store/demos.js'
 import type { DemosSettings } from '../../../shared/demos.js'
 
-// Admin → Demo Content → Demo Settings (src/shared/demos.ts). One app-wide
+// Admin → Integrations → Demo Settings (src/shared/demos.ts). One app-wide
 // switch: off hides every Demos screen and the demo fields on Products for
 // everyone, and keeps everything already saved.
 export function DemoSettingsConfig() {

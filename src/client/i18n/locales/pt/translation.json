@@ -77,7 +77,8 @@
       "admin": "Administração"
     },
     "demos": "Demos",
-    "demo_library": "Biblioteca de demos"
+    "demo_library": "Biblioteca de demos",
+    "playbooks": "Playbooks"
   },
   "settings": {
     "title": "Minhas configurações",
@@ -1947,7 +1948,7 @@
       "demo_discovery": "Perguntas de descoberta",
       "demo_objections": "Objeções",
       "demo_competitors": "Fichas de concorrentes",
-      "demo_rescue": "Respostas Rescue Me",
+      "demo_rescue": "Respostas Resgate",
       "demo_roles": "Papéis de demo",
       "demo_pains": "Dores do cliente"
     },
@@ -2030,14 +2031,8 @@
         "activities_ai_assessments": "Aba Avaliações (líderes)",
         "dashboard_ai_assessments": "Painel — Pontuações das avaliações de IA",
         "admin_demo_settings": "Admin → Configurações de demos",
-        "admin_demo_steps": "Admin → Etapas da demo",
-        "admin_demo_discovery": "Admin → Perguntas de descoberta",
-        "admin_demo_objections": "Admin → Objeções",
-        "admin_demo_competitors": "Admin → Fichas de concorrentes",
-        "admin_demo_rescue": "Admin → Respostas Rescue Me",
-        "admin_demo_roles": "Admin → Papéis de demo",
-        "admin_demo_pains": "Admin → Dores do cliente",
-        "demos": "Demos"
+        "demos": "Demos",
+        "playbooks": "Playbooks"
       },
       "count_summary": "{{granted}}/{{total}} concedidos a {{role}}"
     },
@@ -3431,7 +3426,7 @@
       "activity_names_placeholder": "Um por linha, ex.: Workshop de Zero Trust",
       "activity_names_hint": "Opcional. Os nomes que sua equipe realmente usa. Cerca de metade das reuniões com clientes e das atividades registradas sem reunião recebe um deles, seguido da conta ou da oportunidade. Até 50 nomes.",
       "gong_note": "Inclui chamadas do Gong de exemplo com transcrições de reuniões recentes com clientes, algumas com notas de IA aguardando revisão ou já revisadas. Elas aparecem sem conexão com o Gong, e nada é enviado ao Gong nem à IA.",
-      "demos_note": "Inclui conteúdo de demo de exemplo para quatro dos produtos de demonstração: etapas de demo, perguntas de descoberta, objeções, cartões de concorrentes, papéis de demo, dores do cliente e respostas do Rescue Me. Aparece em Admin → Conteúdo de demos enquanto Demos está ativado, e é removido junto com os dados de demonstração."
+      "demos_note": "Inclui conteúdo de demo de exemplo para quatro dos produtos de demonstração: etapas de demo, perguntas de descoberta, objeções, cartões de concorrentes, papéis de demo, dores do cliente e respostas do Resgate. Aparece em Playbooks → Conteúdo de demos enquanto Demos está ativado, e é removido junto com os dados de demonstração."
     },
     "calendars": {
       "library_title": "Biblioteca de calendários",
@@ -4795,7 +4790,7 @@
       "add_point": "Adicionar ponto"
     },
     "demo_rescue": {
-      "title": "Respostas Rescue Me",
+      "title": "Respostas Resgate",
       "description": "Respostas curtas para as perguntas difíceis que surgem no meio de uma demo. Quem apresenta digita algumas palavras e recebe as respostas mais próximas, então as palavras-chave adicionadas aqui decidem o que é encontrado.",
       "filter_label": "Produto",
       "filter_all": "Todas as respostas",
@@ -4804,7 +4799,7 @@
       "count": "{{shown}} de {{total}}",
       "add": "Adicionar resposta",
       "orphan_warning": "Respostas sem produto: {{count}}. O produto delas foi excluído, por isso não são oferecidas a quem apresenta. Edite cada uma para escolher um produto ou exclua-a.",
-      "empty": "Ainda não há respostas Rescue Me.",
+      "empty": "Ainda não há respostas Resgate.",
       "empty_hint": "Adicione as perguntas que já pegaram alguém de surpresa, cada uma com a resposta que você gostaria de ter ouvido.",
       "no_match": "Nenhuma resposta corresponde a este filtro.",
       "every_product": "Todos os produtos",
@@ -4812,8 +4807,8 @@
       "no_keywords": "Sem palavras-chave",
       "no_keywords_hint": "Sem palavras-chave, esta resposta só é encontrada pelas palavras da pergunta ou da resposta.",
       "delete_confirm": "Excluir a resposta para \"{{question}}\"? Esta ação não pode ser desfeita.",
-      "add_title": "Adicionar uma resposta Rescue Me",
-      "edit_title": "Editar resposta Rescue Me",
+      "add_title": "Adicionar uma resposta Resgate",
+      "edit_title": "Editar resposta Resgate",
       "field_question": "Pergunta",
       "field_question_placeholder": "ex.: Funciona offline?",
       "field_answer": "Resposta",
@@ -5445,7 +5440,7 @@
     },
     "demos": {
       "settings_invalid": "Informe se Demos está ativado ou desativado.",
-      "disabled": "As demos estão desativadas. Um administrador do aplicativo pode ativá-las em Admin → Conteúdo de demos → Configurações de demos.",
+      "disabled": "As demos estão desativadas. Um administrador do aplicativo pode ativá-las em Admin → Integrações → Configurações de demos.",
       "step_invalid": "Verifique a etapa: ela precisa de um título e de uma duração entre 0 e 120 minutos.",
       "product_not_found": "Esse produto não existe mais.",
       "step_limit": "Este produto já tem o número máximo de etapas.",
@@ -5880,7 +5875,7 @@
     "notes_title": "Minhas notas",
     "notes_body": "**Minhas notas** (barra lateral) é um registro contínuo e pesquisável das notas que você anexou às suas próprias atividades — as mesmas notas subjacentes da aba Notas de uma atividade individual, só que vistas todas juntas em um único lugar.\n\n#### Organizando e encontrando notas\nAgrupe as notas por tipo de vínculo (Opportunity/Account/Projeto) ou por Account, ordene por data ou nome, e pesquise no texto de cada nota. Use o botão de expandir/recolher tudo no cabeçalho da página para ver tudo de uma vez.\n\n#### Vendo as notas dos seus colegas\nAtive **Mostrar as notas de todos os colegas** para ampliar a lista para toda nota em atividades às quais você tem acesso de equipe, agrupadas com um nome de proprietário sob cada registro do {{crm}}. Uma nota fica visível para sua equipe por padrão; seu autor pode marcar qualquer nota como **Privada**, o que a restringe apenas a ele/ela e aos App Admins — uma nota privada nunca aparece na visão \"todos os usuários\" de mais ninguém, não importa quem esteja olhando.\n\n#### Enviando uma nota para o {{crm}}\nQualquer nota pode ser enviada ao {{crm}} como um `ContentNote` na sua Opportunity ou Account vinculada (ou, para um Project/Evaluation vinculado, anexada como uma atualização datada às Engineer Notes) — veja **Vinculando ao {{crm}}** acima para o panorama completo.\n\n#### Perguntar às notas\nO painel **Perguntar às notas** no final da página responde a uma pergunta usando suas próprias notas como fonte — nunca as de um colega, independentemente de \"Mostrar as notas de todos os colegas\" estar ativado. Escolha **Todas as notas** para pesquisar tudo o que você já escreveu, ou **Esta nota** para limitar a resposta apenas à que você está vendo — em ambos os casos, ela cita de qual(is) nota(s) a resposta veio, para que você possa ir direto à fonte.",
     "demos_title": "Planejar e conduzir demos",
-    "demos_body": "A página **Demos** (barra lateral, abaixo de Atividades) é onde você planeja uma demo, a conduz com um roteiro e registra o resultado. Ela aparece quando um App Admin ativa as demos (**Admin → Conteúdo de demos → Configurações de demos**).\n\n#### Planejar uma demo\nClique em **Planejar uma demo**, ou no botão de demo de uma atividade cujo tipo esteja marcado como tipo de demo; a demo assume então o nome, o horário e a duração da atividade. Escolha um ou mais produtos, a duração da reunião, quem participa, a dor principal e os resultados esperados. O ImpactIQ monta o plano com as etapas de demo de cada produto e deixa de fora as etapas opcionais para caber na reunião. Você pode anexar suas próprias notas de Minhas notas. No formulário, **Reunião do Outlook** lista as suas próprias reuniões das próximas duas semanas: escolha uma e a demo assume o horário e a duração dela. Sem reunião, marque **Adicionar esta demo ao meu calendário do Outlook** para colocar um bloco no seu próprio calendário; ninguém é convidado, e a gravação no calendário do Outlook precisa estar ativada em Minhas configurações. Se a sua equipe usa subtipos, escolha também o **Subtipo de demo**: uma demo planejada a partir de uma atividade começa com o subtipo dessa atividade, e ele aparece em Detalhes da demo e no quadro da equipe. Na página Atividades, uma atividade ou uma reunião sugerida de um tipo de demo tem o botão Planejar uma demo. Quando já existe uma demo, um ícone de monitor a abre em vez disso e fica destacado enquanto a demo aguarda a sua revisão.\n\n#### Modelos de demo\nSalve as escolhas do formulário como modelo para começar a próxima demo: pessoal (só você), de equipe (gerenciado pelos líderes) ou de sistema (gerenciado pelos App Admins). Uma demo planejada a partir de um modelo mostra um ícone de modelo em seus cartões; passe o cursor para ver o nome.\n\n#### O roteiro\nAbra uma demo e escolha **Roteiro**: as etapas (o que dizer, o que fazer, o que fixar), as perguntas de descoberta, a pergunta de fechamento, as objeções prováveis e os cartões de concorrentes. Os ícones no topo levam a uma seção, e o último recolhe ou expande todas as seções. **Imprimir** gera uma página para levar.\n\n#### Apresentar a demo\nClique em **Iniciar demo** em uma demo, ou em **Iniciar uma demo** na atividade dela na hora anterior à reunião. A visão do apresentador mostra uma etapa por vez (o que dizer, o que fazer, o que fixar) com o relógio ao lado do tempo previsto. Avance com **Próxima**, **Voltar** e **Pular**, ou pelo teclado (pressione **?** para ver os atalhos), e escreva uma nota em qualquer etapa; só você vê essas notas. **Pausar** para o relógio. Ao lado da etapa, o **Rescue Me** encontra uma resposta salva para uma pergunta que fizeram, e as objeções, os cartões de concorrentes e as perguntas de descoberta ficam a um clique; marque um concorrente que tenha surgido. Tudo é salvo conforme você avança, então dá para fechar a página e **Retomar demo** depois. **Encerrar demo** para o relógio e leva você à revisão, onde **A execução** mostra o tempo apresentado e as etapas mostradas ou puladas. **Redefinir execução** descarta um ensaio.\n\n#### Depois da demo\nUma demo mostra **Precisam de revisão** quando a reunião termina. Na aba **Revisão**, registre o resultado, um resumo, o próximo passo e os acompanhamentos. **Histórico** lista as atividades da mesma oportunidade. Na aba **Coaching** você pode executar uma avaliação por IA da transcrição da chamada: você recebe orientação, e as pontuações vão apenas para seus líderes. Ela só é executada quando você clica. Quando a atividade da demo está vinculada a uma oportunidade com ACV, os detalhes da demo o mostram como **Pipeline influenciado**, e os cartões de métricas somam o valor da semana das demos realizadas, contando cada oportunidade uma vez.\n\n#### Quem vê o quê\nColegas de equipe podem ler as demos uns dos outros; só o proprietário pode alterar a sua. Os líderes também têm **Quadro da equipe** e as pontuações da avaliação.\n\n#### Biblioteca de demos\n**Biblioteca de demos** (barra lateral, abaixo de Guia) mostra a demo completa de cada produto publicado, com suas respostas do Rescue Me, e uma pesquisa em todo o conteúdo. Use-a para se preparar antes de haver uma reunião para planejar.\n\n#### De onde vem o conteúdo\nOs admins o escrevem em **Admin → Conteúdo de demos**: Etapas da demo, Perguntas de descoberta, Objeções, Fichas de concorrentes, Respostas Rescue Me, Papéis de demo, Dores do cliente. Só são oferecidos os produtos marcados como publicados.",
+    "demos_body": "A página **Demos** (barra lateral, abaixo de Atividades) é onde você planeja uma demo, a conduz com um roteiro e registra o resultado. Ela aparece quando um App Admin ativa as demos (**Admin → Integrações → Configurações de demos**).\n\n#### Planejar uma demo\nClique em **Planejar uma demo**, ou no botão de demo de uma atividade cujo tipo esteja marcado como tipo de demo; a demo assume então o nome, o horário e a duração da atividade. Escolha um ou mais produtos, a duração da reunião, quem participa, a dor principal e os resultados esperados. O ImpactIQ monta o plano com as etapas de demo de cada produto e deixa de fora as etapas opcionais para caber na reunião. Você pode anexar suas próprias notas de Minhas notas. No formulário, **Reunião do Outlook** lista as suas próprias reuniões das próximas duas semanas: escolha uma e a demo assume o horário e a duração dela. Sem reunião, marque **Adicionar esta demo ao meu calendário do Outlook** para colocar um bloco no seu próprio calendário; ninguém é convidado, e a gravação no calendário do Outlook precisa estar ativada em Minhas configurações. Se a sua equipe usa subtipos, escolha também o **Subtipo de demo**: uma demo planejada a partir de uma atividade começa com o subtipo dessa atividade, e ele aparece em Detalhes da demo e no quadro da equipe. Na página Atividades, uma atividade ou uma reunião sugerida de um tipo de demo tem o botão Planejar uma demo. Quando já existe uma demo, um ícone de monitor a abre em vez disso e fica destacado enquanto a demo aguarda a sua revisão.\n\n#### Modelos de demo\nSalve as escolhas do formulário como modelo para começar a próxima demo: pessoal (só você), de equipe (gerenciado pelos líderes) ou de sistema (gerenciado pelos App Admins e por quem tem acesso aos Playbooks). Uma demo planejada a partir de um modelo mostra um ícone de modelo em seus cartões; passe o cursor para ver o nome.\n\n#### O roteiro\nAbra uma demo e escolha **Roteiro**: as etapas (o que dizer, o que fazer, o que fixar), as perguntas de descoberta, a pergunta de fechamento, as objeções prováveis e os cartões de concorrentes. Os ícones no topo levam a uma seção, e o último recolhe ou expande todas as seções. **Imprimir** gera uma página para levar.\n\n#### Apresentar a demo\nClique em **Iniciar demo** em uma demo, ou em **Iniciar uma demo** na atividade dela na hora anterior à reunião. A visão do apresentador mostra uma etapa por vez (o que dizer, o que fazer, o que fixar) com o relógio ao lado do tempo previsto. Avance com **Próxima**, **Voltar** e **Pular**, ou pelo teclado (pressione **?** para ver os atalhos), e escreva uma nota em qualquer etapa; só você vê essas notas. **Pausar** para o relógio. Ao lado da etapa, o **Resgate** encontra uma resposta salva para uma pergunta que fizeram, e as objeções, os cartões de concorrentes e as perguntas de descoberta ficam a um clique; marque um concorrente que tenha surgido. Tudo é salvo conforme você avança, então dá para fechar a página e **Retomar demo** depois. **Encerrar demo** para o relógio e leva você à revisão, onde **A execução** mostra o tempo apresentado e as etapas mostradas ou puladas. **Redefinir execução** descarta um ensaio.\n\n#### Depois da demo\nUma demo mostra **Precisam de revisão** quando a reunião termina. Na aba **Revisão**, registre o resultado, um resumo, o próximo passo e os acompanhamentos. **Histórico** lista as atividades da mesma oportunidade. Na aba **Coaching** você pode executar uma avaliação por IA da transcrição da chamada: você recebe orientação, e as pontuações vão apenas para seus líderes. Ela só é executada quando você clica. Quando a atividade da demo está vinculada a uma oportunidade com ACV, os detalhes da demo o mostram como **Pipeline influenciado**, e os cartões de métricas somam o valor da semana das demos realizadas, contando cada oportunidade uma vez.\n\n#### Quem vê o quê\nColegas de equipe podem ler as demos uns dos outros; só o proprietário pode alterar a sua. Os líderes também têm **Quadro da equipe** e as pontuações da avaliação.\n\n#### Biblioteca de demos\n**Biblioteca de demos** (barra lateral, abaixo de Guia) mostra a demo completa de cada produto publicado, com suas respostas do Resgate, e uma pesquisa em todo o conteúdo. Use-a para se preparar antes de haver uma reunião para planejar.\n\n#### De onde vem o conteúdo\nÉ escrito em **Playbooks → Conteúdo de demos** (barra lateral, depois de Demos) pelos App Admins e por quem recebeu a página Playbooks em Gerenciamento de perfis: Etapas da demo, Perguntas de descoberta, Objeções, Fichas de concorrentes, Respostas Resgate, Papéis de demo, Dores do cliente. Só são oferecidos os produtos marcados como publicados.",
     "admin_title": "Orientação de Administração",
     "admin_body": "As telas de administração estão organizadas em **Admin** na barra lateral, em seis categorias. Não é preciso memorizar cada página — apenas saber qual categoria abrir:\n\n- **Configuration** — Team Management, Activity Types, {{crmShort}} Field Mappings, {{crmShort}} Picklist Config, Keyword Rules, Nudge Rules, Capacity Groups, Cost Groups, Activity Templates.\n- **Users & access** — User Management (funções, conexões, último login), Role Management (a matriz de permissões por página que controla o que cada função pode ver).\n- **Integrations** — Okta, {{crm}}, Microsoft Graph, Email, Slack, Sales Team Alignment, CRM Historical Import, MCP Server e App Updates.\n- **Global** — Teams, Subteams, Products, Calendars, Themes, Communications (modelos de e-mail).\n- **Workplace** — Flight Deck (a lista de verificação de boas-vindas no login) e Announcements (mensagens de transmissão).\n- **Monitoring** *(somente App Admin)* — App Health, Audit Log, Login History, CRM Sync, Activity Health, Nudge History, Scheduling.\n\n**App Health** é a tela padrão ao abrir Admin — o primeiro lugar a checar se algo parece lento ou quebrado. Se uma tela específica de equipe parecer vazia, verifique primeiro o seletor de equipe no topo da página; quase todas as telas de Admin são restritas por equipe.",
     "criteriaiq_title": "Conectar o CriteriaIQ",
@@ -6571,8 +6566,8 @@
       "leader_by": "Pontuado por {{name}}, {{when}}"
     },
     "library": {
-      "subtitle": "A demo de cada produto publicado: etapas, perguntas de descoberta, objeções, cartões de concorrentes e respostas do Rescue Me.",
-      "rescue_title": "Respostas do Rescue Me",
+      "subtitle": "A demo de cada produto publicado: etapas, perguntas de descoberta, objeções, cartões de concorrentes e respostas do Resgate.",
+      "rescue_title": "Respostas do Resgate",
       "search_placeholder": "Pesquisar na biblioteca",
       "search_clear": "Limpar pesquisa",
       "no_results": "Nada na biblioteca corresponde a essa pesquisa.",
@@ -6624,7 +6619,7 @@
       "saved": "Salvo",
       "save_failed": "Não salvo, tentando de novo",
       "why": "Por que esta etapa",
-      "rescue_empty": "Ainda não há respostas do Rescue Me salvas para estes produtos.",
+      "rescue_empty": "Ainda não há respostas do Resgate salvas para estes produtos.",
       "rescue_placeholder": "Digite a pergunta que fizeram",
       "rescue_find": "Buscar",
       "rescue_none": "Nenhuma resposta salva corresponde. Tente outras palavras ou veja todas as respostas.",
@@ -6677,7 +6672,7 @@
       "summary_competitors": "Concorrentes mencionados",
       "summary_notes": "Suas notas das etapas",
       "tab": {
-        "rescue": "Rescue Me",
+        "rescue": "Resgate",
         "objections": "Objeções",
         "competitors": "Concorrentes",
         "discovery": "Descoberta"
@@ -6687,7 +6682,7 @@
         "prev": "Etapa anterior",
         "skip": "Pular esta etapa",
         "pause": "Pausar ou retomar",
-        "rescue": "Perguntar ao Rescue Me",
+        "rescue": "Perguntar ao Resgate",
         "notes": "Notas desta etapa",
         "help": "Mostrar estes atalhos"
       }

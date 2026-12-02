@@ -45,7 +45,7 @@ export function useProductContent<T extends OrderedItem>(basePath: string): Prod
   useEffect(() => {
     let cancelled = false
     void Promise.all([
-      api.get<ProductOption[]>('/api/admin/products'),
+      api.get<ProductOption[]>('/api/playbooks/products'),
       api.get<{ productId: string; count: number }[]>(`${basePath}/summary`),
     ]).then(([list, summary]) => {
       if (cancelled) return

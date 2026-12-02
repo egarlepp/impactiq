@@ -16,7 +16,7 @@ import { FieldLabel, FormSaveBar } from './FormSection.js'
 import { MUTED_PILL, PILL, ProductContentShell } from './demoContent/ProductContentShell.js'
 import { useProductContent } from './demoContent/useProductContent.js'
 
-// Admin → Demo Content → Discovery Questions (docs/demos.md, phase 2). The
+// Playbooks → Demo Content → Discovery Questions (docs/demos.md, phase 2). The
 // questions a presenter asks before a product's demo. Each has the answers to
 // pick from, and each answer says what it means for the demo.
 
@@ -37,7 +37,7 @@ interface QuestionForm {
 
 export function DemoDiscoveryConfig() {
   const { t } = useTranslation()
-  const state = useProductContent<DemoDiscoveryQuestion>('/api/admin/demo-discovery-questions')
+  const state = useProductContent<DemoDiscoveryQuestion>('/api/playbooks/demo-discovery-questions')
   // null = closed, 'new' = adding, otherwise the question being edited.
   const [editing, setEditing] = useState<'new' | DemoDiscoveryQuestion | null>(null)
   const [form, setForm] = useState<QuestionForm>({ question: '', hint: '', options: [] })

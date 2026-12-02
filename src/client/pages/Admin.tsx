@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import {
   ChevronDown, ChevronRight,
 } from 'lucide-react'
-import { ADMIN_CATEGORIES, DEMOS_ONLY_SECTIONS, GLOBAL_SECTIONS, LEGACY_SECTION_REDIRECTS, SECTION_ICONS, canOpenAdminSection, isSectionKey, type Section } from '../lib/adminSections.js'
+import { ADMIN_CATEGORIES, GLOBAL_SECTIONS, LEGACY_SECTION_REDIRECTS, SECTION_ICONS, canOpenAdminSection, isSectionKey, type Section } from '../lib/adminSections.js'
 import { useTeam } from '../hooks/useTeam.js'
 import { useCurrentUser } from '../hooks/useCurrentUser.js'
 import { PageHeader } from '../components/ui/page-header.js'
@@ -39,14 +39,6 @@ import { AiAssistantConfig } from '../components/admin/ai/AiAssistantConfig.js'
 import { EventWebhooksConfig } from '../components/admin/EventWebhooksConfig.js'
 import { DemoDataConfig } from '../components/admin/DemoDataConfig.js'
 import { DemoSettingsConfig } from '../components/admin/DemoSettingsConfig.js'
-import { DemoStepsConfig } from '../components/admin/DemoStepsConfig.js'
-import { DemoDiscoveryConfig } from '../components/admin/DemoDiscoveryConfig.js'
-import { DemoObjectionsConfig } from '../components/admin/DemoObjectionsConfig.js'
-import { DemoCompetitorsConfig } from '../components/admin/DemoCompetitorsConfig.js'
-import { DemoRescueConfig } from '../components/admin/DemoRescueConfig.js'
-import { DemoRolesConfig } from '../components/admin/DemoRolesConfig.js'
-import { DemoPainsConfig } from '../components/admin/DemoPainsConfig.js'
-import { useDemosEnabled, useDemosSettled } from '../store/demos.js'
 import { HolidayCalendarsConfig } from '../components/admin/HolidayCalendarsConfig.js'
 import { FiscalYearConfig } from '../components/admin/FiscalYearConfig.js'
 import { ProductsConfig } from '../components/admin/ProductsConfig.js'
@@ -130,15 +122,8 @@ export default function Admin() {
   const crmCtx = useCrmLabelContext()
   const sectionLabel = (key: Section): string => t(`admin.sections.${key}`, { context: crmCtx })
 
-  const demosEnabled = useDemosEnabled()
-  const demosSettled = useDemosSettled()
   const visibleCategories = categories
-    .map((c) => ({
-      ...c,
-      // The Demo Content pages show only while Demos is on; until the switch
-      // has been read they stay, so a link straight to one isn't bounced.
-      items: c.items.filter((k) => canOpenAdminSection(user, k) && (demosEnabled || !demosSettled || !DEMOS_ONLY_SECTIONS.includes(k))),
-    }))
+    .map((c) => ({ ...c, items: c.items.filter((k) => canOpenAdminSection(user, k)) }))
     .filter((c) => c.items.length > 0)
 
   const sections: { key: Section; label: string }[] = visibleCategories.flatMap((c) =>
@@ -333,13 +318,6 @@ export default function Admin() {
           {section === 'products' && <ProductsConfig />}
           {section === 'terminology' && <TerminologyConfig />}
           {section === 'demo_settings' && <DemoSettingsConfig />}
-          {section === 'demo_steps' && demosEnabled && <DemoStepsConfig />}
-          {section === 'demo_discovery' && demosEnabled && <DemoDiscoveryConfig />}
-          {section === 'demo_objections' && demosEnabled && <DemoObjectionsConfig />}
-          {section === 'demo_competitors' && demosEnabled && <DemoCompetitorsConfig />}
-          {section === 'demo_rescue' && demosEnabled && <DemoRescueConfig />}
-          {section === 'demo_roles' && demosEnabled && <DemoRolesConfig />}
-          {section === 'demo_pains' && demosEnabled && <DemoPainsConfig />}
           {section === 'activity_templates' && <ActivityTemplatesAdmin />}
           {needsTeamForSection && (
             <p className="py-12 text-center text-sm text-gray-400 dark:text-gray-500">
