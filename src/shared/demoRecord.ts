@@ -7,6 +7,7 @@ import type { CutReason, PlanStepInput } from './demoPlan.js'
 import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoPain, DemoRole } from './demoContent.js'
 import type { DemoStep } from './demoSteps.js'
 import type { DemoFollowUp, DemoOutcomeKey } from './demoReview.js'
+import type { DemoPerson } from './demoPeople.js'
 
 export const DEMO_STATUSES = ['planned', 'in_progress', 'completed', 'abandoned'] as const
 export type DemoStatus = (typeof DEMO_STATUSES)[number]
@@ -80,6 +81,9 @@ export interface DemoSummary {
   painId: string | null
   painLabel: string | null
   roles: string[]
+  /** The named people for those roles, and the people the presenter added to our side (src/shared/demoPeople.ts). */
+  customerPeople: DemoPerson[]
+  internalPeople: DemoPerson[]
   expectedOutcomes: ExpectedOutcomeKey[]
   expectedOutcomeOther: string
   notes: string
@@ -116,6 +120,8 @@ export interface DemoCrmContext {
   whatType: string | null
   whatName: string | null
   accountName: string | null
+  /** The Rep: the owner of the Opportunity (or Deal), as the CRM last gave it. */
+  repName: string | null
 }
 
 /** Pipeline a demo influenced: the linked activity's Opportunity ACV. */

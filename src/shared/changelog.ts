@@ -15,6 +15,22 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.508.0',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'feature', text: 'Demos: Who is on the call now has an Internal side and a Customer side. Internal lists the presenter, the Rep from your CRM and anyone you add, with their roles.' },
+      { category: 'feature', text: 'Demos: add the names of the customer\'s people for each role when planning a demo, and switch the Overview between Titles and Titles and Names.' },
+      { category: 'improvement', text: 'Demos: the Start the Demo screen shows the meeting length, the Opportunity or Deal and Account the demo is for, and the Rep.' },
+    ],
+  },
+  {
+    version: '1.507.1',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'fix', text: 'Activities: once a demo is planned, its monitor icon (and Start Demo) is back in the title row, to the right of the transcripts icon. Only the Plan Demo pill sits under the time.' },
+    ],
+  },
+  {
     version: '1.507.0',
     date: '2026-12-02',
     highlights: [

@@ -24,6 +24,7 @@ import {
   type DemoRun, type DemoRunRescue, type DemoRunState, type DemoRunView, type RunPace,
 } from '../../../shared/demoRun.js'
 import { CARD, ERROR_BOX, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL } from './demoUi.js'
+import { DemoStartFacts } from './DemoStartFacts.js'
 import { useFloatingWindow, useRunAutosave, useRunChannel, useStepClock, type RunSaveState } from './useDemoRun.js'
 
 // The presenter view (docs/demos.md, phase 4): the owner starts the demo and
@@ -202,6 +203,7 @@ export function DemoRunner({ demoId }: { demoId: string }) {
           {demo.products.map((p) => <ProductPill key={p.id} product={p} />)}
           <span className={OK_PILL}><ListChecks className="h-3 w-3" />{t('demos.plan.steps_minutes', { count: demo.plan.steps.length, minutes: demo.plan.plannedMinutes })}</span>
         </div>
+        <DemoStartFacts demo={demo} />
         {demo.plan.steps.length === 0
           ? <div className={cn(ERROR_BOX, 'text-left')}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.run.no_steps')}</span></div>
           : <p className="text-sm text-gray-600 dark:text-gray-300">{t('demos.run.ready_body')}</p>}

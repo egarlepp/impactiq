@@ -14,6 +14,7 @@ import { useCrmLabelContext } from '../../store/crmProvider.js'
 import { demoPhase, type DemoDetail, type DemoHistory, type DemoHistoryActivity, type DemoHistoryGroup, type DemoSummary } from '../../../shared/demoRecord.js'
 import { followUpProgress } from '../../../shared/demoReview.js'
 import { NoteTitle } from './DemoNotePicker.js'
+import { DemoPeopleCard } from './DemoPeopleCard.js'
 import { CARD, INFO_PILL, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDemoAcv, formatDemoDay, formatDemoTime, localDay } from './demoUi.js'
 
 // The Demos page's tabs other than the run sheet and the review: Overview,
@@ -81,12 +82,7 @@ export function DemoOverviewTab({ demo, onTab }: { demo: DemoDetail; onTab: (tab
         </dl>
       </section>
 
-      <section className={CARD}>
-        <h3 className={SECTION_TITLE}><Users className={ACCENT} />{t('demos.form.field_roles')}</h3>
-        {demo.roles.length === 0
-          ? <p className={MUTED}>{t('demos.overview.no_roles')}</p>
-          : <div className="flex flex-wrap gap-1">{demo.roles.map((r) => <span key={r} className={MUTED_PILL}><User className="h-3 w-3" />{r}</span>)}</div>}
-      </section>
+      <DemoPeopleCard demo={demo} />
 
       <section className={CARD}>
         <h3 className={SECTION_TITLE}><ListChecks className={ACCENT} />{t('demos.overview.plan_title')}</h3>

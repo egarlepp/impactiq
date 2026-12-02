@@ -274,6 +274,23 @@ describe('planning a demo', () => {
     expect((await call(ids.rep, 'PATCH', `/${demoId}`, { productIds: [ids.vault, ids.draft] })).json.error).toBe('errors.demos.product_not_available')
   })
 
+  it('keeps names for the roles on the call and the people added to our side', async () => {
+    const res = await call<DemoSummary>(ids.rep, 'PATCH', `/${demoId}`, {
+      customerPeople: [{ name: ' Dana Lee ', role: 'ciso' }, { name: 'Dana Lee', role: 'CISO' }, { name: 'Kim Park', role: 'CFO' }, { name: 'Sam Ortiz', role: 'Backup admin' }],
+      internalPeople: [{ name: 'Robin Vale', role: ' Product Manager ' }, { name: ' ', role: 'Nobody' }],
+    })
+    expect(res.status).toBe(200)
+    // A name for a role the demo does not list is dropped; the role is spelled like the demo's own.
+    expect(res.json.data.customerPeople).toEqual([{ name: 'Dana Lee', role: 'CISO' }, { name: 'Sam Ortiz', role: 'Backup admin' }])
+    expect(res.json.data.internalPeople).toEqual([{ name: 'Robin Vale', role: 'Product Manager' }])
+    // Taking a role off the demo takes its names with it; the rest are untouched.
+    const fewer = await call<DemoSummary>(ids.rep, 'PATCH', `/${demoId}`, { roles: ['CISO'] })
+    expect(fewer.json.data.customerPeople).toEqual([{ name: 'Dana Lee', role: 'CISO' }])
+    expect(fewer.json.data.internalPeople).toEqual([{ name: 'Robin Vale', role: 'Product Manager' }])
+    // With no linked activity there is no CRM record and so no Rep.
+    expect(fewer.json.data.crm).toBeNull()
+  })
+
   it('keeps a retired product and a deleted pain\'s label on a demo already planned', async () => {
     await testDb.update(schema.products).set({ demoStatus: 'retired' }).where(eq(schema.products.id, ids.vault))
     await testDb.delete(schema.demoPains).where(eq(schema.demoPains.id, ids.pain))
@@ -310,6 +327,7 @@ describe('a demo planned from an activity', () => {
     const [activity] = await testDb.insert(schema.activities).values({
       userId: ids.rep, teamId: ids.team, activityTypeId: type!.id, title: 'Globex walkthrough', status: 'submitted',
       startDatetime: new Date('2027-02-03T15:00:00.000Z'), endDatetime: new Date('2027-02-03T15:45:00.000Z'), effortHours: '0.75',
+      crmWhatId: 'OPP-9', crmWhatType: 'Opportunity', crmWhatName: 'Globex renewal', crmAccountName: 'Globex', crmOppOwnerName: 'Jordan Reyes',
     }).returning()
     activityId = activity!.id
   })
@@ -336,6 +354,8 @@ describe('a demo planned from an activity', () => {
     expect(res.json.data.activityId).toBe(activityId)
     demoId = res.json.data.id
     expect((await call<DemoActivityLink>(ids.rep, 'GET', `/activity/${activityId}`)).json.data.demoId).toBe(demoId)
+    // The record the demo is for and the Rep (the Opportunity's owner) come from the linked activity.
+    expect(res.json.data.crm).toEqual({ whatType: 'Opportunity', whatName: 'Globex renewal', accountName: 'Globex', repName: 'Jordan Reyes' })
     const again = await call(ids.rep, 'POST', '/', { teamId: ids.team, title: 'Globex again', productIds: [ids.shield], activityId })
     expect([again.status, again.json.error, again.json.meta['demoId']]).toEqual([409, 'errors.demos.activity_has_demo', demoId])
   })
@@ -566,7 +586,7 @@ describe('reviewing a demo and its history', () => {
   it('sends the linked activity\'s hours, CRM names and Project', async () => {
     const d = (await call<DemoDetail>(ids.rep, 'GET', `/${demo.first}`)).json.data
     expect(d.effortHours).toBe(1.5)
-    expect(d.crm).toEqual({ whatType: 'Opportunity', whatName: 'Hooli expansion', accountName: 'Hooli' })
+    expect(d.crm).toEqual({ whatType: 'Opportunity', whatName: 'Hooli expansion', accountName: 'Hooli', repName: null })
     expect(d.project).toMatchObject({ name: 'Hooli POV', status: 'On track' })
     expect(d.activity).toMatchObject({ title: 'Hooli first look', effortHours: 1.5, status: 'submitted' })
     const none = (await call<DemoDetail>(ids.rep, 'GET', `/${demo.unlinked}`)).json.data

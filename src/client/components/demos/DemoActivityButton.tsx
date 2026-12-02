@@ -9,21 +9,29 @@ import type { DemoMeetingPrefill } from '../../../shared/demoMeeting.js'
 
 // The demo button on the Activities page (docs/demos.md, phase 3), on a logged
 // activity whose type is marked "This is a demo type" and on a meeting
-// suggested as one. It sits in the card's time column, under the times
-// (TimeRail, v1.507.0). With no demo yet it is the Plan Demo pill, which opens
-// Plan a Demo filled in from the activity or the meeting. Once there is a demo
-// the pill gives way to a monitor icon that opens it and lights up while the
-// demo waits for its review; in the hour before the meeting it is the Start
-// Demo pill. The column is narrow, so a long label wraps inside the pill. Shown only to the owner, with Demos on and the Demos page granted.
+// suggested as one. It is drawn in two places, and each card renders both:
+// - `slot="rail"`: the card's time column, under the times (TimeRail). Only the
+//   Plan Demo pill lives here, while there is no demo yet; it opens Plan a Demo
+//   filled in from the activity or the meeting. The column is narrow, so a long
+//   label wraps inside the pill.
+// - `slot="title"`: the title row, to the right of the transcripts icon. Once
+//   there is a demo, a monitor icon opens it and lights up while the demo waits
+//   for its review; in the hour before the meeting it is the Start Demo pill.
+// Shown only to the owner, with Demos on and the Demos page granted.
 
 const PILL = 'mt-1.5 -ml-1 inline-flex max-w-[calc(100%+0.5rem)] cursor-pointer items-center gap-0.5 rounded-xl border px-1 py-0.5 text-left text-[10px] font-semibold leading-tight'
 const PLAN = 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300 dark:hover:bg-indigo-950/70'
+const START_PILL = 'ml-1 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium'
 const START = 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70'
-const ICON = 'mt-1.5 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors'
+const ICON = 'ml-1 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors'
 const ICON_QUIET = 'border-transparent text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300'
 const ICON_REVIEW = 'border-rose-600 bg-rose-600 text-white hover:bg-rose-700 dark:border-rose-500 dark:bg-rose-600 dark:hover:bg-rose-500'
 
-export function DemoButton({ start, end, demoId, needsReview, planTo, planState }: {
+export type DemoButtonSlot = 'rail' | 'title'
+
+export function DemoButton({ slot, start, end, demoId, needsReview, planTo, planState }: {
+  /** Which of the two places this is: the time column (Plan Demo only) or the title row (a planned demo). */
+  slot: DemoButtonSlot
   start: string
   end: string
   /** The caller's own demo for this activity or meeting, if any. */
@@ -39,6 +47,7 @@ export function DemoButton({ start, end, demoId, needsReview, planTo, planState 
   const action = demoActivityAction(start, end, !!demoId)
 
   if (!demoId) {
+    if (slot !== 'rail') return null
     return (
       <button
         type="button"
@@ -51,12 +60,13 @@ export function DemoButton({ start, end, demoId, needsReview, planTo, planState 
       </button>
     )
   }
+  if (slot !== 'title') return null
   const open = (e: React.MouseEvent) => { e.stopPropagation(); navigate(`/demos/${demoId}${needsReview ? '?tab=review' : ''}`) }
   if (action === 'start' && !needsReview) {
     // Inside the hour before the meeting: straight to the presenter view, which asks before it starts the clock.
     const run = (e: React.MouseEvent) => { e.stopPropagation(); navigate(`/demos/${demoId}/run`) }
     return (
-      <button type="button" onClick={run} title={t('demos.activity.start_hint')} className={cn(PILL, START)}>
+      <button type="button" onClick={run} title={t('demos.activity.start_hint')} className={cn(START_PILL, START)}>
         <Play className="h-3 w-3 shrink-0" />
         {t('demos.activity.start')}
       </button>
@@ -77,7 +87,8 @@ export function useCanPlanDemos(): boolean {
   return demosOn && !!user && hasPermission(user, 'demos')
 }
 
-export function DemoActivityButton({ activity }: {
+export function DemoActivityButton({ activity, slot }: {
+  slot: DemoButtonSlot
   activity: { id: string; userId: string; startDatetime: string; endDatetime: string; activityTypeIsDemo?: boolean; demoId?: string | null; demoNeedsReview?: boolean }
 }) {
   const { user } = useCurrentUser()
@@ -85,6 +96,7 @@ export function DemoActivityButton({ activity }: {
   if (!allowed || !activity.activityTypeIsDemo || user?.id !== activity.userId) return null
   return (
     <DemoButton
+      slot={slot}
       start={activity.startDatetime} end={activity.endDatetime}
       demoId={activity.demoId ?? null} needsReview={!!activity.demoNeedsReview}
       planTo={`/demos/new?activityId=${encodeURIComponent(activity.id)}`}
