@@ -71,6 +71,7 @@ export interface Activity {
   activityTypeIsDemo?: boolean
   demoId?: string | null
   demoNeedsReview?: boolean
+  demoReviewed?: boolean
   // v1.256.0: optional Subtype selection under activityTypeId — see
   // teamActivityTypeSubtypes / ActivityForm.tsx's Subtype picker.
   subtypeId?: string | null

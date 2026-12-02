@@ -319,8 +319,8 @@ describe('the demo on a suggested meeting', () => {
     expect(past.status).toBe(201)
     const { demoStateOnMeetings } = await import('../services/demos/meetings.js')
     const mine = await demoStateOnMeetings(ids.rep, ['past-1', 'soon-1', 'none-1'])
-    expect(mine.get('past-1')).toEqual({ demoId: past.json.data.id, needsReview: true })
-    expect(mine.get('soon-1')).toEqual({ demoId: soon.json.data.id, needsReview: false })
+    expect(mine.get('past-1')).toEqual({ demoId: past.json.data.id, needsReview: true, reviewed: false })
+    expect(mine.get('soon-1')).toEqual({ demoId: soon.json.data.id, needsReview: false, reviewed: false })
     expect(mine.has('none-1')).toBe(false)
     // Someone else never learns of it.
     expect((await demoStateOnMeetings(ids.peer, ['past-1', 'soon-1'])).size).toBe(0)

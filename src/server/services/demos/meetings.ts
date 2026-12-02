@@ -95,8 +95,8 @@ export async function demosOnMeetings(userId: string, eventIds: readonly string[
 }
 
 /** The caller's demo on each of these meetings, with whether it is waiting for its review. */
-export async function demoStateOnMeetings(userId: string, eventIds: readonly string[], now: Date = new Date()): Promise<Map<string, { demoId: string; needsReview: boolean }>> {
-  const out = new Map<string, { demoId: string; needsReview: boolean }>()
+export async function demoStateOnMeetings(userId: string, eventIds: readonly string[], now: Date = new Date()): Promise<Map<string, { demoId: string; needsReview: boolean; reviewed: boolean }>> {
+  const out = new Map<string, { demoId: string; needsReview: boolean; reviewed: boolean }>()
   if (eventIds.length === 0) return out
   const rows = await db.select({
     id: demos.id, eventId: demos.outlookEventId, status: demos.status, scheduledStart: demos.scheduledStart, meetingMinutes: demos.meetingMinutes,
@@ -106,6 +106,7 @@ export async function demoStateOnMeetings(userId: string, eventIds: readonly str
     if (!r.eventId) continue
     out.set(r.eventId, {
       demoId: r.id,
+      reviewed: r.status === 'completed' || r.status === 'abandoned',
       needsReview: demoNeedsReview({ status: r.status, scheduledStart: r.scheduledStart ? r.scheduledStart.toISOString() : null, meetingMinutes: r.meetingMinutes, runStartedAt: r.runStartedAt?.toISOString() ?? null, runEndedAt: r.runEndedAt?.toISOString() ?? null }, now),
     })
   }
