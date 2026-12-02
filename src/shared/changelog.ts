@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.506.0',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'feature', text: 'Demos: Own Window opens the presenter view in its own browser window, without the sidebar, to move to a second monitor. The page you opened it from steps aside and can take the demo back.' },
+      { category: 'feature', text: 'Demos: Floating Window keeps the current step, the clock and Back / Pause / Skip / Next in a small window that stays on top of what you are showing, for one monitor (Chrome and Edge).' },
+    ],
+  },
+  {
     version: '1.505.0',
     date: '2026-12-02',
     highlights: [

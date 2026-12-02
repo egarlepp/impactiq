@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../lib/api.js'
+import { copyPageLook, floatingWindowApi, readRunWindowMessage, runChannelName, type RunWindowMessage } from '../../lib/demoRunWindow.js'
 import type { DemoRun, DemoRunState } from '../../../shared/demoRun.js'
 
 // The clock and the saving behind the presenter view (DemoRunner.tsx).
@@ -50,7 +51,10 @@ export function useStepClock(base: Record<string, number>, currentStepId: string
   const secondsOn = (stepId: string): number =>
     (totals.current[stepId] ?? 0) + (stepId === stepRef.current && !pausedRef.current ? Math.max(0, Math.round((now - enteredAt.current) / 1000)) : 0)
 
-  return { now, commit, switchTo, secondsOn }
+  /** Moves the clock on now. A floating window calls it from its own timer, since a hidden page's timers slow down. */
+  const tick = useCallback(() => setNow(Date.now()), [])
+
+  return { now, commit, switchTo, secondsOn, tick }
 }
 
 export type RunSaveState = 'idle' | 'saving' | 'saved' | 'error'
@@ -98,4 +102,68 @@ export function useRunAutosave(demoId: string) {
   useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current) }, [])
 
   return { save, flush, state }
+}
+
+/**
+ * The line between the page and the presenter view's own window (one channel
+ * per demo). `onMessage` is always the latest one given; `post` sends to the
+ * other window. Where the browser has no BroadcastChannel nothing is sent,
+ * and each window simply presents by itself.
+ */
+export function useRunChannel(demoId: string, onMessage: (message: RunWindowMessage) => void): (message: RunWindowMessage) => void {
+  const channel = useRef<BroadcastChannel | null>(null)
+  const handler = useRef(onMessage)
+  handler.current = onMessage
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return
+    const opened = new BroadcastChannel(runChannelName(demoId))
+    opened.onmessage = (e: MessageEvent) => {
+      const message = readRunWindowMessage(e.data)
+      if (message) handler.current(message)
+    }
+    channel.current = opened
+    return () => { channel.current = null; opened.close() }
+  }, [demoId])
+
+  return useCallback((message: RunWindowMessage) => { channel.current?.postMessage({ type: message }) }, [])
+}
+
+/**
+ * The floating window: a small always-on-top window the browser gives this
+ * page (Document Picture-in-Picture). The caller draws into `win.document.body`
+ * with a portal. Closed with the page, and by the reader from the window itself.
+ */
+export function useFloatingWindow(title: string) {
+  const [win, setWin] = useState<Window | null>(null)
+  const current = useRef<Window | null>(null)
+  const supported = floatingWindowApi() !== null
+
+  const close = useCallback(() => {
+    current.current?.close()
+    current.current = null
+    setWin(null)
+  }, [])
+
+  /** Must be called from a click: the browser only opens the window on a user's action. False when it refused. */
+  const open = useCallback(async (): Promise<boolean> => {
+    const pip = floatingWindowApi()
+    if (!pip) return false
+    try {
+      const opened = await pip.requestWindow({ width: 400, height: 560 })
+      copyPageLook(document, opened.document)
+      opened.document.title = title
+      opened.document.body.className = 'bg-gray-100 text-gray-900 dark:bg-gray-900 dark:text-gray-100'
+      opened.addEventListener('pagehide', () => { if (current.current === opened) { current.current = null; setWin(null) } })
+      current.current = opened
+      setWin(opened)
+      return true
+    } catch {
+      return false
+    }
+  }, [title])
+
+  useEffect(() => () => { current.current?.close() }, [])
+
+  return { supported, win, open, close }
 }

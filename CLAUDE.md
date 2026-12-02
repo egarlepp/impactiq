@@ -1552,6 +1552,9 @@ All team-scoped screens require an active team; global sections live under Globa
   the run is columns on `demos` (`run_*`), owner-only writes, no AI call (Rescue Me there is `rescueScore()`). Step notes
   go only to the presenter. "Needs review" follows the run once there is one (`demoNeedsReview()`): pass `runStartedAt` /
   `runEndedAt` wherever it is called.
+  *(v1.506+)* Its own window is `?window=popout` (`src/shared/demoRunWindow.ts`; `PageShell` draws it bare) and only one
+  window presents: the two talk through `useRunChannel()`. The floating window (`useFloatingWindow()`, Document
+  Picture-in-Picture) is a portal from the same `Running` component, never a second runner. Open either inside the click.
 - *(v1.504+)* **Playbooks** (`pages/Playbooks.tsx`, `lib/playbookSections.ts`, `/api/playbooks` in `routes/playbooks/`):
   the demo content pages are a sidebar entry after Demos, not Admin sections. One page key, `playbooks`
   (`hasPlaybooksAccess()`, `middleware/playbooks.ts`), covers them and system Demo Templates; no role has it by default.
@@ -2094,6 +2097,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.505.0 (Demos list shows this quarter and the last; gray side columns; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.506.0 (Demos: the presenter view in its own window and as a floating window; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

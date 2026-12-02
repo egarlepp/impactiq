@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { createPortal } from 'react-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, Clock, Flag, HelpCircle, Info, Keyboard, LifeBuoy, Lightbulb,
-  ListChecks, MessageCircleQuestion, Pause, Play, Presentation, Search, ShieldQuestion, SkipForward, StickyNote, Swords, Target,
+  AlertCircle, AlertTriangle, AppWindow, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, Clock, Flag, HelpCircle, Info, Keyboard, LifeBuoy, Lightbulb,
+  ListChecks, Maximize2, MessageCircleQuestion, Pause, PictureInPicture2, Play, Presentation, Search, ShieldQuestion, SkipForward, StickyNote, Swords, Target,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
+import { isRunPopOut, runPopOutUrl, runWindowAlive, runWindowName, RUN_WINDOW_BEAT_MS } from '../../lib/demoRunWindow.js'
 import { cn } from '../../lib/utils.js'
 import { Button, buttonVariants } from '../ui/button.js'
 import { Dialog } from '../ui/dialog.js'
@@ -22,13 +24,18 @@ import {
   type DemoRun, type DemoRunRescue, type DemoRunState, type DemoRunView, type RunPace,
 } from '../../../shared/demoRun.js'
 import { CARD, ERROR_BOX, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL } from './demoUi.js'
-import { useRunAutosave, useStepClock, type RunSaveState } from './useDemoRun.js'
+import { useFloatingWindow, useRunAutosave, useRunChannel, useStepClock, type RunSaveState } from './useDemoRun.js'
 
 // The presenter view (docs/demos.md, phase 4): the owner starts the demo and
 // walks its plan one step at a time, with the clock, a note per step and the
 // answers to reach for (Rescue Me, objections, competitors, discovery) beside
 // it. Everything is saved as it changes, so closing the page loses nothing and
 // opening it again picks up on the same step. No AI call anywhere on it.
+//
+// It can also sit in its own browser window (two or more monitors) or show a
+// small floating window over the screen being shared (one monitor); see
+// lib/demoRunWindow.ts. Only one window presents a demo at a time: while its
+// own window is open, the page that opened it steps aside.
 
 const LABEL = 'text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'
 const PACE: Record<RunPace, string> = {
@@ -77,6 +84,70 @@ export function DemoRunner({ demoId }: { demoId: string }) {
   const [view, setView] = useState<DemoRunView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
+  const navigate = useNavigate()
+  const [search] = useSearchParams()
+  const ownWindow = isRunPopOut(search)
+  // Whether the demo is being presented in its own window, opened from this page or found already open.
+  const [elsewhere, setElsewhere] = useState(false)
+  const [reload, setReload] = useState(0)
+  const lastHeard = useRef<number | null>(null)
+  const opened = useRef<Window | null>(null)
+
+  const comeBack = useCallback(() => {
+    lastHeard.current = null
+    opened.current = null
+    setElsewhere(false)
+    // What the other window saved is read again before presenting here.
+    setReload((n) => n + 1)
+  }, [])
+
+  const post = useRunChannel(demoId, (message) => {
+    if (ownWindow) { if (message === 'who') post('here'); return }
+    if (message === 'here') { lastHeard.current = Date.now(); setElsewhere(true) }
+    else if (message === 'closed') comeBack()
+    else if (message === 'ended') { post('ack'); setElsewhere(false); navigate(`/demos/${demoId}?tab=review`) }
+  })
+
+  useEffect(() => {
+    if (!ownWindow) { post('who'); return }
+    post('here')
+    const beat = window.setInterval(() => post('here'), RUN_WINDOW_BEAT_MS)
+    const leaving = () => post('closed')
+    window.addEventListener('pagehide', leaving)
+    return () => { window.clearInterval(beat); window.removeEventListener('pagehide', leaving) }
+  }, [ownWindow, post])
+
+  // The other window closed, or went quiet (it crashed or lost its page): present here again.
+  useEffect(() => {
+    if (!elsewhere) return
+    const watch = window.setInterval(() => {
+      if (opened.current?.closed || !runWindowAlive(lastHeard.current, Date.now())) comeBack()
+    }, 1000)
+    return () => window.clearInterval(watch)
+  }, [elsewhere, comeBack])
+
+  /**
+   * Opens the presenter view in its own window. The window has to open inside the click, so it opens empty and is
+   * sent to the demo once this page has saved what it holds. False when the browser blocked it.
+   */
+  const openOwnWindow = useCallback((saveFirst: () => Promise<void>): boolean => {
+    const win = window.open('about:blank', runWindowName(demoId), 'popup,width=1280,height=860')
+    if (!win) return false
+    opened.current = win
+    void saveFirst().then(() => {
+      win.location.href = runPopOutUrl(demoId)
+      // Leave the new window time to load before its silence counts.
+      lastHeard.current = Date.now() + 10_000
+      setElsewhere(true)
+    })
+    return true
+  }, [demoId])
+
+  const presentHere = () => {
+    post('takeover')
+    // A window that does not answer is closed from here, where this page opened it.
+    window.setTimeout(() => { if (opened.current && !opened.current.closed) { opened.current.close(); comeBack() } }, 1500)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -90,7 +161,7 @@ export function DemoRunner({ demoId }: { demoId: string }) {
       else setError(d.error ?? r.error ?? 'errors.network')
     })
     return () => { cancelled = true }
-  }, [demoId])
+  }, [demoId, reload])
 
   const start = async () => {
     setStarting(true)
@@ -105,6 +176,21 @@ export function DemoRunner({ demoId }: { demoId: string }) {
   // Only its presenter runs a demo; everyone else reads it.
   if (!demo.isOwner) return <Navigate to={`/demos/${demo.id}`} replace />
   if (view.run?.endedAt || demo.status === 'completed' || demo.status === 'abandoned') return <Navigate to={`/demos/${demo.id}?tab=review`} replace />
+
+  if (elsewhere && !ownWindow) {
+    return (
+      <div className={cn(CARD, 'mx-auto flex max-w-xl flex-col items-center gap-3 py-8 text-center')}>
+        <AppWindow className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+        <p className={LABEL}>{t('demos.run.kicker')}</p>
+        <h2 className="break-words text-lg font-semibold text-gray-900 dark:text-gray-100">{t('demos.run.elsewhere_title')}</h2>
+        <p className="text-sm text-gray-600 dark:text-gray-300">{t('demos.run.elsewhere_body')}</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          {opened.current && <Button size="sm" variant="outline" onClick={() => opened.current?.focus()}><AppWindow className="h-3.5 w-3.5" />{t('demos.run.show_window')}</Button>}
+          <Button size="sm" onClick={presentHere}><Presentation className="h-3.5 w-3.5" />{t('demos.run.present_here')}</Button>
+        </div>
+      </div>
+    )
+  }
 
   if (!view.run) {
     return (
@@ -127,7 +213,7 @@ export function DemoRunner({ demoId }: { demoId: string }) {
     )
   }
   if (demo.plan.steps.length === 0) return <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.run.no_steps')}</span></div>
-  return <Running key={demo.id} demo={demo} initial={view.run} rescue={view.rescue} />
+  return <Running key={`${demo.id}:${reload}`} demo={demo} initial={view.run} rescue={view.rescue} ownWindow={ownWindow} openOwnWindow={openOwnWindow} />
 }
 
 function SaveIndicator({ state }: { state: RunSaveState }) {
@@ -250,7 +336,76 @@ function Fold({ title, open, onToggle, children }: { title: React.ReactNode; ope
   )
 }
 
-function Running({ demo, initial, rescue }: { demo: DemoDetail; initial: DemoRun; rescue: DemoRunRescue[] }) {
+/** The floating window's content: the current step and the clock, small enough to sit over the screen being shared. */
+function MiniRunner({ title, step, index, total, nextTitle, elapsed, targetMinutes, stepSeconds, paused, busy, onPrev, onNext, onSkip, onPause, onFull }: {
+  title: string
+  step: DemoStep
+  index: number
+  total: number
+  nextTitle: string | null
+  elapsed: number
+  targetMinutes: number
+  stepSeconds: number
+  paused: boolean
+  busy: boolean
+  onPrev: () => void
+  onNext: () => void
+  onSkip: () => void
+  onPause: () => void
+  onFull: () => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex h-screen flex-col gap-2 p-2 text-gray-900 dark:text-gray-100">
+      <div className={cn(CARD, 'flex items-center justify-between gap-2 p-2')}>
+        <p className="flex min-w-0 items-center gap-1.5 text-xs font-semibold"><Presentation className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" /><span className="truncate">{title}</span></p>
+        <span className={cn('shrink-0 font-mono text-base font-semibold tabular-nums', paused ? PACE.close : PACE[runPace(elapsed, targetMinutes)])}>
+          {formatRunClock(elapsed)}<span className="ml-1 font-sans text-[11px] font-normal text-gray-500 dark:text-gray-400">/ {t('demos.minutes', { count: targetMinutes })}</span>
+        </span>
+      </div>
+      <div className="h-1 shrink-0 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={index + 1} aria-label={t('demos.run.step_of', { n: index + 1, total })}>
+        <div className="h-full bg-indigo-600 dark:bg-indigo-400" style={{ width: `${((index + 1) / total) * 100}%` }} />
+      </div>
+      <div className={cn(CARD, 'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3')}>
+        <p className="flex items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
+          <span>{t('demos.run.step_of', { n: index + 1, total })}</span>
+          <span className={cn('inline-flex items-center gap-1 tabular-nums', STEP_PACE[runPace(stepSeconds, step.durationMinutes)])}><Clock className="h-3 w-3" />{formatRunClock(stepSeconds)} / {formatRunClock(step.durationMinutes * 60)}</span>
+        </p>
+        <h2 className="break-words text-base font-semibold">{step.title}</h2>
+        {paused && <p role="status" className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"><Pause className="h-3.5 w-3.5 shrink-0" />{t('demos.run.mini_paused')}</p>}
+        {step.talkTrack.map((line, i) => <p key={i} className="text-sm leading-snug">{line}</p>)}
+        {step.keyPoints.length > 0 && (
+          <ul className="flex flex-col gap-1">
+            {step.keyPoints.map((point, i) => <li key={i} className="flex gap-1.5 text-xs text-gray-700 dark:text-gray-300"><Target className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" />{point}</li>)}
+          </ul>
+        )}
+        {step.checkIn && <p className="flex gap-1.5 text-xs italic text-emerald-800 dark:text-emerald-200"><MessageCircleQuestion className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />{step.checkIn}</p>}
+      </div>
+      <p className="truncate px-1 text-xs text-gray-500 dark:text-gray-400">{nextTitle ? t('demos.run.next', { title: nextTitle }) : t('demos.run.mini_last')}</p>
+      <div className="flex shrink-0 items-center justify-between gap-1">
+        <span className="flex gap-1">
+          <Button size="sm" variant="outline" disabled={paused || index === 0} onClick={onPrev} title={t('demos.run.back')} aria-label={t('demos.run.back')}><ArrowLeft className="h-3.5 w-3.5" /></Button>
+          <Button size="sm" variant={paused ? 'default' : 'outline'} disabled={busy} onClick={onPause} title={t(paused ? 'demos.run.resume' : 'demos.run.pause')} aria-label={t(paused ? 'demos.run.resume' : 'demos.run.pause')}>{paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}</Button>
+          <Button size="sm" variant="ghost" onClick={onFull} title={t('demos.run.mini_full_hint')} aria-label={t('demos.run.mini_full')}><Maximize2 className="h-3.5 w-3.5" /></Button>
+        </span>
+        <span className="flex gap-1">
+          {nextTitle && <Button size="sm" variant="ghost" disabled={paused} onClick={onSkip}><SkipForward className="h-3.5 w-3.5" />{t('demos.run.skip')}</Button>}
+          {nextTitle && <Button size="sm" disabled={paused} onClick={onNext}><ArrowRight className="h-3.5 w-3.5" />{t('demos.run.mini_next')}</Button>}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function Running({ demo, initial, rescue, ownWindow, openOwnWindow }: {
+  demo: DemoDetail
+  initial: DemoRun
+  rescue: DemoRunRescue[]
+  /** This is the presenter view's own window (no sidebar or header around it). */
+  ownWindow: boolean
+  /** Opens that window once `saveFirst` has finished; false when the browser blocked it. */
+  openOwnWindow: (saveFirst: () => Promise<void>) => boolean
+}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const steps = demo.plan.steps
@@ -274,7 +429,8 @@ function Running({ demo, initial, rescue }: { demo: DemoDetail; initial: DemoRun
   const step = steps[index] ?? steps[0]!
   const paused = !!run.pausedAt
   const clock = useStepClock(start.stepSeconds, step.id, paused)
-  const { commit, switchTo } = clock
+  const { commit, switchTo, tick } = clock
+  const floating = useFloatingWindow(demo.title)
   const nowDate = new Date(clock.now)
   const elapsed = runElapsedSeconds(run, nowDate)
   const thisPause = run.pausedAt ? Math.max(0, runPausedSeconds(run, nowDate) - run.pausedSeconds) : 0
@@ -323,12 +479,42 @@ function Running({ demo, initial, rescue }: { demo: DemoDetail; initial: DemoRun
     document.getElementById('demo-run-step')?.scrollIntoView({ block: 'start' })
   }, [index, paused, save, skipped, step.id, steps, switchTo])
 
-  const endDemo = useCallback(async () => {
-    if (busy || !window.confirm(t('demos.run.end_confirm'))) return
+  const saveAll = useCallback(async () => {
     save({ stepSeconds: commit(), currentStepId: step.id }, true)
     await flush()
-    if (await act('end')) navigate(`/demos/${demo.id}?tab=review`)
-  }, [act, busy, commit, demo.id, flush, navigate, save, step.id, t])
+  }, [commit, flush, save, step.id])
+
+  // In its own window: the page that opened it can ask for the demo back, and shows the review once it ends.
+  const closeTimer = useRef<number | null>(null)
+  const post = useRunChannel(demo.id, (message) => {
+    if (!ownWindow) return
+    if (message === 'takeover') void saveAll().then(() => { post('closed'); window.close() })
+    else if (message === 'ack' && closeTimer.current !== null) window.close()
+  })
+  useEffect(() => () => { if (closeTimer.current !== null) window.clearTimeout(closeTimer.current) }, [])
+
+  const endDemo = useCallback(async () => {
+    if (busy || !window.confirm(t('demos.run.end_confirm'))) return
+    await saveAll()
+    if (!(await act('end'))) return
+    floating.close()
+    const review = `/demos/${demo.id}?tab=review`
+    if (!ownWindow) { navigate(review); return }
+    // The page that opened this window shows the review and this window closes; with nobody listening, it shows it here.
+    post('ended')
+    closeTimer.current = window.setTimeout(() => { closeTimer.current = null; navigate(review) }, 800)
+  }, [act, busy, demo.id, floating, navigate, ownWindow, post, saveAll, t])
+
+  const popOut = () => {
+    floating.close()
+    if (!openOwnWindow(saveAll)) setActionError('demos.run.popup_blocked')
+  }
+
+  const toggleFloating = async () => {
+    if (floating.win) { floating.close(); return }
+    setActionError(null)
+    if (!(await floating.open())) setActionError('demos.run.floating_failed')
+  }
 
   const toggleMentioned = (id: string) => {
     const next = mentioned.includes(id) ? mentioned.filter((m) => m !== id) : [...mentioned, id]
@@ -336,22 +522,42 @@ function Running({ demo, initial, rescue }: { demo: DemoDetail; initial: DemoRun
     save({ competitorIds: next })
   }
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (helpOpen || isTyping(e.target) || e.altKey || e.ctrlKey || e.metaKey) return
-      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
-      if (k === 'p') { void togglePause(); return }
+  // The floating window has the step keys only: the help, Rescue Me and the notes are on the page.
+  const onKey = useCallback((e: KeyboardEvent, mini: boolean) => {
+    if (helpOpen || (!mini && isTyping(e.target)) || e.altKey || e.ctrlKey || e.metaKey) return
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
+    if (k === 'p') { void togglePause(); return }
+    if (!mini) {
       if (k === '?') { setHelpOpen(true); return }
       if (k === '/') { e.preventDefault(); setTab('rescue'); window.requestAnimationFrame(() => rescueInput.current?.focus()); return }
       if (k === 'n') { e.preventDefault(); notesRef.current?.focus(); return }
-      if (paused) return
-      if (k === 'ArrowRight' || k === 'j') goTo(index + 1)
-      else if (k === 'ArrowLeft' || k === 'k') goTo(index - 1)
-      else if (k === 's') goTo(index + 1, true)
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    if (paused) return
+    if (k === 'ArrowRight' || k === 'j') goTo(index + 1)
+    else if (k === 'ArrowLeft' || k === 'k') goTo(index - 1)
+    else if (k === 's') goTo(index + 1, true)
   }, [goTo, helpOpen, index, paused, togglePause])
+
+  useEffect(() => {
+    const onPage = (e: KeyboardEvent) => onKey(e, false)
+    window.addEventListener('keydown', onPage)
+    return () => window.removeEventListener('keydown', onPage)
+  }, [onKey])
+
+  const floatingWin = floating.win
+  useEffect(() => {
+    if (!floatingWin) return
+    const onMini = (e: KeyboardEvent) => onKey(e, true)
+    floatingWin.addEventListener('keydown', onMini)
+    return () => floatingWin.removeEventListener('keydown', onMini)
+  }, [floatingWin, onKey])
+
+  // The floating window keeps the clock moving from its own timer: this page's timers slow down once it is hidden.
+  useEffect(() => {
+    if (!floatingWin) return
+    const timer = floatingWin.setInterval(tick, 1000)
+    return () => floatingWin.clearInterval(timer)
+  }, [floatingWin, tick])
 
   const isLast = index === steps.length - 1
   const doneCount = steps.filter((s, i) => i < index && !skipped.includes(s.id) && clock.secondsOn(s.id) > 0).length
@@ -378,6 +584,13 @@ function Running({ demo, initial, rescue }: { demo: DemoDetail; initial: DemoRun
           </span>
           <Button size="sm" variant={paused ? 'default' : 'outline'} disabled={busy} onClick={() => void togglePause()} title={t(paused ? 'demos.run.resume_hint' : 'demos.run.pause_hint')}>
             {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}{t(paused ? 'demos.run.resume' : 'demos.run.pause')}
+          </Button>
+          {!ownWindow && <Button size="sm" variant="ghost" onClick={popOut} title={t('demos.run.own_window_hint')} aria-label={t('demos.run.own_window')}><AppWindow className="h-4 w-4" /></Button>}
+          <Button
+            size="sm" variant={floatingWin ? 'secondary' : 'ghost'} disabled={!floating.supported} aria-pressed={!!floatingWin} onClick={() => void toggleFloating()}
+            title={t(!floating.supported ? 'demos.run.floating_unsupported' : floatingWin ? 'demos.run.floating_close' : 'demos.run.floating_hint')} aria-label={t('demos.run.floating')}
+          >
+            <PictureInPicture2 className="h-4 w-4" />
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setHelpOpen(true)} title={t('demos.run.shortcuts')} aria-label={t('demos.run.shortcuts')}><Keyboard className="h-4 w-4" /></Button>
           <Button size="sm" variant="destructive" disabled={busy} onClick={() => void endDemo()}><Flag className="h-3.5 w-3.5" />{t('demos.run.end')}</Button>
@@ -569,6 +782,16 @@ function Running({ demo, initial, rescue }: { demo: DemoDetail; initial: DemoRun
           </div>
         </aside>
       </div>
+
+      {floatingWin && createPortal(
+        <MiniRunner
+          title={demo.title} step={step} index={index} total={steps.length} nextTitle={isLast ? null : steps[index + 1]!.title}
+          elapsed={elapsed} targetMinutes={targetMinutes} stepSeconds={clock.secondsOn(step.id)} paused={paused} busy={busy}
+          onPrev={() => goTo(index - 1)} onNext={() => goTo(index + 1)} onSkip={() => goTo(index + 1, true)} onPause={() => void togglePause()}
+          onFull={() => { floating.close(); window.focus() }}
+        />,
+        floatingWin.document.body,
+      )}
 
       <Dialog open={helpOpen} onClose={() => setHelpOpen(false)} title={t('demos.run.shortcuts')} titleIcon={Keyboard}>
         <ul className="divide-y divide-gray-200 dark:divide-gray-700">
