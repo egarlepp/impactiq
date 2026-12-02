@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm'
 import type { AddressInfo } from 'node:net'
 import type { TestDb } from '../db/testDb.js'
 import type { DemoLibraryProduct } from '../../shared/demoLibrary.js'
+import type { DocSearchHit } from '../../shared/docSources.js'
 import type { DemoActivityLink, DemoDetail, DemoNoteRef, DemoPlanningOptions, DemoSummary } from '../../shared/demoRecord.js'
 
 vi.mock('../db/index.js', async () => {
@@ -187,6 +188,42 @@ describe('the Demo Library', () => {
     await setDemos(false)
     expect((await call(ids.rep, 'GET', `/library?teamId=${ids.team}`)).json.error).toBe('errors.demos.disabled')
     await setDemos(true)
+  })
+
+  it('says which products have copied documentation and searches it for the team\'s published products only', async () => {
+    const source = async (name: string, productId: string | null, body: string) => {
+      const [src] = await testDb.insert(schema.docSources).values({ name, location: 'acme/docs', allProducts: productId === null, enabled: true, pageCount: 1 }).returning()
+      if (productId) await testDb.insert(schema.docSourceProducts).values({ sourceId: src!.id, productId })
+      const [page] = await testDb.insert(schema.docPages).values({
+        sourceId: src!.id, path: `${name}.md`, url: `https://example.com/${encodeURIComponent(name)}`, title: `${name} guide`, revision: 'r1', bytes: body.length, fetchedAt: new Date(),
+      }).returning()
+      await testDb.insert(schema.docChunks).values({ pageId: page!.id, sourceId: src!.id, position: 0, heading: 'Zephyr retention', body })
+    }
+    await source('Vault docs', ids.vault, 'Vault keeps zephyr backups for thirty days.')
+    await source('Draft docs', ids.draft, 'The draft product keeps zephyr backups for one day.')
+    await source('Foreign docs', ids.foreign, 'Another team keeps zephyr backups for a year.')
+    const library = async () => new Map((await call<DemoLibraryProduct[]>(ids.rep, 'GET', `/library?teamId=${ids.team}`)).json.data.map((p) => [p.id, p.docs]))
+    expect([...(await library()).entries()].sort()).toEqual([[ids.shield, false], [ids.vault, true]].sort())
+
+    const docs = (as: string, query: string) => call<DocSearchHit[]>(as, 'GET', `/library/docs?${query}`)
+    const one = await docs(ids.rep, `teamId=${ids.team}&productId=${ids.vault}&q=zephyr`)
+    expect(one.status).toBe(200)
+    expect(one.json.data.map((h) => h.sourceName)).toEqual(['Vault docs'])
+    expect(one.json.data[0]!.snippet).toContain('⟦zephyr⟧')
+    // Without a product: every published product of the team, and nothing of a draft or another team's product.
+    expect((await docs(ids.rep, `teamId=${ids.team}&q=zephyr`)).json.data.map((h) => h.sourceName)).toEqual(['Vault docs'])
+    expect((await docs(ids.rep, `teamId=${ids.team}&productId=${ids.shield}&q=zephyr`)).json.data).toEqual([])
+    expect((await docs(ids.rep, `teamId=${ids.team}&productId=${ids.draft}&q=zephyr`)).status).toBe(404)
+    expect((await docs(ids.rep, `teamId=${ids.team}&productId=${ids.foreign}&q=zephyr`)).status).toBe(404)
+    expect((await docs(ids.rep, `teamId=${ids.otherTeam}&q=zephyr`)).status).toBe(403)
+    expect((await docs(ids.rep, `teamId=${ids.team}&q=`)).status).toBe(400)
+    expect((await docs(ids.rep, `teamId=${ids.team}&productId=nope&q=zephyr`)).status).toBe(400)
+
+    // A source for every product covers them all.
+    await source('Platform docs', null, 'Every product signs in with single sign-on.')
+    expect([...(await library()).values()]).toEqual([true, true])
+    expect((await docs(ids.rep, `teamId=${ids.team}&productId=${ids.shield}&q=single sign-on`)).json.data.map((h) => h.sourceName)).toEqual(['Platform docs'])
+    await testDb.delete(schema.docSources)
   })
 })
 

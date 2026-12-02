@@ -10,6 +10,7 @@ import { useTeam } from '../hooks/useTeam.js'
 import { useCurrentUser } from '../hooks/useCurrentUser.js'
 import { useDemosEnabled, useDemosSettled } from '../store/demos.js'
 import { DemoSheetSections } from '../components/demos/DemoRunSheet.js'
+import { LibraryDocs } from '../components/demos/LibraryDocs.js'
 import { CARD, ERROR_BOX, MUTED_PILL, ProductIcon } from '../components/demos/demoUi.js'
 import {
   DEMO_LIBRARY_QUERY_MAX, filterLibraryProduct, groupLibraryProducts, libraryItemCount, libraryMinutes, libraryWords, type DemoLibraryProduct,
@@ -18,7 +19,9 @@ import {
 // The Demo Library (docs/demos.md, phase 3), under Learn: every published
 // product of the team with all of its demo content, to read and search without
 // planning a demo. Read only; the content is written under Admin → Demo
-// Content. The product and the search are in the URL (?product=&q=).
+// Content. The product and the search are in the URL (?product=&q=). The
+// search can be carried into the copied documentation (LibraryDocs), on a
+// click or Enter.
 
 export default function DemoLibrary() {
   const { t } = useTranslation()
@@ -34,6 +37,8 @@ export default function DemoLibrary() {
 
   const [products, setProducts] = useState<DemoLibraryProduct[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Goes up by one on Enter in the search box, which also searches the documentation.
+  const [docsTrigger, setDocsTrigger] = useState(0)
   useEffect(() => {
     if (!enabled || !teamId) return
     let cancelled = false
@@ -61,6 +66,8 @@ export default function DemoLibrary() {
   const selected = found.find((p) => p.id === productParam) ?? groups[0]?.products[0] ?? null
   // The header's totals are the whole product's, whatever the search leaves of it.
   const whole = products?.find((p) => p.id === selected?.id) ?? selected
+  // Documentation is offered for the product on screen, or, when the search leaves none, for all of them.
+  const anyDocs = (products ?? []).some((p) => p.docs)
 
   const update = (next: { product?: string; q?: string }) => {
     const copy = new URLSearchParams(params)
@@ -85,6 +92,7 @@ export default function DemoLibrary() {
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input
               type="search" value={query} maxLength={DEMO_LIBRARY_QUERY_MAX} onChange={(e) => update({ q: e.target.value })}
+              onKeyDown={(e) => { if (e.key === 'Enter') setDocsTrigger((n) => n + 1) }}
               placeholder={t('demos.library.search_placeholder')} aria-label={t('demos.library.search_placeholder')}
               className="w-full rounded-md border border-gray-300 bg-white py-1.5 pl-8 pr-8 text-sm text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
             />
@@ -154,8 +162,10 @@ export default function DemoLibrary() {
                   rescue: selected.rescue,
                 }}
               />
+              {searching && teamId && whole?.docs && <LibraryDocs teamId={teamId} productId={selected.id} productName={selected.name} query={query} trigger={docsTrigger} />}
             </div>
           )}
+          {!selected && searching && teamId && anyDocs && <LibraryDocs teamId={teamId} productId={null} productName={null} query={query} trigger={docsTrigger} />}
         </div>
       </div>
     )

@@ -1531,7 +1531,9 @@ All team-scoped screens require an active team; global sections live under Globa
   form goes in the template too; apply through `demoTemplateChoices()`. *(v1.498+)* A demo keeps its template's id and name
   (`demos.template_id` / `template_name`) only to show `DemoTemplateMark` on its cards; its choices never follow the template.
 - *(v1.499+)* **Demo Library** (Learn, `pages/DemoLibrary.tsx`, `GET /api/demos/library`, `src/shared/demoLibrary.ts`):
-  read only, published products only, search on the client (`filterLibraryProduct()`, no AI call). It draws a product
+  read only, published products only, search on the client (`filterLibraryProduct()`, no AI call). *(v1.512+)* The search is carried into
+  copied documentation by `demos/LibraryDocs.tsx` (`GET /api/demos/library/docs`, on a click or Enter only, no AI call);
+  a passage is drawn with `DocHitCard` (`demos/DocHits.tsx`) everywhere. It draws a product
   with `DemoSheetSections` from `DemoRunSheet.tsx`; a new kind of demo content goes in that component and in the route.
   A change to what users do in Demos also updates How to Use's Demos section (`how_to_use.demos_body`, seven locales) and the README.
 - *(v1.500+)* **A demo's Outlook meeting** (`services/demos/meetings.ts`, `src/shared/demoMeeting.ts`): the owner picks one of
@@ -2118,6 +2120,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.511.0 (Demos: Ask AI in Rescue Me, one AI request per click; Rescue Me reads the copied documentation in v1.510.0; the activity's demo icon shows the demo's status in v1.509.2; one icon switch on Who is on the call in v1.509.1; Documentation Sources under Playbooks in v1.509.0; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.512.0 (Demo Library: search the copied documentation; Ask AI in Rescue Me, one AI request per click, in v1.511.0; Rescue Me reads the copied documentation in v1.510.0; the activity's demo icon shows the demo's status in v1.509.2; one icon switch on Who is on the call in v1.509.1; Documentation Sources under Playbooks in v1.509.0; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

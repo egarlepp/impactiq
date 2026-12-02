@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.512.0',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'feature', text: "Demo Library: the search can be carried into the documentation copied for a product. Press Enter or click Search the documentation to see the matching passages, with a link to each page." },
+      { category: 'improvement', text: 'When a search finds nothing in the library, the documentation of all your published products can still be searched. No AI call is made.' },
+    ],
+  },
+  {
     version: '1.511.0',
     date: '2026-12-02',
     highlights: [
