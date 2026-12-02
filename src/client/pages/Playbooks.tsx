@@ -1,0 +1,123 @@
+import { useEffect } from 'react'
+import { Navigate, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { useCurrentUser, hasPermission } from '../hooks/useCurrentUser.js'
+import { useDemosEnabled, useDemosSettled } from '../store/demos.js'
+import { PageHeader } from '../components/ui/page-header.js'
+import { Spinner } from '../components/ui/spinner.js'
+import { cn } from '../lib/utils.js'
+import {
+  DEFAULT_PLAYBOOK_SECTION, PLAYBOOK_GROUPS, PLAYBOOK_SECTION_ICONS, PLAYBOOKS_PAGE_KEY, isPlaybookSection, type PlaybookSection,
+} from '../lib/playbookSections.js'
+import { DemoStepsConfig } from '../components/admin/DemoStepsConfig.js'
+import { DemoDiscoveryConfig } from '../components/admin/DemoDiscoveryConfig.js'
+import { DemoObjectionsConfig } from '../components/admin/DemoObjectionsConfig.js'
+import { DemoCompetitorsConfig } from '../components/admin/DemoCompetitorsConfig.js'
+import { DemoRescueConfig } from '../components/admin/DemoRescueConfig.js'
+import { DemoRolesConfig } from '../components/admin/DemoRolesConfig.js'
+import { DemoPainsConfig } from '../components/admin/DemoPainsConfig.js'
+
+// Playbooks (v1.504.0): the demo content pages, moved out of Admin → Demo
+// Content into their own sidebar entry so they can be granted to people who are
+// not admins ("playbooks" page key). One sidebar link, then a second-tier menu
+// like Admin's; the open section is in the URL (/playbooks?section=<key>).
+// Everything here today is demo content, so the page follows the Demos switch.
+
+export default function Playbooks() {
+  const { t } = useTranslation()
+  const { user } = useCurrentUser()
+  const enabled = useDemosEnabled()
+  const settled = useDemosSettled()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requested = searchParams.get('section')
+  const section: PlaybookSection = isPlaybookSection(requested) ? requested : DEFAULT_PLAYBOOK_SECTION
+  const setSection = (key: PlaybookSection, replace = false) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.set('section', key)
+      return next
+    }, { replace })
+  }
+  // An unknown or missing section lands on the first one, so the URL always names the open page.
+  useEffect(() => {
+    if (requested !== section) setSection(section, true)
+    // setSection is rebuilt every render; only the requested section matters.
+  }, [requested, section])
+
+  if (!settled || !user) return <div className="flex h-full items-center justify-center"><Spinner className="h-6 w-6" /></div>
+  if (!enabled || !hasPermission(user, PLAYBOOKS_PAGE_KEY)) return <Navigate to="/" replace />
+
+  const group = PLAYBOOK_GROUPS.find((g) => g.items.includes(section))
+  const HeaderIcon = PLAYBOOK_SECTION_ICONS[section]
+
+  return (
+    <div className="flex h-full flex-col overflow-hidden">
+      <PageHeader
+        icon={HeaderIcon}
+        title={t(`admin.sections.${section}`)}
+        subtitle={group ? `${t('nav.playbooks')} › ${t(group.labelKey)}` : t('nav.playbooks')}
+      />
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+        {/* Second-tier menu, the same look as Admin's: group headings with their pages underneath. */}
+        <div className="flex shrink-0 flex-col border-b border-gray-200 bg-white print:hidden md:w-60 md:border-b-0 md:border-r dark:border-gray-700 dark:bg-gray-900">
+          <nav aria-label={t('nav.playbooks')} className="flex gap-0.5 overflow-x-auto p-2 md:flex-col md:overflow-y-auto md:overflow-x-visible">
+            {PLAYBOOK_GROUPS.map((g, idx) => (
+              <div key={g.key} className={cn('flex gap-0.5 md:flex-col', idx > 0 && 'md:mt-1')}>
+                <span className="hidden px-3 py-2 text-sm font-medium text-gray-900 md:block dark:text-gray-100">{t(g.labelKey)}</span>
+                <div className="flex gap-0.5 md:ml-2 md:flex-col">
+                  {g.items.map((key) => {
+                    const Icon = PLAYBOOK_SECTION_ICONS[key]
+                    const isActive = section === key
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setSection(key)}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={cn(
+                          'flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm transition-colors',
+                          isActive
+                            ? 'bg-[color:color-mix(in_srgb,var(--color-primary-light,#2563eb)_10%,transparent)] font-medium text-[color:var(--color-primary-light,#2563eb)] dark:bg-[color:color-mix(in_srgb,var(--color-primary-dark,#3b82f6)_18%,transparent)] dark:text-[color:var(--color-primary-dark,#60a5fa)]'
+                            : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100',
+                        )}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{t(`admin.sections.${key}`)}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
+        </div>
+
+        <div className="flex flex-1 flex-col overflow-hidden">
+          <div className="relative flex-1 overflow-y-auto bg-gray-100 p-4 md:p-6 dark:bg-gray-900">
+            {/* The world watermark, exactly as on Admin (pages/Admin.tsx has the
+                history of why it is sized and blended this way). */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-20 mix-blend-multiply dark:opacity-20 dark:mix-blend-screen dark:[filter:invert(1)]"
+              style={{
+                backgroundImage: "url('/world.webp')",
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'right center',
+                backgroundSize: 'cover',
+              }}
+            />
+            <div className="relative">
+              {section === 'demo_steps' && <DemoStepsConfig />}
+              {section === 'demo_discovery' && <DemoDiscoveryConfig />}
+              {section === 'demo_objections' && <DemoObjectionsConfig />}
+              {section === 'demo_competitors' && <DemoCompetitorsConfig />}
+              {section === 'demo_rescue' && <DemoRescueConfig />}
+              {section === 'demo_roles' && <DemoRolesConfig />}
+              {section === 'demo_pains' && <DemoPainsConfig />}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

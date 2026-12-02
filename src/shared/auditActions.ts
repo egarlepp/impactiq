@@ -51,7 +51,7 @@ export const AUDIT_ACTIONS = [
   'integration.crm_features.update',
   // v1.446.0: Admin → Workplace → Terminology; meta says what was renamed.
   'terminology.update',
-  // v1.483.0: Demos. The on/off switch (Admin → Demo Content → Demo Settings)
+  // v1.483.0: Demos. The on/off switch (Admin → Integrations → Demo Settings)
   // and a product's demo status (draft / published / retired) or review stamp.
   'demos.settings.update',
   'product.demo_status.update',
@@ -59,7 +59,7 @@ export const AUDIT_ACTIONS = [
   // v1.484.0: Admin → Products → Import from CriteriaIQ; meta counts what was
   // added, linked and updated.
   'product.criteriaiq_import',
-  // v1.485.0: Admin → Demo Content → Demo Steps. meta names the step and its
+  // v1.485.0: Playbooks → Demo Content → Demo Steps. meta names the step and its
   // product; delete is in DESTRUCTIVE_AUDIT_ACTIONS below.
   'demo_step.create',
   'demo_step.update',

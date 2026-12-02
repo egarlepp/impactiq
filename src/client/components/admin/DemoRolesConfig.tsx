@@ -10,7 +10,7 @@ import { DEMO_LABEL_MAX, DEMO_ROLES_MAX, DEMO_ROLE_GROUP_MAX, groupDemoRoles, ty
 import { FieldLabel, FormSaveBar } from './FormSection.js'
 import { MUTED_PILL } from './demoContent/ProductContentShell.js'
 
-// Admin → Demo Content → Demo Roles (docs/demos.md, phase 2). The people who
+// Playbooks → Demo Content → Demo Roles (docs/demos.md, phase 2). The people who
 // can be on a demo call, listed under optional headings. A presenter ticks the
 // ones attending when planning a demo. Not tied to a product.
 
@@ -28,7 +28,7 @@ export function DemoRolesConfig() {
 
   useEffect(() => {
     let cancelled = false
-    void api.get<DemoRole[]>('/api/admin/demo-roles').then((res) => {
+    void api.get<DemoRole[]>('/api/playbooks/demo-roles').then((res) => {
       if (cancelled) return
       if (!res.data) setError(res.error)
       setRoles(res.data ?? [])
@@ -54,8 +54,8 @@ export function DemoRolesConfig() {
     setFormError(null)
     const body = { label: label.trim(), groupLabel: groupLabel.trim() }
     const res = editing === 'new'
-      ? await api.post<DemoRole>('/api/admin/demo-roles', body)
-      : await api.patch<DemoRole>(`/api/admin/demo-roles/${editing.id}`, body)
+      ? await api.post<DemoRole>('/api/playbooks/demo-roles', body)
+      : await api.patch<DemoRole>(`/api/playbooks/demo-roles/${editing.id}`, body)
     setSaving(false)
     if (!res.data) { setFormError(res.error ?? 'errors.network'); return }
     const saved = res.data
@@ -67,7 +67,7 @@ export function DemoRolesConfig() {
     if (!roles || !window.confirm(t('admin.demo_roles.delete_confirm', { label: item.label }))) return
     setBusyId(item.id)
     setError(null)
-    const res = await api.delete<{ id: string }>(`/api/admin/demo-roles/${item.id}`)
+    const res = await api.delete<{ id: string }>(`/api/playbooks/demo-roles/${item.id}`)
     setBusyId(null)
     if (!res.data) { setError(res.error); return }
     setRoles(roles.filter((r) => r.id !== item.id))

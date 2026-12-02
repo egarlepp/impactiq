@@ -3,7 +3,7 @@ import { db } from '../../db/index.js'
 import { systemSettings } from '../../../../drizzle/schema.js'
 import { DEFAULT_DEMOS_SETTINGS, normalizeDemosSettings, type DemosSettings } from '../../../shared/demos.js'
 
-// Admin → Demo Content → Demo Settings (src/shared/demos.ts). Stored in
+// Admin → Integrations → Demo Settings (src/shared/demos.ts). Stored in
 // system_settings like the other app-wide switches and cached briefly, since
 // every Demos route will check it; a write from this process clears the
 // cache, a restore or another instance's write shows up within the TTL.

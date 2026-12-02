@@ -3,19 +3,19 @@ import { z } from 'zod'
 import { and, eq, ne, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { demoRoles } from '../../../../drizzle/schema.js'
-import { requireAppAdmin } from '../../middleware/rbac.js'
+import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
 import { DEMO_LABEL_MAX, DEMO_ROLES_MAX, DEMO_ROLE_GROUP_MAX, type DemoRole } from '../../../shared/demoContent.js'
 
-// Admin → Demo Content → Demo Roles (docs/demos.md, phase 2). The people who
+// Playbooks → Demo Content → Demo Roles (docs/demos.md, phase 2). The people who
 // can be on a demo call, each under an optional heading. Picked when planning
-// a demo. Not tied to a product. App Admin only and refused while Demos is off.
+// a demo. Not tied to a product. Needs the Playbooks page key and is refused while Demos is off.
 // Not ordered by hand: `groupDemoRoles()` sorts headings and roles A to Z.
 export const demoRolesRoutes = Router()
 
-const gate = [requireAppAdmin, requireDemosEnabled]
+const gate = [requireDemosEnabled, requirePlaybooks]
 
 const uuid = z.string().uuid()
 const label = z.string().trim().min(1).max(DEMO_LABEL_MAX)

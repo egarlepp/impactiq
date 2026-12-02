@@ -1,5 +1,6 @@
 import { CalendarDays, CalendarClock, LayoutDashboard, LibraryBig, NotebookPen, History, LifeBuoy, Presentation, Settings, SlidersHorizontal, type LucideIcon } from 'lucide-react'
 import { hasPermission, type CurrentUser } from '../hooks/useCurrentUser.js'
+import { PLAYBOOKS_ICON, PLAYBOOKS_PAGE_KEY } from './playbookSections.js'
 
 // v1.420.0: the app's top-level pages, shared by the sidebar (nav.tsx) and the
 // header's global search so both list the same pages under the same rules.
@@ -14,7 +15,7 @@ export interface AppPage {
   // Role Management page key; the page is hidden when the user lacks it.
   pageKey: string
   section: NavSectionKey
-  // True for a Demos page: hidden while Demos is switched off (Admin → Demo Content → Demo Settings).
+  // True for a Demos page: hidden while Demos is switched off (Admin → Integrations → Demo Settings).
   needsDemos?: boolean
 }
 
@@ -23,6 +24,10 @@ export const APP_PAGES: AppPage[] = [
   // v1.492.0: Demos (docs/demos.md). Granted to every role by migration 0194;
   // shown only while Demos is on. Right under Activities in Work (v1.493.0).
   { to: '/demos', labelKey: 'nav.demos', icon: Presentation, pageKey: 'demos', section: 'work', needsDemos: true },
+  // v1.504.0: Playbooks, right after Demos. One link that opens a second-tier
+  // menu (lib/playbookSections.ts); today everything in it is demo content,
+  // so it follows the Demos switch. No role has its page key by default.
+  { to: '/playbooks', labelKey: 'nav.playbooks', icon: PLAYBOOKS_ICON, pageKey: PLAYBOOKS_PAGE_KEY, section: 'work', needsDemos: true },
   { to: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, pageKey: 'dashboard', section: 'insights' },
   // Scheduling + My Notes are registered in Role Management and seeded
   // granted for every role (migration 0093), so everyone sees them by

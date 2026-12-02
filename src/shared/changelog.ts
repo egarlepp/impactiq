@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.504.0',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'feature', text: 'Playbooks: the demo content pages (Demo Steps, Discovery Questions, Objections, Competitor Cards, Rescue Me Answers, Demo Roles and Pains) moved out of Admin into their own sidebar entry, right after Demos.' },
+      { category: 'security', text: 'Playbooks has its own permission in Role Management, so the people who keep demo content no longer need to be App Admins. No role has it until an admin grants it.' },
+      { category: 'improvement', text: 'People with Playbooks access can also manage system Demo Templates. Demo Settings moved to Admin → Integrations.' },
+      { category: 'improvement', text: 'Rescue Me is now translated in German, French, Spanish, Japanese, Portuguese and Italian.' },
+    ],
+  },
+  {
     version: '1.503.0',
     date: '2026-12-02',
     highlights: [

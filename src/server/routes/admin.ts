@@ -26,13 +26,6 @@ import { eventWebhooksRoutes } from './admin/eventWebhooks.js'
 import { terminologyRoutes } from './admin/terminology.js'
 import { demosAdminRoutes } from './admin/demos.js'
 import { productsImportRoutes } from './admin/productsImport.js'
-import { demoStepsRoutes } from './admin/demoSteps.js'
-import { demoDiscoveryRoutes } from './admin/demoDiscovery.js'
-import { demoObjectionsRoutes } from './admin/demoObjections.js'
-import { demoCompetitorsRoutes } from './admin/demoCompetitors.js'
-import { demoRescueRoutes } from './admin/demoRescue.js'
-import { demoRolesRoutes } from './admin/demoRoles.js'
-import { demoPainsRoutes } from './admin/demoPains.js'
 import { aiNotesAdminRoutes } from './admin/aiNotes.js'
 import { aiAssessmentsAdminRoutes } from './admin/aiAssessments.js'
 
@@ -115,10 +108,3 @@ adminRouter.use(eventWebhooksRoutes)
 adminRouter.use(terminologyRoutes)
 adminRouter.use(demosAdminRoutes)
 adminRouter.use(productsImportRoutes)
-adminRouter.use(demoStepsRoutes)
-adminRouter.use(demoDiscoveryRoutes)
-adminRouter.use(demoObjectionsRoutes)
-adminRouter.use(demoCompetitorsRoutes)
-adminRouter.use(demoRescueRoutes)
-adminRouter.use(demoRolesRoutes)
-adminRouter.use(demoPainsRoutes)

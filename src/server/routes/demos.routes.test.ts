@@ -473,6 +473,23 @@ describe('demo templates', () => {
     expect(order).toEqual([...order].sort((a, b) => ['personal', 'team', 'system'].indexOf(a) - ['personal', 'team', 'system'].indexOf(b)))
   })
 
+  it('lets someone with the Playbooks page key manage system templates', async () => {
+    const { eq } = await import('drizzle-orm')
+    await testDb.insert(schema.rolePermissions).values({ role: 'leader', pageKey: 'playbooks', hasAccess: true })
+    try {
+      const made = await call<T>(ids.leader, 'POST', '/templates', { scope: 'system', name: 'Playbook owner template' })
+      expect(made.status).toBe(201)
+      expect(made.json.data).toMatchObject({ scope: 'system', canManage: true })
+      expect((await call(ids.leader, 'GET', `/templates?teamId=${ids.team}`)).json.meta['scopes']).toEqual(['personal', 'team', 'system'])
+      // A contributor on the same team holds no such grant.
+      expect((await call(ids.rep, 'DELETE', `/templates/${made.json.data.id}`)).status).toBe(403)
+      expect((await call(ids.leader, 'DELETE', `/templates/${made.json.data.id}`)).status).toBe(200)
+    } finally {
+      await testDb.delete(schema.rolePermissions).where(eq(schema.rolePermissions.pageKey, 'playbooks'))
+    }
+    expect((await call(ids.leader, 'POST', '/templates', { scope: 'system', name: 'Nope again' })).status).toBe(403)
+  })
+
   it('changes and deletes a template, and refuses unknown products and pains', async () => {
     const made = await call<T>(ids.rep, 'POST', '/templates', { scope: 'personal', name: 'To change', ...choices() })
     const id = made.json.data.id

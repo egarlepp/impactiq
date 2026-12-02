@@ -21,6 +21,7 @@ import { gongRouter } from './gong.js'
 import { aiNotesRouter } from './aiNotes.js'
 import { aiAssessmentsRouter } from './aiAssessments.js'
 import { demosRouter } from './demos.js'
+import { playbooksRouter } from './playbooks/index.js'
 import { getTerminology } from '../services/config/terminology.js'
 import { getDemosSettings } from '../services/demos/settings.js'
 
@@ -38,7 +39,7 @@ apiRouter.get('/terminology', async (_req, res) => {
   res.json({ data: await getTerminology(), error: null, meta: {} })
 })
 
-// Whether Demos is on (Admin → Demo Content → Demo Settings), so every screen
+// Whether Demos is on (Admin → Integrations → Demo Settings), so every screen
 // can show or hide its Demos parts.
 apiRouter.get('/demos/settings', async (_req, res) => {
   res.json({ data: await getDemosSettings(), error: null, meta: {} })
@@ -66,3 +67,5 @@ apiRouter.use('/ai-notes', aiNotesRouter)
 apiRouter.use('/ai-assessments', aiAssessmentsRouter)
 // After GET /demos/settings above, which must answer while Demos is off.
 apiRouter.use('/demos', demosRouter)
+// Playbooks: the demo content pages, for anyone with the "playbooks" page key.
+apiRouter.use('/playbooks', playbooksRouter)

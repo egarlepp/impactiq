@@ -1,3 +1,4 @@
+import { useCurrentUser } from '../../../hooks/useCurrentUser.js'
 import type { ComponentType, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, ArrowDown, ArrowUp, CircleDashed, Package, Pencil, Plus, Trash2 } from 'lucide-react'
@@ -37,6 +38,8 @@ export function ProductContentShell<T extends OrderedItem>({
   state, icon: Icon, title, description, addLabel, noProductsText, emptyText, emptyHint, max, onAdd, onEdit, deleteConfirm, renderRow, children,
 }: Props<T>) {
   const { t } = useTranslation()
+  // Products are added under Admin → Products by App Admins, so only they get the link there.
+  const isAppAdmin = !!useCurrentUser().user?.isAppAdmin
   const { products, counts, productId, setProductId, product, items, error, busyId, remove, move } = state
 
   const header = (
@@ -66,9 +69,11 @@ export function ProductContentShell<T extends OrderedItem>({
         <div className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center dark:border-gray-700 dark:bg-gray-900">
           <Package className="mx-auto mb-2 h-6 w-6 text-gray-400 dark:text-gray-500" />
           <p className="text-sm text-gray-600 dark:text-gray-300">{noProductsText}</p>
-          <a href="/admin?section=products" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400">
-            <Package className="h-3.5 w-3.5" />{t('admin.demo_steps.open_products')}
-          </a>
+          {isAppAdmin && (
+            <a href="/admin?section=products" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+              <Package className="h-3.5 w-3.5" />{t('admin.demo_steps.open_products')}
+            </a>
+          )}
         </div>
       ) : (
         <>

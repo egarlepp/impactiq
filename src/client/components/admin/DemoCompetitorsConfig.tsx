@@ -14,7 +14,7 @@ import { FieldLabel, FormSaveBar } from './FormSection.js'
 import { MUTED_PILL, ProductContentShell } from './demoContent/ProductContentShell.js'
 import { useProductContent } from './demoContent/useProductContent.js'
 
-// Admin → Demo Content → Competitor Cards (docs/demos.md, phase 2). One card
+// Playbooks → Demo Content → Competitor Cards (docs/demos.md, phase 2). One card
 // per competitor of a product: the points a presenter makes when that
 // competitor comes up.
 
@@ -22,7 +22,7 @@ const blankPoint = (): CompetitorPoint => ({ headline: '', detail: '' })
 
 export function DemoCompetitorsConfig() {
   const { t } = useTranslation()
-  const state = useProductContent<DemoCompetitorCard>('/api/admin/demo-competitor-cards')
+  const state = useProductContent<DemoCompetitorCard>('/api/playbooks/demo-competitor-cards')
   // null = closed, 'new' = adding, otherwise the card being edited.
   const [editing, setEditing] = useState<'new' | DemoCompetitorCard | null>(null)
   const [competitor, setCompetitor] = useState('')

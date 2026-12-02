@@ -1,4 +1,4 @@
-// Demo content written under Admin → Demo Content: discovery questions,
+// Demo content written under Playbooks → Demo Content: discovery questions,
 // objections and competitor cards (each a product's ordered list) and Rescue Me
 // answers (for one, several or every product). Demo steps are in demoSteps.ts.
 

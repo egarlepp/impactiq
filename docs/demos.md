@@ -6,7 +6,7 @@ It is being built in phases. This file is the reference for the area; add to it 
 
 ## Rules that hold for every phase
 
-- **One app.** Every install has Demos. An App Admin can turn it off (Admin → Demo Content → Demo Settings), which
+- **One app.** Every install has Demos. An App Admin can turn it off (Admin → Integrations → Demo Settings), which
   hides every Demos screen and the demo fields on Products and deletes nothing. There is no demo-only install.
 - **Check the switch on both sides.** Client: `useDemosEnabled()` (`src/client/store/demos.ts`). Server:
   `isDemosEnabled()` (`src/server/services/demos/settings.ts`). A new Demos route refuses when it is off; a new Demos
@@ -65,9 +65,10 @@ active solutions and components, so both apps list the same ones. It works wheth
 
 ## Phase 2: Demo Content
 
-Built one page at a time under Admin → Demo Content. Every page is App Admin only, its routes use
-`requireDemosEnabled` (`middleware/demos.ts`, 409 `errors.demos.disabled` while Demos is off), and its section key is
-in `DEMOS_ONLY_SECTIONS` (`lib/adminSections.ts`) so Admin and the header search hide it while Demos is off.
+Built one page at a time under Admin → Demo Content, and moved to **Playbooks** in v1.504.0 (see "Playbooks" below):
+the pages are a sidebar entry of their own, their routes are under `/api/playbooks` (`routes/playbooks/`), and they need
+the `playbooks` page key instead of App Admin. Every route uses `requireDemosEnabled` (`middleware/demos.ts`, 409
+`errors.demos.disabled` while Demos is off) and `requirePlaybooks` (`middleware/playbooks.ts`).
 
 ### Demo Steps (v1.485.0)
 
@@ -75,7 +76,7 @@ in `DEMOS_ONLY_SECTIONS` (`lib/adminSections.ts`) so Admin and the header search
   (0 to 120), a role (`opening` | `core` | `closing`, shown as Opening / Main / Closing), an optional flag, a talk
   track (lines to say), do steps (action, where to find it, a tip), key points, a why line for the presenter, a
   check-in question, and an icon with a color. These are the fields `buildDemoPlan()` reads.
-- **Routes** (`routes/admin/demoSteps.ts`): `GET /api/admin/demo-steps?productId=`, `GET .../demo-steps/summary`
+- **Routes** (`routes/playbooks/demoSteps.ts`): `GET /api/playbooks/demo-steps?productId=`, `GET .../demo-steps/summary`
   (step count and minutes per product), `POST`, `PATCH /:id`, `DELETE /:id`, `POST .../demo-steps/reorder`
   (`{ productId, ids }`, where `ids` must be exactly that product's steps). Audited `demo_step.create` / `.update` /
   `.delete` (destructive) / `.reorder`.
@@ -92,8 +93,8 @@ in `DEMOS_ONLY_SECTIONS` (`lib/adminSections.ts`) so Admin and the header search
   demo (`impactType` `ok` | `warn` | `info`, shown as Good sign / Watch out / Context) and a note. Blank answers are
   dropped on save; two answers with the same text (case ignored) are refused.
 - **Objection** (table `demo_objections`): what the buyer says and the answer to give. Both are required.
-- **Routes** (`routes/admin/demoDiscovery.ts`, `routes/admin/demoObjections.ts`): the same six as Demo Steps under
-  `/api/admin/demo-discovery-questions` and `/api/admin/demo-objections`. Audited `demo_discovery.*` and
+- **Routes** (`routes/playbooks/demoDiscovery.ts`, `routes/playbooks/demoObjections.ts`): the same six as Demo Steps under
+  `/api/playbooks/demo-discovery-questions` and `/api/playbooks/demo-objections`. Audited `demo_discovery.*` and
   `demo_objection.*` (deletes are destructive). At most 100 of each per product (`errors.demos.content_limit`).
 - **Shared pieces for ordered, per-product content.** Server: `services/demos/ordered.ts` (`countForProduct`,
   `closeGaps`, `applyOrder`, `countsByProduct`). Client: `components/admin/demoContent/` (`useProductContent()` for
@@ -105,11 +106,11 @@ in `DEMOS_ONLY_SECTIONS` (`lib/adminSections.ts`) so Admin and the header search
 - **Competitor card** (table `demo_competitor_cards`, migration 0192): ordered per product like steps. A competitor name
   and up to 20 points, each a headline with optional detail (points with no headline are dropped on save). One card per
   competitor name per product, case ignored (`errors.demos.competitor_duplicate`). Routes
-  `/api/admin/demo-competitor-cards` (`routes/admin/demoCompetitors.ts`), audited `demo_competitor.*`. The page uses
+  `/api/playbooks/demo-competitor-cards` (`routes/playbooks/demoCompetitors.ts`), audited `demo_competitor.*`. The page uses
   `ProductContentShell`.
 - **Rescue Me answer** (tables `demo_rescue_answers`, `demo_rescue_answer_products`): a question, an answer and up to 20
   keywords. Not ordered and not owned by one product: `all_products` says it covers every product, otherwise it covers
-  the linked ones. Routes `/api/admin/demo-rescue-answers` (`routes/admin/demoRescue.ts`), audited `demo_rescue.*`; a
+  the linked ones. Routes `/api/playbooks/demo-rescue-answers` (`routes/playbooks/demoRescue.ts`), audited `demo_rescue.*`; a
   second answer to the same question is refused (`errors.demos.rescue_duplicate`). At most 2,000 answers.
 - **Deleting a product never widens an answer.** The links cascade away, but `all_products` stays false, so an answer
   written for one product is left with no product: kept, shown with a warning on the admin page (filter "Not on any
@@ -122,12 +123,12 @@ in `DEMOS_ONLY_SECTIONS` (`lib/adminSections.ts`) so Admin and the header search
 
 - **Demo role** (table `demo_roles`, migration 0193): who can be on the call. A label and an optional heading
   (`group_label`, '' = none). Not tied to a product and not ordered by hand: `groupDemoRoles()` sorts headings and
-  roles A to Z, roles with no heading last. Labels are unique, case ignored. Routes `/api/admin/demo-roles`
-  (`routes/admin/demoRoles.ts`), audited `demo_role.*`.
+  roles A to Z, roles with no heading last. Labels are unique, case ignored. Routes `/api/playbooks/demo-roles`
+  (`routes/playbooks/demoRoles.ts`), audited `demo_role.*`.
 - **Pain** (tables `demo_pains`, `demo_pain_products`): the problem a demo is aimed at. Scoped exactly like a Rescue
   Me answer (`all_products` or linked products, never widened when a product is deleted). `painsForProducts()` gives
   the list to offer for a demo: pains written for one of its products first, then the ones for every product. Routes
-  `/api/admin/demo-pains` (`routes/admin/demoPains.ts`), audited `demo_pain.*`.
+  `/api/playbooks/demo-pains` (`routes/playbooks/demoPains.ts`), audited `demo_pain.*`.
 - **Shared scope pieces.** Server: `scopeProductIds()` (`services/demos/productScope.ts`). Client:
   `demoContent/ProductScopeField.tsx` (`ProductScopeField`, `ProductScopePills`, `scopeIsSet`). Rescue Me Answers and
   Pains both use them; a new "every product or chosen products" item does too.
@@ -454,6 +455,27 @@ Phase 3 is complete with this.
   steps shown, skipped and not reached, competitors mentioned, the presenter's step notes, and Reset Run.
 - **Not built yet in phase 4**: the pop-out window for two or more monitors and the floating mini window for one, and
   the wrap-up into the activity (the run's time and summary on the linked activity).
+
+## Playbooks (v1.504.0)
+
+From Eric's review: demo content should not need Admin, so the people who write it can be given just that.
+
+- **Sidebar.** One link, **Playbooks**, right after Demos (`APP_PAGES`), opens a second-tier menu like Admin's
+  (`pages/Playbooks.tsx`, `/playbooks?section=<key>`). The sections and their groups are in `lib/playbookSections.ts`,
+  which the page, the header search and Role Management read. Today there is one group, Demo Content, with the seven
+  pages; a later playbook that is not demo content gets its own group there, and the entry then drops `needsDemos`.
+- **Permission.** One Role Management key, `playbooks`, covers every section. App Admins and team `admin` members
+  always have it; no role is granted it by default (no migration). The server check is `hasPlaybooksAccess()`
+  (`services/playbooks/access.ts`), used by `requirePlaybooks` on every `/api/playbooks` route. The router is not under
+  `adminRouter`, whose blanket gate turns away non-admins.
+- **Products for the pickers.** `GET /api/playbooks/products` answers every product's id, name, demo status and active
+  flag (demo content is app-wide, not per team). Adding or publishing a product is still Admin → Products, App Admin only.
+- **System Demo Templates** can be managed by anyone with the `playbooks` key, as well as App Admins
+  (`routes/demoTemplates.ts`, `managesSystem`).
+- **Demo Settings** stays in Admin, App Admin only, now in the Integrations group. The per-page `admin.demo_*` Role
+  Management keys are gone (the routes were App Admin only, so they never granted anything).
+- The screens themselves did not move: `components/admin/Demo*Config.tsx` and `components/admin/demoContent/`, with
+  their `admin.demo_*` strings.
 
 ## Phases still to build
 4. **Running a demo, the rest:** the presenter view in its own window, for one monitor (floating mini window) and two

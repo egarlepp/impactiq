@@ -13,7 +13,7 @@ import { MUTED_PILL } from './demoContent/ProductContentShell.js'
 import { ProductScopeField, ProductScopePills, scopeIsSet, type ProductScope } from './demoContent/ProductScopeField.js'
 import type { ProductOption } from './demoContent/useProductContent.js'
 
-// Admin → Demo Content → Pains (docs/demos.md, phase 2). The problem a demo is
+// Playbooks → Demo Content → Pains (docs/demos.md, phase 2). The problem a demo is
 // aimed at. A presenter picks one when planning; each pain is for every
 // product or for the products picked here.
 
@@ -37,8 +37,8 @@ export function DemoPainsConfig() {
   useEffect(() => {
     let cancelled = false
     void Promise.all([
-      api.get<ProductOption[]>('/api/admin/products'),
-      api.get<DemoPain[]>('/api/admin/demo-pains'),
+      api.get<ProductOption[]>('/api/playbooks/products'),
+      api.get<DemoPain[]>('/api/playbooks/demo-pains'),
     ]).then(([list, rows]) => {
       if (cancelled) return
       if (!list.data || !rows.data) setError(list.error ?? rows.error)
@@ -74,8 +74,8 @@ export function DemoPainsConfig() {
     setFormError(null)
     const clean = { allProducts: scope.allProducts, productIds: scope.allProducts ? [] : scope.productIds }
     const res = editing === 'new'
-      ? await api.post<DemoPain>('/api/admin/demo-pains', { label: label.trim(), ...clean })
-      : await api.patch<DemoPain>(`/api/admin/demo-pains/${editing.id}`, { label: label.trim(), scope: clean })
+      ? await api.post<DemoPain>('/api/playbooks/demo-pains', { label: label.trim(), ...clean })
+      : await api.patch<DemoPain>(`/api/playbooks/demo-pains/${editing.id}`, { label: label.trim(), scope: clean })
     setSaving(false)
     if (!res.data) { setFormError(res.error ?? 'errors.network'); return }
     const saved = res.data
@@ -88,7 +88,7 @@ export function DemoPainsConfig() {
     if (!pains || !window.confirm(t('admin.demo_pains.delete_confirm', { label: item.label }))) return
     setBusyId(item.id)
     setError(null)
-    const res = await api.delete<{ id: string }>(`/api/admin/demo-pains/${item.id}`)
+    const res = await api.delete<{ id: string }>(`/api/playbooks/demo-pains/${item.id}`)
     setBusyId(null)
     if (!res.data) { setError(res.error); return }
     setPains(pains.filter((p) => p.id !== item.id))

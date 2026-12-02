@@ -149,6 +149,12 @@ const PAGE_TREE: PageGroup[] = [
     labelKey: 'admin.role_mgmt.page.demos',
     pages: [{ key: 'demos', labelKey: 'admin.role_mgmt.page.demos' }],
   },
+  // v1.504.0: Playbooks, the demo content pages that used to be Playbooks → Demo Content. One key for all of them.
+  {
+    key: 'playbooks',
+    labelKey: 'admin.role_mgmt.page.playbooks',
+    pages: [{ key: 'playbooks', labelKey: 'admin.role_mgmt.page.playbooks' }],
+  },
   {
     key: 'my_history',
     labelKey: 'admin.role_mgmt.page.my_history',
@@ -205,20 +211,6 @@ const PAGE_TREE: PageGroup[] = [
         ],
       },
       {
-        key: 'demo_content',
-        labelKey: 'admin.categories.demo_content',
-        pages: [
-          { key: 'admin.demo_settings', labelKey: 'admin.role_mgmt.page.admin_demo_settings' },
-          { key: 'admin.demo_steps', labelKey: 'admin.role_mgmt.page.admin_demo_steps' },
-          { key: 'admin.demo_discovery', labelKey: 'admin.role_mgmt.page.admin_demo_discovery' },
-          { key: 'admin.demo_objections', labelKey: 'admin.role_mgmt.page.admin_demo_objections' },
-          { key: 'admin.demo_competitors', labelKey: 'admin.role_mgmt.page.admin_demo_competitors' },
-          { key: 'admin.demo_rescue', labelKey: 'admin.role_mgmt.page.admin_demo_rescue' },
-          { key: 'admin.demo_roles', labelKey: 'admin.role_mgmt.page.admin_demo_roles' },
-          { key: 'admin.demo_pains', labelKey: 'admin.role_mgmt.page.admin_demo_pains' },
-        ],
-      },
-      {
         key: 'integrations',
         labelKey: 'admin.categories.integrations',
         pages: [
@@ -228,6 +220,7 @@ const PAGE_TREE: PageGroup[] = [
           { key: 'admin.email_communications', labelKey: 'admin.role_mgmt.page.admin_email_communications' },
           { key: 'admin.mcp_server', labelKey: 'admin.role_mgmt.page.admin_mcp_server' },
           { key: 'admin.historical_import', labelKey: 'admin.role_mgmt.page.admin_historical_import' },
+          { key: 'admin.demo_settings', labelKey: 'admin.role_mgmt.page.admin_demo_settings' },
         ],
       },
       {

@@ -64,7 +64,8 @@ export function howToUseSectionForPath(pathname: string): HowToUseSectionId {
     case 'notes': return 'notes'
     // The header's ? falls back to the overview while Demos is off (the pages are not reachable then anyway).
     case 'demos':
-    case 'demo-library': return 'demos'
+    case 'demo-library':
+    case 'playbooks': return 'demos'
     case 'admin': return 'admin'
     case 'settings': return 'settings'
     default: return 'overview'

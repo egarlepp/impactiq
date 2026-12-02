@@ -13,12 +13,12 @@ import { FieldLabel, FormSaveBar } from './FormSection.js'
 import { ProductContentShell } from './demoContent/ProductContentShell.js'
 import { useProductContent } from './demoContent/useProductContent.js'
 
-// Admin → Demo Content → Objections (docs/demos.md, phase 2). What a buyer
+// Playbooks → Demo Content → Objections (docs/demos.md, phase 2). What a buyer
 // pushes back with on a product, and the answer a presenter gives.
 
 export function DemoObjectionsConfig() {
   const { t } = useTranslation()
-  const state = useProductContent<DemoObjection>('/api/admin/demo-objections')
+  const state = useProductContent<DemoObjection>('/api/playbooks/demo-objections')
   // null = closed, 'new' = adding, otherwise the objection being edited.
   const [editing, setEditing] = useState<'new' | DemoObjection | null>(null)
   const [question, setQuestion] = useState('')

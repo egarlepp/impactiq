@@ -1,4 +1,4 @@
-// Demo steps: the steps of one product's demo, in order (Admin → Demo Content
+// Demo steps: the steps of one product's demo, in order (Playbooks → Demo Content
 // → Demo Steps). Each says what to say (talk track), what to do on screen
 // (do steps), the points to land and a question to check in with. The plan
 // builder (demoPlan.ts) picks from them to fit a meeting.

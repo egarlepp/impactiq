@@ -1,5 +1,5 @@
 // Demos: guided demo planning and running, built into ImpactIQ. Every install
-// has the feature; an App Admin can turn it off (Admin → Demo Content → Demo
+// has the feature; an App Admin can turn it off (Playbooks → Demo Content → Demo
 // Settings), which hides every Demos screen and the demo fields on Products.
 // It ships off while the Demos pages are still being built.
 export interface DemosSettings {

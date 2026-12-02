@@ -1,0 +1,46 @@
+import type { ComponentType } from 'react'
+import { BookOpenCheck, Flame, LifeBuoy, ListOrdered, MessageCircleQuestion, ShieldQuestion, Swords, UsersRound } from 'lucide-react'
+
+// Playbooks (v1.504.0): the sidebar page that holds the demo content, moved
+// out of Playbooks → Demo Content. One sidebar link opens a second-tier menu, like
+// Admin's; the page, the header's global search and Role Management read the
+// sections from here. A person needs the "playbooks" page key
+// (PLAYBOOKS_PAGE_KEY), which covers every section. A later playbook that is
+// not demo content gets its own group below.
+
+export const PLAYBOOKS_PAGE_KEY = 'playbooks'
+export const PLAYBOOKS_ICON = BookOpenCheck
+
+export type PlaybookSection =
+  | 'demo_steps'
+  | 'demo_discovery'
+  | 'demo_objections'
+  | 'demo_competitors'
+  | 'demo_rescue'
+  | 'demo_roles'
+  | 'demo_pains'
+
+export const PLAYBOOK_SECTION_ICONS: Record<PlaybookSection, ComponentType<{ className?: string }>> = {
+  demo_steps: ListOrdered,
+  demo_discovery: MessageCircleQuestion,
+  demo_objections: ShieldQuestion,
+  demo_competitors: Swords,
+  demo_rescue: LifeBuoy,
+  demo_roles: UsersRound,
+  demo_pains: Flame,
+}
+
+/** The second-tier menu: group headings with their sections underneath. Section names are the `admin.sections.<key>` strings. */
+export const PLAYBOOK_GROUPS: { key: string; labelKey: string; items: PlaybookSection[] }[] = [
+  {
+    key: 'demo_content',
+    labelKey: 'admin.categories.demo_content',
+    items: ['demo_steps', 'demo_discovery', 'demo_objections', 'demo_competitors', 'demo_rescue', 'demo_roles', 'demo_pains'],
+  },
+]
+
+export const DEFAULT_PLAYBOOK_SECTION: PlaybookSection = 'demo_steps'
+
+export function isPlaybookSection(value: string | null): value is PlaybookSection {
+  return value !== null && Object.prototype.hasOwnProperty.call(PLAYBOOK_SECTION_ICONS, value)
+}

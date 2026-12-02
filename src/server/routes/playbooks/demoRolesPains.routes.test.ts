@@ -1,4 +1,4 @@
-// Demos, phase 2 (v1.488.0), against pglite: Admin → Demo Content →
+// Demos, phase 2 (v1.488.0), against pglite: Playbooks → Demo Content →
 // Demo Roles and Pains.
 import { describe, it, expect, beforeAll, vi } from 'vitest'
 import express from 'express'
@@ -11,10 +11,10 @@ vi.mock('../../db/index.js', async () => {
   const { createTestDb } = await import('../../db/testDb.js')
   return { ...actual, db: await createTestDb() }
 })
-vi.mock('../../middleware/rbac.js', async () => {
-  const actual = await vi.importActual<typeof import('../../middleware/rbac.js')>('../../middleware/rbac.js')
+vi.mock('../../middleware/playbooks.js', async () => {
+  const actual = await vi.importActual<typeof import('../../middleware/playbooks.js')>('../../middleware/playbooks.js')
   const pass = (_req: unknown, _res: unknown, next: () => void) => next()
-  return { ...actual, requireAppAdmin: pass }
+  return { ...actual, requirePlaybooks: pass }
 })
 
 let schema: typeof import('../../../../drizzle/schema.js')
@@ -28,7 +28,7 @@ interface Role { id: string; label: string; groupLabel: string }
 interface Pain { id: string; label: string; allProducts: boolean; productIds: string[] }
 
 async function call<T = unknown>(method: string, path: string, body?: unknown) {
-  const res = await fetch(`${base}/api/admin${path}`, {
+  const res = await fetch(`${base}/api/playbooks${path}`, {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? null : JSON.stringify(body),
@@ -55,8 +55,8 @@ beforeAll(async () => {
   const app = express()
   app.use(express.json())
   app.use((req, _res, next) => { (req as unknown as { user: { id: string; email: string } }).user = { id: adminId, email: 'admin@example.com' }; next() })
-  app.use('/api/admin', demoRolesRoutes)
-  app.use('/api/admin', demoPainsRoutes)
+  app.use('/api/playbooks', demoRolesRoutes)
+  app.use('/api/playbooks', demoPainsRoutes)
   const server = app.listen(0)
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 })

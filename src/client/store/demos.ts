@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { api } from '../lib/api.js'
 import { DEFAULT_DEMOS_SETTINGS, normalizeDemosSettings, type DemosSettings } from '../../shared/demos.js'
 
-// Whether Demos is on (Admin → Demo Content → Demo Settings). Fetched once per
+// Whether Demos is on (Admin → Integrations → Demo Settings). Fetched once per
 // page load and shared, like the terminology store; the admin page calls
 // setDemosSettingsState() after a save so every screen updates at once.
 let current: DemosSettings = DEFAULT_DEMOS_SETTINGS

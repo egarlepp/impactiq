@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { demoSteps, products } from '../../../../drizzle/schema.js'
-import { requireAppAdmin } from '../../middleware/rbac.js'
+import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
@@ -14,13 +14,13 @@ import {
   DEMO_STEP_WHY_MAX, cleanDoSteps, cleanLines,
 } from '../../../shared/demoSteps.js'
 
-// Admin → Demo Content → Demo Steps (docs/demos.md, phase 2). The steps of one
-// product's demo, in order. App Admin only, like Products, and refused while
+// Playbooks → Demo Content → Demo Steps (docs/demos.md, phase 2). The steps of one
+// product's demo, in order. Needs the Playbooks page key (services/playbooks/access.ts) and is refused while
 // Demos is off. Positions are 0..n-1 per product and are rewritten on every
 // add, delete and reorder, so they never have gaps.
 export const demoStepsRoutes = Router()
 
-const gate = [requireAppAdmin, requireDemosEnabled]
+const gate = [requireDemosEnabled, requirePlaybooks]
 
 const uuid = z.string().uuid()
 const stepFields = {

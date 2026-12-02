@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { and, asc, eq, ne, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { demoCompetitorCards, products } from '../../../../drizzle/schema.js'
-import { requireAppAdmin } from '../../middleware/rbac.js'
+import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
@@ -13,13 +13,13 @@ import {
   DEMO_CONTENT_PER_PRODUCT_MAX, cleanCompetitorPoints,
 } from '../../../shared/demoContent.js'
 
-// Admin → Demo Content → Competitor Cards (docs/demos.md, phase 2). One card
-// per competitor of a product, with the points to make against it. App Admin
-// only and refused while Demos is off. A product has one card per competitor
+// Playbooks → Demo Content → Competitor Cards (docs/demos.md, phase 2). One card
+// per competitor of a product, with the points to make against it. Needs the Playbooks page key
+// and is refused while Demos is off. A product has one card per competitor
 // name (case ignored). Ordering rules are in services/demos/ordered.ts.
 export const demoCompetitorsRoutes = Router()
 
-const gate = [requireAppAdmin, requireDemosEnabled]
+const gate = [requireDemosEnabled, requirePlaybooks]
 
 const uuid = z.string().uuid()
 const fields = {

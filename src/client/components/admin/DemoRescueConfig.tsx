@@ -17,7 +17,7 @@ import { MUTED_PILL } from './demoContent/ProductContentShell.js'
 import { ProductScopeField, ProductScopePills, WARN_PILL, scopeIsSet } from './demoContent/ProductScopeField.js'
 import type { ProductOption } from './demoContent/useProductContent.js'
 
-// Admin → Demo Content → Rescue Me Answers (docs/demos.md, phase 2). Ready
+// Playbooks → Demo Content → Rescue Me Answers (docs/demos.md, phase 2). Ready
 // answers to questions that come up mid-demo. A presenter types the question
 // and the best keyword matches are offered; each answer is for every product
 // or for the products picked here.
@@ -50,8 +50,8 @@ export function DemoRescueConfig() {
   useEffect(() => {
     let cancelled = false
     void Promise.all([
-      api.get<ProductOption[]>('/api/admin/products'),
-      api.get<DemoRescueAnswer[]>('/api/admin/demo-rescue-answers'),
+      api.get<ProductOption[]>('/api/playbooks/products'),
+      api.get<DemoRescueAnswer[]>('/api/playbooks/demo-rescue-answers'),
     ]).then(([list, rows]) => {
       if (cancelled) return
       if (!list.data || !rows.data) setError(list.error ?? rows.error)
@@ -94,8 +94,8 @@ export function DemoRescueConfig() {
     const scope = { allProducts: form.allProducts, productIds: form.allProducts ? [] : form.productIds }
     const body = { question: form.question.trim(), answer: form.answer.trim(), keywords }
     const res = editing === 'new'
-      ? await api.post<DemoRescueAnswer>('/api/admin/demo-rescue-answers', { ...body, ...scope })
-      : await api.patch<DemoRescueAnswer>(`/api/admin/demo-rescue-answers/${editing.id}`, { ...body, scope })
+      ? await api.post<DemoRescueAnswer>('/api/playbooks/demo-rescue-answers', { ...body, ...scope })
+      : await api.patch<DemoRescueAnswer>(`/api/playbooks/demo-rescue-answers/${editing.id}`, { ...body, scope })
     setSaving(false)
     if (!res.data) { setFormError(res.error ?? 'errors.network'); return }
     const saved = res.data
@@ -108,7 +108,7 @@ export function DemoRescueConfig() {
     if (!answers || !window.confirm(t('admin.demo_rescue.delete_confirm', { question: item.question }))) return
     setBusyId(item.id)
     setError(null)
-    const res = await api.delete<{ id: string }>(`/api/admin/demo-rescue-answers/${item.id}`)
+    const res = await api.delete<{ id: string }>(`/api/playbooks/demo-rescue-answers/${item.id}`)
     setBusyId(null)
     if (!res.data) { setError(res.error); return }
     setAnswers(answers.filter((a) => a.id !== item.id))
