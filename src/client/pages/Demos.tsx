@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { AlertCircle, Presentation } from 'lucide-react'
 import { PageHeader } from '../components/ui/page-header.js'
 import { Spinner } from '../components/ui/spinner.js'
@@ -13,6 +13,7 @@ import { DemoPlanForm } from '../components/demos/DemoPlanForm.js'
 import { DemoWorkspace } from '../components/demos/DemoWorkspace.js'
 import { ERROR_BOX } from '../components/demos/demoUi.js'
 import type { DemoActivityLink, DemoDetail } from '../../shared/demoRecord.js'
+import { isDemoMeetingPrefill } from '../../shared/demoMeeting.js'
 
 // Demos (docs/demos.md, phase 3): the three-pane workspace (the demos, the
 // chosen demo in tabs, what it is for) and Plan a Demo. One page for /demos,
@@ -68,13 +69,18 @@ export default function Demos({ view }: { view: DemosView }) {
   const [search] = useSearchParams()
   const activityId = view === 'new' && enabled ? search.get('activityId') : null
   const { link, error: linkError } = useActivityLink(activityId)
+  // Opened from a suggested meeting on the Activities page: the meeting and its team come in the router's state.
+  const location = useLocation()
+  const handed = view === 'new' && !activityId ? (location.state as { meeting?: unknown; teamId?: unknown } | null) : null
+  const fromMeeting = handed && isDemoMeetingPrefill(handed.meeting) ? handed.meeting : undefined
+  const meetingTeamId = fromMeeting && typeof handed?.teamId === 'string' ? handed.teamId : null
 
   if (settled && !enabled) return <Navigate to="/" replace />
   // The list and a demo share one three-pane workspace, which scrolls each pane by itself.
   const workspace = view === 'list' || view === 'sheet'
 
   // A new demo is planned for the team picked in the sidebar; under All Teams, for the person's default team.
-  const teamId = active && !active.isAll ? active.id : user?.defaultTeamId ?? user?.memberships[0]?.teamId ?? null
+  const teamId = meetingTeamId ?? (active && !active.isAll ? active.id : user?.defaultTeamId ?? user?.memberships[0]?.teamId ?? null)
   const subtitle = view === 'new' ? t('demos.subtitle_new') : view === 'edit' ? t('demos.subtitle_edit') : t('demos.subtitle')
 
   let body: React.ReactNode
@@ -88,7 +94,7 @@ export default function Demos({ view }: { view: DemosView }) {
     else body = <DemoPlanForm key={link.activityId} teamId={link.teamId} activity={link} />
   } else if (view === 'new') {
     body = teamId
-      ? <DemoPlanForm key={teamId} teamId={teamId} />
+      ? <DemoPlanForm key={`${teamId}:${fromMeeting?.id ?? ''}`} teamId={teamId} {...(fromMeeting ? { fromMeeting } : {})} />
       : <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.no_team')}</span></div>
   } else if (error) body = <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(error === 'errors.not_found' ? 'demos.not_found' : error, { defaultValue: error })}</span></div>
   else if (!demo) body = <div className="flex justify-center p-10"><Spinner /></div>

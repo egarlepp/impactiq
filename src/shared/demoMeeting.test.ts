@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { demoMeetingWindow, groupMeetingsByDay, isPickableMeeting, meetingMinutesBetween, type DemoMeetingChoice } from './demoMeeting.js'
+import { demoMeetingWindow, groupMeetingsByDay, isDemoMeetingPrefill, isPickableMeeting, meetingMinutesBetween, type DemoMeetingChoice } from './demoMeeting.js'
 import { MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from './demoPlan.js'
 
 const meeting = (id: string, start: string): DemoMeetingChoice => ({
@@ -44,5 +44,18 @@ describe('groupMeetingsByDay', () => {
       (iso) => iso.slice(0, 10),
     )
     expect(groups.map((g) => [g.day, g.meetings.map((m) => m.id)])).toEqual([['2026-12-01', ['a', 'b']], ['2026-12-02', ['c']]])
+  })
+})
+
+describe('isDemoMeetingPrefill', () => {
+  it('accepts a meeting handed over from the Activities page, and nothing else', () => {
+    const ok = { id: 'evt-1', title: null, start: '2026-12-01T09:00:00Z', end: '2026-12-01T09:30:00Z' }
+    expect(isDemoMeetingPrefill(ok)).toBe(true)
+    expect(isDemoMeetingPrefill({ ...ok, title: 'Acme Corp' })).toBe(true)
+    expect(isDemoMeetingPrefill({ ...ok, id: '' })).toBe(false)
+    expect(isDemoMeetingPrefill({ ...ok, start: 'soon' })).toBe(false)
+    expect(isDemoMeetingPrefill({ ...ok, title: 3 })).toBe(false)
+    expect(isDemoMeetingPrefill(null)).toBe(false)
+    expect(isDemoMeetingPrefill('evt-1')).toBe(false)
   })
 })

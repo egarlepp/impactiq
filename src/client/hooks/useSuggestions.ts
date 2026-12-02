@@ -11,6 +11,10 @@ export interface Suggestion {
   suggestedActivityTypeName: string | null
   suggestedActivityTypeColor: string | null
   suggestedActivityTypeIcon: string | null
+  /** v1.502.0: the suggested type is a demo type, and the caller's own demo on this meeting, if any. */
+  suggestedActivityTypeIsDemo?: boolean
+  demoId?: string | null
+  demoNeedsReview?: boolean
   // v1.243.0: 'user_keyword' = the viewer's OWN Non-Activity subject keywords
   // (My Settings → Data & Templates), as distinct from 'keyword' which means a
   // team rule in Admin → Keyword Rules. Kept separate so the card can point at

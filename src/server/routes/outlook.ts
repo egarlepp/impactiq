@@ -8,6 +8,8 @@ import { isMicrosoftConfigured } from '../services/auth/microsoft.js'
 import { demoCalendarFor, isDemoCalendarUser } from '../services/demo/generator.js'
 import { isOutlookAppOnlyEnabled, getOutlookSyncSettings } from '../services/config/integrations.js'
 import { syncUserCalendar } from '../services/outlook/sync.js'
+import { isDemosEnabled } from '../services/demos/settings.js'
+import { demoStateOnMeetings } from '../services/demos/meetings.js'
 import { matchKeywords, classifyManyWithAI, matchUserNonActivity, matchPrivateSensitivity, type ClassificationResult } from '../services/ai/classify.js'
 
 export const outlookRouter = Router()
@@ -398,6 +400,12 @@ outlookRouter.get('/suggestions', async (req, res) => {
     } catch { /* AI is a suggestion only; fall through to the default below */ }
   }
 
+  // v1.502.0: the caller's own demo on each meeting, so a meeting suggested as
+  // a demo type offers Plan a Demo or opens its demo. Never for someone else's calendar.
+  const demoByEvent = targetUserId === callerId && unlinked.length > 0 && await isDemosEnabled()
+    ? await demoStateOnMeetings(callerId, unlinked.map((e) => e.id))
+    : new Map<string, { demoId: string; needsReview: boolean }>()
+
   const suggestions = await Promise.all(unlinked.map(async (e, i) => {
     let result = ruleResults[i] ?? null
     // Fallback when nothing matched: the admin-configured default if there is
@@ -437,6 +445,9 @@ outlookRouter.get('/suggestions', async (req, res) => {
       suggestedActivityTypeName: result?.activityTypeName ?? null,
       suggestedActivityTypeColor: type?.color ?? null,
       suggestedActivityTypeIcon: type?.icon ?? null,
+      suggestedActivityTypeIsDemo: type?.isDemoType ?? false,
+      demoId: demoByEvent.get(e.id)?.demoId ?? null,
+      demoNeedsReview: demoByEvent.get(e.id)?.needsReview ?? false,
       suggestionSource: result?.source ?? 'none',
       suggestionConfidence: result?.confidence ?? 0,
       matchedKeywords: result?.matchedKeywords ?? null,

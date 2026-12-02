@@ -5,6 +5,7 @@ import { demoCalendarFor, isDemoCalendarUser } from '../demo/generator.js'
 import { OutlookScopeError, createCalendarEvent, deleteCalendarEvent, updateCalendarEvent } from '../outlook/client.js'
 import { syncUserCalendar } from '../outlook/sync.js'
 import { logSafe } from '../../lib/logSafe.js'
+import { demoNeedsReview } from '../../../shared/demoBoard.js'
 import {
   DEMO_MEETING_CHOICES_MAX, isPickableMeeting, meetingMinutesBetween, type DemoCalendarResult, type DemoMeetingChoice, type DemoMeetingMeta,
 } from '../../../shared/demoMeeting.js'
@@ -90,6 +91,23 @@ export async function demosOnMeetings(userId: string, eventIds: readonly string[
   const rows = await db.select({ id: demos.id, eventId: demos.outlookEventId }).from(demos)
     .where(and(eq(demos.userId, userId), inArray(demos.outlookEventId, [...eventIds])))
   for (const r of rows) if (r.eventId) out.set(r.eventId, r.id)
+  return out
+}
+
+/** The caller's demo on each of these meetings, with whether it is waiting for its review. */
+export async function demoStateOnMeetings(userId: string, eventIds: readonly string[], now: Date = new Date()): Promise<Map<string, { demoId: string; needsReview: boolean }>> {
+  const out = new Map<string, { demoId: string; needsReview: boolean }>()
+  if (eventIds.length === 0) return out
+  const rows = await db.select({
+    id: demos.id, eventId: demos.outlookEventId, status: demos.status, scheduledStart: demos.scheduledStart, meetingMinutes: demos.meetingMinutes,
+  }).from(demos).where(and(eq(demos.userId, userId), inArray(demos.outlookEventId, [...eventIds])))
+  for (const r of rows) {
+    if (!r.eventId) continue
+    out.set(r.eventId, {
+      demoId: r.id,
+      needsReview: demoNeedsReview({ status: r.status, scheduledStart: r.scheduledStart ? r.scheduledStart.toISOString() : null, meetingMinutes: r.meetingMinutes }, now),
+    })
+  }
   return out
 }
 

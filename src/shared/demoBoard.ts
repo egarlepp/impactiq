@@ -141,12 +141,17 @@ export interface DemoMetrics {
   completedToday: number
   /** Hours of demos whose meeting falls in this week (Monday to Sunday). */
   hoursThisWeek: number
+  /**
+   * ACV of the Opportunities behind the demos done this week: the meeting fell in this week and has ended, and the
+   * demo was not abandoned, a no-show or rescheduled. Each Opportunity counts once, at its highest ACV.
+   */
+  pipelineThisWeek: number
   /** Demos whose meeting falls in this quarter of the app's fiscal calendar, and their hours. */
   quarterDemos: number
   quarterHours: number
 }
 
-type Measured = Timed & Pick<DemoSummary, 'reviewedAt' | 'effortHours'>
+type Measured = Timed & Pick<DemoSummary, 'reviewedAt' | 'effortHours'> & Partial<Pick<DemoSummary, 'pipeline' | 'outcome'>>
 
 /** A demo's hours: the linked activity's logged effort when there is one, otherwise the meeting length. */
 export function demoHours(d: Pick<DemoSummary, 'effortHours' | 'meetingMinutes'>): number {
@@ -157,7 +162,8 @@ export function demoMetrics(demos: readonly Measured[], now: Date = new Date(), 
   const today = dayStart(now)
   const week = weekBounds(now)
   const quarter = quarterBounds(now, fiscal)
-  const m: DemoMetrics = { upcoming: 0, minutesToNext: null, needsReview: 0, completedToday: 0, hoursThisWeek: 0, quarterDemos: 0, quarterHours: 0 }
+  const m: DemoMetrics = { upcoming: 0, minutesToNext: null, needsReview: 0, completedToday: 0, hoursThisWeek: 0, pipelineThisWeek: 0, quarterDemos: 0, quarterHours: 0 }
+  const pipeline = new Map<string, number>()
   for (const d of demos) {
     const ms = startMs(d)
     if (demoNeedsReview(d, now)) m.needsReview += 1
@@ -174,9 +180,13 @@ export function demoMetrics(demos: readonly Measured[], now: Date = new Date(), 
     }
     if (d.status === 'abandoned' || ms === null) continue
     if (ms >= week.start && ms < week.end) m.hoursThisWeek += demoHours(d)
+    if (ms >= week.start && ms < week.end && d.pipeline && d.outcome !== 'no_show' && d.outcome !== 'rescheduled' && demoPhase(d.scheduledStart, d.meetingMinutes, now) === 'review') {
+      pipeline.set(d.pipeline.key, Math.max(pipeline.get(d.pipeline.key) ?? 0, d.pipeline.acv))
+    }
     if (ms >= quarter.start && ms < quarter.end) { m.quarterDemos += 1; m.quarterHours += demoHours(d) }
   }
   m.hoursThisWeek = Math.round(m.hoursThisWeek * 10) / 10
+  for (const acv of pipeline.values()) m.pipelineThisWeek += acv
   m.quarterHours = Math.round(m.quarterHours * 10) / 10
   return m
 }

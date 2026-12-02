@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.502.0',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'feature', text: 'Demos show Pipeline Influenced: the ACV of the Opportunity on the demo\'s activity under Demo Details, and a new metric card with the week\'s total for demos held, counting each Opportunity once.' },
+      { category: 'feature', text: 'On Activities, a meeting suggested as a demo now has a Plan a Demo button, so you can plan it before logging the activity. The demo follows the activity once you log it.' },
+      { category: 'improvement', text: 'An activity or meeting that has a demo shows a monitor icon instead of the Review demo pill. It opens the demo and lights up while the demo is waiting for your review.' },
+      { category: 'fix', text: 'A demo planned from an activity now shows that activity\'s Subtype, also when the Subtype was set or changed on the activity after the demo was planned.' },
+    ],
+  },
+  {
     version: '1.501.0',
     date: '2026-12-02',
     highlights: [

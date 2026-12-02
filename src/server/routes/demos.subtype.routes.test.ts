@@ -156,6 +156,24 @@ describe('a demo\'s Subtype', () => {
     const link = await call<DemoActivityLink>(ids.rep, 'GET', `/activity/${activity!.id}`)
     expect(link.json.data.subtypeId).toBe(ids.executive)
   })
+
+  it('shows the linked activity\'s Subtype over its own, to a teammate only once the activity is submitted', async () => {
+    const [activity] = await testDb.insert(schema.activities).values({
+      userId: ids.rep, teamId: ids.team, activityTypeId: ids.demoType, title: 'Globex walkthrough', status: 'draft',
+      startDatetime: new Date('2027-02-04T15:00:00.000Z'), endDatetime: new Date('2027-02-04T15:45:00.000Z'), effortHours: '0.75',
+    }).returning()
+    const made = await call<DemoSummary>(ids.rep, 'POST', '', plan({ activityId: activity!.id, subtypeId: ids.technical }))
+    expect(made.json.data).toMatchObject({ subtypeId: ids.technical, subtypeFromActivity: false })
+    // The Subtype is then set on the activity: the demo shows that one.
+    await testDb.update(schema.activities).set({ subtypeId: ids.executive, subtypeName: 'Executive Demo' }).where(eq(schema.activities.id, activity!.id))
+    const mine = await call<DemoSummary>(ids.rep, 'GET', `/${made.json.data.id}`)
+    expect(mine.json.data).toMatchObject({ subtypeId: ids.executive, subtypeName: 'Executive Demo', subtypeFromActivity: true })
+    const theirs = await call<DemoSummary>(ids.peer, 'GET', `/${made.json.data.id}`)
+    expect(theirs.json.data).toMatchObject({ subtypeId: ids.technical, subtypeFromActivity: false })
+    await testDb.update(schema.activities).set({ status: 'submitted' }).where(eq(schema.activities.id, activity!.id))
+    const after = await call<DemoSummary>(ids.peer, 'GET', `/${made.json.data.id}`)
+    expect(after.json.data).toMatchObject({ subtypeName: 'Executive Demo', subtypeFromActivity: true })
+  })
 })
 
 describe('a Demo Template\'s Subtype', () => {

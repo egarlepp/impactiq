@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { db } from '../db/index.js'
 import { activities, activitySyncAudit, teamActivityTypes, teamMembers, users, activityProducts, products, activityNotes, activityCrmTickets, crmLeadAccountLink, activityGongCalls, demos } from '../../../drizzle/schema.js'
 import { isDemosEnabled } from '../services/demos/settings.js'
+import { demoNeedsReview } from '../../shared/demoBoard.js'
 import { adoptDemoForActivity } from '../services/demos/meetings.js'
 import { and, eq, gte, lte, desc, inArray, sql, or, ilike } from 'drizzle-orm'
 import { requireAuth } from '../middleware/auth.js'
@@ -790,16 +791,23 @@ activitiesRouter.get('/', async (req, res) => {
   // v1.493.0: the caller's own demo planned from each activity (one per
   // activity), so the card's demo button opens it. Skipped while Demos is off.
   const demoRows = activityIds.length && await isDemosEnabled()
-    ? await db.select({ activityId: demos.activityId, id: demos.id }).from(demos)
+    ? await db.select({ activityId: demos.activityId, id: demos.id, status: demos.status, scheduledStart: demos.scheduledStart, meetingMinutes: demos.meetingMinutes }).from(demos)
         .where(and(inArray(demos.activityId, activityIds), eq(demos.userId, callerId)))
     : []
   const demoIdByActivity = new Map<string, string>()
-  for (const d of demoRows) if (d.activityId) demoIdByActivity.set(d.activityId, d.id)
+  // v1.502.0: whether that demo is waiting for its review, which lights the card's demo icon.
+  const demoReviewByActivity = new Set<string>()
+  for (const d of demoRows) {
+    if (!d.activityId) continue
+    demoIdByActivity.set(d.activityId, d.id)
+    if (demoNeedsReview({ status: d.status, scheduledStart: d.scheduledStart ? d.scheduledStart.toISOString() : null, meetingMinutes: d.meetingMinutes })) demoReviewByActivity.add(d.activityId)
+  }
 
   const decorated = rows.map((r) => ({
     ...r,
     activityTypeIsDemo: r.activityTypeIsDemo ?? false,
     demoId: demoIdByActivity.get(r.id) ?? null,
+    demoNeedsReview: demoReviewByActivity.has(r.id),
     // Coalesce type fields for orphaned rows (leftJoin can yield nulls) so the
     // client renders a placeholder instead of breaking.
     activityTypeName: r.activityTypeName ?? '(Unknown type)',

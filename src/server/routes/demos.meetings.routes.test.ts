@@ -309,3 +309,21 @@ describe('an activity logged from the demo’s meeting', () => {
     expect(graph.remove).not.toHaveBeenCalled()
   })
 })
+
+describe('the demo on a suggested meeting', () => {
+  it('is the caller\'s own, and says when it is waiting for its review', async () => {
+    await meeting(ids.rep, 'past-1', -3, 30)
+    await meeting(ids.rep, 'soon-1', 30, 30)
+    const past = await call<DemoSummary>(ids.rep, 'POST', '', plan({ outlookEventId: 'past-1' }))
+    const soon = await call<DemoSummary>(ids.rep, 'POST', '', plan({ outlookEventId: 'soon-1' }))
+    expect(past.status).toBe(201)
+    const { demoStateOnMeetings } = await import('../services/demos/meetings.js')
+    const mine = await demoStateOnMeetings(ids.rep, ['past-1', 'soon-1', 'none-1'])
+    expect(mine.get('past-1')).toEqual({ demoId: past.json.data.id, needsReview: true })
+    expect(mine.get('soon-1')).toEqual({ demoId: soon.json.data.id, needsReview: false })
+    expect(mine.has('none-1')).toBe(false)
+    // Someone else never learns of it.
+    expect((await demoStateOnMeetings(ids.peer, ['past-1', 'soon-1'])).size).toBe(0)
+    expect((await demoStateOnMeetings(ids.rep, [])).size).toBe(0)
+  })
+})
