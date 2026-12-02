@@ -1556,7 +1556,7 @@ All team-scoped screens require an active team; global sections live under Globa
   The presenter gets coaching only; levels, scores and the leader's overall score go only to leaders
   (`presentDemoRubrics()`, `leadsAssessmentTeam()`), and teammates get nothing. Keep that split in any change.
 - *(v1.503+)* **Running a demo** (`routes/demoRun.ts`, `src/shared/demoRun.ts`, `demos/DemoRunner.tsx`, page `/demos/:id/run`):
-  the run is columns on `demos` (`run_*`), owner-only writes, no AI call (Rescue Me there is `rescueScore()`). Step notes
+  the run is columns on `demos` (`run_*`), owner-only writes, no AI call (Rescue Me there is `rescueScore()` plus, v1.510+, `GET /run/docs`: `searchDocs()` over the demo's products, on Find only). Step notes
   go only to the presenter. "Needs review" follows the run once there is one (`demoNeedsReview()`): pass `runStartedAt` /
   `runEndedAt` wherever it is called.
   *(v1.506+)* Its own window is `?window=popout` (`src/shared/demoRunWindow.ts`; `PageShell` draws it bare) and only one
@@ -2114,6 +2114,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.509.2 (Demos: the activity's demo icon shows the demo's status; one icon switch on Who is on the call in v1.509.1; Documentation Sources under Playbooks in v1.509.0; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.510.0 (Demos: Rescue Me reads the copied documentation; the activity's demo icon shows the demo's status in v1.509.2; one icon switch on Who is on the call in v1.509.1; Documentation Sources under Playbooks in v1.509.0; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

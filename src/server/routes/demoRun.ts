@@ -4,8 +4,11 @@ import { asc, eq, inArray, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { demoProducts, demoRescueAnswerProducts, demoRescueAnswers, demos } from '../../../drizzle/schema.js'
 import { canSeeDemo, demosAccess } from '../services/demos/access.js'
+import { docsAvailable, searchDocs } from '../services/docSources/search.js'
+import { rateLimit } from '../middleware/rate-limit.js'
+import { DOC_SEARCH_QUERY_MAX } from '../../shared/docSources.js'
 import {
-  cleanRunState, DEMO_RUN_ID_MAX, DEMO_RUN_KEYS_MAX, DEMO_RUN_STEP_NOTE_MAX, DEMO_RUN_STEP_SECONDS_MAX,
+  cleanRunState, DEMO_RUN_DOC_HITS, DEMO_RUN_ID_MAX, DEMO_RUN_KEYS_MAX, DEMO_RUN_STEP_NOTE_MAX, DEMO_RUN_STEP_SECONDS_MAX,
   type DemoRun, type DemoRunRescue, type DemoRunState, type DemoRunView,
 } from '../../shared/demoRun.js'
 
@@ -13,7 +16,8 @@ import {
 // behind the Demos switch and the "demos" page key (routes/demos.ts). Anyone
 // who can read the demo reads its run, without the presenter's step notes;
 // only the owner starts, saves, pauses, ends or resets it. No AI call anywhere:
-// Rescue Me here is the word search over the saved answers.
+// Rescue Me here is the word search over the saved answers, plus (v1.510.0) a
+// full-text search of the documentation copied for the demo's products.
 export const demoRunRouter = Router({ mergeParams: true })
 
 type DemoRow = typeof demos.$inferSelect
@@ -67,15 +71,17 @@ const send = (res: Response, row: DemoRow, callerId: string): void => {
 const openPauseSeconds = (row: DemoRow, now: Date): number =>
   row.runPausedAt ? Math.max(0, Math.round((now.getTime() - row.runPausedAt.getTime()) / 1000)) : 0
 
+const productIdsOf = async (demoId: string): Promise<string[]> =>
+  (await db.select({ productId: demoProducts.productId }).from(demoProducts).where(eq(demoProducts.demoId, demoId))).map((p) => p.productId)
+
 /** The Rescue Me answers for the demo's products: the ones for every product and the ones linked to one of them. */
-async function rescueFor(demoId: string): Promise<DemoRunRescue[]> {
-  const productIds = (await db.select({ productId: demoProducts.productId }).from(demoProducts).where(eq(demoProducts.demoId, demoId))).map((p) => p.productId)
+async function rescueFor(productIds: readonly string[]): Promise<DemoRunRescue[]> {
   const [answers, links] = await Promise.all([
     db.select({
       id: demoRescueAnswers.id, question: demoRescueAnswers.question, answer: demoRescueAnswers.answer,
       keywords: demoRescueAnswers.keywords, allProducts: demoRescueAnswers.allProducts,
     }).from(demoRescueAnswers).orderBy(asc(demoRescueAnswers.question)),
-    productIds.length === 0 ? [] : db.select().from(demoRescueAnswerProducts).where(inArray(demoRescueAnswerProducts.productId, productIds)),
+    productIds.length === 0 ? [] : db.select().from(demoRescueAnswerProducts).where(inArray(demoRescueAnswerProducts.productId, [...productIds])),
   ])
   const linked = new Map<string, string[]>()
   for (const l of links) linked.set(l.answerId, [...(linked.get(l.answerId) ?? []), l.productId])
@@ -89,8 +95,24 @@ async function rescueFor(demoId: string): Promise<DemoRunRescue[]> {
 demoRunRouter.get('/', async (req, res) => {
   const row = await loadDemo(req, res, false)
   if (!row) return
-  const data: DemoRunView = { run: runOf(row, req.user!.id), rescue: await rescueFor(row.id) }
+  const productIds = await productIdsOf(row.id)
+  const [rescue, docs] = await Promise.all([rescueFor(productIds), docsAvailable(productIds)])
+  const data: DemoRunView = { run: runOf(row, req.user!.id), rescue, docs }
   res.json({ data, error: null, meta: {} })
+})
+
+// GET /api/demos/:id/run/docs?q= — Rescue Me's second half: the passages of the
+// copied documentation that answer a question, from the sources for the demo's
+// products and the ones for every product. Anyone who can read the demo may
+// ask. Postgres full-text search, no AI call, and only when Find is clicked.
+const docSearchLimit = rateLimit({ windowMs: 60_000, max: 40, keyFn: (req) => req.user!.id })
+demoRunRouter.get('/docs', docSearchLimit, async (req, res) => {
+  const row = await loadDemo(req, res, false)
+  if (!row) return
+  const q = z.string().trim().min(1).max(DOC_SEARCH_QUERY_MAX).safeParse(typeof req.query['q'] === 'string' ? req.query['q'] : '')
+  if (!q.success) { res.status(400).json(invalid); return }
+  const hits = await searchDocs(q.data, { productIds: await productIdsOf(row.id), limit: DEMO_RUN_DOC_HITS })
+  res.json({ data: hits, error: null, meta: {} })
 })
 
 // POST /api/demos/:id/run/start — starts the clock. Starting a run that is

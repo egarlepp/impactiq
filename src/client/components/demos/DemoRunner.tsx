@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  AlertCircle, AlertTriangle, AppWindow, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, Clock, Flag, HelpCircle, Info, Keyboard, LifeBuoy, Lightbulb,
+  AlertCircle, AlertTriangle, AppWindow, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, Clock, ExternalLink, Flag, HelpCircle, Info, Keyboard, LibraryBig, LifeBuoy, Lightbulb,
   ListChecks, Maximize2, MessageCircleQuestion, Pause, PictureInPicture2, Play, Presentation, Search, ShieldQuestion, SkipForward, StickyNote, Swords, Target,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
@@ -19,6 +19,7 @@ import { Textarea } from '../ui/textarea.js'
 import { rescueScore, type DiscoveryImpactType } from '../../../shared/demoContent.js'
 import type { DemoDetail } from '../../../shared/demoRecord.js'
 import type { DemoStep } from '../../../shared/demoSteps.js'
+import { splitDocSnippet, type DocSearchHit } from '../../../shared/docSources.js'
 import {
   cleanRunState, DEMO_RUN_STEP_NOTE_MAX, formatRunClock, runElapsedSeconds, runPace, runPausedSeconds,
   type DemoRun, type DemoRunRescue, type DemoRunState, type DemoRunView, type RunPace,
@@ -215,7 +216,7 @@ export function DemoRunner({ demoId }: { demoId: string }) {
     )
   }
   if (demo.plan.steps.length === 0) return <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.run.no_steps')}</span></div>
-  return <Running key={`${demo.id}:${reload}`} demo={demo} initial={view.run} rescue={view.rescue} ownWindow={ownWindow} openOwnWindow={openOwnWindow} />
+  return <Running key={`${demo.id}:${reload}`} demo={demo} initial={view.run} rescue={view.rescue} docs={view.docs} ownWindow={ownWindow} openOwnWindow={openOwnWindow} />
 }
 
 function SaveIndicator({ state }: { state: RunSaveState }) {
@@ -281,34 +282,94 @@ function StepBody({ step }: { step: DemoStep }) {
   )
 }
 
-function RescuePanel({ rescue, inputRef }: { rescue: DemoRunRescue[]; inputRef: React.RefObject<HTMLInputElement | null> }) {
+/** A documentation passage with the matched words marked. */
+function DocSnippet({ text }: { text: string }) {
+  return (
+    <>
+      {splitDocSnippet(text).map((part, i) => (part.match
+        ? <mark key={i} className="rounded bg-amber-100 px-0.5 text-gray-900 dark:bg-amber-500/30 dark:text-amber-100">{part.text}</mark>
+        : <span key={i}>{part.text}</span>))}
+    </>
+  )
+}
+
+type DocLookup = { state: 'idle' | 'loading' | 'done' | 'error'; hits: DocSearchHit[] }
+
+function RescuePanel({ demoId, rescue, docs, inputRef }: {
+  demoId: string
+  rescue: DemoRunRescue[]
+  /** Copied documentation covers this demo's products, so Find searches it too. */
+  docs: boolean
+  inputRef: React.RefObject<HTMLInputElement | null>
+}) {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const [asked, setAsked] = useState<string | null>(null)
   const [browse, setBrowse] = useState(false)
+  const [found, setFound] = useState<DocLookup>({ state: 'idle', hits: [] })
+  // Only the answer to the latest question is shown, whichever request comes back last.
+  const asking = useRef(0)
   // The answers are already the ones for this demo's products; plain word matching, best three.
   const matches = useMemo(() => (asked
     ? rescue.map((entry) => ({ entry, score: rescueScore(entry, asked) })).filter((m) => m.score > 0).sort((a, b) => b.score - a.score).slice(0, 3)
     : []), [rescue, asked])
-  const ask = (e: FormEvent) => { e.preventDefault(); const q = query.trim(); if (q) setAsked(q) }
+  const ask = (e: FormEvent) => {
+    e.preventDefault()
+    const q = query.trim()
+    if (!q) return
+    setAsked(q)
+    if (!docs) return
+    // The documentation is searched on the server (full-text search, no AI), once per click of Find.
+    const turn = ++asking.current
+    setFound({ state: 'loading', hits: [] })
+    void api.get<DocSearchHit[]>(`/api/demos/${encodeURIComponent(demoId)}/run/docs?q=${encodeURIComponent(q)}`).then((res) => {
+      if (turn !== asking.current) return
+      setFound(res.data ? { state: 'done', hits: res.data } : { state: 'error', hits: [] })
+    })
+  }
 
-  if (rescue.length === 0) return <p className="text-sm text-gray-500 dark:text-gray-400">{t('demos.run.rescue_empty')}</p>
+  if (rescue.length === 0 && !docs) return <p className="text-sm text-gray-500 dark:text-gray-400">{t('demos.run.rescue_empty')}</p>
+  const nothing = !!asked && matches.length === 0 && (!docs || (found.state === 'done' && found.hits.length === 0))
   return (
     <div className="flex flex-col gap-3">
       <form onSubmit={ask} className="flex gap-2">
         <Input ref={inputRef} value={query} maxLength={300} placeholder={t('demos.run.rescue_placeholder')} aria-label={t('demos.run.rescue_placeholder')} onChange={(e) => setQuery(e.target.value)} />
         <Button type="submit" size="sm"><Search className="h-3.5 w-3.5" />{t('demos.run.rescue_find')}</Button>
       </form>
-      {asked && matches.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">{t('demos.run.rescue_none')}</p>}
+      {nothing && <p className="text-sm text-gray-500 dark:text-gray-400">{t(docs ? 'demos.run.rescue_none_docs' : 'demos.run.rescue_none')}</p>}
       {matches.map(({ entry }) => (
         <div key={entry.id} className="rounded-lg border border-gray-200 p-3 dark:border-gray-700">
           <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{entry.question}</p>
           <p className="mt-1 whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300">{entry.answer}</p>
         </div>
       ))}
-      <button type="button" onClick={() => setBrowse((b) => !b)} aria-expanded={browse} className="inline-flex items-center gap-1 self-start text-sm text-indigo-700 hover:underline dark:text-indigo-300">
-        <BookOpen className="h-3.5 w-3.5" />{browse ? t('demos.run.rescue_hide') : t('demos.run.rescue_browse', { count: rescue.length })}
-      </button>
+      {docs && asked && found.state !== 'idle' && !nothing && (
+        <section className="flex flex-col gap-2" aria-live="polite">
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <LibraryBig className="h-3.5 w-3.5" />{t('demos.run.rescue_docs_title')}
+          </h3>
+          {found.state === 'loading' && <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"><Spinner className="h-3.5 w-3.5" />{t('demos.run.rescue_docs_loading')}</div>}
+          {found.state === 'error' && <p className="flex items-center gap-2 text-sm text-rose-700 dark:text-rose-300"><AlertCircle className="h-3.5 w-3.5 shrink-0" />{t('demos.run.rescue_docs_error')}</p>}
+          {found.state === 'done' && found.hits.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">{t('demos.run.rescue_docs_none')}</p>}
+          {found.hits.map((hit) => (
+            <div key={hit.chunkId} className="rounded-lg border border-sky-200 bg-sky-50/60 p-3 dark:border-sky-900 dark:bg-sky-950/30">
+              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{hit.heading || hit.title}</p>
+              <p className="mt-1 text-sm text-gray-700 dark:text-gray-300"><DocSnippet text={hit.snippet} /></p>
+              <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+                <span>{hit.heading ? `${hit.title} · ${hit.sourceName}` : hit.sourceName}</span>
+                <a href={hit.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline dark:text-indigo-300">
+                  <ExternalLink className="h-3 w-3" />{t('demos.run.rescue_docs_open')}
+                </a>
+              </p>
+            </div>
+          ))}
+        </section>
+      )}
+      {rescue.length > 0 && (
+        <button type="button" onClick={() => setBrowse((b) => !b)} aria-expanded={browse} className="inline-flex items-center gap-1 self-start text-sm text-indigo-700 hover:underline dark:text-indigo-300">
+          <BookOpen className="h-3.5 w-3.5" />{browse ? t('demos.run.rescue_hide') : t('demos.run.rescue_browse', { count: rescue.length })}
+        </button>
+      )}
       {browse && (
         <ul className="flex flex-col gap-2">
           {rescue.map((r) => (
@@ -399,10 +460,12 @@ function MiniRunner({ title, step, index, total, nextTitle, elapsed, targetMinut
   )
 }
 
-function Running({ demo, initial, rescue, ownWindow, openOwnWindow }: {
+function Running({ demo, initial, rescue, docs, ownWindow, openOwnWindow }: {
   demo: DemoDetail
   initial: DemoRun
   rescue: DemoRunRescue[]
+  /** Copied documentation covers the demo's products. */
+  docs: boolean
   /** This is the presenter view's own window (no sidebar or header around it). */
   ownWindow: boolean
   /** Opens that window once `saveFirst` has finished; false when the browser blocked it. */
@@ -721,7 +784,7 @@ function Running({ demo, initial, rescue, ownWindow, openOwnWindow }: {
             ))}
           </div>
           <div role="tabpanel" className="flex-1 overflow-y-auto p-3">
-            {tab === 'rescue' && <RescuePanel rescue={rescue} inputRef={rescueInput} />}
+            {tab === 'rescue' && <RescuePanel demoId={demo.id} rescue={rescue} docs={docs} inputRef={rescueInput} />}
 
             {tab === 'objections' && (demo.objections.length === 0 ? empty('demos.run.objections_empty') : (
               <div className="flex flex-col gap-2">
