@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Building2, CalendarClock, CheckCircle2, ClipboardCheck, Clock, ExternalLink, Flame, PencilRuler, PlayCircle, Presentation, Target, User, Users, X } from 'lucide-react'
+import { Building2, CalendarClock, CheckCircle2, ClipboardCheck, Clock, ExternalLink, Flame, MonitorPlay, PencilRuler, PlayCircle, Presentation, Target, User, Users, X } from 'lucide-react'
 import { buttonVariants } from '../ui/button.js'
 import { cn } from '../../lib/utils.js'
 import { DEMO_BOARD_COLUMNS, groupDemosForBoard, type DemoBoardColumn } from '../../../shared/demoBoard.js'
@@ -53,6 +53,7 @@ function Drawer({ demo, href, onClose }: { demo: DemoSummary; href: string; onCl
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
           <div className={ROW}><CalendarClock className={ROW_ICON} /><span>{demo.scheduledStart ? formatDemoTime(demo.scheduledStart, i18n.language) : t('demos.no_time')}</span></div>
           <div className={ROW}><Clock className={ROW_ICON} /><span>{demo.meetingMinutes === null ? t('demos.no_length') : t('demos.minutes', { count: demo.meetingMinutes })}</span></div>
+          {demo.subtypeName && <div className={ROW}><MonitorPlay className={ROW_ICON} /><span className="min-w-0 break-words">{demo.subtypeName}</span></div>}
           {demo.crm?.whatName && demo.crm.whatType !== 'Account' && <div className={ROW}><Target className={ROW_ICON} /><span className="min-w-0 break-words">{demo.crm.whatName}</span></div>}
           {(demo.crm?.accountName || demo.crm?.whatType === 'Account') && <div className={ROW}><Building2 className={ROW_ICON} /><span className="min-w-0 break-words">{demo.crm?.accountName ?? demo.crm?.whatName}</span></div>}
           {demo.painLabel && <div className={ROW}><Flame className={ROW_ICON} /><span className="min-w-0 break-words">{demo.painLabel}</span></div>}
@@ -109,6 +110,7 @@ export function DemoBoard({ demos, hrefFor }: { demos: DemoSummary[]; hrefFor: (
                       <Presentation className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" /><span className="min-w-0 flex-1 break-words">{d.title}</span><span className="mt-0.5"><DemoTemplateMark demo={d} /></span>
                     </span>
                     <span className="inline-flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300"><User className="h-3 w-3" />{d.ownerName}</span>
+                    {d.subtypeName && <span className="inline-flex items-start gap-1 text-xs text-gray-600 dark:text-gray-300"><MonitorPlay className="mt-0.5 h-3 w-3 shrink-0" /><span className="min-w-0 break-words">{d.subtypeName}</span></span>}
                     <span className="text-xs text-gray-500 dark:text-gray-400">{d.scheduledStart ? formatDemoTime(d.scheduledStart, i18n.language) : t('demos.no_time')}</span>
                     {d.products.length > 0 && <span className="flex flex-wrap gap-1">{d.products.map((p) => <ProductPill key={p.id} product={p} />)}</span>}
                   </button>

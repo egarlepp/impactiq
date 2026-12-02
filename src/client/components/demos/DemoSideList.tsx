@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { CalendarClock, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, ListChecks, Presentation } from 'lucide-react'
+import { CalendarClock, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, ListChecks, MonitorPlay, Presentation } from 'lucide-react'
 import { cn } from '../../lib/utils.js'
 import { groupDemosByDate, groupDemosByStatus, type DemoQuarterConfig } from '../../../shared/demoBoard.js'
 import type { DemoSummary } from '../../../shared/demoRecord.js'
@@ -34,9 +34,15 @@ function Item({ demo, selected, showOwner, href }: { demo: DemoSummary; selected
       <span className="flex items-start gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
         <Presentation className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" /><span className="min-w-0 flex-1 break-words">{demo.title}</span><span className="mt-0.5"><DemoTemplateMark demo={demo} /></span>
       </span>
-      <span className="text-xs text-gray-500 dark:text-gray-400">
-        {demo.scheduledStart ? formatDemoTime(demo.scheduledStart, i18n.language) : t('demos.no_time')}
-        {showOwner && !demo.isOwner && ` · ${demo.ownerName}`}
+      <span className="flex min-w-0 items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+        {demo.subtypeName && (
+          <span className="inline-flex min-w-0 items-center gap-1 font-medium text-gray-700 dark:text-gray-300" title={`${t('demos.form.field_subtype')}: ${demo.subtypeName}`}>
+            <MonitorPlay className="h-3 w-3 shrink-0 text-indigo-600 dark:text-indigo-400" /><span className="truncate">{demo.subtypeName}</span>
+          </span>
+        )}
+        {demo.subtypeName && <span aria-hidden="true">·</span>}
+        <span className="shrink-0 whitespace-nowrap">{demo.scheduledStart ? formatDemoTime(demo.scheduledStart, i18n.language) : t('demos.no_time')}</span>
+        {showOwner && !demo.isOwner && <span className="min-w-0 truncate">· {demo.ownerName}</span>}
       </span>
       <span><DemoStatusPill demo={demo} /></span>
     </Link>

@@ -1971,6 +1971,10 @@ export const demos = pgTable('demos', {
   // it was then, so the demo's cards still say so after the template is gone.
   templateId: uuid('template_id').references((): AnyPgColumn => demoTemplates.id, { onDelete: 'set null' }),
   templateName: text('template_name'),
+  // The Subtype of the demo (v1.501.0), one of the team's demo types' Subtypes,
+  // with its name as it was when picked (same convention as activities.subtype_name).
+  subtypeId: uuid('subtype_id').references((): AnyPgColumn => teamActivityTypeSubtypes.id, { onDelete: 'set null' }),
+  subtypeName: text('subtype_name'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
@@ -2032,6 +2036,8 @@ export const demoTemplates = pgTable('demo_templates', {
   expectedOutcomes: text('expected_outcomes').array().notNull().default([]),
   expectedOutcomeOther: text('expected_outcome_other').notNull().default(''),
   notes: text('notes').notNull().default(''),
+  // A Subtype by name only (v1.501.0): applying the template picks the team's Subtype of that name.
+  subtypeName: text('subtype_name'),
   createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),

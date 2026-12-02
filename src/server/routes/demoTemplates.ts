@@ -9,7 +9,7 @@ import { definedEntries } from '../lib/records.js'
 import { MAX_DEMO_PRODUCTS, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../shared/demoPlan.js'
 import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
 import {
-  cleanDemoRoles, cleanExpectedOutcomes, DEMO_NOTES_MAX, DEMO_OUTCOME_OTHER_MAX, DEMO_ROLES_PER_DEMO_MAX, EXPECTED_OUTCOME_KEYS,
+  cleanDemoRoles, cleanExpectedOutcomes, DEMO_NOTES_MAX, DEMO_SUBTYPE_NAME_MAX, DEMO_OUTCOME_OTHER_MAX, DEMO_ROLES_PER_DEMO_MAX, EXPECTED_OUTCOME_KEYS,
   type DemoProductRef,
 } from '../../shared/demoRecord.js'
 import {
@@ -39,6 +39,7 @@ const content = {
   expectedOutcomes: z.array(z.enum(EXPECTED_OUTCOME_KEYS)).max(EXPECTED_OUTCOME_KEYS.length),
   expectedOutcomeOther: z.string().trim().max(DEMO_OUTCOME_OTHER_MAX),
   notes: z.string().max(DEMO_NOTES_MAX),
+  subtypeName: z.string().trim().max(DEMO_SUBTYPE_NAME_MAX).nullable(),
 }
 const createSchema = z.object({
   scope: z.enum(DEMO_TEMPLATE_SCOPES),
@@ -52,6 +53,7 @@ const createSchema = z.object({
   expectedOutcomes: content.expectedOutcomes.default([]),
   expectedOutcomeOther: content.expectedOutcomeOther.default(''),
   notes: content.notes.default(''),
+  subtypeName: content.subtypeName.default(null),
 })
 const patchSchema = z.object(content).partial()
 
@@ -108,6 +110,7 @@ async function toTemplates(rows: TemplateRow[], access: DemosAccess, callerId: s
     expectedOutcomes: cleanExpectedOutcomes(r.expectedOutcomes),
     expectedOutcomeOther: r.expectedOutcomeOther,
     notes: r.notes,
+    subtypeName: r.subtypeName,
     canManage: canManage(access, callerId, r),
     updatedAt: r.updatedAt.toISOString(),
   })))
@@ -203,6 +206,7 @@ demoTemplatesRouter.post('/', async (req, res) => {
       expectedOutcomes: outcomes,
       expectedOutcomeOther: outcomes.includes('other') ? body.expectedOutcomeOther : '',
       notes: body.notes,
+      subtypeName: body.subtypeName || null,
       createdBy: req.user!.id,
     }).returning()
     if (ids.length > 0) await tx.insert(demoTemplateProducts).values(ids.map((productId, position) => ({ templateId: created!.id, productId, position })))
@@ -235,6 +239,7 @@ demoTemplatesRouter.patch('/:id', async (req, res) => {
     expectedOutcomes: outcomes,
     expectedOutcomeOther: keepsOther ? body.expectedOutcomeOther : '',
     notes: body.notes,
+    subtypeName: body.subtypeName === undefined ? undefined : body.subtypeName || null,
   })
   const updated = await db.transaction(async (tx) => {
     const [next] = await tx.update(demoTemplates).set({ ...changes, updatedAt: new Date() }).where(eq(demoTemplates.id, row.id)).returning()

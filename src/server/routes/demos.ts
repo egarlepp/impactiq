@@ -25,6 +25,7 @@ import {
   demoCalendarMeta, demosOnMeetings, findDemoMeeting, listDemoMeetings, meetingChoice, removeDemoCalendarBlock, saveDemoCalendarBlock,
 } from '../services/demos/meetings.js'
 import { DEMO_MEETING_ID_MAX, demoMeetingWindow, meetingMinutesBetween, type DemoCalendarResult } from '../../shared/demoMeeting.js'
+import { demoSubtypeFor, demoSubtypesForTeam } from '../services/demos/subtypes.js'
 import { rateLimit } from '../middleware/rate-limit.js'
 import { GongError } from '../services/gong/client.js'
 import { buildDemoAssessmentView, runDemoAssessment, setDemoLeaderScore } from '../services/demos/assessment.js'
@@ -84,13 +85,15 @@ const createSchema = z.object({
   noteIds: noteIds.default([]),
   // The Demo Template the plan was started from, if any.
   templateId: uuid.nullable().default(null),
+  // One of the Subtypes of the team's demo types.
+  subtypeId: uuid.nullable().default(null),
   // One of the caller's own Outlook meetings: its time and length become the demo's.
   outlookEventId: outlookEventId.default(null),
   // With no meeting: put a block for the demo on the caller's own calendar.
   calendarBlock: z.boolean().default(false),
 })
 const patchSchema = z.object({
-  title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, expectedOutcomes, expectedOutcomeOther, notes, noteIds, templateId: uuid.nullable(),
+  title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, expectedOutcomes, expectedOutcomeOther, notes, noteIds, templateId: uuid.nullable(), subtypeId: uuid.nullable(),
   outlookEventId, calendarBlock: z.boolean(),
 }).partial()
 
@@ -116,6 +119,7 @@ const activityUnavailable = { data: null, error: 'errors.demos.activity_not_avai
 const noteUnavailable = { data: null, error: 'errors.demos.note_not_available', meta: {} }
 const painMissing = { data: null, error: 'errors.demos.pain_not_found', meta: {} }
 const templateUnavailable = { data: null, error: 'errors.demos.template_not_available', meta: {} }
+const subtypeUnavailable = { data: null, error: 'errors.demos.subtype_not_available', meta: {} }
 const meetingUnavailable = { data: null, error: 'errors.demos.meeting_not_available', meta: {} }
 
 type DemoRow = typeof demos.$inferSelect
@@ -189,6 +193,8 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     followUps: cleanFollowUps(r.followUps),
     reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : null,
     templateName: r.templateName,
+    subtypeId: r.subtypeId,
+    subtypeName: r.subtypeName,
     effortHours: a ? Number(a.effortHours) : null,
     crm: a && (a.whatName || a.accountName) ? { whatType: a.whatType, whatName: a.whatName, accountName: a.accountName } : null,
     createdAt: r.createdAt.toISOString(),
@@ -244,7 +250,7 @@ demosRouter.get('/options', async (req, res) => {
     .where(and(eq(productTeams.teamId, teamId.data), eq(products.demoStatus, 'published')))
     .orderBy(asc(products.name))
   const ids = productRows.map((p) => p.id)
-  const [stepRows, roleRows, painRows, painLinks] = await Promise.all([
+  const [stepRows, roleRows, painRows, painLinks, subtypes] = await Promise.all([
     ids.length === 0 ? [] : db.select({
       id: demoSteps.id, productId: demoSteps.productId, position: demoSteps.position, title: demoSteps.title,
       durationMinutes: demoSteps.durationMinutes, optional: demoSteps.optional, role: demoSteps.role,
@@ -252,6 +258,7 @@ demosRouter.get('/options', async (req, res) => {
     db.select().from(demoRoles),
     db.select().from(demoPains),
     db.select().from(demoPainProducts),
+    demoSubtypesForTeam(teamId.data),
   ])
   const linked = new Map<string, string[]>()
   for (const l of painLinks) linked.set(l.painId, [...(linked.get(l.painId) ?? []), l.productId])
@@ -262,6 +269,7 @@ demosRouter.get('/options', async (req, res) => {
       id: p.id, label: p.label, allProducts: p.allProducts,
       productIds: p.allProducts ? [] : linked.get(p.id) ?? [], updatedAt: p.updatedAt.toISOString(),
     })),
+    subtypes,
   }
   res.json({ data, error: null, meta: {} })
 })
@@ -345,7 +353,7 @@ demosRouter.get('/activity/:activityId', async (req, res) => {
   if (!id.success) { res.status(404).json(notFound); return }
   const [activity] = await db.select({
     id: activities.id, userId: activities.userId, teamId: activities.teamId, title: activities.title,
-    start: activities.startDatetime, end: activities.endDatetime,
+    start: activities.startDatetime, end: activities.endDatetime, subtypeId: activities.subtypeId,
   }).from(activities).where(eq(activities.id, id.data)).limit(1)
   // Someone else's activity answers the same as one that does not exist.
   if (!activity || activity.userId !== req.user!.id) { res.status(404).json(notFound); return }
@@ -356,6 +364,7 @@ demosRouter.get('/activity/:activityId', async (req, res) => {
     title: activity.title,
     scheduledStart: activity.start.toISOString(),
     meetingMinutes: meetingMinutesBetween(activity.start, activity.end),
+    subtypeId: activity.subtypeId,
     demoId: existing?.id ?? null,
   }
   res.json({ data, error: null, meta: {} })
@@ -383,6 +392,8 @@ demosRouter.post('/', async (req, res) => {
   if (!(await ownsNotes(req.user!.id, attach))) { res.status(400).json(noteUnavailable); return }
   const template = body.templateId ? await readableDemoTemplate(body.templateId, req.user!.id) : null
   if (body.templateId && !template) { res.status(400).json(templateUnavailable); return }
+  const subtype = await demoSubtypeFor(body.teamId, body.subtypeId)
+  if (subtype === 'missing') { res.status(400).json(subtypeUnavailable); return }
   // A demo planned from an activity is on that activity's meeting already.
   let start = body.scheduledStart ? new Date(body.scheduledStart) : null
   let minutes = body.meetingMinutes
@@ -416,6 +427,8 @@ demosRouter.post('/', async (req, res) => {
       notes: body.notes,
       templateId: template?.id ?? null,
       templateName: template?.name ?? null,
+      subtypeId: subtype?.id ?? null,
+      subtypeName: subtype?.name ?? null,
     }).returning()
     await tx.insert(demoProducts).values(ids.map((productId, position) => ({ demoId: created!.id, productId, position })))
     if (attach.length > 0) await tx.insert(demoNotes).values(attach.map((noteId, position) => ({ demoId: created!.id, noteId, position })))
@@ -694,6 +707,9 @@ demosRouter.patch('/:id', async (req, res) => {
   // Sent only when the form started again from a template, or cleared it.
   const template = body.templateId ? await readableDemoTemplate(body.templateId, req.user!.id) : null
   if (body.templateId && !template) { res.status(400).json(templateUnavailable); return }
+  // An unchanged Subtype is kept as it is, so one renamed or deleted since still shows its name.
+  const subtype = body.subtypeId === undefined || body.subtypeId === row.subtypeId ? undefined : await demoSubtypeFor(row.teamId, body.subtypeId)
+  if (subtype === 'missing') { res.status(400).json(subtypeUnavailable); return }
   const outcomes = body.expectedOutcomes === undefined ? undefined : cleanExpectedOutcomes(body.expectedOutcomes)
   const keepsOther = (outcomes ?? cleanExpectedOutcomes(row.expectedOutcomes)).includes('other')
   let start: Date | null | undefined = body.scheduledStart === undefined ? undefined : body.scheduledStart ? new Date(body.scheduledStart) : null
@@ -743,6 +759,8 @@ demosRouter.patch('/:id', async (req, res) => {
     notes: body.notes,
     templateId: body.templateId === undefined ? undefined : template?.id ?? null,
     templateName: body.templateId === undefined ? undefined : template?.name ?? null,
+    subtypeId: subtype === undefined ? undefined : subtype?.id ?? null,
+    subtypeName: subtype === undefined ? undefined : subtype?.name ?? null,
   })
   let updated = await db.transaction(async (tx) => {
     const [next] = await tx.update(demos).set({ ...changes, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()

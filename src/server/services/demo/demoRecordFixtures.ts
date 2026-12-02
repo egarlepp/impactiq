@@ -1,9 +1,12 @@
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import { db } from '../../db/index.js'
-import { activities, activityNotes, demoNotes, demoPains, demoProducts, demos, demoTemplateProducts, demoTemplates, teamActivityTypes } from '../../../../drizzle/schema.js'
+import { activities, activityNotes, demoNotes, demoPains, demoProducts, demos, demoTemplateProducts, demoTemplates, teamActivityTypes, teamActivityTypeSubtypes } from '../../../../drizzle/schema.js'
 import { MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../../shared/demoPlan.js'
 import type { ExpectedOutcomeKey } from '../../../shared/demoRecord.js'
 import type { DemoFollowUp, DemoOutcomeKey } from '../../../shared/demoReview.js'
+
+// The activities table under another name: seedDemoRecords takes the sample activities as `activities`.
+const activityRows = activities
 
 // Sample planned demos for Demo Data (v1.493.0), so the Demos page and the
 // demo button on activities have something to show. Every demo belongs to the
@@ -154,6 +157,17 @@ export async function seedDemoRecords(opts: {
   if (demoTypeId) await db.update(teamActivityTypes).set({ isDemoType: true }).where(eq(teamActivityTypes.id, demoTypeId))
 
   const painByLabel = new Map((await db.select({ id: demoPains.id, label: demoPains.label }).from(demoPains)).map((p) => [p.label.toLowerCase(), p]))
+  // The Demo type's Subtypes: a demo planned from an activity takes that activity's, the rest take turns.
+  const subtypes = demoTypeId
+    ? await db.select({ id: teamActivityTypeSubtypes.id, name: teamActivityTypeSubtypes.name }).from(teamActivityTypeSubtypes)
+      .where(eq(teamActivityTypeSubtypes.teamActivityTypeId, demoTypeId)).orderBy(asc(teamActivityTypeSubtypes.sortOrder), asc(teamActivityTypeSubtypes.name))
+    : []
+  const linkedIds = activities.filter((a) => a.activityTypeId === demoTypeId).map((a) => a.id)
+  const activitySubtype = new Map<string, string | null>()
+  for (let i = 0; i < linkedIds.length; i += 500) {
+    const rows = await db.select({ id: activityRows.id, subtypeId: activityRows.subtypeId }).from(activityRows).where(inArray(activityRows.id, linkedIds.slice(i, i + 500)))
+    for (const r of rows) activitySubtype.set(r.id, r.subtypeId)
+  }
   let made = 0
   let turn = 0
 
@@ -165,6 +179,8 @@ export async function seedDemoRecords(opts: {
     const productIds = fixture.products.map((n) => productIdByName.get(n)).filter((id): id is string => !!id)
     if (productIds.length === 0) return
     const pain = fixture.pain ? painByLabel.get(fixture.pain.toLowerCase()) ?? null : null
+    const fromActivity = args.activityId ? activitySubtype.get(args.activityId) : null
+    const subtype = subtypes.find((st) => st.id === fromActivity) ?? subtypes[made % Math.max(subtypes.length, 1)] ?? null
     const [row] = await db.insert(demos).values({
       userId: args.userId,
       teamId,
@@ -177,6 +193,8 @@ export async function seedDemoRecords(opts: {
       roles: fixture.roles,
       expectedOutcomes: fixture.outcomes,
       notes: fixture.notes,
+      subtypeId: subtype?.id ?? null,
+      subtypeName: subtype?.name ?? null,
       ...reviewOf(args.reviewed === true && args.start ? args.start : null, args.minutes),
     }).returning({ id: demos.id })
     if (!row) return
