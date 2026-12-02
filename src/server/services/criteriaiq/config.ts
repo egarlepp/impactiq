@@ -23,11 +23,18 @@ interface StoredConfig {
   webhookSecretEncrypted?: string | null
   cacheEpoch?: number
   lastWebhookAt?: string | null
+  // Project requests from demos (v1.514.0, evaluationRequests.ts): a second
+  // CriteriaIQ key, made with CriteriaIQ's "Evaluation requests only" access.
+  // CriteriaIQ issues keys by preset and none carries both that scope and
+  // projects:read, so it cannot be the key above.
+  requestKeyEncrypted?: string | null
 }
 
 export interface CriteriaIqConfig {
   baseUrl: string
   apiKey: string
+  /** The key project requests are sent with, or null when none is saved. */
+  requestKey: string | null
   allowPrivateNetwork: boolean
   cacheEpoch: number
 }
@@ -39,6 +46,8 @@ export interface CriteriaIqConfigSummary {
   // Last 4 characters only, so an admin can tell which key is on file.
   apiKeyHint: string | null
   liveRefresh: { enabled: boolean; secretHint: string | null; lastWebhookAt: string | null }
+  /** Project requests from demos: on once their own key is saved. Last 4 characters only. */
+  projectRequests: { enabled: boolean; keyHint: string | null }
 }
 
 // Trailing slashes off, so paths join cleanly.
@@ -57,6 +66,7 @@ async function loadStored(): Promise<StoredConfig | null> {
     webhookSecretEncrypted: typeof v.webhookSecretEncrypted === 'string' ? v.webhookSecretEncrypted : null,
     cacheEpoch: typeof v.cacheEpoch === 'number' ? v.cacheEpoch : 0,
     lastWebhookAt: typeof v.lastWebhookAt === 'string' ? v.lastWebhookAt : null,
+    requestKeyEncrypted: typeof v.requestKeyEncrypted === 'string' ? v.requestKeyEncrypted : null,
   }
 }
 
@@ -72,7 +82,10 @@ export async function getCriteriaIqConfig(): Promise<CriteriaIqConfig | null> {
   const stored = await loadStored()
   if (!stored) return null
   try {
-    return { baseUrl: stored.baseUrl, apiKey: decryptToken(stored.apiKeyEncrypted), allowPrivateNetwork: stored.allowPrivateNetwork, cacheEpoch: stored.cacheEpoch ?? 0 }
+    return {
+      baseUrl: stored.baseUrl, apiKey: decryptToken(stored.apiKeyEncrypted), allowPrivateNetwork: stored.allowPrivateNetwork,
+      cacheEpoch: stored.cacheEpoch ?? 0, requestKey: decryptOrNull(stored.requestKeyEncrypted),
+    }
   } catch {
     return null
   }
@@ -87,10 +100,12 @@ export async function getCriteriaIqConfigSummary(): Promise<CriteriaIqConfigSumm
   const cfg = await getCriteriaIqConfig()
   const secret = decryptOrNull(stored?.webhookSecretEncrypted)
   const liveRefresh = { enabled: !!cfg && !!secret, secretHint: secret ? secret.slice(-4) : null, lastWebhookAt: stored?.lastWebhookAt ?? null }
+  const requestKey = cfg?.requestKey ?? null
+  const projectRequests = { enabled: !!requestKey, keyHint: requestKey ? requestKey.slice(-4) : null }
   if (!cfg) {
-    return { configured: false, baseUrl: stored?.baseUrl ?? null, allowPrivateNetwork: stored?.allowPrivateNetwork ?? false, apiKeyHint: null, liveRefresh }
+    return { configured: false, baseUrl: stored?.baseUrl ?? null, allowPrivateNetwork: stored?.allowPrivateNetwork ?? false, apiKeyHint: null, liveRefresh, projectRequests }
   }
-  return { configured: true, baseUrl: cfg.baseUrl, allowPrivateNetwork: cfg.allowPrivateNetwork, apiKeyHint: cfg.apiKey.slice(-4), liveRefresh }
+  return { configured: true, baseUrl: cfg.baseUrl, allowPrivateNetwork: cfg.allowPrivateNetwork, apiKeyHint: cfg.apiKey.slice(-4), liveRefresh, projectRequests }
 }
 
 // apiKey null keeps the key already on file (changing only the URL or the
@@ -122,6 +137,14 @@ export async function setCriteriaIqWebhookSecret(secret: string | null): Promise
   const existing = await loadStored()
   if (!existing) throw new Error('errors.criteriaiq.not_configured')
   await writeStored({ ...existing, webhookSecretEncrypted: secret ? encryptToken(secret) : null })
+}
+
+// The key project requests from demos are sent with. Pass null to remove it,
+// which turns the feature off. Needs a saved connection for the address.
+export async function setCriteriaIqRequestKey(key: string | null): Promise<void> {
+  const existing = await loadStored()
+  if (!existing) throw new Error('errors.criteriaiq.not_configured')
+  await writeStored({ ...existing, requestKeyEncrypted: key ? encryptToken(key) : null })
 }
 
 // Moves the cache epoch (milliseconds, never backwards) and stamps the last

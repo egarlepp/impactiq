@@ -28,6 +28,7 @@ import { demoLibraryRouter } from './demoLibrary.js'
 import { demoRunRouter } from './demoRun.js'
 import { demoWrapupRouter } from './demoWrapup.js'
 import { demoBriefRouter } from './demoBrief.js'
+import { demoProjectRequestRouter } from './demoProjectRequest.js'
 import {
   demoCalendarMeta, demosOnMeetings, findDemoMeeting, listDemoMeetings, meetingChoice, removeDemoCalendarBlock, saveDemoCalendarBlock,
 } from '../services/demos/meetings.js'
@@ -64,6 +65,7 @@ demosRouter.use('/library', demoLibraryRouter)
 demosRouter.use('/:id/run', demoRunRouter)
 demosRouter.use('/:id/wrapup', demoWrapupRouter)
 demosRouter.use('/:id/brief', demoBriefRouter)
+demosRouter.use('/:id/criteriaiq', demoProjectRequestRouter)
 
 const accessOf = (req: Request): DemosAccess => (req as DemosRequest).demosAccess!
 

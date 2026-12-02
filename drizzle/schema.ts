@@ -2056,6 +2056,11 @@ export const demos = pgTable('demos', {
   // Sent only to the demo's owner.
   prepBrief: jsonb('prep_brief').$type<Record<string, unknown>>(),
   prepBriefAt: timestamp('prep_brief_at', { withTimezone: true }),
+  // The CriteriaIQ project request made from this demo (v1.514.0,
+  // src/shared/demoProjectRequest.ts): CriteriaIQ's id of the request and when
+  // the owner sent it. One request per demo.
+  criteriaiqRequestId: integer('criteriaiq_request_id'),
+  criteriaiqRequestedAt: timestamp('criteriaiq_requested_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })

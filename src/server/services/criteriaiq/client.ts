@@ -3,9 +3,10 @@ import { safeFetch } from '../net/safeFetch.js'
 import { getCriteriaIqConfig, type CriteriaIqConfig } from './config.js'
 import { recordIntegrationCall } from '../health/integrationStatus.js'
 
-// Read-only client for CriteriaIQ's REST API, authenticated with the
-// install's CriteriaIQ API key (config.ts). Everything here needs only the
-// key's projects:read scope.
+// Client for CriteriaIQ's REST API, authenticated with the install's
+// CriteriaIQ API key (config.ts). Everything in this file reads and needs only
+// the key's projects:read scope; the one write, a project request from a demo,
+// is in evaluationRequests.ts and needs evaluation-requests:write.
 //
 // Failures throw CriteriaIqError with an i18n key, never CriteriaIQ's own
 // response text, so callers can show it as-is and an unreachable or revoked
@@ -19,6 +20,16 @@ export type CriteriaIqErrorCode =
   | 'errors.criteriaiq.unreachable'
   | 'errors.criteriaiq.bad_response'
   | 'errors.criteriaiq.solutions_unsupported'
+  // Project requests (evaluationRequests.ts).
+  | 'errors.criteriaiq.request_key_missing'
+  | 'errors.criteriaiq.requests_unsupported'
+  | 'errors.criteriaiq.request_scope'
+  | 'errors.criteriaiq.request_requester_not_found'
+  | 'errors.criteriaiq.request_account_not_found'
+  | 'errors.criteriaiq.request_unknown_solutions'
+  | 'errors.criteriaiq.request_conflict'
+  | 'errors.criteriaiq.request_rejected'
+  | 'errors.criteriaiq.request_rate_limited'
 
 export class CriteriaIqError extends Error {
   constructor(public readonly code: CriteriaIqErrorCode, public readonly status?: number) {
@@ -67,7 +78,7 @@ const TIMEOUT_MS = 10_000
 // large install; the Evaluation lookup reads it at most this often.
 const LIST_CACHE_TTL_MS = 5 * 60_000
 
-async function requireConfig(): Promise<CriteriaIqConfig> {
+export async function requireConfig(): Promise<CriteriaIqConfig> {
   const cfg = await getCriteriaIqConfig()
   if (!cfg) throw new CriteriaIqError('errors.criteriaiq.not_configured')
   return cfg
@@ -77,7 +88,11 @@ type FetchResult = { status: number; body: unknown }
 
 // `probe` lets a 403 through as an answer instead of an error: an older
 // CriteriaIQ refuses API keys on paths it doesn't know with a 403.
-async function request(cfg: CriteriaIqConfig, path: string, opts: { probe?: boolean } = {}): Promise<FetchResult> {
+//
+// `json` sends a POST with that body and `key` signs the call with another
+// key than the connection's. The only caller of both is the project request
+// (evaluationRequests.ts); everything else here reads.
+export async function request(cfg: CriteriaIqConfig, path: string, opts: { probe?: boolean; json?: unknown; key?: string } = {}): Promise<FetchResult> {
   let url: URL
   try {
     url = await assertCriteriaIqUrl(`${cfg.baseUrl}${path}`, cfg.allowPrivateNetwork)
@@ -89,7 +104,11 @@ async function request(cfg: CriteriaIqConfig, path: string, opts: { probe?: bool
     // safeFetch re-checks the address at connect time and never follows a
     // redirect, which could lead past the URL check above.
     res = await safeFetch(url, {
-      headers: { Authorization: `Bearer ${cfg.apiKey}`, Accept: 'application/json' },
+      ...(opts.json === undefined ? {} : { method: 'POST', body: JSON.stringify(opts.json) }),
+      headers: {
+        Authorization: `Bearer ${opts.key ?? cfg.apiKey}`, Accept: 'application/json',
+        ...(opts.json === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     }, { allowPrivateNetwork: cfg.allowPrivateNetwork })
   } catch {
