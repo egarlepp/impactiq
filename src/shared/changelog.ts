@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.503.0',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'feature', text: 'Run a demo: Start Demo opens a presenter view that walks the plan one step at a time, with a clock against the time planned, pause, skip, a note per step and keyboard shortcuts.' },
+      { category: 'feature', text: 'Beside the step: Rescue Me finds a saved answer to a question you were asked (no AI call), with the objections, competitor cards and discovery questions one click away.' },
+      { category: 'feature', text: 'The Review tab shows The Run: time presented, steps shown, skipped or not reached, competitors mentioned and your step notes. Reset Run throws a rehearsal away.' },
+      { category: 'improvement', text: 'A demo you ended shows Needs review right away, and one still being presented no longer does when it runs past the meeting\'s end.' },
+    ],
+  },
+  {
     version: '1.502.0',
     date: '2026-12-02',
     highlights: [

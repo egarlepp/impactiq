@@ -3,7 +3,7 @@
 // page already has, in the reader's own timezone.
 import { demoPhase, type DemoSummary } from './demoRecord.js'
 
-type Timed = Pick<DemoSummary, 'status' | 'scheduledStart' | 'meetingMinutes'>
+type Timed = Pick<DemoSummary, 'status' | 'scheduledStart' | 'meetingMinutes'> & Partial<Pick<DemoSummary, 'runStartedAt' | 'runEndedAt'>>
 
 const startMs = (d: Pick<DemoSummary, 'scheduledStart'>): number | null => {
   if (!d.scheduledStart) return null
@@ -13,10 +13,20 @@ const startMs = (d: Pick<DemoSummary, 'scheduledStart'>): number | null => {
 
 const isClosed = (d: Pick<DemoSummary, 'status'>): boolean => d.status === 'completed' || d.status === 'abandoned'
 
-/** A demo whose meeting has ended and that has no outcome yet. */
+/**
+ * A demo that has no outcome yet and is over: its run was ended, or it was
+ * never run and its meeting has ended. A run still going is not waiting for a
+ * review, even when it runs past the meeting's end.
+ */
 export function demoNeedsReview(d: Timed, now: Date = new Date()): boolean {
-  return !isClosed(d) && demoPhase(d.scheduledStart, d.meetingMinutes, now) === 'review'
+  if (isClosed(d)) return false
+  if (d.runEndedAt) return true
+  if (d.runStartedAt) return false
+  return demoPhase(d.scheduledStart, d.meetingMinutes, now) === 'review'
 }
+
+/** A demo being presented now: its run was started and not ended. */
+export const demoIsRunning = (d: Pick<DemoSummary, 'runStartedAt' | 'runEndedAt'>): boolean => !!d.runStartedAt && !d.runEndedAt
 
 /** A demo still to come: not closed, and its meeting has not ended (or has no time yet). */
 export function demoIsUpcoming(d: Timed, now: Date = new Date()): boolean {

@@ -43,7 +43,7 @@ Its business case should answer five leadership questions:
 
 ![My Notes split-pane explorer with a note open](docs/screenshots/05-my-notes.png)
 
-**Demos**: plan a demo, run it from a run sheet fitted to the meeting, then review it.
+**Demos**: plan a demo, run it step by step from the presenter view, then review it.
 
 ![Demos page with the demo list, a demo's run sheet and its linked activity](docs/screenshots/06-demos.png)
 
@@ -91,13 +91,14 @@ Its business case should answer five leadership questions:
 Guided demos, built into ImpactIQ. An App Admin turns the feature on or off under Admin → Demo Content → Demo Settings; while it is off, nothing about Demos shows. Full write-up in [docs/demos.md](docs/demos.md).
 - **Plan a Demo** — pick products, the meeting length, who is on the call, the pain to focus on and the outcomes you expect. The plan is built from each product's demo steps and drops optional steps so it fits the meeting. Start from the Demos page or from the Plan a Demo button on an activity, or a suggested meeting, whose type is marked as a demo type; your own notes from My Notes can be attached. A demo can be put on one of your own Outlook meetings (it takes the meeting's time and length, v1.500+) or added to your calendar as a block that invites nobody. Where the team uses Subtypes, the demo also keeps its Demo Subtype (v1.501+), shown under Demo Details and on the team board
 - **Run sheet** — steps (say, do, land, check in), discovery questions, the closing question, likely objections and competitor cards, with jump icons, fold all and a print layout
+- **Run a demo** (v1.503+) — Start Demo opens the presenter view: the plan one step at a time with a clock against the time planned, pause, skip, a note per step and keyboard shortcuts. Rescue Me finds a saved answer to a question you were asked (word search, no AI call), with objections, competitor cards and discovery questions beside it. Ending the demo moves it to its review, which shows what the run came to
 - **Demo Templates** (v1.494+) — personal, team (leaders manage) or system (App Admins manage); a demo planned from one shows a template icon on its cards
 - **Review, History and the Team board** (v1.495+) — a demo needs a review once its meeting has ended (outcome, summary, next step, follow-ups); History lists the activities on the same Opportunity; leaders get a board of their teams' demos. Teammates read each other's demos, only the owner changes one
 - **Coaching** (v1.497+) — the presenter runs an AI assessment on the call's transcript, on an explicit click and under the AI Assistant's monthly budget. The presenter gets coaching; scores and the leader's own overall score go to leaders only. The transcript is never stored
 - **Demo Library** (v1.499+) — under Learn: every published product's steps, discovery questions, objections, competitor cards and Rescue Me answers, with a search that runs in the browser (no AI call)
 - **Demo Content** (Admin) — Demo Steps, Discovery Questions, Objections, Competitor Cards, Rescue Me Answers, Demo Roles and Pains per product; a product has a demo status (draft / published / retired) and only published products can be planned. Products can be imported from CriteriaIQ
 - **Sample content** — Demo Data seeds four fictional products with full demos, templates and planned demos
-- Not built yet: the presenter view, Rescue Me during a live demo, and call transcript providers beyond Gong (see the phases in docs/demos.md)
+- Not built yet: the presenter view in its own window (pop-out and floating), AI answers from documentation in Rescue Me, and call transcript providers beyond Gong (see the phases in docs/demos.md)
 
 ### Leader Dashboards (10 groups, 20+ tabs)
 - **Capacity**: team heatmap, this-week capacity, capacity trend

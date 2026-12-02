@@ -60,7 +60,7 @@ export function formatDemoDay(day: string, language: string): string {
 }
 
 /** Where a demo stands: reviewed, needs review, starting soon or planned. */
-export function DemoStatusPill({ demo }: { demo: Pick<DemoSummary, 'status' | 'scheduledStart' | 'meetingMinutes'> }) {
+export function DemoStatusPill({ demo }: { demo: Pick<DemoSummary, 'status' | 'scheduledStart' | 'meetingMinutes'> & Partial<Pick<DemoSummary, 'runStartedAt' | 'runEndedAt'>> }) {
   const { t } = useTranslation()
   if (demo.status === 'completed') return <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.status.reviewed')}</span>
   if (demo.status === 'abandoned') return <span className={MUTED_PILL}><XCircle className="h-3 w-3" />{t('demos.status.abandoned')}</span>

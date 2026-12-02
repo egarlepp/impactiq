@@ -22,6 +22,7 @@ import {
 import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
 import { demoTemplatesRouter, readableDemoTemplate } from './demoTemplates.js'
 import { demoLibraryRouter } from './demoLibrary.js'
+import { demoRunRouter } from './demoRun.js'
 import {
   demoCalendarMeta, demosOnMeetings, findDemoMeeting, listDemoMeetings, meetingChoice, removeDemoCalendarBlock, saveDemoCalendarBlock,
 } from '../services/demos/meetings.js'
@@ -54,6 +55,8 @@ demosRouter.use(requireDemosEnabled, requireDemosPage)
 demosRouter.use('/templates', demoTemplatesRouter)
 // The Demo Library: the same switch and page key, also ahead of /:id.
 demosRouter.use('/library', demoLibraryRouter)
+// Running a demo (phase 4): /:id/run and what is under it.
+demosRouter.use('/:id/run', demoRunRouter)
 
 const accessOf = (req: Request): DemosAccess => (req as DemosRequest).demosAccess!
 
@@ -214,6 +217,8 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     effortHours: a ? Number(a.effortHours) : null,
     crm: a && (a.whatName || a.accountName) ? { whatType: a.whatType, whatName: a.whatName, accountName: a.accountName } : null,
     pipeline: a ? pipelineOf(a) : null,
+    runStartedAt: r.runStartedAt ? r.runStartedAt.toISOString() : null,
+    runEndedAt: r.runEndedAt ? r.runEndedAt.toISOString() : null,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
     }
@@ -581,7 +586,8 @@ demosRouter.patch('/:id/review', async (req, res) => {
   const outcomeChange = body.outcome === undefined || body.outcome === row.outcome
     ? {}
     : body.outcome === null
-      ? { outcome: null, status: 'planned' as const, reviewedAt: null }
+      // Taking the outcome back leaves a demo that was run as run, not as planned again.
+      ? { outcome: null, status: row.runStartedAt ? 'in_progress' as const : 'planned' as const, reviewedAt: null }
       : { outcome: body.outcome, status: 'completed' as const, reviewedAt: row.reviewedAt ?? new Date() }
   const changes = definedEntries({
     outcomeSummary: body.outcomeSummary,

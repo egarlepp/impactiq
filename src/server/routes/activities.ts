@@ -791,7 +791,7 @@ activitiesRouter.get('/', async (req, res) => {
   // v1.493.0: the caller's own demo planned from each activity (one per
   // activity), so the card's demo button opens it. Skipped while Demos is off.
   const demoRows = activityIds.length && await isDemosEnabled()
-    ? await db.select({ activityId: demos.activityId, id: demos.id, status: demos.status, scheduledStart: demos.scheduledStart, meetingMinutes: demos.meetingMinutes }).from(demos)
+    ? await db.select({ activityId: demos.activityId, id: demos.id, status: demos.status, scheduledStart: demos.scheduledStart, meetingMinutes: demos.meetingMinutes, runStartedAt: demos.runStartedAt, runEndedAt: demos.runEndedAt }).from(demos)
         .where(and(inArray(demos.activityId, activityIds), eq(demos.userId, callerId)))
     : []
   const demoIdByActivity = new Map<string, string>()
@@ -800,7 +800,7 @@ activitiesRouter.get('/', async (req, res) => {
   for (const d of demoRows) {
     if (!d.activityId) continue
     demoIdByActivity.set(d.activityId, d.id)
-    if (demoNeedsReview({ status: d.status, scheduledStart: d.scheduledStart ? d.scheduledStart.toISOString() : null, meetingMinutes: d.meetingMinutes })) demoReviewByActivity.add(d.activityId)
+    if (demoNeedsReview({ status: d.status, scheduledStart: d.scheduledStart ? d.scheduledStart.toISOString() : null, meetingMinutes: d.meetingMinutes, runStartedAt: d.runStartedAt?.toISOString() ?? null, runEndedAt: d.runEndedAt?.toISOString() ?? null })) demoReviewByActivity.add(d.activityId)
   }
 
   const decorated = rows.map((r) => ({

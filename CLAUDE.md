@@ -1546,6 +1546,10 @@ All team-scoped screens require an active team; global sections live under Globa
   table `demo_assessments`, AI feature `demo_assessment`): the presenter runs it on a transcript, which is never stored.
   The presenter gets coaching only; levels, scores and the leader's overall score go only to leaders
   (`presentDemoRubrics()`, `leadsAssessmentTeam()`), and teammates get nothing. Keep that split in any change.
+- *(v1.503+)* **Running a demo** (`routes/demoRun.ts`, `src/shared/demoRun.ts`, `demos/DemoRunner.tsx`, page `/demos/:id/run`):
+  the run is columns on `demos` (`run_*`), owner-only writes, no AI call (Rescue Me there is `rescueScore()`). Step notes
+  go only to the presenter. "Needs review" follows the run once there is one (`demoNeedsReview()`): pass `runStartedAt` /
+  `runEndedAt` wherever it is called.
 - *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/admin/productsImport.ts`, mapping in
   `src/shared/criteriaiqImport.ts`): preview then apply, matched by `products.criteriaiq_ref`, never deletes or renames.
 
@@ -2084,6 +2088,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.502.0 (Demos: Plan a Demo from a suggested meeting on Activities, and an icon-only demo button once a demo exists; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.503.0 (Demos: run a demo from the presenter view, with its clock, step notes and Rescue Me; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*
