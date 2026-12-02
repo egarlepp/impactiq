@@ -6256,7 +6256,8 @@
       "field_subtype": "Sous-type de démo",
       "subtype_none": "— Aucun —",
       "subtype_kept": "{{name}} (n'est plus proposé)",
-      "field_subtype_hint": "Le genre de démo, parmi les sous-types du type d'activité de démo de votre équipe."
+      "field_subtype_hint": "Le genre de démo, parmi les sous-types du type d'activité de démo de votre équipe.",
+      "subtype_from_activity": "C'est le sous-type de l'activité. Modifiez-le dans l'activité."
     },
     "plan": {
       "steps_minutes": "Étapes : {{count}} · {{minutes}} min",

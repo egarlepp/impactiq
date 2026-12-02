@@ -392,8 +392,11 @@ A demo keeps the Subtype of the demo, taken from the Subtypes of the team's demo
 - **Plan a Demo**: the Demo Subtype field shows when the team offers any and is then required, the same as on Log
   Activity. The requirement is the form's; the route only refuses an id the team does not offer
   (`errors.demos.subtype_not_available`), so demos planned before this still save from other screens. A demo planned
-  from an activity starts with that activity's Subtype (`DemoActivityLink.subtypeId`); the two are then separate and a
-  later change to one does not change the other.
+  from an activity starts with that activity's Subtype (`DemoActivityLink.subtypeId`).
+- **A linked activity's Subtype wins** (v1.502.0): when the demo's activity has a Subtype, every read shows that one
+  (`DemoSummary.subtypeFromActivity`), so a Subtype set or changed on the activity shows on the demo, including demos
+  planned before v1.501.0. The form then shows the field locked ("change it on the activity"). Like everything taken
+  from the activity, a teammate gets it only once the activity is submitted; until then they see the demo's own.
 - **A Subtype deleted or no longer offered** keeps its name on the demo. The form lists it as "(no longer offered)" and
   does not send it unless another is picked; the route also keeps the name when the same id is sent again.
 - **Templates**: saving a template keeps the picked Subtype's name; applying one picks the team's Subtype of that name

@@ -6256,7 +6256,8 @@
       "field_subtype": "Demo-Untertyp",
       "subtype_none": "— Keiner —",
       "subtype_kept": "{{name}} (nicht mehr angeboten)",
-      "field_subtype_hint": "Die Art der Demo, aus den Untertypen des Demo-Aktivitätstyps Ihres Teams."
+      "field_subtype_hint": "Die Art der Demo, aus den Untertypen des Demo-Aktivitätstyps Ihres Teams.",
+      "subtype_from_activity": "Dies ist der Subtyp der Aktivität. Ändern Sie ihn in der Aktivität."
     },
     "plan": {
       "steps_minutes": "Schritte: {{count}} · {{minutes}} Min.",

@@ -123,6 +123,8 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting }: {
   const subtype = subtypeId ? subtypes.find((s) => s.id === subtypeId) ?? null : null
   // A Subtype picked earlier and since deleted, or one the team no longer offers, keeps its name until another is picked.
   const subtypeKept = !!demo?.subtypeName && subtypeId === demo.subtypeId && !subtype
+  // A demo of an activity that has a Subtype shows that one; it is changed on the activity.
+  const subtypeLocked = demo ? demo.subtypeFromActivity : !!activity?.subtypeId && !!subtype
 
   if (loadError) return <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(loadError, { defaultValue: loadError })}</span></div>
   if (!options) return <div className="flex justify-center p-10"><Spinner /></div>
@@ -184,7 +186,7 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting }: {
     ...(productIds.length > 0 ? [] : [t('demos.form.field_products')]),
     ...(minutesValid ? [] : [t('demos.form.field_length')]),
     // Required wherever the team offers Subtypes for its demo types, the same as on Log Activity.
-    ...(subtypes.length === 0 || subtype || subtypeKept ? [] : [t('demos.form.field_subtype')]),
+    ...(subtypes.length === 0 || subtype || subtypeKept || subtypeLocked ? [] : [t('demos.form.field_subtype')]),
   ]
   const timeCut = plan.cut.filter((c) => c.reason === 'time')
   const noSteps = productIds.length > 0 && plan.steps.length === 0 && plan.cut.length === 0
@@ -208,7 +210,7 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting }: {
       noteIds,
       ...(demo && !templateTouched ? {} : { templateId: template?.id ?? null }),
       // A kept Subtype is not sent, so its name survives the save; an id the team does not offer is never sent.
-      ...(subtypeKept ? {} : { subtypeId: subtype?.id ?? null }),
+      ...(subtypeKept || demo?.subtypeFromActivity ? {} : { subtypeId: subtype?.id ?? null }),
       ...(fromActivity ? {} : { outlookEventId: meetingId, calendarBlock: !meetingId && block && canBlock }),
     }
     const res = demo
@@ -251,12 +253,12 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting }: {
                 <FieldLabel required htmlFor="demo-title">{t('demos.form.field_title')}</FieldLabel>
                 <Input id="demo-title" className="mt-1" value={title} maxLength={DEMO_TITLE_MAX} placeholder={t('demos.form.field_title_placeholder')} onChange={(e) => setTitle(e.target.value)} />
               </div>
-              {(subtypes.length > 0 || subtypeKept) && (
+              {(subtypes.length > 0 || subtypeKept || subtypeLocked) && (
                 <div>
-                  <FieldLabel required={subtypes.length > 0} htmlFor="demo-subtype"><span className="inline-flex items-center gap-1.5"><MonitorPlay className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />{t('demos.form.field_subtype')}</span></FieldLabel>
-                  <Select id="demo-subtype" className="mt-1 max-w-md" value={subtypeKept ? '__kept' : subtype?.id ?? ''} onChange={(e) => setSubtypeId(e.target.value === '__kept' ? demo?.subtypeId ?? null : e.target.value || null)}>
+                  <FieldLabel required={subtypes.length > 0 && !subtypeLocked} htmlFor="demo-subtype"><span className="inline-flex items-center gap-1.5"><MonitorPlay className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />{t('demos.form.field_subtype')}</span></FieldLabel>
+                  <Select id="demo-subtype" className="mt-1 max-w-md" disabled={subtypeLocked} value={subtypeKept ? '__kept' : subtype?.id ?? ''} onChange={(e) => setSubtypeId(e.target.value === '__kept' ? demo?.subtypeId ?? null : e.target.value || null)}>
                     <option value="">{t('demos.form.subtype_none')}</option>
-                    {subtypeKept && <option value="__kept">{t('demos.form.subtype_kept', { name: demo?.subtypeName ?? '' })}</option>}
+                    {subtypeKept && <option value="__kept">{subtypeLocked ? demo?.subtypeName : t('demos.form.subtype_kept', { name: demo?.subtypeName ?? '' })}</option>}
                     {subtypeGroups.length === 1
                       ? subtypeGroups[0]!.subtypes.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)
                       : subtypeGroups.map((g) => (
@@ -265,7 +267,7 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting }: {
                         </optgroup>
                       ))}
                   </Select>
-                  <p className={cn(HINT, 'mt-1')}>{t('demos.form.field_subtype_hint')}</p>
+                  <p className={cn(HINT, 'mt-1')}>{t(subtypeLocked ? 'demos.form.subtype_from_activity' : 'demos.form.field_subtype_hint')}</p>
                 </div>
               )}
               {!fromActivity && meetings !== null && (

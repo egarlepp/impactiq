@@ -6256,7 +6256,8 @@
       "field_subtype": "デモのサブタイプ",
       "subtype_none": "— なし —",
       "subtype_kept": "{{name}}（現在は選択できません）",
-      "field_subtype_hint": "デモの種類です。チームのデモ用アクティビティタイプのサブタイプから選びます。"
+      "field_subtype_hint": "デモの種類です。チームのデモ用アクティビティタイプのサブタイプから選びます。",
+      "subtype_from_activity": "これはアクティビティのサブタイプです。変更はアクティビティで行ってください。"
     },
     "plan": {
       "steps_minutes": "ステップ: {{count}} · {{minutes}} 分",

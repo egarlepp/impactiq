@@ -94,6 +94,8 @@ export interface DemoSummary {
   /** The Subtype picked on Plan a Demo, with its name as it was then. */
   subtypeId: string | null
   subtypeName: string | null
+  /** The Subtype shown is the linked activity's, which is where it is changed. */
+  subtypeFromActivity: boolean
   /** The linked activity's logged effort, when the demo was planned from one. */
   effortHours: number | null
   /** The Opportunity (or other record) and Account on the linked activity. */

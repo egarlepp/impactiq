@@ -160,6 +160,7 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     activityIds.length === 0 ? [] : db.select({
       id: activities.id, userId: activities.userId, status: activities.status, effortHours: activities.effortHours,
       whatType: activities.crmWhatType, whatName: activities.crmWhatName, accountName: activities.crmAccountName,
+      subtypeId: activities.subtypeId, subtypeName: activities.subtypeName,
     }).from(activities).where(inArray(activities.id, activityIds)),
   ])
   const ownerName = new Map(owners.map((o) => [o.id, o.name]))
@@ -193,8 +194,10 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     followUps: cleanFollowUps(r.followUps),
     reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : null,
     templateName: r.templateName,
-    subtypeId: r.subtypeId,
-    subtypeName: r.subtypeName,
+    // v1.502.0: the linked activity's Subtype wins over the demo's own, so the two never disagree.
+    subtypeId: a?.subtypeName ? a.subtypeId : r.subtypeId,
+    subtypeName: a?.subtypeName ?? r.subtypeName,
+    subtypeFromActivity: !!a?.subtypeName,
     effortHours: a ? Number(a.effortHours) : null,
     crm: a && (a.whatName || a.accountName) ? { whatType: a.whatType, whatName: a.whatName, accountName: a.accountName } : null,
     createdAt: r.createdAt.toISOString(),
