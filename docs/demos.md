@@ -459,6 +459,34 @@ Phase 3 is complete with this.
 - **Not built yet in phase 4**: the pop-out window for two or more monitors and the floating mini window for one, and
   the wrap-up into the activity (the run's time and summary on the linked activity).
 
+### The presenter view in its own window (v1.506.0)
+
+Two buttons in the presenter view's header, for the two ways a demo is shared. Client only: no route, schema or AI change.
+
+- **Own Window** (two or more monitors) opens `/demos/:id/run?window=popout` in a browser window of its own
+  (`runPopOutUrl()`, `src/shared/demoRunWindow.ts`). `PageShell` (`App.tsx`) and `pages/Demos.tsx` read
+  `isRunPopOut()` and draw the page alone: no sidebar, banners, toasts or page header.
+- **One window presents.** Two views saving the same run would overwrite each other, so the windows talk over a
+  `BroadcastChannel` named per demo (`useRunChannel()` in `useDemoRun.ts`): the own window says `here` on opening,
+  when asked (`who`) and every 2 seconds; the opening page then unmounts its runner and shows "being presented in
+  its own window" with Show That Window and Present Here. It presents again, after reading the run again, on
+  `closed`, when the window it opened is closed, or after 7 seconds of silence. Present Here sends `takeover`: the own
+  window saves and closes. End Demo there sends `ended`; the opening page answers `ack` and shows the review, and the
+  window closes (with nobody listening it shows the review itself).
+- **Opening it.** A window opened after an `await` is blocked as a pop-up, so the click opens an empty window at
+  once and it is sent to the demo when the page has saved its step time (`openOwnWindow(saveFirst)`). A blocked
+  pop-up shows `demos.run.popup_blocked`. Closing the own window with its X can lose up to 30 seconds of the current
+  step's time (the same as closing the tab); the run's total time is not affected.
+- **Floating Window** (one monitor) is Document Picture-in-Picture (`useFloatingWindow()`, `floatingWindowApi()`):
+  a small always-on-top window, Chrome and Edge on a computer. Elsewhere the button is disabled and says why.
+  `MiniRunner` (step, both clocks, what to say, what to land, the check-in, Back / Pause / Skip / Next, Full View) is
+  drawn by the same `Running` component through a portal into that window, so there is one state and nothing to
+  sync. The page's stylesheets, theme class and theme variables are copied in when it opens (`copyPageLook()`).
+  Its keys are the step keys only (arrows, J, K, S, P). The clock ticks from the floating window's own timer
+  (`useStepClock().tick`), because the page behind it may be hidden and a hidden page's timers slow down.
+- Not checked outside headless Chromium: that the floating window really stays on top, and the timer throttling
+  the tick is there for.
+
 ## Playbooks (v1.504.0)
 
 From Eric's review: demo content should not need Admin, so the people who write it can be given just that.
@@ -481,8 +509,7 @@ From Eric's review: demo content should not need Admin, so the people who write 
   their `admin.demo_*` strings.
 
 ## Phases still to build
-4. **Running a demo, the rest:** the presenter view in its own window, for one monitor (floating mini window) and two
-   or more (pop-out window), and the wrap-up into the activity.
+4. **Running a demo, the rest:** the wrap-up into the activity.
 5. **AI and Documentation Sources:** Rescue Me, the prep brief, CriteriaIQ project requests.
 6. **Call Transcripts:** one provider at a time (Gong, Kaia, Granola or Microsoft Teams), switchable. The provider's name in the text is already `{{transcriptProvider}}` (v1.500.1), so this phase only has to add ids to `src/shared/transcriptProvider.ts` and call `applyTranscriptWording()`.
 7. **Demos dashboards** (the per-person table is for leaders only), event webhooks and MCP tools.

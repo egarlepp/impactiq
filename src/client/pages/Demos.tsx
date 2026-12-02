@@ -8,6 +8,7 @@ import { api } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { useTeam } from '../hooks/useTeam.js'
 import { useCurrentUser } from '../hooks/useCurrentUser.js'
+import { isRunPopOut } from '../../shared/demoRunWindow.js'
 import { useDemosEnabled, useDemosSettled } from '../store/demos.js'
 import { DemoPlanForm } from '../components/demos/DemoPlanForm.js'
 import { DemoWorkspace } from '../components/demos/DemoWorkspace.js'
@@ -76,6 +77,9 @@ export default function Demos({ view }: { view: DemosView }) {
   const fromMeeting = handed && isDemoMeetingPrefill(handed.meeting) ? handed.meeting : undefined
   const meetingTeamId = fromMeeting && typeof handed?.teamId === 'string' ? handed.teamId : null
 
+  // The presenter view in its own window shows the demo alone, with no page header.
+  const ownWindow = view === 'run' && isRunPopOut(search)
+
   if (settled && !enabled) return <Navigate to="/" replace />
   // The list and a demo share one three-pane workspace, which scrolls each pane by itself.
   const workspace = view === 'list' || view === 'sheet'
@@ -104,7 +108,7 @@ export default function Demos({ view }: { view: DemosView }) {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <PageHeader icon={Presentation} title={t('nav.demos')} subtitle={subtitle} />
+      {!ownWindow && <PageHeader icon={Presentation} title={t('nav.demos')} subtitle={subtitle} />}
       <div className={cn('relative flex-1 overflow-y-auto bg-gray-100 dark:bg-gray-900 print:bg-white print:p-0', workspace ? 'p-3 md:overflow-hidden md:p-4 print:overflow-visible!' : 'p-4 md:p-6')}>{body}</div>
     </div>
   )

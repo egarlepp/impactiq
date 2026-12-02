@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom'
+import { isRunPopOut } from '../shared/demoRunWindow.js'
 import { Suspense, lazy, useEffect, useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CheckCircle2, AlertCircle, X } from 'lucide-react'
@@ -46,6 +47,9 @@ function PageShell({ children }: { children: React.ReactNode }) {
   // Whether Demos is on (Admin → Integrations → Demo Settings).
   useDemosSettings()
   usePrintInLightMode()
+  // The presenter view in its own window (lib/demoRunWindow.ts) is the page alone: no sidebar, banners or pop-ups.
+  const [search] = useSearchParams()
+  const bare = isRunPopOut(search)
   return (
     <div
       className="flex h-screen overflow-hidden bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100"
@@ -56,22 +60,26 @@ function PageShell({ children }: { children: React.ReactNode }) {
             : 'var(--color-page-bg-light, #f9fafb)',
       }}
     >
-      <AppNav />
+      {!bare && <AppNav />}
       <main className="flex flex-1 flex-col overflow-hidden">
         {/* Banners and toasts are on-screen notices, never part of a printout. */}
-        <div className="contents print:hidden">
-          <MaintenanceBanner />
-          <ConnectionsBanner />
-          <AnnouncementBanner />
-          <ConnectToast />
-        </div>
+        {!bare && (
+          <div className="contents print:hidden">
+            <MaintenanceBanner />
+            <ConnectionsBanner />
+            <AnnouncementBanner />
+            <ConnectToast />
+          </div>
+        )}
         {children}
       </main>
-      <div className="contents print:hidden">
-        <NotificationToast />
-        <FlightDeckModal />
-        <OpportunityDeepLink />
-      </div>
+      {!bare && (
+        <div className="contents print:hidden">
+          <NotificationToast />
+          <FlightDeckModal />
+          <OpportunityDeepLink />
+        </div>
+      )}
     </div>
   )
 }
