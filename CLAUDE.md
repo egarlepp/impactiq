@@ -1530,6 +1530,9 @@ All team-scoped screens require an active team; global sections live under Globa
   (`demos.outlook_block`, needs `outlook_writeback_enabled`, invites nobody). Save the demo first, then write the
   calendar; only change or remove a block ImpactIQ made, and never once an activity was logged from it. A private
   meeting's subject is never sent.
+- *(v1.501+)* **A demo's Subtype** (`services/demos/subtypes.ts`): `demos.subtype_id` / `subtype_name`, one of the Subtypes of
+  the team's demo types and only while `teams.subtypes_enabled`. Required on the form, not by the route. A Demo Template
+  keeps the name only (`demo_templates.subtype_name`) and applying it matches the team's Subtype by name.
 - *(v1.495+)* **Demos page layout and the review** (`demos/DemoWorkspace.tsx`, `src/shared/demoBoard.ts`,
   `src/shared/demoReview.ts`): three panes, tabs in `?tab=`, leaders' board in `?view=board`. "Needs review" is
   `demoNeedsReview()`, never a stored status; grouping and metric cards are worked out on the client from the list.
@@ -2079,6 +2082,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.500.1 (the call transcript provider's name is `{{transcriptProvider}}` in every locale, §15. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.501.0 (Demos: a demo keeps its Demo Subtype, shown under Demo Details and on the team board; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

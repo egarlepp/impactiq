@@ -91,6 +91,9 @@ export interface DemoSummary {
   reviewedAt: string | null
   /** The Demo Template the plan was started from, by name; null when none was used. */
   templateName: string | null
+  /** The Subtype picked on Plan a Demo, with its name as it was then. */
+  subtypeId: string | null
+  subtypeName: string | null
   /** The linked activity's logged effort, when the demo was planned from one. */
   effortHours: number | null
   /** The Opportunity (or other record) and Account on the linked activity. */
@@ -193,6 +196,8 @@ export interface DemoActivityLink {
   title: string
   scheduledStart: string
   meetingMinutes: number
+  /** The activity's own Subtype, which a demo planned from it starts with. */
+  subtypeId: string | null
   /** The demo already planned from this activity, if any. */
   demoId: string | null
 }
@@ -222,10 +227,40 @@ export interface DemoProductOption extends DemoProductRef {
 }
 
 /** Everything the Plan a Demo form offers for one team. */
+/** A Subtype of one of the team's demo types, as Plan a Demo offers it. */
+export interface DemoSubtypeOption {
+  id: string
+  name: string
+  typeId: string
+  typeName: string
+}
+
+export const DEMO_SUBTYPE_NAME_MAX = 200
+
+/** The team's Subtype of that name, whatever its case; null when it has none. */
+export function demoSubtypeByName<T extends Pick<DemoSubtypeOption, 'name'>>(subtypes: readonly T[], name: string | null | undefined): T | null {
+  const wanted = name?.trim().toLowerCase()
+  if (!wanted) return null
+  return subtypes.find((s) => s.name.trim().toLowerCase() === wanted) ?? null
+}
+
+/** Subtypes under their demo type, in the order given. One group when the team has one demo type. */
+export function groupDemoSubtypes<T extends Pick<DemoSubtypeOption, 'typeId' | 'typeName'>>(subtypes: readonly T[]): { typeId: string; typeName: string; subtypes: T[] }[] {
+  const groups: { typeId: string; typeName: string; subtypes: T[] }[] = []
+  for (const s of subtypes) {
+    const group = groups.find((g) => g.typeId === s.typeId)
+    if (group) group.subtypes.push(s)
+    else groups.push({ typeId: s.typeId, typeName: s.typeName, subtypes: [s] })
+  }
+  return groups
+}
+
 export interface DemoPlanningOptions {
   products: DemoProductOption[]
   roles: DemoRole[]
   pains: DemoPain[]
+  /** Subtypes of the team's demo types; empty when the team has none or has Subtypes turned off. */
+  subtypes: DemoSubtypeOption[]
 }
 
 /** One demo with its plan and the content a presenter prepares from (the run sheet). */

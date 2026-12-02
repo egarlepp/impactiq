@@ -12,6 +12,17 @@ const template = {
 }
 
 describe('demoTemplateChoices', () => {
+  it('picks the team\'s Subtype of the template\'s name, whatever its case', () => {
+    const subtypes = [{ id: 's1', name: 'Technical Demo' }, { id: 's2', name: 'Executive Demo' }]
+    const pick = (subtypeName: string | null) => demoTemplateChoices({ ...template, subtypeName }, ['a'], [], 4, undefined, subtypes).subtypeId
+    expect(pick(' executive demo ')).toBe('s2')
+    expect(pick('Workshop')).toBeNull()
+    expect(pick(null)).toBeNull()
+    // A template saved before Subtypes, and a team that offers none.
+    expect(demoTemplateChoices(template, ['a'], [], 4).subtypeId).toBeNull()
+    expect(demoTemplateChoices({ ...template, subtypeName: 'Technical Demo' }, ['a'], [], 4).subtypeId).toBeNull()
+  })
+
   it('keeps the products the team can plan with, in order, and names the rest', () => {
     const out = demoTemplateChoices(template, ['c', 'a'], [pain('p1', ['a'])], 4)
     expect(out.productIds).toEqual(['a', 'c'])

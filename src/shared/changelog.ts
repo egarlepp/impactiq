@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.501.0',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'feature', text: 'Plan a Demo asks for the Demo Subtype where your team uses Subtypes. A demo planned from an activity starts with that activity\'s Subtype, and a Demo Template remembers it.' },
+      { category: 'improvement', text: 'The first card on a demo\'s Overview is now titled Demo Details and lists the Subtype. The team board and the Group By list show the Subtype on each demo\'s card.' },
+    ],
+  },
+  {
     version: '1.500.1',
     date: '2026-12-02',
     highlights: [

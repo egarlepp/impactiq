@@ -25,6 +25,8 @@ export interface TemplateFormChoices {
   expectedOutcomes: ExpectedOutcomeKey[]
   expectedOutcomeOther: string
   notes: string
+  /** The picked Subtype's name: a template keeps the name, not the team's own row. */
+  subtypeName: string | null
 }
 
 const SCOPE_ICON = { personal: User, team: Users, system: Globe } as const

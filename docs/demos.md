@@ -370,6 +370,32 @@ block (`src/shared/demoMeeting.ts`, `services/demos/meetings.ts`, migration 0200
   applied to a demo on a meeting keeps the meeting's length.
 - **Not tested against a live Microsoft tenant:** the Graph calls are stubbed in the route tests.
 
+### The demo's Subtype (v1.501.0)
+
+A demo keeps the Subtype of the demo, taken from the Subtypes of the team's demo types (the activity types with
+`is_demo_type`), the same rows Log Activity offers for a Demo activity.
+
+- **Data**: `demos.subtype_id` (set null when the Subtype is deleted) and `demos.subtype_name`, the name as it was when
+  picked, the same convention as `activities.subtype_name` (migration 0201). `demo_templates.subtype_name` keeps a name
+  only: a personal or system template is used by several teams and each team has its own Subtype rows.
+- **What is offered**: `demoSubtypesForTeam()` (`services/demos/subtypes.ts`), sent as `subtypes` by
+  `GET /api/demos/options`. Nothing while the team has Subtypes turned off (`teams.subtypes_enabled`), and nothing from
+  a type that is not a demo type or from another team. With more than one demo type the picker groups by type.
+- **Plan a Demo**: the Demo Subtype field shows when the team offers any and is then required, the same as on Log
+  Activity. The requirement is the form's; the route only refuses an id the team does not offer
+  (`errors.demos.subtype_not_available`), so demos planned before this still save from other screens. A demo planned
+  from an activity starts with that activity's Subtype (`DemoActivityLink.subtypeId`); the two are then separate and a
+  later change to one does not change the other.
+- **A Subtype deleted or no longer offered** keeps its name on the demo. The form lists it as "(no longer offered)" and
+  does not send it unless another is picked; the route also keeps the name when the same id is sent again.
+- **Templates**: saving a template keeps the picked Subtype's name; applying one picks the team's Subtype of that name
+  (`demoTemplateChoices()`, any case) and leaves the form's own when the team has none.
+- **Where it shows**: the Overview tab's first card is titled Demo Details (closed-caption icon) and lists the Subtype
+  with the monitor-play icon; the team board's cards and its drawer show it too, and so do the Group By list's cards (left of the time). A teammate reads it like the rest of
+  the demo.
+- **Demo Data**: sample demos planned from an activity take that activity's Subtype, the others take turns over the
+  Demo type's Subtypes.
+
 ### Still to build in phase 3
 
 - The demo button on suggested meetings that are not logged as an activity yet.

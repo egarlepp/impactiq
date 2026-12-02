@@ -318,7 +318,7 @@ describe('a demo planned from an activity', () => {
     const res = await call<DemoActivityLink>(ids.rep, 'GET', `/activity/${activityId}`)
     expect(res.status).toBe(200)
     expect(res.json.data).toEqual({
-      activityId, teamId: ids.team, title: 'Globex walkthrough', scheduledStart: '2027-02-03T15:00:00.000Z', meetingMinutes: 45, demoId: null,
+      activityId, teamId: ids.team, title: 'Globex walkthrough', scheduledStart: '2027-02-03T15:00:00.000Z', meetingMinutes: 45, subtypeId: null, demoId: null,
     })
     expect((await call(ids.leader, 'GET', `/activity/${activityId}`)).status).toBe(404)
     expect((await call(ids.rep, 'GET', '/activity/not-an-id')).status).toBe(404)
