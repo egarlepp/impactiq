@@ -1950,7 +1950,8 @@
       "demo_competitors": "Fichas de competidores",
       "demo_rescue": "Respuestas Rescate",
       "demo_roles": "Roles de demo",
-      "demo_pains": "Problemas del cliente"
+      "demo_pains": "Problemas del cliente",
+      "doc_sources": "Fuentes de documentación"
     },
     "role_mgmt": {
       "intro": "Defina a qué páginas puede acceder cada rol. El rol Admin siempre tiene acceso completo y no se puede cambiar. Los cambios se aplican en la próxima carga de página.",
@@ -3426,7 +3427,7 @@
       "activity_names_placeholder": "Uno por línea, p. ej. Taller de Zero Trust",
       "activity_names_hint": "Opcional. Los nombres que usa realmente su equipo. Aproximadamente la mitad de las reuniones con clientes y de las actividades registradas sin reunión recibe uno, seguido de la cuenta o la oportunidad. Hasta 50 nombres.",
       "gong_note": "Incluye llamadas de Gong de ejemplo con transcripciones de reuniones recientes con clientes, algunas con notas IA pendientes de revisar o ya revisadas. Se muestran sin conexión a Gong y no se envía nada a Gong ni a la IA.",
-      "demos_note": "Incluye contenido de demo de ejemplo para cuatro de los productos de demostración: pasos de demo, preguntas de descubrimiento, objeciones, fichas de competidores, roles de demo, problemas del cliente y respuestas de Rescate. Aparece en Playbooks → Contenido de demos mientras Demos está activado, y se elimina junto con los datos de demostración."
+      "demos_note": "Incluye contenido de demo de ejemplo para cuatro de los productos de demostración: pasos de demo, preguntas de descubrimiento, objeciones, fichas de competidores, roles de demo, problemas del cliente y respuestas de Rescate. Aparece en Playbooks → Contenido de demos mientras Demos está activado, y se elimina junto con los datos de demostración. También se añaden dos fuentes de documentación de ejemplo; se pueden buscar y nunca se copian desde GitHub."
     },
     "calendars": {
       "library_title": "Biblioteca de calendarios",
@@ -3815,7 +3816,8 @@
       "appearance": "Apariencia",
       "monitoring": "Supervisión y auditoría",
       "demo": "Datos de ejemplo",
-      "demo_content": "Contenido de demos"
+      "demo_content": "Contenido de demos",
+      "documentation": "Documentación"
     },
     "sales_team_alignment": {
       "description": "Asigna a cada usuario de ImpactIQ los Managers de propietarios de cuenta de {{crm}} (líderes de ventas) y los Propietarios de cuenta (representantes) a los que da soporte. Alimenta el panel Sales Team Breakdown.",
@@ -3944,7 +3946,8 @@
         "security": "Cuentas y seguridad",
         "maintenance": "Mantenimiento y actualizaciones de la app",
         "other": "Otros",
-        "transcripts": "Transcripciones de llamadas"
+        "transcripts": "Transcripciones de llamadas",
+        "playbooks": "Playbooks"
       },
       "recent_title_paged": "Ejecuciones recientes ({{n}})",
       "recent_per_page": "{{n}} por página",
@@ -4854,6 +4857,91 @@
       "field_label": "Problema",
       "field_label_placeholder": "p. ej. Las restauraciones tardan días",
       "field_label_hint": "Una frase corta, con las palabras del comprador."
+    },
+    "doc_sources": {
+      "title": "Fuentes de documentación",
+      "description": "Conecta ImpactIQ con un repositorio de GitHub que contenga la documentación del producto. Sus páginas Markdown se copian aquí de forma programada y se pueden buscar por palabras. Nada en esta página usa IA: copiar y buscar no hacen ninguna llamada a la IA.",
+      "count_one": "{{count}} fuente",
+      "count_other": "{{count}} fuentes",
+      "pages_one": "{{count}} página",
+      "pages_other": "{{count}} páginas",
+      "add": "Añadir una fuente",
+      "add_title": "Añadir una fuente de documentación",
+      "edit_title": "Editar la fuente de documentación",
+      "empty": "Aún no hay fuentes de documentación.",
+      "empty_hint": "Añade un repositorio de GitHub con la documentación de tu producto. Los repositorios públicos no necesitan token; uno privado necesita un token de acceso de solo lectura.",
+      "off": "Desactivada",
+      "token_saved": "Token guardado",
+      "token_saved_hint": "Hay un token de acceso guardado para esta fuente. Se almacena cifrado y nunca se muestra.",
+      "sample": "Ejemplo",
+      "sample_hint": "Contenido de ejemplo de los datos de demostración. Se puede buscar y nunca se copia desde GitHub.",
+      "status": {
+        "never": "Aún sin copiar",
+        "running": "Copiando",
+        "ok": "Al día",
+        "partial": "Copiada con problemas",
+        "error": "Error al copiar"
+      },
+      "folders": "Carpetas: {{folders}}",
+      "last_copy": "Última copia {{when}}: {{added}} añadidas, {{updated}} actualizadas, {{removed}} eliminadas, {{unchanged}} sin cambios",
+      "copying": "Copiando ahora",
+      "never_copied": "Aún sin copiar",
+      "next_copy": "Próxima copia {{when}}",
+      "manual_only": "Solo se copia al hacer clic en Sincronizar ahora",
+      "no_next_copy": "Ninguna copia programada",
+      "sync_error": {
+        "not_found": "GitHub no encontró ese repositorio, rama o carpeta. Revisa cómo está escrito. Un repositorio privado necesita un token de acceso.",
+        "bad_token": "GitHub rechazó el token de acceso. Comprueba que no haya caducado y que pueda leer este repositorio.",
+        "forbidden": "GitHub denegó el acceso. Puede que el token no tenga permiso para leer este repositorio.",
+        "rate_limited": "Se alcanzó el límite de solicitudes de GitHub. La copia se volverá a intentar más tarde; un token de acceso aumenta el límite.",
+        "too_many_files": "Hay demasiados archivos para listarlos de una vez. Indica carpetas más concretas, como docs/guides.",
+        "unreachable": "No se pudo conectar con GitHub. Comprueba el acceso a la red del servidor.",
+        "interrupted": "La copia se detuvo antes de terminar, normalmente porque el servidor se reinició. Haz clic en Sincronizar ahora para repetirla.",
+        "failed": "La copia falló. Haz clic en Sincronizar ahora para volver a intentarlo."
+      },
+      "warn_failed_one": "No se pudo leer {{count}} página; se conservó su copia anterior.",
+      "warn_failed_other": "No se pudieron leer {{count}} páginas; se conservaron sus copias anteriores.",
+      "warn_missing": "Carpetas no encontradas en el repositorio: {{folders}}",
+      "warn_limit": "Coinciden {{matched}} páginas, pero solo se copiaron las primeras {{max}}. Aumenta el límite de páginas o acota las carpetas.",
+      "sync_now": "Sincronizar ahora",
+      "show_pages": "Páginas",
+      "pages_empty": "Aún no se ha copiado ninguna página.",
+      "pages_more": "Las {{shown}} páginas más recientes de {{total}}.",
+      "try_title": "Probar una búsqueda",
+      "try_hint": "Mira qué encuentra una búsqueda por palabras en las páginas copiadas. Es la misma búsqueda que usará Rescate; no hace ninguna llamada a la IA.",
+      "try_placeholder": "Una pregunta o unas palabras",
+      "try_product": "Producto",
+      "try_every_product": "Todos los productos",
+      "try_none": "No se encontró nada para «{{query}}».",
+      "field_name": "Nombre",
+      "field_name_placeholder": "p. ej. Documentación del producto",
+      "field_location": "Repositorio de GitHub",
+      "field_location_hint": "propietario/nombre, o pega la dirección de GitHub del repositorio.",
+      "field_branch": "Rama",
+      "field_branch_hint": "En blanco se usa la rama predeterminada.",
+      "field_include": "Carpetas a copiar",
+      "field_include_hint": "Una carpeta por línea. En blanco se copian todas las páginas Markdown del repositorio.",
+      "field_exclude": "Excluir",
+      "field_exclude_hint": "Un fragmento de texto por línea. Se omite la página cuya ruta lo contenga.",
+      "field_interval": "Copiar cada",
+      "interval": {
+        "0": "Solo al hacer clic en Sincronizar ahora",
+        "6": "6 horas",
+        "12": "12 horas",
+        "24": "24 horas",
+        "72": "3 días",
+        "168": "7 días"
+      },
+      "field_max_pages": "Límite de páginas",
+      "field_max_pages_hint": "Un número entero del 1 al {{max}}.",
+      "field_token": "Token de acceso",
+      "field_token_hint": "Solo para un repositorio privado. Usa un token de solo lectura; se almacena cifrado y no se vuelve a mostrar.",
+      "field_token_saved_placeholder": "Hay un token guardado. Déjalo en blanco para conservarlo.",
+      "field_token_clear": "Quitar el token guardado",
+      "field_enabled": "Activada: copiar según la programación e incluir en las búsquedas",
+      "delete_confirm_one": "¿Eliminar «{{name}}» y su {{count}} página copiada? Esta acción no se puede deshacer.",
+      "delete_confirm_other": "¿Eliminar «{{name}}» y sus {{count}} páginas copiadas? Esta acción no se puede deshacer.",
+      "last_try": "Último intento {{when}}"
     }
   },
   "nudge": {
@@ -5475,7 +5563,11 @@
       "wrapup_too_early": "El resumen de una demo se añade cuando su ejecución ha terminado o su revisión tiene un resultado.",
       "wrapup_invalid": "No se pudo añadir. Recarga la página e inténtalo de nuevo.",
       "wrapup_no_activity": "Esta demo no tiene ninguna actividad tuya a la que añadirlo.",
-      "wrapup_too_long": "Las notas de la actividad serían demasiado largas. Acórtalas o desmarca algo."
+      "wrapup_too_long": "Las notas de la actividad serían demasiado largas. Acórtalas o desmarca algo.",
+      "doc_source_invalid": "Revise la fuente: necesita un nombre, un repositorio y todos los productos o al menos un producto elegido.",
+      "doc_source_location": "Introduzca el repositorio como propietario/nombre o pegue su dirección de GitHub.",
+      "doc_source_running": "Esta fuente se está copiando ahora. Inténtelo de nuevo cuando termine.",
+      "doc_source_sample": "Las fuentes de ejemplo de los datos de demostración no se pueden cambiar ni copiar. Elimínela o añada su propia fuente."
     },
     "products": {
       "import_invalid": "Elige al menos un elemento para importar."
@@ -6782,16 +6874,15 @@
       "presenter": "Presentador",
       "rep": "Comercial",
       "rep_hint": "Propietario de {{record}}, según {{crm}}",
-      "show_label": "Mostrar",
-      "show_titles": "Cargos",
-      "show_names": "Cargos y nombres",
       "customer_hint": "Marca los roles que estarán en la llamada. Añade los nombres de las personas de un rol si los conoces.",
       "names_placeholder": "Nombres (opcional), separados por comas",
       "names_label": "Nombres para {{role}}",
       "internal_hint": "Tú y el comercial aparecéis automáticamente; el comercial es el propietario en {{crm}} del registro de la actividad vinculada. Añade a cualquier otra persona de tu lado.",
       "person_name": "Nombre",
       "person_role": "Rol",
-      "add_person": "Añadir una persona"
+      "add_person": "Añadir una persona",
+      "switch_to_titles": "Se muestran cargos y nombres. Haz clic para mostrar solo los cargos.",
+      "switch_to_names": "Se muestran solo los cargos. Haz clic para mostrar cargos y nombres."
     }
   }
 }

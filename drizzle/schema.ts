@@ -11,6 +11,8 @@ import {
   date,
   unique,
   primaryKey,
+  index,
+  uniqueIndex,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 
@@ -1934,6 +1936,65 @@ export const demoPainProducts = pgTable('demo_pain_products', {
   painId: uuid('pain_id').notNull().references(() => demoPains.id, { onDelete: 'cascade' }),
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
 }, (t) => [primaryKey({ columns: [t.painId, t.productId] })])
+
+// Documentation Sources (v1.508.0, src/shared/docSources.ts): a GitHub
+// repository of product documentation copied into doc_pages and cut into
+// searchable sections (doc_chunks). Scoped like Rescue Me answers: every
+// product (allProducts) or the ones in doc_source_products. The access token
+// is encrypted (encryptToken). The full-text index on doc_chunks is in
+// migration 0204; the search reads the same expression.
+export const docSources = pgTable('doc_sources', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  kind: text('kind').notNull().default('github'),
+  name: text('name').notNull(),
+  enabled: boolean('enabled').notNull().default(true),
+  allProducts: boolean('all_products').notNull().default(true),
+  location: text('location').notNull(),
+  branch: text('branch').notNull().default(''),
+  includePaths: text('include_paths').array().notNull().default([]),
+  excludePatterns: text('exclude_patterns').array().notNull().default([]),
+  maxPages: integer('max_pages').notNull().default(2000),
+  tokenEncrypted: text('token_encrypted'),
+  syncIntervalHours: integer('sync_interval_hours').notNull().default(24),
+  isSample: boolean('is_sample').notNull().default(false),
+  lastSyncStatus: text('last_sync_status').notNull().default('never'),
+  lastSyncError: text('last_sync_error'),
+  lastSyncStartedAt: timestamp('last_sync_started_at', { withTimezone: true }),
+  lastSyncHeartbeatAt: timestamp('last_sync_heartbeat_at', { withTimezone: true }),
+  lastSyncFinishedAt: timestamp('last_sync_finished_at', { withTimezone: true }),
+  lastSyncStats: jsonb('last_sync_stats').notNull().default({}),
+  lastRevision: text('last_revision'),
+  pageCount: integer('page_count').notNull().default(0),
+  updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+export const docSourceProducts = pgTable('doc_source_products', {
+  sourceId: uuid('source_id').notNull().references(() => docSources.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+}, (t) => [primaryKey({ columns: [t.sourceId, t.productId] })])
+
+export const docPages = pgTable('doc_pages', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  sourceId: uuid('source_id').notNull().references(() => docSources.id, { onDelete: 'cascade' }),
+  path: text('path').notNull(),
+  url: text('url').notNull(),
+  title: text('title').notNull(),
+  // The file's git blob sha: an unchanged file is recognised without downloading it.
+  revision: text('revision').notNull(),
+  bytes: integer('bytes').notNull().default(0),
+  fetchedAt: timestamp('fetched_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [uniqueIndex('doc_pages_source_path_idx').on(t.sourceId, t.path)])
+
+export const docChunks = pgTable('doc_chunks', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  pageId: uuid('page_id').notNull().references(() => docPages.id, { onDelete: 'cascade' }),
+  sourceId: uuid('source_id').notNull().references(() => docSources.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+  heading: text('heading').notNull().default(''),
+  body: text('body').notNull(),
+}, (t) => [index('doc_chunks_page_idx').on(t.pageId), index('doc_chunks_source_idx').on(t.sourceId)])
 
 // v1.492.0: a planned demo (Demos page, src/shared/demoRecord.ts). The plan is
 // built from the products' current steps when the demo is opened, never stored.

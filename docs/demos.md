@@ -426,7 +426,7 @@ From Eric's review. A demo's call has two sides (`src/shared/demoPeople.ts`):
 
 - **Customer side**: the roles picked on Plan a Demo (`demos.roles`, the titles), each with the names typed for it
   (`demos.customer_people`, `{ name, role }`). A name is kept only for a role the demo lists, so taking a role off the
-  demo drops its names. The Overview shows the roles as pills, with a **Titles / Titles and Names** switch
+  demo drops its names. The Overview lists both sides the same way, one row per person with a role pill; one icon button at the top right of the card (v1.509.1) switches both sides between titles only and titles with names.
   (`DemoPeopleCard.tsx`; the choice is a per-reader convenience in localStorage).
 - **Internal**: the presenter (the demo's owner), the **Rep**, and anyone the presenter added on the form
   (`demos.internal_people`, name and role). The Rep is not stored on the demo: it is the owner of the Opportunity or Deal
@@ -547,8 +547,8 @@ From Eric's review: demo content should not need Admin, so the people who write 
 
 - **Sidebar.** One link, **Playbooks**, right after Demos (`APP_PAGES`), opens a second-tier menu like Admin's
   (`pages/Playbooks.tsx`, `/playbooks?section=<key>`). The sections and their groups are in `lib/playbookSections.ts`,
-  which the page, the header search and Role Management read. Today there is one group, Demo Content, with the seven
-  pages; a later playbook that is not demo content gets its own group there, and the entry then drops `needsDemos`.
+  which the page, the header search and Role Management read. Today there are two groups: Demo Content, with the seven
+  pages, and Documentation (v1.509.0); a later playbook that is not demo content gets its own group there, and the entry then drops `needsDemos`.
 - **Permission.** One Role Management key, `playbooks`, covers every section. App Admins and team `admin` members
   always have it; no role is granted it by default (no migration). The server check is `hasPlaybooksAccess()`
   (`services/playbooks/access.ts`), used by `requirePlaybooks` on every `/api/playbooks` route. The router is not under
@@ -562,8 +562,48 @@ From Eric's review: demo content should not need Admin, so the people who write 
 - The screens themselves did not move: `components/admin/Demo*Config.tsx` and `components/admin/demoContent/`, with
   their `admin.demo_*` strings.
 
+## Phase 5: documentation and AI
+
+### Documentation Sources (v1.509.0)
+
+Playbooks → Documentation → Documentation Sources. An admin points ImpactIQ at a GitHub repository of product
+documentation; its Markdown pages are copied on a schedule and searched by word. **No AI call**: copying is retrieval
+and the search is Postgres full-text search.
+
+- **Tables** (migration 0205). `doc_sources`: `location` (`owner/name`), `branch` (blank = default branch),
+  `include_paths`, `exclude_patterns` (a page whose path contains one is skipped), `max_pages`, `sync_interval_hours`
+  (0 = only on Sync Now), `token_encrypted`, the last copy's status / error code / stats / commit, `page_count`,
+  `is_sample`. `doc_source_products` links a source to products when it is not for every product. `doc_pages` is one
+  row per Markdown file (`revision` = its git blob sha). `doc_chunks` holds a page's sections; the GIN index
+  `doc_chunks_search_idx` is on the same expression `services/docSources/search.ts` searches (headings weigh more than
+  body text), so keep the two in step.
+- **Copying** (`services/docSources/sync.ts`, `github.ts`, `extract.ts`). The listing uses GitHub's REST API (a few
+  calls per copy) and file contents come from raw.githubusercontent.com. Both hosts are fixed in the code and every
+  request goes through `safeFetch()`. A file whose blob sha did not change is not downloaded again. A page that fails
+  to download keeps its earlier copy and the run ends as `partial`; a page gone from the repository is deleted. A
+  source is claimed with a conditional update, so two replicas never copy it at once, and a run with no heartbeat for
+  10 minutes reads as `interrupted` (`docSyncState()`). Failures are stored as a code (`DOC_SYNC_ERRORS`) that the page
+  words (`admin.doc_sources.sync_error.<code>`), never as English text.
+- **Token.** Only for a private repository. Stored with `encryptToken`, never sent back (the page gets `tokenSet`),
+  sent only to the two GitHub hosts. A blank token on save keeps the saved one; `clearToken` removes it.
+- **Job** `doc_source_sync` (`JOB_CATEGORY` `playbooks`, 15 minute tick): copies each source whose interval has passed
+  since its last copy started. No run row when nothing was due, and nothing happens while Demos is off. A new source
+  is copied straight after it is saved; **Sync Now** starts a copy in the background and the page polls until it ends.
+- **Search** (`searchDocs(query, { productId, limit })`). Sections holding every word first
+  (`websearch_to_tsquery`); when there are none, sections holding any of the words. With a product, only sources for
+  that product or for every product; a source left with no product (its products were deleted) is never searched.
+  Snippets come from `ts_headline` with matches wrapped in ⟦ ⟧ (`splitDocSnippet()` renders them without HTML).
+  `GET /api/playbooks/doc-sources/search` backs the page's **Try a Search**.
+- **Routes** `routes/playbooks/docSources.ts` (`requireDemosEnabled` + `requirePlaybooks`): list, create, read,
+  update, delete, `POST /:id/sync`, `GET /:id/pages` (the 100 most recent). Audited as `doc_source.create|update|
+  delete|sync`.
+- **Demo Data** adds two sample sources (`services/demo/docSourceFixtures.ts`): invented pages for the generic demo
+  products, marked `is_sample`. They are searchable, can't be edited or copied, and are removed by that flag.
+- **Not built yet:** Rescue Me reading these pages in the presenter view, the Ask AI button (one `runAi()` call, only
+  on a click), other source kinds (a website, Context7, file upload), and a GitHub tile on App Health.
+
 ## Phases still to build
-5. **AI and Documentation Sources:** Rescue Me, the prep brief, CriteriaIQ project requests.
+5. **The rest of phase 5:** Rescue Me over the copied documentation, Ask AI, the prep brief, CriteriaIQ project requests.
 6. **Call Transcripts:** one provider at a time (Gong, Kaia, Granola or Microsoft Teams), switchable. The provider's name in the text is already `{{transcriptProvider}}` (v1.500.1), so this phase only has to add ids to `src/shared/transcriptProvider.ts` and call `applyTranscriptWording()`.
 7. **Demos dashboards** (the per-person table is for leaders only), event webhooks and MCP tools.
 8. **Presenter extras:** phone companion, privacy key, offline queue.

@@ -7,6 +7,7 @@ export const JOB_CATEGORIES = [
   'historical',
   'calendar',
   'transcripts',
+  'playbooks',
   'notifications',
   'webhooks',
   'security',
@@ -41,6 +42,8 @@ export const JOB_CATEGORY: Readonly<Record<string, JobCategory>> = {
   gong_user_sync: 'transcripts',
   gong_call_index: 'transcripts',
   gong_auto_link: 'transcripts',
+  // Playbooks: product documentation copied from GitHub
+  doc_source_sync: 'playbooks',
   // Nudges, digests and recaps
   notification_sweep: 'notifications',
   digest_worker: 'notifications',

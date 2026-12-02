@@ -1950,7 +1950,8 @@
       "demo_competitors": "Fiches concurrents",
       "demo_rescue": "Réponses Secours",
       "demo_roles": "Rôles de démo",
-      "demo_pains": "Problèmes clients"
+      "demo_pains": "Problèmes clients",
+      "doc_sources": "Sources de documentation"
     },
     "role_mgmt": {
       "intro": "Définissez les pages auxquelles chaque rôle peut accéder. Le rôle Administrateur a toujours un accès complet et ne peut pas être modifié. Les changements prennent effet au prochain chargement de page.",
@@ -3426,7 +3427,7 @@
       "activity_names_placeholder": "Un par ligne, p. ex. Atelier Zero Trust",
       "activity_names_hint": "Facultatif. Les noms que votre équipe utilise vraiment. Environ la moitié des réunions client et des activités saisies sans réunion en reçoit un, suivi du compte ou de l'opportunité. Jusqu'à 50 noms.",
       "gong_note": "Inclut des exemples d'appels Gong avec transcriptions sur des réunions client récentes, certains avec des notes IA à examiner ou déjà examinées. Ils s'affichent sans connexion Gong, et rien n'est envoyé à Gong ni à l'IA.",
-      "demos_note": "Inclut un contenu de démo d’exemple pour quatre des produits de démonstration : étapes de démo, questions de découverte, objections, fiches concurrents, rôles de démo, problèmes clients et réponses Secours. Il apparaît sous Playbooks → Contenu des démos tant que Démos est activé, et il est supprimé avec les données de démonstration."
+      "demos_note": "Inclut un contenu de démo d’exemple pour quatre des produits de démonstration : étapes de démo, questions de découverte, objections, fiches concurrents, rôles de démo, problèmes clients et réponses Secours. Il apparaît sous Playbooks → Contenu des démos tant que Démos est activé, et il est supprimé avec les données de démonstration. Deux sources de documentation d’exemple sont aussi ajoutées ; elles sont consultables par recherche et ne sont jamais copiées depuis GitHub."
     },
     "calendars": {
       "library_title": "Bibliothèque de calendriers",
@@ -3815,7 +3816,8 @@
       "appearance": "Apparence",
       "monitoring": "Surveillance et audit",
       "demo": "Données d'exemple",
-      "demo_content": "Contenu des démos"
+      "demo_content": "Contenu des démos",
+      "documentation": "Documentation"
     },
     "sales_team_alignment": {
       "description": "Attribuez à chaque utilisateur ImpactIQ les Managers de propriétaires de compte {{crm}} (responsables commerciaux) et Propriétaires de compte (commerciaux) qu'il soutient. Alimente le tableau Sales Team Breakdown.",
@@ -3944,7 +3946,8 @@
         "security": "Comptes et sécurité",
         "maintenance": "Maintenance et mises à jour de l'application",
         "other": "Autre",
-        "transcripts": "Transcriptions d’appels"
+        "transcripts": "Transcriptions d’appels",
+        "playbooks": "Playbooks"
       },
       "recent_title_paged": "Exécutions récentes ({{n}})",
       "recent_per_page": "{{n}} par page",
@@ -4854,6 +4857,91 @@
       "field_label": "Problème",
       "field_label_placeholder": "p. ex. Les restaurations prennent des jours",
       "field_label_hint": "Une formule courte, avec les mots de l'acheteur."
+    },
+    "doc_sources": {
+      "title": "Sources de documentation",
+      "description": "Reliez ImpactIQ à un dépôt GitHub qui contient la documentation produit. Ses pages Markdown sont copiées ici selon un calendrier et peuvent être recherchées par mots. Rien sur cette page n’utilise l’IA : la copie et la recherche ne font aucun appel à l’IA.",
+      "count_one": "{{count}} source",
+      "count_other": "{{count}} sources",
+      "pages_one": "{{count}} page",
+      "pages_other": "{{count}} pages",
+      "add": "Ajouter une source",
+      "add_title": "Ajouter une source de documentation",
+      "edit_title": "Modifier la source de documentation",
+      "empty": "Aucune source de documentation pour l’instant.",
+      "empty_hint": "Ajoutez un dépôt GitHub contenant votre documentation produit. Les dépôts publics n’ont pas besoin de jeton ; un dépôt privé nécessite un jeton d’accès en lecture seule.",
+      "off": "Désactivée",
+      "token_saved": "Jeton enregistré",
+      "token_saved_hint": "Un jeton d’accès est enregistré pour cette source. Il est stocké chiffré et n’est jamais affiché.",
+      "sample": "Exemple",
+      "sample_hint": "Contenu d’exemple des données de démonstration. Il peut être recherché et n’est jamais copié depuis GitHub.",
+      "status": {
+        "never": "Pas encore copiée",
+        "running": "Copie en cours",
+        "ok": "À jour",
+        "partial": "Copiée avec des problèmes",
+        "error": "Échec de la copie"
+      },
+      "folders": "Dossiers : {{folders}}",
+      "last_copy": "Dernière copie {{when}} : {{added}} ajoutées, {{updated}} mises à jour, {{removed}} supprimées, {{unchanged}} inchangées",
+      "copying": "Copie en cours",
+      "never_copied": "Pas encore copiée",
+      "next_copy": "Prochaine copie {{when}}",
+      "manual_only": "Copiée uniquement quand vous cliquez sur Synchroniser",
+      "no_next_copy": "Aucune copie planifiée",
+      "sync_error": {
+        "not_found": "GitHub n’a pas trouvé ce dépôt, cette branche ou ce dossier. Vérifiez l’orthographe. Un dépôt privé nécessite un jeton d’accès.",
+        "bad_token": "GitHub a refusé le jeton d’accès. Vérifiez qu’il n’a pas expiré et qu’il peut lire ce dépôt.",
+        "forbidden": "GitHub a refusé l’accès. Le jeton n’est peut-être pas autorisé à lire ce dépôt.",
+        "rate_limited": "La limite de requêtes de GitHub a été atteinte. La copie sera retentée plus tard ; un jeton d’accès relève la limite.",
+        "too_many_files": "Il y a trop de fichiers pour les lister en une fois. Indiquez des dossiers plus précis, comme docs/guides.",
+        "unreachable": "GitHub est injoignable. Vérifiez l’accès réseau du serveur.",
+        "interrupted": "La copie s’est arrêtée avant la fin, le plus souvent à cause d’un redémarrage du serveur. Cliquez sur Synchroniser pour la relancer.",
+        "failed": "La copie a échoué. Cliquez sur Synchroniser pour réessayer."
+      },
+      "warn_failed_one": "{{count}} page n’a pas pu être lue ; sa copie précédente a été conservée.",
+      "warn_failed_other": "{{count}} pages n’ont pas pu être lues ; leurs copies précédentes ont été conservées.",
+      "warn_missing": "Dossiers introuvables dans le dépôt : {{folders}}",
+      "warn_limit": "{{matched}} pages correspondent, mais seules les {{max}} premières ont été copiées. Augmentez la limite de pages ou restreignez les dossiers.",
+      "sync_now": "Synchroniser",
+      "show_pages": "Pages",
+      "pages_empty": "Aucune page copiée pour l’instant.",
+      "pages_more": "Les {{shown}} pages les plus récentes sur {{total}}.",
+      "try_title": "Essayer une recherche",
+      "try_hint": "Voyez ce qu’une recherche par mots trouve dans les pages copiées. C’est la même recherche que Secours utilisera ; elle ne fait aucun appel à l’IA.",
+      "try_placeholder": "Une question ou quelques mots",
+      "try_product": "Produit",
+      "try_every_product": "Tous les produits",
+      "try_none": "Aucun résultat pour « {{query}} ».",
+      "field_name": "Nom",
+      "field_name_placeholder": "p. ex. Documentation produit",
+      "field_location": "Dépôt GitHub",
+      "field_location_hint": "propriétaire/nom, ou collez l’adresse GitHub du dépôt.",
+      "field_branch": "Branche",
+      "field_branch_hint": "Vide : la branche par défaut.",
+      "field_include": "Dossiers à copier",
+      "field_include_hint": "Un dossier par ligne. Vide : toutes les pages Markdown du dépôt sont copiées.",
+      "field_exclude": "À exclure",
+      "field_exclude_hint": "Un fragment de texte par ligne. Une page dont le chemin le contient est ignorée.",
+      "field_interval": "Copier toutes les",
+      "interval": {
+        "0": "Seulement quand je clique sur Synchroniser",
+        "6": "6 heures",
+        "12": "12 heures",
+        "24": "24 heures",
+        "72": "72 heures",
+        "168": "168 heures (une semaine)"
+      },
+      "field_max_pages": "Limite de pages",
+      "field_max_pages_hint": "Un nombre entier de 1 à {{max}}.",
+      "field_token": "Jeton d’accès",
+      "field_token_hint": "Uniquement pour un dépôt privé. Utilisez un jeton en lecture seule ; il est stocké chiffré et n’est plus jamais affiché.",
+      "field_token_saved_placeholder": "Un jeton est enregistré. Laissez vide pour le conserver.",
+      "field_token_clear": "Supprimer le jeton enregistré",
+      "field_enabled": "Activée : copier selon le calendrier et inclure dans les recherches",
+      "delete_confirm_one": "Supprimer « {{name}} » et sa {{count}} page copiée ? Cette action est irréversible.",
+      "delete_confirm_other": "Supprimer « {{name}} » et ses {{count}} pages copiées ? Cette action est irréversible.",
+      "last_try": "Dernière tentative {{when}}"
     }
   },
   "nudge": {
@@ -5475,7 +5563,11 @@
       "wrapup_too_early": "Le bilan d'une démo s'ajoute une fois son déroulé terminé ou son résultat enregistré.",
       "wrapup_invalid": "L'ajout a échoué. Rechargez la page et réessayez.",
       "wrapup_no_activity": "Cette démo n'a aucune activité à vous à laquelle ajouter le bilan.",
-      "wrapup_too_long": "Les notes de l'activité seraient trop longues. Raccourcissez-les ou décochez un élément."
+      "wrapup_too_long": "Les notes de l'activité seraient trop longues. Raccourcissez-les ou décochez un élément.",
+      "doc_source_invalid": "Vérifiez la source : il faut un nom, un dépôt, et soit tous les produits, soit au moins un produit choisi.",
+      "doc_source_location": "Saisissez le dépôt sous la forme propriétaire/nom, ou collez son adresse GitHub.",
+      "doc_source_running": "Cette source est en cours de copie. Réessayez une fois la copie terminée.",
+      "doc_source_sample": "Les sources d’exemple des données de démonstration ne peuvent être ni modifiées ni copiées. Supprimez-la ou ajoutez votre propre source."
     },
     "products": {
       "import_invalid": "Choisissez au moins un élément à importer."
@@ -6782,16 +6874,15 @@
       "presenter": "Présentateur",
       "rep": "Commercial",
       "rep_hint": "Propriétaire de {{record}}, d'après {{crm}}",
-      "show_label": "Afficher",
-      "show_titles": "Titres",
-      "show_names": "Titres et noms",
       "customer_hint": "Cochez les rôles présents à l'appel. Ajoutez les noms des personnes d'un rôle si vous les connaissez.",
       "names_placeholder": "Noms (facultatif), séparés par des virgules",
       "names_label": "Noms pour {{role}}",
       "internal_hint": "Vous et le commercial êtes listés automatiquement ; le commercial est le propriétaire {{crm}} de l'enregistrement de l'activité liée. Ajoutez les autres personnes de votre côté.",
       "person_name": "Nom",
       "person_role": "Rôle",
-      "add_person": "Ajouter une personne"
+      "add_person": "Ajouter une personne",
+      "switch_to_titles": "Titres et noms affichés. Cliquez pour n’afficher que les titres.",
+      "switch_to_names": "Titres seuls affichés. Cliquez pour afficher les titres et les noms."
     }
   }
 }

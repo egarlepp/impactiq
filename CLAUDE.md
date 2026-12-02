@@ -1571,6 +1571,11 @@ All team-scoped screens require an active team; global sections live under Globa
   the demo content pages are a sidebar entry after Demos, not Admin sections. One page key, `playbooks`
   (`hasPlaybooksAccess()`, `middleware/playbooks.ts`), covers them and system Demo Templates; no role has it by default.
   Never mount a Playbooks route on `adminRouter`. Demo Settings is Admin → Integrations.
+- *(v1.509+)* **Documentation Sources** (Playbooks, `routes/playbooks/docSources.ts`, `services/docSources/`,
+  `src/shared/docSources.ts`): a GitHub repository's Markdown pages copied on a schedule (`doc_source_sync`) and searched
+  with Postgres full-text search (`searchDocs()`). No AI call in the copy or the search; keep it that way. GitHub hosts
+  are fixed and go through `safeFetch()`; the token is encrypted and never sent back; a sync failure is a code from
+  `DOC_SYNC_ERRORS`, never English text. The search expression in `search.ts` must match the `doc_chunks_search_idx` index.
 - *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/admin/productsImport.ts`, mapping in
   `src/shared/criteriaiqImport.ts`): preview then apply, matched by `products.criteriaiq_ref`, never deletes or renames.
 
@@ -2109,6 +2114,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.508.0 (Demos: who is on the call by name, and the Rep; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.509.1 (Demos: one icon switch on Who is on the call; Documentation Sources under Playbooks in v1.509.0; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*
