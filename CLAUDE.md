@@ -1515,7 +1515,8 @@ All team-scoped screens require an active team; global sections live under Globa
   that needs Demos on sets `needsDemos` in `APP_PAGES`.
 - *(v1.493+)* **Demo types and the demo button**: an activity type is a demo type only by `is_demo_type` (the checkbox),
   never by its name. One demo per activity (`demos.activity_id`). *(v1.502+)* The button (`DemoButton`) is on logged
-  activities and on meetings suggested as a demo type: Plan a Demo with no demo, a monitor icon once there is one. A
+  activities and on meetings suggested as a demo type, in the time column under the time (`TimeRail` children, v1.507+):
+  Plan Demo with no demo, a monitor icon once there is one. A
   suggested meeting is handed to the form in router state, never in the URL.
   Notes attached to a demo (`demo_notes`) must be the owner's own, and a private one is sent only to its author and
   App Admins. Demo Data's planned demos are in `services/demo/demoRecordFixtures.ts`.
@@ -1556,8 +1557,10 @@ All team-scoped screens require an active team; global sections live under Globa
   window presents: the two talk through `useRunChannel()`. The floating window (`useFloatingWindow()`, Document
   Picture-in-Picture) is a portal from the same `Running` component, never a second runner. Open either inside the click.
 - *(v1.507+)* **Wrap-up into the activity** (`routes/demoWrapup.ts`, `src/shared/demoWrapup.ts`, `demos/DemoWrapupCard.tsx`):
-  only on the owner's click, on their own linked activity, under its 90-day edit rule. The text is built on the client;
-  step notes go in only when ticked. Add through `applyWrapupToNotes()` and re-queue a submitted, CRM-linked activity.
+  only on the owner's click, on their own linked activity, under its 90-day edit rule. The text is built on the client
+  from fields the owner edits; step notes go in only when ticked. Add through `applyWrapupToNotes()` and re-queue a
+  submitted, CRM-linked activity. From Transcript (`services/demos/wrapupFill.ts`, AI feature `demo_wrapup`) is ONE
+  `runAi()` call per click for all ticked fields, a draft only, transcript never stored; keep it one call.
 - *(v1.504+)* **Playbooks** (`pages/Playbooks.tsx`, `lib/playbookSections.ts`, `/api/playbooks` in `routes/playbooks/`):
   the demo content pages are a sidebar entry after Demos, not Admin sections. One page key, `playbooks`
   (`hasPlaybooksAccess()`, `middleware/playbooks.ts`), covers them and system Demo Templates; no role has it by default.

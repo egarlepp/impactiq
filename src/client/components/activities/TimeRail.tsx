@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../lib/utils.js'
 
@@ -13,6 +13,10 @@ import { cn } from '../../lib/utils.js'
 // gutter. It undoes the card's p-3 with negative margins, so it must stay the
 // first child of the card's last in-flow row. No type colour (private meeting,
 // untyped) gets a neutral grey; the grey Non-Activity card gets a darker well.
+//
+// v1.507.0: `children` sit under the times, above the hours pill. The demo
+// button of a demo-type activity goes there (Plan Demo, Start Demo, or the
+// monitor icon once the activity has a demo).
 //
 // Times arrive already formatted for the user's timezone and locale
 // (formatTimeInTZ). A trailing AM/PM marker is split off and drawn small so
@@ -38,11 +42,13 @@ export interface TimeRailProps {
   /** Grey Non-Activity card: everything renders in light-on-dark greys. */
   muted?: boolean
   className?: string
+  /** Shown under the times (the demo button). */
+  children?: ReactNode
 }
 
 type RailStyle = CSSProperties & { '--rail-tint'?: string }
 
-export function TimeRail({ startTime, endTime, hours, color, muted, className }: TimeRailProps) {
+export function TimeRail({ startTime, endTime, hours, color, muted, className, children }: TimeRailProps) {
   const { t } = useTranslation()
   const start = splitMeridiem(startTime)
   const label = t('activity.time_rail.aria', { start: startTime, end: endTime, hours })
@@ -79,6 +85,7 @@ export function TimeRail({ startTime, endTime, hours, color, muted, className }:
       <span className={cn('whitespace-nowrap text-[11px] leading-tight', muted ? 'text-gray-300' : 'text-gray-500 dark:text-gray-400')}>
         {t('activity.time_rail.until', { time: endTime })}
       </span>
+      {children}
       <span
         className={cn(
           'mt-auto rounded px-1.5 py-0.5 text-xs font-bold',

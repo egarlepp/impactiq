@@ -172,7 +172,9 @@ export function ActivityCard({ activity, teamId, onEdit, onReload, compact = fal
         </span>
       )}
       <div className="flex gap-3">
-        <TimeRail startTime={startTime} endTime={endTime} hours={durationH} color={isPrivate ? null : typeColor} />
+        <TimeRail startTime={startTime} endTime={endTime} hours={durationH} color={isPrivate ? null : typeColor}>
+          <DemoActivityButton activity={activity} />
+        </TimeRail>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start justify-between gap-2">
           <span className="flex flex-1 items-center gap-1.5 text-sm font-medium text-gray-900 dark:text-gray-100">
@@ -236,7 +238,6 @@ export function ActivityCard({ activity, teamId, onEdit, onReload, compact = fal
                 )}
               </button>
             )}
-            <DemoActivityButton activity={activity} />
             {activity.crmRecordId && user?.sfInstanceUrl && (
               <a
                 href={`${user.sfInstanceUrl.replace(/\/$/, '')}/lightning/r/${activity.activityTypeSfObject}/${activity.crmRecordId}/view`}

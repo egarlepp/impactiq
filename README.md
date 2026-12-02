@@ -98,9 +98,9 @@ Guided demos, built into ImpactIQ. An App Admin turns the feature on or off unde
 - **Demo Library** (v1.499+) — under Learn: every published product's steps, discovery questions, objections, competitor cards and Rescue Me answers, with a search that runs in the browser (no AI call)
 - **Playbooks** (v1.504+, sidebar, after Demos) — the demo content, open to anyone given the Playbooks page in Role Management: Demo Steps, Discovery Questions, Objections, Competitor Cards, Rescue Me Answers, Demo Roles and Pains per product; a product has a demo status (draft / published / retired) and only published products can be planned. Products can be imported from CriteriaIQ
 - **Sample content** — Demo Data seeds four fictional products with full demos, templates and planned demos
-- **Wrap-up into the activity** (v1.507+) — after a demo, Add to the Activity puts a summary you picked and read first into the activity's notes, and can set its hours to the time presented.
+- **Wrap-up into the activity** (v1.507+) — after a demo, Add to the Activity puts a summary into the activity's notes and can set its hours to the time presented. Fill it in by hand (a ticked part opens its field, filled in from your review and the run) or from the call's transcript: tick the fields, paste or upload the transcript or use a linked call recording, and one AI read drafts them for you to edit. Nothing is added until you click.
 - **Presenter view in its own window** (v1.506+) — Own Window moves the presenter view to a browser window of its own for a second monitor; Floating Window keeps the current step and the clock in a small always-on-top window for one monitor (Chrome and Edge)
-- Not built yet: the wrap-up of a demo into its activity, AI answers from documentation in Rescue Me, and call transcript providers beyond Gong (see the phases in docs/demos.md)
+- Not built yet: AI answers from documentation in Rescue Me, and call transcript providers beyond Gong (see the phases in docs/demos.md)
 
 ### Leader Dashboards (10 groups, 20+ tabs)
 - **Capacity**: team heatmap, this-week capacity, capacity trend

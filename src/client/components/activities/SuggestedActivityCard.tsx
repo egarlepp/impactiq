@@ -311,7 +311,16 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
         <Lock className="pointer-events-none absolute -bottom-3 -right-3 h-28 w-28 text-gray-400 opacity-20 dark:text-gray-300" aria-hidden="true" />
       )}
       <div className="flex gap-3">
-        <TimeRail startTime={startTime} endTime={endTime} hours={durH} color={isPrivate ? null : color} muted={isNonActivity} />
+        <TimeRail startTime={startTime} endTime={endTime} hours={durH} color={isPrivate ? null : color} muted={isNonActivity}>
+          {canPlanDemos && !isNonActivity && suggestion.suggestedActivityTypeIsDemo && (
+            <DemoButton
+              start={suggestion.start} end={suggestion.end}
+              demoId={suggestion.demoId ?? null} needsReview={!!suggestion.demoNeedsReview}
+              planTo="/demos/new"
+              planState={{ teamId, meeting: { id: suggestion.outlookEventId, title: isPrivate ? null : suggestion.subject, start: suggestion.start, end: suggestion.end } }}
+            />
+          )}
+        </TimeRail>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex items-start justify-between gap-2">
           <span className={cn('flex flex-1 items-center gap-1.5 text-sm font-medium', isNonActivity ? 'text-gray-50' : 'text-gray-900 dark:text-gray-100')}>
@@ -398,14 +407,6 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
             >
               {t('activity.suggested.unmatched')}
             </Badge>
-          )}
-          {canPlanDemos && !isNonActivity && suggestion.suggestedActivityTypeIsDemo && (
-            <DemoButton
-              start={suggestion.start} end={suggestion.end}
-              demoId={suggestion.demoId ?? null} needsReview={!!suggestion.demoNeedsReview}
-              planTo="/demos/new"
-              planState={{ teamId, meeting: { id: suggestion.outlookEventId, title: isPrivate ? null : suggestion.subject, start: suggestion.start, end: suggestion.end } }}
-            />
           )}
           {suggestion.suggestionSource === 'keyword' ? (
             <button

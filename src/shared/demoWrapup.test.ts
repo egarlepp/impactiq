@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ACTIVITY_NOTES_MAX, DEMO_WRAPUP_TEXT_MAX, applyWrapupToNotes, buildWrapupText, demoCanWrapUp, wrapupEffortHours } from './demoWrapup.js'
+import { ACTIVITY_NOTES_MAX, DEMO_WRAPUP_TEXT_MAX, applyWrapupToNotes, buildWrapupText, demoCanWrapUp, parseWrapupFill, wrapupEffortHours } from './demoWrapup.js'
 
 describe('buildWrapupText', () => {
   it('writes the heading, the filled lines and the lists that have items', () => {
@@ -52,5 +52,25 @@ describe('demoCanWrapUp', () => {
     expect(demoCanWrapUp({ runEndedAt: null, outcome: null })).toBe(false)
     expect(demoCanWrapUp({ runEndedAt: '2026-12-01T10:00:00Z', outcome: null })).toBe(true)
     expect(demoCanWrapUp({ runEndedAt: null, outcome: 'mixed' })).toBe(true)
+  })
+})
+
+describe('buildWrapupText blocks', () => {
+  it('puts free lines between the labelled lines and the lists', () => {
+    const text = buildWrapupText({ heading: 'H', lines: [{ label: 'Outcome', value: 'Mixed' }], blocks: ['Presented: 41:00\n\n  Steps shown: A, B', ' '], lists: [{ label: 'Follow-ups', items: ['One'] }] })
+    expect(text).toBe('H\nOutcome: Mixed\nPresented: 41:00\nSteps shown: A, B\nFollow-ups:\n- One')
+  })
+})
+
+describe('parseWrapupFill', () => {
+  it('keeps only the parts asked for, bounded and cleaned', () => {
+    const answer = 'Here you go: {"outcome":"landed_well","summary":"  Went\\n well ","nextStep":"Workshop","followUps":["Send deck","",7],"competitors":["Initrode"]}'
+    expect(parseWrapupFill(answer, ['outcome', 'summary', 'followUps'])).toEqual({ outcome: 'landed_well', summary: 'Went well', followUps: ['Send deck'] })
+  })
+
+  it('answers no outcome for a value that is not one, and null for no JSON', () => {
+    expect(parseWrapupFill('{"outcome":"great"}', ['outcome', 'competitors'])).toEqual({ outcome: null, competitors: [] })
+    expect(parseWrapupFill('I could not read that.', ['summary'])).toBeNull()
+    expect(parseWrapupFill('[1,2]', ['summary'])).toBeNull()
   })
 })

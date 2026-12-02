@@ -5,8 +5,12 @@ import { db } from '../db/index.js'
 import { activities, demos } from '../../../drizzle/schema.js'
 import { queueCrmActivitySync } from '../services/crm/index.js'
 import { loadDemo } from './demoRun.js'
+import { rateLimit } from '../middleware/rate-limit.js'
+import { GongError } from '../services/gong/client.js'
+import { buildWrapupView, fillWrapup } from '../services/demos/wrapupFill.js'
+import { DEMO_ASSESSMENT_SOURCES, DEMO_TRANSCRIPT_MAX_CHARS } from '../../shared/demoAssessment.js'
 import {
-  ACTIVITY_EFFORT_HOURS_MAX, DEMO_WRAPUP_TEXT_MAX, applyWrapupToNotes, demoCanWrapUp, type DemoWrapupResult,
+  ACTIVITY_EFFORT_HOURS_MAX, DEMO_WRAPUP_FILL_PARTS, DEMO_WRAPUP_TEXT_MAX, applyWrapupToNotes, demoCanWrapUp, type DemoWrapupResult,
 } from '../../shared/demoWrapup.js'
 
 // The wrap-up of a demo into its activity (docs/demos.md, phase 4, v1.507.0),
@@ -14,7 +18,8 @@ import {
 // page key (routes/demos.ts). Owner only, and only on their own activity,
 // under the same 90-day edit rule as the activity itself. The text is put
 // together on the client from what the owner ticked; this route never reads
-// the presenter's step notes into the activity by itself. No AI call.
+// the presenter's step notes into the activity by itself. The only AI call is
+// POST /fill, on the owner's click (services/demos/wrapupFill.ts).
 export const demoWrapupRouter = Router({ mergeParams: true })
 
 const EDIT_DAYS = 90
@@ -26,6 +31,42 @@ const bodySchema = z.object({
 })
 
 const fail = (error: string) => ({ data: null, error, meta: {} })
+
+const fillParts = z.array(z.enum(DEMO_WRAPUP_FILL_PARTS)).min(1).max(DEMO_WRAPUP_FILL_PARTS.length)
+  .transform((list) => DEMO_WRAPUP_FILL_PARTS.filter((p) => list.includes(p)))
+const fillSchema = z.discriminatedUnion('source', [
+  z.object({ source: z.literal(DEMO_ASSESSMENT_SOURCES[0]), transcript: z.string().min(1).max(DEMO_TRANSCRIPT_MAX_CHARS), parts: fillParts }),
+  z.object({ source: z.literal(DEMO_ASSESSMENT_SOURCES[1]), parts: fillParts }),
+])
+// Each fill is one AI call: a few a minute per person is plenty.
+const fillLimit = rateLimit({ windowMs: 60_000, max: 4, keyFn: (req) => req.user!.id })
+
+// GET /api/demos/:id/wrapup — whether the owner can fill the fields from a
+// transcript right now. Calls neither the AI provider nor the call recorder.
+demoWrapupRouter.get('/', async (req, res) => {
+  const row = await loadDemo(req, res, true)
+  if (!row) return
+  res.json({ data: await buildWrapupView(req.user!.id, row), error: null, meta: {} })
+})
+
+// POST /api/demos/:id/wrapup/fill — one AI read of a transcript (pasted,
+// uploaded, or the calls linked to the demo's activity) for the ticked fields.
+// The answer is a draft: nothing is saved and the transcript is not stored.
+demoWrapupRouter.post('/fill', fillLimit, async (req, res) => {
+  const row = await loadDemo(req, res, true)
+  if (!row) return
+  const parsed = fillSchema.safeParse(req.body)
+  if (!parsed.success) { res.status(400).json(fail('errors.demos.wrapup_invalid')); return }
+  let result
+  try {
+    result = await fillWrapup(req.user!.id, row, parsed.data)
+  } catch (err) {
+    if (err instanceof GongError) { res.status(502).json(fail(err.code)); return }
+    throw err
+  }
+  if (!result.ok) { res.status(result.status).json(fail(result.error)); return }
+  res.json({ data: result.data, error: null, meta: {} })
+})
 
 // POST /api/demos/:id/wrapup
 demoWrapupRouter.post('/', async (req, res) => {
