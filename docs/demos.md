@@ -456,8 +456,7 @@ Phase 3 is complete with this.
   the activity in the hour before the meeting, which now opens the presenter view.
 - **The Run** card on top of the Review tab (`DemoRunSummary.tsx`, `summarizeRun()`): started, time presented, pauses,
   steps shown, skipped and not reached, competitors mentioned, the presenter's step notes, and Reset Run.
-- **Not built yet in phase 4**: the pop-out window for two or more monitors and the floating mini window for one, and
-  the wrap-up into the activity (the run's time and summary on the linked activity).
+- The own window and the floating window came in v1.506.0 and the wrap-up into the activity in v1.507.0 (both below).
 
 ### The presenter view in its own window (v1.506.0)
 
@@ -487,6 +486,28 @@ Two buttons in the presenter view's header, for the two ways a demo is shared. C
 - Not checked outside headless Chromium: that the floating window really stays on top, and the timer throttling
   the tick is there for.
 
+### The wrap-up into the activity (v1.507.0)
+
+The last piece of phase 4. On the Review tab, **Add to the Activity** (`components/demos/DemoWrapupCard.tsx`) is shown
+to the demo's owner once the run ended or the review has an outcome (`demoCanWrapUp()`, `src/shared/demoWrapup.ts`).
+
+- **Nothing is written until the owner clicks.** They tick the parts to include (outcome, summary, next step,
+  follow-ups, time presented and steps, competitors mentioned, their step notes), read the text in a preview and click.
+  Only parts that have something to say are offered. Step notes start unticked: today only the presenter reads them,
+  while activity notes are read by the team and go to the CRM with the activity. Keep that default.
+- **The text is built on the client** (`buildWrapupText()`), from the review as last saved and the ended run, so it is
+  in the owner's language. The server takes it as text (3,000 characters at most) and never reads step notes into an
+  activity by itself.
+- **Route**: `POST /api/demos/:id/wrapup` (`routes/demoWrapup.ts`), body `{ text, effortHours? }`. Owner only; the
+  linked activity must be theirs, not archived and inside the activity's 90-day edit window. `applyWrapupToNotes()`
+  replaces the text added last time (`demos.wrapup_text`) where it still stands in the notes, else adds the new text
+  at the end, and refuses a result over the 5,000 characters an activity's notes hold (`errors.demos.wrapup_too_long`).
+  Both rows change in one transaction; `demos.wrapup_at` is sent as `wrappedUpAt`.
+- **Hours** change only when the owner ticks it: the time presented to the quarter hour (`wrapupEffortHours()`).
+- **CRM**: a submitted activity linked to a CRM record is set back to pending and queued (`queueCrmActivitySync()`),
+  the same path as any other edit, so the new notes and hours reach the CRM. A draft is not sent.
+- A demo with no linked activity has nowhere to write; the card says so. No AI call.
+
 ## Playbooks (v1.504.0)
 
 From Eric's review: demo content should not need Admin, so the people who write it can be given just that.
@@ -509,7 +530,6 @@ From Eric's review: demo content should not need Admin, so the people who write 
   their `admin.demo_*` strings.
 
 ## Phases still to build
-4. **Running a demo, the rest:** the wrap-up into the activity.
 5. **AI and Documentation Sources:** Rescue Me, the prep brief, CriteriaIQ project requests.
 6. **Call Transcripts:** one provider at a time (Gong, Kaia, Granola or Microsoft Teams), switchable. The provider's name in the text is already `{{transcriptProvider}}` (v1.500.1), so this phase only has to add ids to `src/shared/transcriptProvider.ts` and call `applyTranscriptWording()`.
 7. **Demos dashboards** (the per-person table is for leaders only), event webhooks and MCP tools.

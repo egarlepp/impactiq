@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.507.0',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'feature', text: 'Demos: Add to the Activity on the Review tab puts a summary of the demo (outcome, summary, next step, follow-ups, time presented, steps and competitors) into the notes of the activity it was planned from. You tick what goes in and read the text first.' },
+      { category: 'feature', text: 'Demos: the same card can set the activity\'s hours to the time presented. Your step notes stay out unless you tick them, and adding the summary again replaces the earlier text.' },
+    ],
+  },
+  {
     version: '1.506.0',
     date: '2026-12-02',
     highlights: [

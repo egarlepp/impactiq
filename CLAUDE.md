@@ -1555,6 +1555,9 @@ All team-scoped screens require an active team; global sections live under Globa
   *(v1.506+)* Its own window is `?window=popout` (`src/shared/demoRunWindow.ts`; `PageShell` draws it bare) and only one
   window presents: the two talk through `useRunChannel()`. The floating window (`useFloatingWindow()`, Document
   Picture-in-Picture) is a portal from the same `Running` component, never a second runner. Open either inside the click.
+- *(v1.507+)* **Wrap-up into the activity** (`routes/demoWrapup.ts`, `src/shared/demoWrapup.ts`, `demos/DemoWrapupCard.tsx`):
+  only on the owner's click, on their own linked activity, under its 90-day edit rule. The text is built on the client;
+  step notes go in only when ticked. Add through `applyWrapupToNotes()` and re-queue a submitted, CRM-linked activity.
 - *(v1.504+)* **Playbooks** (`pages/Playbooks.tsx`, `lib/playbookSections.ts`, `/api/playbooks` in `routes/playbooks/`):
   the demo content pages are a sidebar entry after Demos, not Admin sections. One page key, `playbooks`
   (`hasPlaybooksAccess()`, `middleware/playbooks.ts`), covers them and system Demo Templates; no role has it by default.
@@ -2097,6 +2100,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.506.0 (Demos: the presenter view in its own window and as a floating window; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.507.0 (Demos: the wrap-up of a demo into its activity; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*
