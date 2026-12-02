@@ -6216,6 +6216,7 @@
       "review_hint": "Eine Demo muss überprüft werden, sobald ihre Besprechung beendet ist. Öffnen Sie sie und halten Sie das Ergebnis auf dem Tab „Überprüfung“ fest.",
       "review_empty": "Nichts wartet auf eine Überprüfung.",
       "group_quarter": "Dieses Quartal · {{quarter}}",
+      "group_prev_quarter": "Letztes Quartal · {{quarter}}",
       "group_other": "Andere Quartale und ohne Termin"
     },
     "form": {

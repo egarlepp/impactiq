@@ -5,10 +5,10 @@ import { CalendarClock, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, C
 import { cn } from '../../lib/utils.js'
 import { groupDemosByDate, groupDemosByStatus, type DemoQuarterConfig } from '../../../shared/demoBoard.js'
 import type { DemoSummary } from '../../../shared/demoRecord.js'
-import { DemoStatusPill, DemoTemplateMark, formatDemoTime } from './demoUi.js'
+import { DemoStatusPill, DemoTemplateMark, SIDE_CARD_TONE, formatDemoTime } from './demoUi.js'
 
 // The left pane of the Demos page: the demos, grouped by date (Today, This
-// week, This quarter month by month, Other) or by status (Upcoming, Needs
+// week, This quarter month by month, Last quarter, Other) or by status (Upcoming, Needs
 // review, Reviewed), or only the ones waiting for a review.
 
 export type DemoListGroup = 'date' | 'status' | 'review'
@@ -28,7 +28,7 @@ function Item({ demo, selected, showOwner, href }: { demo: DemoSummary; selected
         'flex flex-col gap-1 rounded-md border px-2.5 py-2 text-left transition-colors',
         selected
           ? 'border-indigo-300 bg-indigo-50 dark:border-indigo-700 dark:bg-indigo-950/40'
-          : 'border-gray-200 bg-white hover:border-indigo-200 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-indigo-800',
+          : SIDE_CARD_TONE + ' hover:border-indigo-300 dark:hover:border-indigo-800',
       )}
     >
       <span className="flex items-start gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
@@ -57,7 +57,7 @@ const TONE: Record<Tone, { className: string; icon: typeof CalendarDays | null }
   reviewed: { className: 'font-bold text-emerald-700 dark:text-emerald-300', icon: CheckCircle2 },
 }
 
-export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewCount, hrefFor, fiscal, quarterLabel }: {
+export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewCount, hrefFor, fiscal, quarterLabel, previousQuarterLabel }: {
   demos: DemoSummary[]
   selectedId: string | null
   scope: 'mine' | 'team'
@@ -69,6 +69,7 @@ export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewC
   /** The app's fiscal calendar, which decides what "this quarter" is. */
   fiscal: DemoQuarterConfig
   quarterLabel: string
+  previousQuarterLabel: string
 }) {
   const { t, i18n } = useTranslation()
   // Folds the reader has flipped from their starting state, by key.
@@ -122,6 +123,7 @@ export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewC
             {fold(`month-${m.monthStart}`, new Date(m.monthStart).toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' }), m.demos.length, m.monthStart === thisMonth, () => m.demos.map(item), 'plain', true)}
           </Fragment>
         )))}
+        {fold('previous', t('demos.list.group_prev_quarter', { quarter: previousQuarterLabel }), g.previous.length, false, () => g.previous.map(item))}
         {fold('other', t('demos.list.group_other'), g.other.length, false, () => g.other.map(item))}
       </>
     )

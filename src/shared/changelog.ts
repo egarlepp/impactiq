@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.505.0',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'improvement', text: 'Demos: the list on the left now shows this quarter and the one before it (Today, This week, This quarter, Last quarter), following the fiscal calendar set in Admin. Older demos leave the list, unless one still needs its review.' },
+      { category: 'improvement', text: 'Demos: the cards in the left and right columns are a light gray, so the demo in the middle stands out.' },
+    ],
+  },
+  {
     version: '1.504.0',
     date: '2026-12-02',
     highlights: [

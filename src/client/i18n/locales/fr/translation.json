@@ -6216,6 +6216,7 @@
       "review_hint": "Une démo est à revoir dès que sa réunion est terminée. Ouvrez-la et notez le résultat dans l'onglet Revue.",
       "review_empty": "Rien n'attend de revue.",
       "group_quarter": "Ce trimestre · {{quarter}}",
+      "group_prev_quarter": "Trimestre précédent · {{quarter}}",
       "group_other": "Autres trimestres et sans horaire"
     },
     "form": {
