@@ -186,7 +186,7 @@ Phase 2 is complete with this.
   Activity Types (shown while Demos is on). Migration 0195 marks types named "Demo" once, and new teams' default Demo
   type starts marked; after that only the checkbox decides, never the name. Carried by Activity Types Export / Import
   (a file without the field leaves the team's setting alone).
-- **The button** (`components/demos/DemoActivityButton.tsx`, on `ActivityCard` and, since v1.501.0, on
+- **The button** (`components/demos/DemoActivityButton.tsx`, on `ActivityCard` and, since v1.502.0, on
   `SuggestedActivityCard`): shown to the owner when Demos is on, the (suggested) type is a demo type and they have the
   `demos` page. With no demo it is the **Plan a Demo** pill (monitor-activity icon), whatever the time. With a demo the
   pill gives way to a monitor-check icon with a hover message that opens the demo; it is filled in the review colour

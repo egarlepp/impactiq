@@ -400,7 +400,7 @@ outlookRouter.get('/suggestions', async (req, res) => {
     } catch { /* AI is a suggestion only; fall through to the default below */ }
   }
 
-  // v1.501.0: the caller's own demo on each meeting, so a meeting suggested as
+  // v1.502.0: the caller's own demo on each meeting, so a meeting suggested as
   // a demo type offers Plan a Demo or opens its demo. Never for someone else's calendar.
   const demoByEvent = targetUserId === callerId && unlinked.length > 0 && await isDemosEnabled()
     ? await demoStateOnMeetings(callerId, unlinked.map((e) => e.id))

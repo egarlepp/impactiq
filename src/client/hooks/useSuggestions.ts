@@ -11,7 +11,7 @@ export interface Suggestion {
   suggestedActivityTypeName: string | null
   suggestedActivityTypeColor: string | null
   suggestedActivityTypeIcon: string | null
-  /** v1.501.0: the suggested type is a demo type, and the caller's own demo on this meeting, if any. */
+  /** v1.502.0: the suggested type is a demo type, and the caller's own demo on this meeting, if any. */
   suggestedActivityTypeIsDemo?: boolean
   demoId?: string | null
   demoNeedsReview?: boolean

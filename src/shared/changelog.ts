@@ -15,13 +15,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.502.0',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'feature', text: 'On Activities, a meeting suggested as a demo now has a Plan a Demo button, so you can plan it before logging the activity. The demo follows the activity once you log it.' },
+      { category: 'improvement', text: 'An activity or meeting that has a demo shows a monitor icon instead of the Review demo pill. It opens the demo and lights up while the demo is waiting for your review.' },
+    ],
+  },
+  {
     version: '1.501.0',
     date: '2026-12-02',
     highlights: [
       { category: 'feature', text: 'Plan a Demo asks for the Demo Subtype where your team uses Subtypes. A demo planned from an activity starts with that activity\'s Subtype, and a Demo Template remembers it.' },
       { category: 'improvement', text: 'The first card on a demo\'s Overview is now titled Demo Details and lists the Subtype. The team board and the Group By list show the Subtype on each demo\'s card.' },
-      { category: 'feature', text: 'On Activities, a meeting suggested as a demo now has a Plan a Demo button, so you can plan it before logging the activity. The demo follows the activity once you log it.' },
-      { category: 'improvement', text: 'An activity or meeting that has a demo shows a monitor icon instead of the Review demo pill. It opens the demo and lights up while the demo is waiting for your review.' },
     ],
   },
   {

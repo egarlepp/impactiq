@@ -795,7 +795,7 @@ activitiesRouter.get('/', async (req, res) => {
         .where(and(inArray(demos.activityId, activityIds), eq(demos.userId, callerId)))
     : []
   const demoIdByActivity = new Map<string, string>()
-  // v1.501.0: whether that demo is waiting for its review, which lights the card's demo icon.
+  // v1.502.0: whether that demo is waiting for its review, which lights the card's demo icon.
   const demoReviewByActivity = new Set<string>()
   for (const d of demoRows) {
     if (!d.activityId) continue
