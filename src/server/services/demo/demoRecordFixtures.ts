@@ -18,6 +18,9 @@ interface DemoRecordFixture {
   products: string[]
   pain: string | null
   roles: string[]
+  /** Invented names for some of the roles ([name, role]) and for people added to our side. */
+  customer?: [string, string][]
+  internal?: [string, string][]
   outcomes: ExpectedOutcomeKey[]
   audience: string
   notes: string
@@ -28,16 +31,19 @@ export const DEMO_RECORD_FIXTURES: DemoRecordFixture[] = [
   {
     products: ['Core Platform'], pain: 'No clear owner for requests', audience: 'operations team',
     roles: ['Operations Manager', 'Business Analyst'], outcomes: ['evaluation'],
+    customer: [['Morgan Hale', 'Operations Manager'], ['Priya Nair', 'Business Analyst']], internal: [['Robin Vale', 'Product Specialist']],
     notes: 'They route requests by email today. Keep it on intake and ownership; skip reporting unless asked.',
   },
   {
     products: ['Analytics'], pain: 'Monthly reporting is built by hand', audience: 'finance and operations',
     roles: ['VP Operations', 'Business Analyst'], outcomes: ['deep_dive', 'proposal'],
+    customer: [['Elena Costa', 'VP Operations']],
     notes: 'Their month-end pack takes four days. Bring a board with their own measures if the sample data allows.',
   },
   {
     products: ['Security Add-on', 'Core Platform'], pain: 'Audit findings on access reviews', audience: 'security team',
     roles: ['Security Lead', 'Compliance Officer', 'IT Director'], outcomes: ['security_review'],
+    customer: [['Tomas Brandt', 'Security Lead'], ['Aiko Mori', 'Compliance Officer'], ['Lena Voss', 'Compliance Officer']], internal: [['Sam Okoro', 'Security Architect']],
     notes: 'An audit is due next quarter. Lead with access reviews and the leaver flow.',
   },
   {
@@ -191,6 +197,8 @@ export async function seedDemoRecords(opts: {
       painId: pain?.id ?? null,
       painLabel: pain?.label ?? null,
       roles: fixture.roles,
+      customerPeople: (fixture.customer ?? []).map(([name, role]) => ({ name, role })),
+      internalPeople: (fixture.internal ?? []).map(([name, role]) => ({ name, role })),
       expectedOutcomes: fixture.outcomes,
       notes: fixture.notes,
       subtypeId: subtype?.id ?? null,

@@ -1521,6 +1521,11 @@ All team-scoped screens require an active team; global sections live under Globa
   suggested meeting is handed to the form in router state, never in the URL.
   Notes attached to a demo (`demo_notes`) must be the owner's own, and a private one is sent only to its author and
   App Admins. Demo Data's planned demos are in `services/demo/demoRecordFixtures.ts`.
+- *(v1.508+)* **Who is on the call** (`src/shared/demoPeople.ts`, `demos/DemoPeopleCard.tsx`, `demos/DemoStartFacts.tsx`):
+  the customer side is `demos.roles` plus names per role (`customer_people`, only for roles the demo lists); our side is the
+  presenter, the Rep and `internal_people`. The Rep is never stored: it is the linked activity's `crm_opp_owner_name`
+  (`DemoCrmContext.repName`), sent under the same rule as the rest of the activity's CRM names. Names are never part of a
+  Demo Template.
 - *(v1.494+)* **Demo Templates** (`routes/demoTemplates.ts`, `src/shared/demoTemplate.ts`, `demos/DemoTemplateBar.tsx`):
   personal, team (leaders manage) or system (App Admins manage), managed on the Plan a Demo form. A new choice on that
   form goes in the template too; apply through `demoTemplateChoices()`. *(v1.498+)* A demo keeps its template's id and name
@@ -2104,6 +2109,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.507.1 (Demos: the wrap-up of a demo into its activity; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.508.0 (Demos: who is on the call by name, and the Rep; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

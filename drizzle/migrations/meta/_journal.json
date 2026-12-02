@@ -1429,6 +1429,13 @@
       "when": 1793900000000,
       "tag": "0203_demo_wrapup",
       "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1793986400000,
+      "tag": "0204_demo_people",
+      "breakpoints": true
     }
   ]
 }

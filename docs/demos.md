@@ -420,6 +420,25 @@ A demo keeps the Subtype of the demo, taken from the Subtypes of the team's demo
 
 Phase 3 is complete with this.
 
+### Who is on the call, by name (v1.508.0)
+
+From Eric's review. A demo's call has two sides (`src/shared/demoPeople.ts`):
+
+- **Customer side**: the roles picked on Plan a Demo (`demos.roles`, the titles), each with the names typed for it
+  (`demos.customer_people`, `{ name, role }`). A name is kept only for a role the demo lists, so taking a role off the
+  demo drops its names. The Overview shows the roles as pills, with a **Titles / Titles and Names** switch
+  (`DemoPeopleCard.tsx`; the choice is a per-reader convenience in localStorage).
+- **Internal**: the presenter (the demo's owner), the **Rep**, and anyone the presenter added on the form
+  (`demos.internal_people`, name and role). The Rep is not stored on the demo: it is the owner of the Opportunity or Deal
+  on the linked activity (`activities.crm_opp_owner_name`, kept by the Salesforce and HubSpot snapshot refresh jobs),
+  sent as `DemoCrmContext.repName` under the same rule as the activity's other CRM names (submitted, or the caller's
+  own). A demo with no linked activity, or one linked to an Account only, has no Rep.
+
+The presenter view's start screen (`DemoStartFacts.tsx`) shows the meeting length, the Opportunity or Deal, the Account
+and the Rep before the clock starts. Names are not part of a Demo Template: a template keeps the roles only.
+
+Not built: picking customer names from the CRM's contacts or from the meeting's attendees.
+
 ## Phase 4: running a demo
 
 ### The presenter view (v1.503.0)

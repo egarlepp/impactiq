@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, CalendarCheck, CalendarPlus, CheckCircle2, Clock, Flame, ListChecks, MonitorPlay, Package, Save, Scissors, Target, Users, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, CalendarCheck, CalendarPlus, CheckCircle2, Clock, Flame, ListChecks, MonitorPlay, Package, Plus, Save, Scissors, Target, Trash2, Users, X, BadgeCheck, Building2 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Button, buttonVariants } from '../ui/button.js'
 import { Input } from '../ui/input.js'
@@ -17,6 +17,9 @@ import {
   type DemoActivityLink, type DemoNoteRef, type DemoPlanningOptions, type DemoSummary, type ExpectedOutcomeKey,
 } from '../../../shared/demoRecord.js'
 import { DemoNotePicker } from './DemoNotePicker.js'
+import {
+  DEMO_CUSTOMER_PEOPLE_MAX, DEMO_INTERNAL_PEOPLE_MAX, DEMO_PERSON_NAME_MAX, DEMO_PERSON_ROLE_MAX, demoCustomerSide, parsePersonNames, type DemoPerson,
+} from '../../../shared/demoPeople.js'
 import { DemoTemplateBar } from './DemoTemplateBar.js'
 import { demoTemplateChoices, type DemoTemplate } from '../../../shared/demoTemplate.js'
 import { groupMeetingsByDay, meetingMinutesBetween, type DemoCalendarResult, type DemoMeetingChoice, type DemoMeetingMeta, type DemoMeetingPrefill } from '../../../shared/demoMeeting.js'
@@ -52,6 +55,11 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting }: {
   const [minutes, setMinutes] = useState<number | null>(demo ? demo.meetingMinutes : activity?.meetingMinutes ?? (fromMeeting ? meetingMinutesBetween(fromMeeting.start, fromMeeting.end) : 60))
   const [productIds, setProductIds] = useState<string[]>(demo?.products.map((p) => p.id) ?? [])
   const [roles, setRoles] = useState<string[]>(demo?.roles ?? [])
+  // Names typed for a role, keyed by the role in lower case: one comma-separated field per role.
+  const [roleNames, setRoleNames] = useState<Record<string, string>>(() => Object.fromEntries(
+    demoCustomerSide(demo?.roles ?? [], demo?.customerPeople ?? []).filter((r) => r.names.length > 0).map((r) => [r.role.toLowerCase(), r.names.join(', ')]),
+  ))
+  const [internalPeople, setInternalPeople] = useState<DemoPerson[]>(demo?.internalPeople ?? [])
   const [painId, setPainId] = useState<string | null>(demo?.painId ?? null)
   // The Subtype of the demo: a new demo planned from an activity starts with that activity's.
   const [subtypeId, setSubtypeId] = useState<string | null>(demo ? demo.subtypeId : activity?.subtypeId ?? null)
@@ -204,6 +212,8 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting }: {
       // An unchanged pain is not sent, so a label kept from a deleted pain survives the save.
       ...(painGone ? {} : { painId }),
       roles,
+      customerPeople: roles.flatMap((role) => parsePersonNames(roleNames[role.toLowerCase()] ?? '').map((name) => ({ name: name.slice(0, DEMO_PERSON_NAME_MAX), role }))).slice(0, DEMO_CUSTOMER_PEOPLE_MAX),
+      internalPeople: internalPeople.map((p) => ({ name: p.name.trim(), role: p.role.trim() })).filter((p) => p.name),
       expectedOutcomes: outcomes,
       expectedOutcomeOther: outcomes.includes('other') ? outcomeOther.trim() : '',
       notes,
@@ -372,21 +382,64 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting }: {
 
           <section className={CARD}>
             <h2 className={SECTION_TITLE}><Users className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.form.field_roles')}</h2>
+            <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"><Building2 className="h-3.5 w-3.5" />{t('demos.people.customer')}</p>
+            <p className={cn(HINT, 'mb-2')}>{t('demos.people.customer_hint')}</p>
             {roleGroups.length === 0 && extraRoles.length === 0 && <p className={HINT}>{t('demos.form.no_roles')}</p>}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {[...roleGroups.map((g) => ({ group: g.group, labels: g.roles.map((r) => r.label) })), ...(extraRoles.length > 0 ? [{ group: t('demos.form.roles_earlier'), labels: extraRoles }] : [])].map((g) => (
                 <fieldset key={g.group || '-'}>
                   <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{g.group || t('demos.form.roles_other')}</legend>
                   <div className="flex flex-col gap-1">
-                    {g.labels.map((label) => (
-                      <label key={label} className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-                        <input type="checkbox" className={CHECK} checked={roles.some((r) => r.toLowerCase() === label.toLowerCase())} onChange={() => toggleRole(roles.find((r) => r.toLowerCase() === label.toLowerCase()) ?? label)} />
-                        {label}
-                      </label>
-                    ))}
+                    {g.labels.map((label) => {
+                      const checked = roles.some((r) => r.toLowerCase() === label.toLowerCase())
+                      return (
+                        <div key={label} className="flex flex-col gap-1">
+                          <label className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+                            <input type="checkbox" className={CHECK} checked={checked} onChange={() => toggleRole(roles.find((r) => r.toLowerCase() === label.toLowerCase()) ?? label)} />
+                            {label}
+                          </label>
+                          {checked && (
+                            <Input
+                              className="ml-6 h-7 w-auto text-xs"
+                              value={roleNames[label.toLowerCase()] ?? ''}
+                              onChange={(e) => setRoleNames((m) => ({ ...m, [label.toLowerCase()]: e.target.value }))}
+                              placeholder={t('demos.people.names_placeholder')}
+                              aria-label={t('demos.people.names_label', { role: label })}
+                            />
+                          )}
+                        </div>
+                      )
+                    })}
                   </div>
                 </fieldset>
               ))}
+            </div>
+
+            <div className="mt-4 border-t border-gray-200 pt-3 dark:border-gray-700">
+              <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"><BadgeCheck className="h-3.5 w-3.5" />{t('demos.people.internal')}</p>
+              <p className={cn(HINT, 'mb-2')}>{t('demos.people.internal_hint')}</p>
+              <div className="flex flex-col gap-1.5">
+                {internalPeople.map((p, i) => (
+                  <div key={i} className="flex flex-wrap items-center gap-1.5">
+                    <Input
+                      className="h-8 min-w-0 flex-1 text-sm" value={p.name} maxLength={DEMO_PERSON_NAME_MAX}
+                      onChange={(e) => setInternalPeople((list) => list.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
+                      placeholder={t('demos.people.person_name')} aria-label={t('demos.people.person_name')}
+                    />
+                    <Input
+                      className="h-8 min-w-0 flex-1 text-sm" value={p.role} maxLength={DEMO_PERSON_ROLE_MAX}
+                      onChange={(e) => setInternalPeople((list) => list.map((x, j) => (j === i ? { ...x, role: e.target.value } : x)))}
+                      placeholder={t('demos.people.person_role')} aria-label={t('demos.people.person_role')}
+                    />
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setInternalPeople((list) => list.filter((_, j) => j !== i))} title={t('common.remove')} aria-label={t('common.remove')}>
+                      <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              <Button type="button" size="sm" variant="outline" className="mt-2" disabled={internalPeople.length >= DEMO_INTERNAL_PEOPLE_MAX} onClick={() => setInternalPeople((list) => [...list, { name: '', role: '' }])}>
+                <Plus className="h-3.5 w-3.5" />{t('demos.people.add_person')}
+              </Button>
             </div>
           </section>
 

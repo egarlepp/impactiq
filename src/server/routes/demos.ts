@@ -20,6 +20,9 @@ import {
   cleanFollowUps, DEMO_FOLLOW_UP_TEXT_MAX, DEMO_FOLLOW_UPS_MAX, DEMO_NEXT_STEP_MAX, DEMO_OUTCOME_KEYS, DEMO_OUTCOME_SUMMARY_MAX, isDemoOutcomeKey,
 } from '../../shared/demoReview.js'
 import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
+import {
+  cleanCustomerPeople, cleanInternalPeople, DEMO_CUSTOMER_PEOPLE_MAX, DEMO_INTERNAL_PEOPLE_MAX, DEMO_PERSON_NAME_MAX, DEMO_PERSON_ROLE_MAX,
+} from '../../shared/demoPeople.js'
 import { demoTemplatesRouter, readableDemoTemplate } from './demoTemplates.js'
 import { demoLibraryRouter } from './demoLibrary.js'
 import { demoRunRouter } from './demoRun.js'
@@ -68,6 +71,9 @@ const productIds = z.array(uuid).min(1).max(MAX_DEMO_PRODUCTS)
 const meetingMinutes = z.number().int().min(MIN_MEETING_MINUTES).max(MAX_MEETING_MINUTES).nullable()
 const scheduledStart = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v))).nullable()
 const roles = z.array(z.string().max(DEMO_LABEL_MAX)).max(DEMO_ROLES_PER_DEMO_MAX)
+const person = z.object({ name: z.string().max(DEMO_PERSON_NAME_MAX), role: z.string().max(DEMO_PERSON_ROLE_MAX).default('') })
+const customerPeople = z.array(person).max(DEMO_CUSTOMER_PEOPLE_MAX)
+const internalPeople = z.array(person).max(DEMO_INTERNAL_PEOPLE_MAX)
 const expectedOutcomes = z.array(z.enum(EXPECTED_OUTCOME_KEYS)).max(EXPECTED_OUTCOME_KEYS.length)
 const expectedOutcomeOther = z.string().trim().max(DEMO_OUTCOME_OTHER_MAX)
 const notes = z.string().max(DEMO_NOTES_MAX)
@@ -85,6 +91,8 @@ const createSchema = z.object({
   scheduledStart: scheduledStart.default(null),
   painId: uuid.nullable().default(null),
   roles: roles.default([]),
+  customerPeople: customerPeople.default([]),
+  internalPeople: internalPeople.default([]),
   expectedOutcomes: expectedOutcomes.default([]),
   expectedOutcomeOther: expectedOutcomeOther.default(''),
   notes: notes.default(''),
@@ -99,7 +107,7 @@ const createSchema = z.object({
   calendarBlock: z.boolean().default(false),
 })
 const patchSchema = z.object({
-  title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, expectedOutcomes, expectedOutcomeOther, notes, noteIds, templateId: uuid.nullable(), subtypeId: uuid.nullable(),
+  title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, customerPeople, internalPeople, expectedOutcomes, expectedOutcomeOther, notes, noteIds, templateId: uuid.nullable(), subtypeId: uuid.nullable(),
   outlookEventId, calendarBlock: z.boolean(),
 }).partial()
 
@@ -178,7 +186,7 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
       id: activities.id, userId: activities.userId, status: activities.status, effortHours: activities.effortHours,
       whatType: activities.crmWhatType, whatName: activities.crmWhatName, accountName: activities.crmAccountName,
       subtypeId: activities.subtypeId, subtypeName: activities.subtypeName,
-      whatId: activities.crmWhatId, acv: activities.acv,
+      whatId: activities.crmWhatId, acv: activities.acv, repName: activities.crmOppOwnerName,
     }).from(activities).where(inArray(activities.id, activityIds)),
   ])
   const ownerName = new Map(owners.map((o) => [o.id, o.name]))
@@ -203,6 +211,8 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     painId: r.painId,
     painLabel: r.painLabel,
     roles: r.roles,
+    customerPeople: cleanCustomerPeople(r.customerPeople, r.roles),
+    internalPeople: cleanInternalPeople(r.internalPeople),
     expectedOutcomes: cleanExpectedOutcomes(r.expectedOutcomes),
     expectedOutcomeOther: r.expectedOutcomeOther,
     notes: r.notes,
@@ -217,7 +227,7 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     subtypeName: a?.subtypeName ?? r.subtypeName,
     subtypeFromActivity: !!a?.subtypeName,
     effortHours: a ? Number(a.effortHours) : null,
-    crm: a && (a.whatName || a.accountName) ? { whatType: a.whatType, whatName: a.whatName, accountName: a.accountName } : null,
+    crm: a && (a.whatName || a.accountName) ? { whatType: a.whatType, whatName: a.whatName, accountName: a.accountName, repName: a.whatType === 'Opportunity' ? a.repName : null } : null,
     pipeline: a ? pipelineOf(a) : null,
     runStartedAt: r.runStartedAt ? r.runStartedAt.toISOString() : null,
     runEndedAt: r.runEndedAt ? r.runEndedAt.toISOString() : null,
@@ -447,6 +457,8 @@ demosRouter.post('/', async (req, res) => {
       painId: body.painId,
       painLabel,
       roles: cleanDemoRoles(body.roles),
+      customerPeople: cleanCustomerPeople(body.customerPeople, cleanDemoRoles(body.roles)),
+      internalPeople: cleanInternalPeople(body.internalPeople),
       expectedOutcomes: outcomes,
       expectedOutcomeOther: outcomes.includes('other') ? body.expectedOutcomeOther : '',
       notes: body.notes,
@@ -771,6 +783,7 @@ demosRouter.patch('/:id', async (req, res) => {
   const hadBlock = row.outlookBlock && !!row.outlookEventId && !row.activityId && !dropBlock
   const wantsBlock = !row.activityId && !onMeeting && (body.calendarBlock ?? hadBlock) && !!nextStart && nextMinutes !== null
   if (hadBlock && !wantsBlock) dropBlock = row.outlookEventId
+  const nextRoles = body.roles === undefined ? undefined : cleanDemoRoles(body.roles)
   const changes = definedEntries({
     title: body.title,
     meetingMinutes: minutes,
@@ -779,7 +792,10 @@ demosRouter.patch('/:id', async (req, res) => {
     outlookBlock: dropBlock || eventId !== undefined ? false : undefined,
     painId: painLabel === undefined ? undefined : body.painId,
     painLabel,
-    roles: body.roles === undefined ? undefined : cleanDemoRoles(body.roles),
+    roles: nextRoles,
+    // Names follow the roles: a role taken off the demo takes its names with it.
+    customerPeople: body.customerPeople === undefined && nextRoles === undefined ? undefined : cleanCustomerPeople(body.customerPeople ?? row.customerPeople, nextRoles ?? row.roles),
+    internalPeople: body.internalPeople === undefined ? undefined : cleanInternalPeople(body.internalPeople),
     expectedOutcomes: outcomes,
     expectedOutcomeOther: keepsOther ? body.expectedOutcomeOther : '',
     notes: body.notes,
