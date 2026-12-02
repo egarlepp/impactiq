@@ -18,6 +18,7 @@ const product = (extra: Partial<DemoLibraryProduct> = {}): DemoLibraryProduct =>
   objections: [{ id: 'o1', productId: 'p1', position: 0, question: 'Is it expensive?', answer: 'Priced per site.', updatedAt: '' }],
   competitors: [{ id: 'c1', productId: 'p1', position: 0, competitor: 'Globex', points: [{ headline: 'No agents', detail: 'Nothing to install' }], updatedAt: '' }],
   rescue: [{ id: 'r1', question: 'Does it work offline?', answer: 'It syncs later.', keywords: ['air gap'] }],
+  docs: false,
   ...extra,
 })
 

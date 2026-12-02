@@ -19,13 +19,14 @@ import { Textarea } from '../ui/textarea.js'
 import { rescueScore, type DiscoveryImpactType } from '../../../shared/demoContent.js'
 import type { DemoDetail } from '../../../shared/demoRecord.js'
 import type { DemoStep } from '../../../shared/demoSteps.js'
-import { splitDocSnippet, type DocSearchHit } from '../../../shared/docSources.js'
+import type { DocSearchHit } from '../../../shared/docSources.js'
 import {
   cleanRunState, DEMO_RUN_STEP_NOTE_MAX, formatRunClock, runElapsedSeconds, runPace, runPausedSeconds,
   type DemoRun, type DemoRunAskResult, type DemoRunRescue, type DemoRunState, type DemoRunView, type RunPace,
 } from '../../../shared/demoRun.js'
 import { CARD, ERROR_BOX, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL } from './demoUi.js'
 import { DemoStartFacts } from './DemoStartFacts.js'
+import { DocHitCard } from './DocHits.js'
 import { useFloatingWindow, useRunAutosave, useRunChannel, useStepClock, type RunSaveState } from './useDemoRun.js'
 
 // The presenter view (docs/demos.md, phase 4): the owner starts the demo and
@@ -282,17 +283,6 @@ function StepBody({ step }: { step: DemoStep }) {
   )
 }
 
-/** A documentation passage with the matched words marked. */
-function DocSnippet({ text }: { text: string }) {
-  return (
-    <>
-      {splitDocSnippet(text).map((part, i) => (part.match
-        ? <mark key={i} className="rounded bg-amber-100 px-0.5 text-gray-900 dark:bg-amber-500/30 dark:text-amber-100">{part.text}</mark>
-        : <span key={i}>{part.text}</span>))}
-    </>
-  )
-}
-
 type DocLookup = { state: 'idle' | 'loading' | 'done' | 'error'; hits: DocSearchHit[] }
 type AiAnswer = { state: 'idle' | 'loading' } | { state: 'done'; result: DemoRunAskResult } | { state: 'error'; error: string }
 
@@ -404,18 +394,7 @@ function RescuePanel({ demoId, rescue, docs, ask: canAsk, inputRef }: {
           {found.state === 'loading' && <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"><Spinner className="h-3.5 w-3.5" />{t('demos.run.rescue_docs_loading')}</div>}
           {found.state === 'error' && <p className="flex items-center gap-2 text-sm text-rose-700 dark:text-rose-300"><AlertCircle className="h-3.5 w-3.5 shrink-0" />{t('demos.run.rescue_docs_error')}</p>}
           {found.state === 'done' && found.hits.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">{t('demos.run.rescue_docs_none')}</p>}
-          {found.hits.map((hit) => (
-            <div key={hit.chunkId} className="rounded-lg border border-sky-200 bg-sky-50/60 p-3 dark:border-sky-900 dark:bg-sky-950/30">
-              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{hit.heading || hit.title}</p>
-              <p className="mt-1 text-sm text-gray-700 dark:text-gray-300"><DocSnippet text={hit.snippet} /></p>
-              <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
-                <span>{hit.heading ? `${hit.title} · ${hit.sourceName}` : hit.sourceName}</span>
-                <a href={hit.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline dark:text-indigo-300">
-                  <ExternalLink className="h-3 w-3" />{t('demos.run.rescue_docs_open')}
-                </a>
-              </p>
-            </div>
-          ))}
+          {found.hits.map((hit) => <DocHitCard key={hit.chunkId} hit={hit} />)}
         </section>
       )}
       {rescue.length > 0 && (

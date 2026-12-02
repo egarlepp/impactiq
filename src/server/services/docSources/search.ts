@@ -1,6 +1,6 @@
-import { and, eq, sql, type SQL } from 'drizzle-orm'
+import { and, eq, inArray, sql, type SQL } from 'drizzle-orm'
 import { db } from '../../db/index.js'
-import { docChunks, docPages, docSources } from '../../../../drizzle/schema.js'
+import { docChunks, docPages, docSourceProducts, docSources } from '../../../../drizzle/schema.js'
 import {
   DOC_SEARCH_LIMIT_DEFAULT, DOC_SEARCH_LIMIT_MAX, DOC_SEARCH_QUERY_MAX, DOC_SNIPPET_END, DOC_SNIPPET_START, type DocSearchHit,
 } from '../../../shared/docSources.js'
@@ -44,6 +44,18 @@ export async function docsAvailable(productIds: readonly string[]): Promise<bool
     .where(and(eq(docSources.enabled, true), sql`${docSources.pageCount} > 0`, sourceScope({ productIds })))
     .limit(1)
   return !!row
+}
+
+/** Which of these products copied documentation covers: the same answer as `docsAvailable([id])` for each, in two queries. */
+export async function productsWithDocs(productIds: readonly string[]): Promise<Set<string>> {
+  if (productIds.length === 0) return new Set()
+  const live = and(eq(docSources.enabled, true), sql`${docSources.pageCount} > 0`)
+  const [forAll] = await db.select({ id: docSources.id }).from(docSources).where(and(live, eq(docSources.allProducts, true))).limit(1)
+  if (forAll) return new Set(productIds)
+  const rows = await db.selectDistinct({ productId: docSourceProducts.productId }).from(docSourceProducts)
+    .innerJoin(docSources, eq(docSources.id, docSourceProducts.sourceId))
+    .where(and(live, inArray(docSourceProducts.productId, [...productIds])))
+  return new Set(rows.map((r) => r.productId))
 }
 
 export async function searchDocs(query: string, opts: DocSearchOptions = {}): Promise<DocSearchHit[]> {

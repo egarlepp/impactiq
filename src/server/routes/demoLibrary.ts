@@ -6,15 +6,49 @@ import {
   demoCompetitorCards, demoDiscoveryQuestions, demoObjections, demoRescueAnswerProducts, demoRescueAnswers, demoSteps, productTeams, products,
 } from '../../../drizzle/schema.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
-import type { DemoLibraryProduct, DemoLibraryRescue } from '../../shared/demoLibrary.js'
+import { rateLimit } from '../middleware/rate-limit.js'
+import { productsWithDocs, searchDocs } from '../services/docSources/search.js'
+import { DEMO_LIBRARY_DOC_HITS, DEMO_LIBRARY_QUERY_MAX, type DemoLibraryProduct, type DemoLibraryRescue } from '../../shared/demoLibrary.js'
 
 // The Demo Library (docs/demos.md, phase 3), mounted at /api/demos/library
 // behind the Demos switch and the "demos" page key (routes/demos.ts). Read
 // only: a team's published products with all of their demo content. Draft and
 // retired products are never sent, the same as on the Plan a Demo form.
+// No AI call anywhere: the content is searched in the browser, and the copied
+// documentation (v1.512.0) with Postgres full-text search.
 export const demoLibraryRouter = Router()
 
 const uuid = z.string().uuid()
+
+// GET /api/demos/library/docs?teamId=&productId=&q= — the library's search
+// carried into the copied documentation: the sources for one published product
+// of the team (plus the ones for every product), or without `productId` for all
+// of the team's published products. Asked for on a click or Enter, never while
+// typing.
+const docSearchLimit = rateLimit({ windowMs: 60_000, max: 40, keyFn: (req) => req.user!.id })
+demoLibraryRouter.get('/docs', docSearchLimit, async (req, res) => {
+  const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined)
+  const parsed = z.object({
+    teamId: uuid,
+    productId: uuid.optional(),
+    q: z.string().trim().min(1).max(DEMO_LIBRARY_QUERY_MAX),
+  }).safeParse({ teamId: str(req.query.teamId), productId: str(req.query.productId), q: str(req.query.q) })
+  if (!parsed.success) { res.status(400).json({ data: null, error: 'errors.demos.demo_invalid', meta: {} }); return }
+  if (!(await getAccessibleTeamIds(req.user!.id)).includes(parsed.data.teamId)) {
+    res.status(403).json({ data: null, error: 'errors.forbidden', meta: {} })
+    return
+  }
+  const published = (await db.select({ id: products.id }).from(products)
+    .innerJoin(productTeams, eq(productTeams.productId, products.id))
+    .where(and(eq(productTeams.teamId, parsed.data.teamId), eq(products.demoStatus, 'published')))).map((p) => p.id)
+  // Only a product the library shows this team: a draft, retired or other team's product answers like a missing one.
+  if (parsed.data.productId && !published.includes(parsed.data.productId)) {
+    res.status(404).json({ data: null, error: 'errors.not_found', meta: {} })
+    return
+  }
+  const productIds = parsed.data.productId ? [parsed.data.productId] : published
+  res.json({ data: await searchDocs(parsed.data.q, { productIds, limit: DEMO_LIBRARY_DOC_HITS }), error: null, meta: {} })
+})
 
 // GET /api/demos/library?teamId=
 demoLibraryRouter.get('/', async (req, res) => {
@@ -35,7 +69,7 @@ demoLibraryRouter.get('/', async (req, res) => {
   const ids = productRows.map((p) => p.id)
   if (ids.length === 0) { res.json({ data: [], error: null, meta: {} }); return }
 
-  const [steps, discovery, objections, competitors, answers, answerLinks] = await Promise.all([
+  const [steps, discovery, objections, competitors, answers, answerLinks, withDocs] = await Promise.all([
     db.select().from(demoSteps).where(inArray(demoSteps.productId, ids)).orderBy(asc(demoSteps.position)),
     db.select().from(demoDiscoveryQuestions).where(inArray(demoDiscoveryQuestions.productId, ids)).orderBy(asc(demoDiscoveryQuestions.position)),
     db.select().from(demoObjections).where(inArray(demoObjections.productId, ids)).orderBy(asc(demoObjections.position)),
@@ -45,6 +79,7 @@ demoLibraryRouter.get('/', async (req, res) => {
       keywords: demoRescueAnswers.keywords, allProducts: demoRescueAnswers.allProducts,
     }).from(demoRescueAnswers).orderBy(asc(demoRescueAnswers.question)),
     db.select().from(demoRescueAnswerProducts).where(inArray(demoRescueAnswerProducts.productId, ids)),
+    productsWithDocs(ids),
   ])
   const iso = <T extends { updatedAt: Date }>(r: T): Omit<T, 'updatedAt'> & { updatedAt: string } => ({ ...r, updatedAt: r.updatedAt.toISOString() })
   const linked = new Map<string, Set<string>>()
@@ -61,6 +96,7 @@ demoLibraryRouter.get('/', async (req, res) => {
     objections: objections.filter((o) => o.productId === p.id).map((o) => iso(o)),
     competitors: competitors.filter((c) => c.productId === p.id).map((c) => iso(c)),
     rescue: rescueFor(p.id),
+    docs: withDocs.has(p.id),
   }))
   res.json({ data, error: null, meta: {} })
 })

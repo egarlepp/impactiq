@@ -618,7 +618,7 @@ In the presenter view, **Find** in Rescue Me also searches the copied documentat
   an empty list leaves only the sources for every product.
 - The panel lists saved answers first, then **From the documentation**: heading, the passage with matched words marked
   (`splitDocSnippet()`), the page and source names and a link that opens the page in a new tab.
-- Not done yet: the same search in the Demo Library.
+- The same search is in the Demo Library since v1.512.0 (below).
 
 ### Ask AI in Rescue Me (v1.511.0)
 
@@ -641,8 +641,24 @@ presenter view.
 - **Nothing is stored:** not the question, not the answer. The usage log keeps the usual `ai_requests` row.
 - Not tested against a real provider: the tests mock the provider call.
 
+### Documentation search in the Demo Library (v1.512.0)
+
+The library's own search still runs in the browser as you type. The copied documentation is searched on the server,
+and only when asked. **No AI call.**
+
+- `GET /api/demos/library` adds `docs: boolean` per product (`productsWithDocs()` in `services/docSources/search.ts`,
+  two queries for the whole list, the same rule as `docsAvailable()`).
+- `GET /api/demos/library/docs?teamId=&productId=&q=` (`routes/demoLibrary.ts`): `searchDocs()` with at most
+  `DEMO_LIBRARY_DOC_HITS` (6) passages. With `productId` it reads that product's sources and the ones for every
+  product; without it, all of the team's published products. A draft, retired or other team's product answers 404.
+  Same team check as the library, 40 requests a minute per person.
+- `demos/LibraryDocs.tsx`: shown under a product's content while a search is typed and the product has `docs`, and in
+  place of the empty product pane when the search leaves no product but some product has `docs`. It searches on the
+  button or on Enter in the search box, never while typing, and clears when the words or the product change.
+- `demos/DocHits.tsx` (`DocHitCard`, `DocSnippet`) draws a passage for both this page and Rescue Me.
+
 ## Phases still to build
-5. **The rest of phase 5:** the documentation search in the Demo Library, the prep brief, CriteriaIQ project requests.
+5. **The rest of phase 5:** the prep brief, CriteriaIQ project requests.
 6. **Call Transcripts:** one provider at a time (Gong, Kaia, Granola or Microsoft Teams), switchable. The provider's name in the text is already `{{transcriptProvider}}` (v1.500.1), so this phase only has to add ids to `src/shared/transcriptProvider.ts` and call `applyTranscriptWording()`.
 7. **Demos dashboards** (the per-person table is for leaders only), event webhooks and MCP tools.
 8. **Presenter extras:** phone companion, privacy key, offline queue.

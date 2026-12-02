@@ -19,9 +19,13 @@ export interface DemoLibraryProduct extends DemoProductRef {
   competitors: DemoCompetitorCard[]
   /** Rescue Me answers for every product, or linked to this one. */
   rescue: DemoLibraryRescue[]
+  /** Copied documentation covers this product (v1.512.0), so the library's search can be carried into it. */
+  docs: boolean
 }
 
 export const DEMO_LIBRARY_QUERY_MAX = 200
+/** The most documentation passages the library shows for one search. */
+export const DEMO_LIBRARY_DOC_HITS = 6
 
 /** The words of a search, lower case. */
 export function libraryWords(query: string): string[] {
