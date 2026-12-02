@@ -316,7 +316,7 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
             <DemoButton
               slot="rail"
               start={suggestion.start} end={suggestion.end}
-              demoId={suggestion.demoId ?? null} needsReview={!!suggestion.demoNeedsReview}
+              demoId={suggestion.demoId ?? null} needsReview={!!suggestion.demoNeedsReview} reviewed={!!suggestion.demoReviewed}
               planTo="/demos/new"
               planState={{ teamId, meeting: { id: suggestion.outlookEventId, title: isPrivate ? null : suggestion.subject, start: suggestion.start, end: suggestion.end } }}
             />
@@ -413,7 +413,7 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
             <DemoButton
               slot="title"
               start={suggestion.start} end={suggestion.end}
-              demoId={suggestion.demoId ?? null} needsReview={!!suggestion.demoNeedsReview}
+              demoId={suggestion.demoId ?? null} needsReview={!!suggestion.demoNeedsReview} reviewed={!!suggestion.demoReviewed}
               planTo="/demos/new"
               planState={{ teamId, meeting: { id: suggestion.outlookEventId, title: isPrivate ? null : suggestion.subject, start: suggestion.start, end: suggestion.end } }}
             />

@@ -191,7 +191,11 @@ Phase 2 is complete with this.
   `SuggestedActivityCard`): shown to the owner when Demos is on, the (suggested) type is a demo type and they have the
   `demos` page. It has two slots (v1.507.1, from Eric's review): only the Plan Demo pill sits in the card's time column, under the times (`slot="rail"`, `TimeRail` children; a long label wraps inside the pill because the column is narrow), and a planned demo's monitor icon or Start Demo pill sits in the title row, right of the transcripts icon (`slot="title"`). With no demo it is the **Plan Demo** pill (monitor-activity icon), whatever the time. With a demo the
   pill gives way to a monitor-check icon with a hover message that opens the demo; it is filled in the review colour
-  while `demoNeedsReview()` holds and then opens the Review tab. In the hour before the meeting it is the Start Demo
+  while `demoNeedsReview()` holds and then opens the Review tab. Since v1.509.2 the icon takes the team board's color
+  for the demo's status (`demoCardStage()` in `src/shared/demoBoard.ts`: Planning sky, Ready amber, Reviewed emerald;
+  Needs review keeps the filled red), its hover text starts with that status (`demos.activity.status_hint`), and it is
+  sized and spaced like the notes and transcripts icons. The two list routes send `demoReviewed` beside
+  `demoNeedsReview`; Ready here means the meeting starts today or earlier, in the reader's own time zone. In the hour before the meeting it is the Start Demo
   pill, which opens the presenter view (v1.503.0, phase 4).
 - **From a logged activity** the pill opens `/demos/new?activityId=`. **From a suggested meeting** (not logged yet) it
   opens `/demos/new` with the meeting in the router's state (`DemoMeetingPrefill`, never in the URL; a private

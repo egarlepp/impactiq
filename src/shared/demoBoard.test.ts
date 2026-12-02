@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { demoBoardColumn, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, previousQuarterBounds, quarterBounds, recentDemos, weekBounds } from './demoBoard.js'
+import { demoBoardColumn, demoCardStage, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, previousQuarterBounds, quarterBounds, recentDemos, weekBounds } from './demoBoard.js'
 import { cleanFollowUps, followUpProgress } from './demoReview.js'
 import type { DemoSummary } from './demoRecord.js'
 
@@ -137,3 +137,15 @@ describe('quarterBounds with the fiscal calendar', () => {
   })
 })
 
+describe('demoCardStage', () => {
+  const now = new Date(2026, 11, 2, 10, 0)
+  const at = (days: number, hour = 14) => new Date(2026, 11, 2 + days, hour, 0).toISOString()
+  it('follows the board: reviewed, needs review, ready today, planning later', () => {
+    expect(demoCardStage({ reviewed: true, needsReview: false, start: at(-3) }, now)).toBe('reviewed')
+    expect(demoCardStage({ reviewed: false, needsReview: true, start: at(-1) }, now)).toBe('needs_review')
+    expect(demoCardStage({ reviewed: false, needsReview: false, start: at(0) }, now)).toBe('ready')
+    expect(demoCardStage({ reviewed: false, needsReview: false, start: at(0, 9) }, now)).toBe('ready')
+    expect(demoCardStage({ reviewed: false, needsReview: false, start: at(1) }, now)).toBe('planning')
+    expect(demoCardStage({ reviewed: false, needsReview: false, start: 'nope' }, now)).toBe('planning')
+  })
+})

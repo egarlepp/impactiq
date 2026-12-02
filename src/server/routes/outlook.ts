@@ -404,7 +404,7 @@ outlookRouter.get('/suggestions', async (req, res) => {
   // a demo type offers Plan a Demo or opens its demo. Never for someone else's calendar.
   const demoByEvent = targetUserId === callerId && unlinked.length > 0 && await isDemosEnabled()
     ? await demoStateOnMeetings(callerId, unlinked.map((e) => e.id))
-    : new Map<string, { demoId: string; needsReview: boolean }>()
+    : new Map<string, { demoId: string; needsReview: boolean; reviewed: boolean }>()
 
   const suggestions = await Promise.all(unlinked.map(async (e, i) => {
     let result = ruleResults[i] ?? null
@@ -448,6 +448,7 @@ outlookRouter.get('/suggestions', async (req, res) => {
       suggestedActivityTypeIsDemo: type?.isDemoType ?? false,
       demoId: demoByEvent.get(e.id)?.demoId ?? null,
       demoNeedsReview: demoByEvent.get(e.id)?.needsReview ?? false,
+      demoReviewed: demoByEvent.get(e.id)?.reviewed ?? false,
       suggestionSource: result?.source ?? 'none',
       suggestionConfidence: result?.confidence ?? 0,
       matchedKeywords: result?.matchedKeywords ?? null,

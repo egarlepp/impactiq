@@ -797,9 +797,12 @@ activitiesRouter.get('/', async (req, res) => {
   const demoIdByActivity = new Map<string, string>()
   // v1.502.0: whether that demo is waiting for its review, which lights the card's demo icon.
   const demoReviewByActivity = new Set<string>()
+  // v1.509.2: whether it was reviewed, which colors the icon with the others.
+  const demoReviewedByActivity = new Set<string>()
   for (const d of demoRows) {
     if (!d.activityId) continue
     demoIdByActivity.set(d.activityId, d.id)
+    if (d.status === 'completed' || d.status === 'abandoned') demoReviewedByActivity.add(d.activityId)
     if (demoNeedsReview({ status: d.status, scheduledStart: d.scheduledStart ? d.scheduledStart.toISOString() : null, meetingMinutes: d.meetingMinutes, runStartedAt: d.runStartedAt?.toISOString() ?? null, runEndedAt: d.runEndedAt?.toISOString() ?? null })) demoReviewByActivity.add(d.activityId)
   }
 
@@ -808,6 +811,7 @@ activitiesRouter.get('/', async (req, res) => {
     activityTypeIsDemo: r.activityTypeIsDemo ?? false,
     demoId: demoIdByActivity.get(r.id) ?? null,
     demoNeedsReview: demoReviewByActivity.has(r.id),
+    demoReviewed: demoReviewedByActivity.has(r.id),
     // Coalesce type fields for orphaned rows (leftJoin can yield nulls) so the
     // client renders a placeholder instead of breaking.
     activityTypeName: r.activityTypeName ?? '(Unknown type)',

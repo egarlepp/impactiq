@@ -15,6 +15,7 @@ export interface Suggestion {
   suggestedActivityTypeIsDemo?: boolean
   demoId?: string | null
   demoNeedsReview?: boolean
+  demoReviewed?: boolean
   // v1.243.0: 'user_keyword' = the viewer's OWN Non-Activity subject keywords
   // (My Settings → Data & Templates), as distinct from 'keyword' which means a
   // team rule in Admin → Keyword Rules. Kept separate so the card can point at

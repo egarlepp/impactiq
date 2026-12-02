@@ -15,6 +15,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.509.2',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'improvement', text: "Activities: a planned demo's icon takes the color of the demo's status (Planning, Ready, Reviewed) and stays filled red while it needs its review. Its hover text starts with the status, and it sits closer to the transcripts icon." },
+    ],
+  },
+  {
     version: '1.509.1',
     date: '2026-12-02',
     highlights: [

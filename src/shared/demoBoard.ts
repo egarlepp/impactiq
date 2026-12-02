@@ -159,6 +159,19 @@ export function demoBoardColumn(d: Timed, now: Date = new Date()): DemoBoardColu
   return startsToday || demoPhase(d.scheduledStart, d.meetingMinutes, now) === 'start' ? 'ready' : 'planning'
 }
 
+/**
+ * The same four states for the demo icon on an Activities card (v1.509.2), which
+ * has the meeting's times and two flags from the server instead of the demo itself.
+ */
+export function demoCardStage(d: { reviewed: boolean; needsReview: boolean; start: string }, now: Date = new Date()): DemoBoardColumn {
+  if (d.reviewed) return 'reviewed'
+  if (d.needsReview) return 'needs_review'
+  const ms = Date.parse(d.start)
+  if (Number.isNaN(ms)) return 'planning'
+  const today = dayStart(now)
+  return ms < today + DAY_MS ? 'ready' : 'planning'
+}
+
 export function groupDemosForBoard<T extends Timed>(demos: readonly T[], now: Date = new Date()): Record<DemoBoardColumn, T[]> {
   const out: Record<DemoBoardColumn, T[]> = { planning: [], ready: [], needs_review: [], reviewed: [] }
   for (const d of demos) out[demoBoardColumn(d, now)].push(d)
