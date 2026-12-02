@@ -657,8 +657,38 @@ and only when asked. **No AI call.**
   button or on Enter in the search box, never while typing, and clears when the words or the product change.
 - `demos/DocHits.tsx` (`DocHitCard`, `DocSnippet`) draws a passage for both this page and Rescue Me.
 
+### The prep brief (v1.513.0)
+
+On a demo's Overview, **Write Prep Brief** asks the AI Assistant for a short brief: a summary of where things stand
+and what the demo has to achieve, what to focus on, what to watch for and questions to ask. **One AI call per click**
+(AI feature `demo_brief`), through `runAi()` under the team's AI switch and monthly limit.
+
+- **Routes** (`routes/demoBrief.ts`, mounted at `/api/demos/:id/brief`). `GET` returns `DemoBriefView`
+  (`src/shared/demoBrief.ts`): the stored brief and whether a new one can be written, with the reason when not. It
+  calls no provider. `POST { language }` writes one (4 a minute per person) and stores it.
+- **Owner only.** Anyone else who can read the demo gets `{ visible: false }` and a 403 on `POST`. The brief is
+  written from the owner's attached notes, private ones included, so it is never part of `GET /api/demos/:id`.
+- **What it reads** (`briefMaterial()` in `services/demos/prepBrief.ts`), all of it already in ImpactIQ: the title,
+  time, length and Subtype; the products with their taglines; the pain, the roles with names, the expected outcomes and
+  the presenter's notes; the planned steps and the ones cut for time (`buildDemoPlan()`); from the linked activity,
+  when it is submitted or the owner's own, the Account, Opportunity, stage, Rep and Project; the last 12 earlier
+  activities on that Opportunity or Account (the History tab's read rule: the owner's own, and submitted ones in teams
+  they can see), without the subject of a private meeting; the owner's own earlier reviewed demos on those activities
+  (outcome, summary, next step); up to five attached notes of their own; up to eight of the products' discovery
+  questions. No transcript, no CRM, calendar or call-recording request.
+- **Stored** in `demos.prep_brief` (jsonb) and `prep_brief_at` (migration 0206), so opening the demo again spends no
+  call. Write Again replaces it. Writing a brief does not change `updated_at`. The Rescue Me answer and the wrap-up
+  draft are not stored; this is, because it is read several times before a meeting.
+- **When it is not offered:** a demo with no products (`no_products`, no call is spent), a demo whose run has ended or
+  that is completed or abandoned (`closed`; a brief written before stays readable), and the usual AI reasons (team
+  switch off, no provider, budget, the Demo Data team).
+- **Language:** the app language the owner is using, sent with the click (`demoBriefLanguage()`).
+- **Demo Data** seeds a sample brief on the upcoming sample demos (`DEMO_RECORD_FIXTURES[].brief`). The card labels
+  it "Sample brief", never "Written by AI".
+- Not tested against a real provider: the tests mock the provider call.
+
 ## Phases still to build
-5. **The rest of phase 5:** the prep brief, CriteriaIQ project requests.
+5. **The rest of phase 5:** CriteriaIQ project requests.
 6. **Call Transcripts:** one provider at a time (Gong, Kaia, Granola or Microsoft Teams), switchable. The provider's name in the text is already `{{transcriptProvider}}` (v1.500.1), so this phase only has to add ids to `src/shared/transcriptProvider.ts` and call `applyTranscriptWording()`.
 7. **Demos dashboards** (the per-person table is for leaders only), event webhooks and MCP tools.
 8. **Presenter extras:** phone companion, privacy key, offline queue.

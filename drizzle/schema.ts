@@ -2051,6 +2051,11 @@ export const demos = pgTable('demos', {
   // when it was last added and the text that went into the activity's notes.
   wrapupAt: timestamp('wrapup_at', { withTimezone: true }),
   wrapupText: text('wrapup_text').notNull().default(''),
+  // The prep brief (v1.513.0, src/shared/demoBrief.ts): what the AI Assistant
+  // wrote on the owner's click, kept so reopening the demo spends no AI call.
+  // Sent only to the demo's owner.
+  prepBrief: jsonb('prep_brief').$type<Record<string, unknown>>(),
+  prepBriefAt: timestamp('prep_brief_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })

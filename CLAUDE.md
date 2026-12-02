@@ -1582,6 +1582,11 @@ All team-scoped screens require an active team; global sections live under Globa
   `demo_rescue`): owner only, ONE `runAi()` call per click and none when Find found nothing. The server runs the search
   again itself (never trust passages from the client), so the AI reads only what the demo's products cover. Nothing is
   stored. It is the only AI call in the presenter view; Find stays without one.
+- *(v1.513+)* **Prep brief** (`services/demos/prepBrief.ts`, `routes/demoBrief.ts`, `src/shared/demoBrief.ts`,
+  `demos/DemoBriefCard.tsx`, AI feature `demo_brief`): owner only, ONE `runAi()` call per click, stored on the demo
+  (`demos.prep_brief`) so a reopen spends nothing, and sent to the owner alone (it reads their private notes). It reads
+  only what ImpactIQ already holds and the owner may read (`briefMaterial()`): no transcript, no CRM or calendar call,
+  never a private meeting's subject. Writing it must not touch `demos.updated_at`.
 - *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/admin/productsImport.ts`, mapping in
   `src/shared/criteriaiqImport.ts`): preview then apply, matched by `products.criteriaiq_ref`, never deletes or renames.
 
@@ -2120,6 +2125,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.512.0 (Demo Library: search the copied documentation; Ask AI in Rescue Me, one AI request per click, in v1.511.0; Rescue Me reads the copied documentation in v1.510.0; the activity's demo icon shows the demo's status in v1.509.2; one icon switch on Who is on the call in v1.509.1; Documentation Sources under Playbooks in v1.509.0; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.513.0 (Demos: Write Prep Brief on a demo's Overview, one AI request per click, saved on the demo; Demo Library searches the copied documentation in v1.512.0; Ask AI in Rescue Me, one AI request per click, in v1.511.0; Rescue Me reads the copied documentation in v1.510.0; the activity's demo icon shows the demo's status in v1.509.2; one icon switch on Who is on the call in v1.509.1; Documentation Sources under Playbooks in v1.509.0; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*
