@@ -1556,7 +1556,7 @@ All team-scoped screens require an active team; global sections live under Globa
   The presenter gets coaching only; levels, scores and the leader's overall score go only to leaders
   (`presentDemoRubrics()`, `leadsAssessmentTeam()`), and teammates get nothing. Keep that split in any change.
 - *(v1.503+)* **Running a demo** (`routes/demoRun.ts`, `src/shared/demoRun.ts`, `demos/DemoRunner.tsx`, page `/demos/:id/run`):
-  the run is columns on `demos` (`run_*`), owner-only writes, no AI call (Rescue Me there is `rescueScore()` plus, v1.510+, `GET /run/docs`: `searchDocs()` over the demo's products, on Find only). Step notes
+  the run is columns on `demos` (`run_*`), owner-only writes, no AI call but Ask AI (v1.511+, below) (Rescue Me there is `rescueScore()` plus, v1.510+, `GET /run/docs`: `searchDocs()` over the demo's products, on Find only). Step notes
   go only to the presenter. "Needs review" follows the run once there is one (`demoNeedsReview()`): pass `runStartedAt` /
   `runEndedAt` wherever it is called.
   *(v1.506+)* Its own window is `?window=popout` (`src/shared/demoRunWindow.ts`; `PageShell` draws it bare) and only one
@@ -1576,6 +1576,10 @@ All team-scoped screens require an active team; global sections live under Globa
   with Postgres full-text search (`searchDocs()`). No AI call in the copy or the search; keep it that way. GitHub hosts
   are fixed and go through `safeFetch()`; the token is encrypted and never sent back; a sync failure is a code from
   `DOC_SYNC_ERRORS`, never English text. The search expression in `search.ts` must match the `doc_chunks_search_idx` index.
+- *(v1.511+)* **Ask AI in Rescue Me** (`services/demos/rescueAsk.ts`, `POST /api/demos/:id/run/ask`, AI feature
+  `demo_rescue`): owner only, ONE `runAi()` call per click and none when Find found nothing. The server runs the search
+  again itself (never trust passages from the client), so the AI reads only what the demo's products cover. Nothing is
+  stored. It is the only AI call in the presenter view; Find stays without one.
 - *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/admin/productsImport.ts`, mapping in
   `src/shared/criteriaiqImport.ts`): preview then apply, matched by `products.criteriaiq_ref`, never deletes or renames.
 
@@ -2114,6 +2118,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.510.0 (Demos: Rescue Me reads the copied documentation; the activity's demo icon shows the demo's status in v1.509.2; one icon switch on Who is on the call in v1.509.1; Documentation Sources under Playbooks in v1.509.0; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.511.0 (Demos: Ask AI in Rescue Me, one AI request per click; Rescue Me reads the copied documentation in v1.510.0; the activity's demo icon shows the demo's status in v1.509.2; one icon switch on Who is on the call in v1.509.1; Documentation Sources under Playbooks in v1.509.0; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

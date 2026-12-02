@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle, AlertTriangle, AppWindow, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, Clock, ExternalLink, Flag, HelpCircle, Info, Keyboard, LibraryBig, LifeBuoy, Lightbulb,
-  ListChecks, Maximize2, MessageCircleQuestion, Pause, PictureInPicture2, Play, Presentation, Search, ShieldQuestion, SkipForward, StickyNote, Swords, Target,
+  ListChecks, Maximize2, MessageCircleQuestion, Pause, PictureInPicture2, Play, Presentation, Search, ShieldQuestion, SkipForward, Sparkles, StickyNote, Swords, Target,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { isRunPopOut, runPopOutUrl, runWindowAlive, runWindowName, RUN_WINDOW_BEAT_MS } from '../../lib/demoRunWindow.js'
@@ -22,7 +22,7 @@ import type { DemoStep } from '../../../shared/demoSteps.js'
 import { splitDocSnippet, type DocSearchHit } from '../../../shared/docSources.js'
 import {
   cleanRunState, DEMO_RUN_STEP_NOTE_MAX, formatRunClock, runElapsedSeconds, runPace, runPausedSeconds,
-  type DemoRun, type DemoRunRescue, type DemoRunState, type DemoRunView, type RunPace,
+  type DemoRun, type DemoRunAskResult, type DemoRunRescue, type DemoRunState, type DemoRunView, type RunPace,
 } from '../../../shared/demoRun.js'
 import { CARD, ERROR_BOX, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL } from './demoUi.js'
 import { DemoStartFacts } from './DemoStartFacts.js'
@@ -216,7 +216,7 @@ export function DemoRunner({ demoId }: { demoId: string }) {
     )
   }
   if (demo.plan.steps.length === 0) return <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.run.no_steps')}</span></div>
-  return <Running key={`${demo.id}:${reload}`} demo={demo} initial={view.run} rescue={view.rescue} docs={view.docs} ownWindow={ownWindow} openOwnWindow={openOwnWindow} />
+  return <Running key={`${demo.id}:${reload}`} demo={demo} initial={view.run} rescue={view.rescue} docs={view.docs} ask={view.ask} ownWindow={ownWindow} openOwnWindow={openOwnWindow} />
 }
 
 function SaveIndicator({ state }: { state: RunSaveState }) {
@@ -294,12 +294,15 @@ function DocSnippet({ text }: { text: string }) {
 }
 
 type DocLookup = { state: 'idle' | 'loading' | 'done' | 'error'; hits: DocSearchHit[] }
+type AiAnswer = { state: 'idle' | 'loading' } | { state: 'done'; result: DemoRunAskResult } | { state: 'error'; error: string }
 
-function RescuePanel({ demoId, rescue, docs, inputRef }: {
+function RescuePanel({ demoId, rescue, docs, ask: canAsk, inputRef }: {
   demoId: string
   rescue: DemoRunRescue[]
   /** Copied documentation covers this demo's products, so Find searches it too. */
   docs: boolean
+  /** The presenter can ask the AI Assistant for a short answer from what Find shows. */
+  ask: boolean
   inputRef: React.RefObject<HTMLInputElement | null>
 }) {
   const { t } = useTranslation()
@@ -307,6 +310,7 @@ function RescuePanel({ demoId, rescue, docs, inputRef }: {
   const [asked, setAsked] = useState<string | null>(null)
   const [browse, setBrowse] = useState(false)
   const [found, setFound] = useState<DocLookup>({ state: 'idle', hits: [] })
+  const [ai, setAi] = useState<AiAnswer>({ state: 'idle' })
   // Only the answer to the latest question is shown, whichever request comes back last.
   const asking = useRef(0)
   // The answers are already the ones for this demo's products; plain word matching, best three.
@@ -318,9 +322,11 @@ function RescuePanel({ demoId, rescue, docs, inputRef }: {
     const q = query.trim()
     if (!q) return
     setAsked(q)
+    // A new question drops the AI answer to the last one, and any answer still on its way.
+    const turn = ++asking.current
+    setAi({ state: 'idle' })
     if (!docs) return
     // The documentation is searched on the server (full-text search, no AI), once per click of Find.
-    const turn = ++asking.current
     setFound({ state: 'loading', hits: [] })
     void api.get<DocSearchHit[]>(`/api/demos/${encodeURIComponent(demoId)}/run/docs?q=${encodeURIComponent(q)}`).then((res) => {
       if (turn !== asking.current) return
@@ -328,7 +334,20 @@ function RescuePanel({ demoId, rescue, docs, inputRef }: {
     })
   }
 
+  // One AI call per click of Ask AI, for the question Find last ran, and never on its own.
+  const askAi = () => {
+    if (!asked || ai.state === 'loading') return
+    const turn = asking.current
+    setAi({ state: 'loading' })
+    void api.post<DemoRunAskResult>(`/api/demos/${encodeURIComponent(demoId)}/run/ask`, { q: asked }).then((res) => {
+      if (turn !== asking.current) return
+      setAi(res.data ? { state: 'done', result: res.data } : { state: 'error', error: res.error ?? 'errors.network' })
+    })
+  }
+
   if (rescue.length === 0 && !docs) return <p className="text-sm text-gray-500 dark:text-gray-400">{t('demos.run.rescue_empty')}</p>
+  // Offered once Find has something to read: a saved answer or a documentation passage.
+  const canAskNow = canAsk && !!asked && found.state !== 'loading' && (matches.length > 0 || found.hits.length > 0)
   const nothing = !!asked && matches.length === 0 && (!docs || (found.state === 'done' && found.hits.length === 0))
   return (
     <div className="flex flex-col gap-3">
@@ -337,6 +356,40 @@ function RescuePanel({ demoId, rescue, docs, inputRef }: {
         <Button type="submit" size="sm"><Search className="h-3.5 w-3.5" />{t('demos.run.rescue_find')}</Button>
       </form>
       {nothing && <p className="text-sm text-gray-500 dark:text-gray-400">{t(docs ? 'demos.run.rescue_none_docs' : 'demos.run.rescue_none')}</p>}
+      {canAskNow && (
+        <section className="flex flex-col gap-2 rounded-lg border border-violet-200 bg-violet-50/60 p-3 dark:border-violet-900 dark:bg-violet-950/30" aria-live="polite">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-violet-800 dark:text-violet-200">
+              <Sparkles className="h-3.5 w-3.5" />{t('demos.run.rescue_ai_title')}
+            </h3>
+            <Button type="button" size="sm" variant="outline" disabled={ai.state === 'loading'} title={t('demos.run.rescue_ai_hint')} onClick={askAi}>
+              {ai.state === 'loading' ? <Spinner className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
+              {t(ai.state === 'loading' ? 'demos.run.rescue_ai_loading' : ai.state === 'done' || ai.state === 'error' ? 'demos.run.rescue_ai_again' : 'demos.run.rescue_ai_ask')}
+            </Button>
+          </div>
+          {ai.state === 'idle' && <p className="text-xs text-gray-600 dark:text-gray-400">{t('demos.run.rescue_ai_hint')}</p>}
+          {ai.state === 'error' && <p className="flex items-start gap-2 text-sm text-rose-700 dark:text-rose-300"><AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t(ai.error)}</p>}
+          {ai.state === 'done' && (
+            <>
+              {!ai.result.covered && <p className="flex items-start gap-2 text-xs font-medium text-amber-800 dark:text-amber-200"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('demos.run.rescue_ai_uncovered')}</p>}
+              <p className="whitespace-pre-wrap text-sm text-gray-900 dark:text-gray-100">{ai.result.answer}</p>
+              {ai.result.sources.length > 0 && (
+                <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 dark:text-gray-400">
+                  <li className="font-medium">{t('demos.run.rescue_ai_sources')}</li>
+                  {ai.result.sources.map((s, i) => (
+                    <li key={`${i}:${s.title}`}>
+                      {s.url
+                        ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-indigo-700 hover:underline dark:text-indigo-300"><ExternalLink className="h-3 w-3" />{s.title}</a>
+                        : <span className="inline-flex items-center gap-1"><LifeBuoy className="h-3 w-3" />{s.title}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="text-xs text-gray-500 dark:text-gray-400">{t('demos.run.rescue_ai_check')}</p>
+            </>
+          )}
+        </section>
+      )}
       {matches.map(({ entry }) => (
         <div key={entry.id} className="rounded-lg border border-gray-200 p-3 dark:border-gray-700">
           <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{entry.question}</p>
@@ -460,12 +513,14 @@ function MiniRunner({ title, step, index, total, nextTitle, elapsed, targetMinut
   )
 }
 
-function Running({ demo, initial, rescue, docs, ownWindow, openOwnWindow }: {
+function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }: {
   demo: DemoDetail
   initial: DemoRun
   rescue: DemoRunRescue[]
   /** Copied documentation covers the demo's products. */
   docs: boolean
+  /** The presenter can ask the AI Assistant in Rescue Me. */
+  ask: boolean
   /** This is the presenter view's own window (no sidebar or header around it). */
   ownWindow: boolean
   /** Opens that window once `saveFirst` has finished; false when the browser blocked it. */
@@ -784,7 +839,7 @@ function Running({ demo, initial, rescue, docs, ownWindow, openOwnWindow }: {
             ))}
           </div>
           <div role="tabpanel" className="flex-1 overflow-y-auto p-3">
-            {tab === 'rescue' && <RescuePanel demoId={demo.id} rescue={rescue} docs={docs} inputRef={rescueInput} />}
+            {tab === 'rescue' && <RescuePanel demoId={demo.id} rescue={rescue} docs={docs} ask={ask} inputRef={rescueInput} />}
 
             {tab === 'objections' && (demo.objections.length === 0 ? empty('demos.run.objections_empty') : (
               <div className="flex flex-col gap-2">

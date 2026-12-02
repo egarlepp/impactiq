@@ -35,16 +35,62 @@ export type DemoRunRescue = Pick<DemoRescueAnswer, 'id' | 'question' | 'answer' 
 
 /**
  * What `GET /api/demos/:id/run` answers: the run (null before it starts), the answers Rescue Me searches, and
- * whether copied documentation covers the demo's products (v1.510.0), so Rescue Me offers to search it.
+ * whether copied documentation covers the demo's products (v1.510.0), so Rescue Me offers to search it, and
+ * whether the caller can ask the AI Assistant for a short answer from what was found (v1.511.0): the owner only,
+ * while the AI Assistant, the Rescue Me feature and the team's AI switch are on and within budget.
  */
 export interface DemoRunView {
   run: DemoRun | null
   rescue: DemoRunRescue[]
   docs: boolean
+  ask: boolean
 }
 
 /** The most documentation passages Rescue Me shows for one question. */
 export const DEMO_RUN_DOC_HITS = 4
+
+/** What one Ask AI click reads: the same passages Find shows, each cut to this length, and the best saved answers. */
+export const DEMO_RUN_ASK_PASSAGE_CHARS = 1500
+export const DEMO_RUN_ASK_ANSWERS = 3
+export const DEMO_RUN_ASK_QUESTION_MAX = 300
+export const DEMO_RUN_ASK_ANSWER_MAX = 1200
+
+/** A page the AI answer drew on. A saved Rescue Me answer has no page, so `url` is null. */
+export interface DemoRunAskSource {
+  title: string
+  url: string | null
+}
+
+/** What `POST /api/demos/:id/run/ask` answers. `covered` is false when the material did not answer the question. */
+export interface DemoRunAskResult {
+  answer: string
+  covered: boolean
+  sources: DemoRunAskSource[]
+}
+
+/**
+ * Reads the AI's JSON answer: `{ answer, covered, used }`, where `used` holds the numbers of the pieces of material
+ * it drew on (1-based, at most `pieces`). Null when it is not that shape or the answer is empty.
+ */
+export function parseRescueAsk(text: string, pieces: number): { answer: string; covered: boolean; used: number[] } | null {
+  let raw: unknown
+  try {
+    const start = text.indexOf('{')
+    const end = text.lastIndexOf('}')
+    if (start < 0 || end <= start) return null
+    raw = JSON.parse(text.slice(start, end + 1))
+  } catch {
+    return null
+  }
+  if (!raw || typeof raw !== 'object') return null
+  const v = raw as Record<string, unknown>
+  const answer = typeof v['answer'] === 'string' ? v['answer'].trim().slice(0, DEMO_RUN_ASK_ANSWER_MAX) : ''
+  if (!answer) return null
+  const used = Array.isArray(v['used'])
+    ? [...new Set(v['used'].filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= pieces))]
+    : []
+  return { answer, covered: v['covered'] === true, used }
+}
 
 export const DEMO_RUN_STEP_NOTE_MAX = 2000
 /** The most steps, notes or competitors one run keeps (a plan is far shorter). */

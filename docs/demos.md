@@ -603,8 +603,7 @@ and the search is Postgres full-text search.
   delete|sync`.
 - **Demo Data** adds two sample sources (`services/demo/docSourceFixtures.ts`): invented pages for the generic demo
   products, marked `is_sample`. They are searchable, can't be edited or copied, and are removed by that flag.
-- **Not built yet:** the Ask AI button (one `runAi()` call, only
-  on a click), other source kinds (a website, Context7, file upload), and a GitHub tile on App Health.
+- **Not built yet:** other source kinds (a website, Context7, file upload), and a GitHub tile on App Health.
 
 ### Rescue Me from the documentation (v1.510.0)
 
@@ -619,10 +618,31 @@ In the presenter view, **Find** in Rescue Me also searches the copied documentat
   an empty list leaves only the sources for every product.
 - The panel lists saved answers first, then **From the documentation**: heading, the passage with matched words marked
   (`splitDocSnippet()`), the page and source names and a link that opens the page in a new tab.
-- Not done yet: the same search in the Demo Library, and **Ask AI** (one `runAi()` call on a click, over these passages).
+- Not done yet: the same search in the Demo Library.
+
+### Ask AI in Rescue Me (v1.511.0)
+
+After **Find**, the presenter can click **Ask AI** for a short answer to say out loud. This is the only AI call in the
+presenter view.
+
+- **One call per click, never on its own.** `POST /api/demos/:id/run/ask { q }` (`routes/demoRun.ts`,
+  `services/demos/rescueAsk.ts`) makes exactly one `runAi()` call (AI feature `demo_rescue`, low effort). Find itself
+  still makes none. Six requests a minute per person.
+- **What it reads:** the search is run again on the server, so the AI only gets what Find shows for the demo's
+  products: the best `DEMO_RUN_ASK_ANSWERS` (3) saved answers (`rescueScore()`) and up to `DEMO_RUN_DOC_HITS` (4)
+  documentation sections (`searchDocPassages()`, each cut to `DEMO_RUN_ASK_PASSAGE_CHARS`). With nothing found the
+  route answers 409 `errors.demos.ask_nothing` and no call is made.
+- **Who:** the demo's owner only. Under the AI Assistant switch and budget, the `demo_rescue` feature switch, and the
+  team's AI switch and monthly limit (`runBlockedReason()`); never for the Demo Data team. `GET /run` sends
+  `ask: boolean` (`canAskRescue()`, no provider call) and the button is hidden when it is false or Find found nothing.
+- **The answer:** `{ answer, covered, sources }` (`parseRescueAsk()`). The prompt allows only what the material says,
+  at most four sentences, in the question's language. `covered: false` shows a warning and no sources. Sources are
+  the pieces the model said it used: documentation pages link out, saved answers are named.
+- **Nothing is stored:** not the question, not the answer. The usage log keeps the usual `ai_requests` row.
+- Not tested against a real provider: the tests mock the provider call.
 
 ## Phases still to build
-5. **The rest of phase 5:** Rescue Me over the copied documentation, Ask AI, the prep brief, CriteriaIQ project requests.
+5. **The rest of phase 5:** the documentation search in the Demo Library, the prep brief, CriteriaIQ project requests.
 6. **Call Transcripts:** one provider at a time (Gong, Kaia, Granola or Microsoft Teams), switchable. The provider's name in the text is already `{{transcriptProvider}}` (v1.500.1), so this phase only has to add ids to `src/shared/transcriptProvider.ts` and call `applyTranscriptWording()`.
 7. **Demos dashboards** (the per-person table is for leaders only), event webhooks and MCP tools.
 8. **Presenter extras:** phone companion, privacy key, offline queue.
