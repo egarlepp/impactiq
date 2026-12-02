@@ -52,8 +52,10 @@ export function DemoButton({ start, end, demoId, needsReview, planTo, planState 
   }
   const open = (e: React.MouseEvent) => { e.stopPropagation(); navigate(`/demos/${demoId}${needsReview ? '?tab=review' : ''}`) }
   if (action === 'start' && !needsReview) {
+    // Inside the hour before the meeting: straight to the presenter view, which asks before it starts the clock.
+    const run = (e: React.MouseEvent) => { e.stopPropagation(); navigate(`/demos/${demoId}/run`) }
     return (
-      <button type="button" onClick={open} title={t('demos.activity.start_hint')} className={cn(PILL, START)}>
+      <button type="button" onClick={run} title={t('demos.activity.start_hint')} className={cn(PILL, START)}>
         <Play className="h-3 w-3" />
         {t('demos.activity.start')}
       </button>

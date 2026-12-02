@@ -1975,6 +1975,14 @@ export const demos = pgTable('demos', {
   // with its name as it was when picked (same convention as activities.subtype_name).
   subtypeId: uuid('subtype_id').references((): AnyPgColumn => teamActivityTypeSubtypes.id, { onDelete: 'set null' }),
   subtypeName: text('subtype_name'),
+  // Running the demo (v1.503.0, src/shared/demoRun.ts): when the run started
+  // and ended, time paused, and where the presenter is in it.
+  runStartedAt: timestamp('run_started_at', { withTimezone: true }),
+  runEndedAt: timestamp('run_ended_at', { withTimezone: true }),
+  runPausedAt: timestamp('run_paused_at', { withTimezone: true }),
+  runPausedSeconds: integer('run_paused_seconds').notNull().default(0),
+  runPauseCount: integer('run_pause_count').notNull().default(0),
+  runState: jsonb('run_state').$type<Record<string, unknown>>().notNull().default({}),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })

@@ -1,0 +1,145 @@
+// Running a demo (docs/demos.md, phase 4, v1.503.0): the presenter starts the
+// run, walks the plan's steps and ends it. The run keeps a clock (paused time
+// does not count), the seconds spent on each step, the steps skipped, a note
+// per step and the competitors that came up. The plan itself is still never
+// stored: the run only points at steps by id, and a step deleted since is
+// simply no longer listed.
+import type { DemoRescueAnswer } from './demoContent.js'
+
+/** Where the presenter is in the run. Everything is keyed by demo step id or competitor card id. */
+export interface DemoRunState {
+  currentStepId: string | null
+  /** Seconds spent on each step so far. */
+  stepSeconds: Record<string, number>
+  skippedStepIds: string[]
+  /** The presenter's note on a step. Sent only to the presenter. */
+  stepNotes: Record<string, string>
+  /** Competitor cards the presenter marked as mentioned on the call. */
+  competitorIds: string[]
+}
+
+export interface DemoRun {
+  startedAt: string
+  /** Null while the demo is being presented. */
+  endedAt: string | null
+  /** Set while the run is paused. */
+  pausedAt: string | null
+  /** Paused time before the pause now open, if any. */
+  pausedSeconds: number
+  pauseCount: number
+  state: DemoRunState
+}
+
+/** A Rescue Me answer as the presenter view gets it, for the demo's products only. */
+export type DemoRunRescue = Pick<DemoRescueAnswer, 'id' | 'question' | 'answer' | 'keywords' | 'allProducts' | 'productIds'>
+
+/** What `GET /api/demos/:id/run` answers: the run (null before it starts) and the answers Rescue Me searches. */
+export interface DemoRunView {
+  run: DemoRun | null
+  rescue: DemoRunRescue[]
+}
+
+export const DEMO_RUN_STEP_NOTE_MAX = 2000
+/** The most steps, notes or competitors one run keeps (a plan is far shorter). */
+export const DEMO_RUN_KEYS_MAX = 300
+export const DEMO_RUN_ID_MAX = 64
+/** The most seconds one step can hold: a day. */
+export const DEMO_RUN_STEP_SECONDS_MAX = 86_400
+
+export const EMPTY_RUN_STATE: DemoRunState = { currentStepId: null, stepSeconds: {}, skippedStepIds: [], stepNotes: {}, competitorIds: [] }
+
+const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= DEMO_RUN_ID_MAX
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+function idList(v: unknown): string[] {
+  if (!Array.isArray(v)) return []
+  return [...new Set(v.filter(isId))].slice(0, DEMO_RUN_KEYS_MAX)
+}
+
+/**
+ * A run state from whatever was stored or sent: unknown keys dropped, ids and
+ * counts bounded, seconds whole and never negative, blank notes left out.
+ */
+export function cleanRunState(input: unknown): DemoRunState {
+  const src = isRecord(input) ? input : {}
+  const stepSeconds = new Map<string, number>()
+  if (isRecord(src['stepSeconds'])) {
+    for (const [id, raw] of Object.entries(src['stepSeconds'])) {
+      if (stepSeconds.size === DEMO_RUN_KEYS_MAX) break
+      if (!isId(id) || typeof raw !== 'number' || !Number.isFinite(raw)) continue
+      const seconds = Math.min(DEMO_RUN_STEP_SECONDS_MAX, Math.max(0, Math.round(raw)))
+      if (seconds > 0) stepSeconds.set(id, seconds)
+    }
+  }
+  const stepNotes = new Map<string, string>()
+  if (isRecord(src['stepNotes'])) {
+    for (const [id, raw] of Object.entries(src['stepNotes'])) {
+      if (stepNotes.size === DEMO_RUN_KEYS_MAX) break
+      if (!isId(id) || typeof raw !== 'string') continue
+      const note = raw.slice(0, DEMO_RUN_STEP_NOTE_MAX)
+      if (note.trim()) stepNotes.set(id, note)
+    }
+  }
+  return {
+    currentStepId: isId(src['currentStepId']) ? src['currentStepId'] : null,
+    stepSeconds: Object.fromEntries(stepSeconds),
+    skippedStepIds: idList(src['skippedStepIds']),
+    stepNotes: Object.fromEntries(stepNotes),
+    competitorIds: idList(src['competitorIds']),
+  }
+}
+
+const ms = (v: string | Date): number => (v instanceof Date ? v.getTime() : Date.parse(v))
+
+/** Paused seconds up to `now`, counting a pause still open. */
+export function runPausedSeconds(run: Pick<DemoRun, 'pausedAt' | 'pausedSeconds'>, now: Date = new Date()): number {
+  const open = run.pausedAt ? Math.max(0, (now.getTime() - ms(run.pausedAt)) / 1000) : 0
+  return Math.round(run.pausedSeconds + open)
+}
+
+/** Seconds presented: from the start to the end (or to now), less the time paused. */
+export function runElapsedSeconds(run: Pick<DemoRun, 'startedAt' | 'endedAt' | 'pausedAt' | 'pausedSeconds'>, now: Date = new Date()): number {
+  const end = run.endedAt ? new Date(ms(run.endedAt)) : now
+  const total = (end.getTime() - ms(run.startedAt)) / 1000
+  return Math.max(0, Math.round(total - runPausedSeconds(run, end)))
+}
+
+/** "4:05", or "1:02:09" from an hour up. */
+export function formatRunClock(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`
+}
+
+export type RunPace = 'ok' | 'close' | 'over'
+
+/** How the time spent compares with the time planned: "close" in the last tenth, "over" past it. */
+export function runPace(seconds: number, targetMinutes: number): RunPace {
+  const target = targetMinutes * 60
+  if (target <= 0) return 'ok'
+  return seconds > target ? 'over' : seconds >= target * 0.9 ? 'close' : 'ok'
+}
+
+/**
+ * What a run came to against the plan's steps: which were shown (time on them
+ * and not skipped), which were skipped and which were never reached.
+ */
+export function summarizeRun<S extends { id: string; durationMinutes: number }>(steps: readonly S[], state: DemoRunState): {
+  shown: S[]
+  skipped: S[]
+  notReached: S[]
+  plannedMinutes: number
+} {
+  const skippedIds = new Set(state.skippedStepIds)
+  const shown: S[] = []
+  const skipped: S[] = []
+  const notReached: S[] = []
+  for (const s of steps) {
+    if (skippedIds.has(s.id)) skipped.push(s)
+    else if ((state.stepSeconds[s.id] ?? 0) > 0) shown.push(s)
+    else notReached.push(s)
+  }
+  return { shown, skipped, notReached, plannedMinutes: steps.filter((s) => !skippedIds.has(s.id)).reduce((n, s) => n + s.durationMinutes, 0) }
+}

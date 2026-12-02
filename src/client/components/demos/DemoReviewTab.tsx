@@ -15,6 +15,7 @@ import {
 import { demoNeedsReview } from '../../../shared/demoBoard.js'
 import { CARD, ERROR_BOX, MUTED_PILL, OK_PILL, REVIEW_PILL, formatDemoDay, formatDemoTime } from './demoUi.js'
 import { BODY, LABEL, SECTION_TITLE } from './DemoTabs.js'
+import { DemoRunSummary } from './DemoRunSummary.js'
 
 // The Review tab: what came of the demo. Its owner picks an outcome, writes a
 // short summary and the next step, and lists the follow-ups; saving an outcome
@@ -105,7 +106,7 @@ function ReviewForm({ demo, onSaved }: { demo: DemoDetail; onSaved: (saved: Demo
     <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void save() }}>
       {demoNeedsReview(demo) && (
         <div className="flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
-          <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.review.needs_review_banner')}</span>
+          <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(demo.runEndedAt ? 'demos.review.run_ended_banner' : 'demos.review.needs_review_banner')}</span>
         </div>
       )}
       <section className={CARD}>
@@ -181,5 +182,10 @@ function ReviewForm({ demo, onSaved }: { demo: DemoDetail; onSaved: (saved: Demo
 }
 
 export function DemoReviewTab({ demo, onSaved }: { demo: DemoDetail; onSaved: (saved: DemoSummary) => void }) {
-  return demo.isOwner ? <ReviewForm key={demo.id} demo={demo} onSaved={onSaved} /> : <ReadOnly demo={demo} />
+  return (
+    <div className="flex flex-col gap-3">
+      <DemoRunSummary demo={demo} onSaved={onSaved} />
+      {demo.isOwner ? <ReviewForm key={demo.id} demo={demo} onSaved={onSaved} /> : <ReadOnly demo={demo} />}
+    </div>
+  )
 }

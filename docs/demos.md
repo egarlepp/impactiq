@@ -191,7 +191,7 @@ Phase 2 is complete with this.
   `demos` page. With no demo it is the **Plan a Demo** pill (monitor-activity icon), whatever the time. With a demo the
   pill gives way to a monitor-check icon with a hover message that opens the demo; it is filled in the review colour
   while `demoNeedsReview()` holds and then opens the Review tab. In the hour before the meeting it is the Start a Demo
-  pill, which opens the run sheet for now; running a demo is phase 4.
+  pill, which opens the presenter view (v1.503.0, phase 4).
 - **From a logged activity** the pill opens `/demos/new?activityId=`. **From a suggested meeting** (not logged yet) it
   opens `/demos/new` with the meeting in the router's state (`DemoMeetingPrefill`, never in the URL; a private
   meeting's subject is not carried), and the form starts with that meeting picked, so the demo is saved on it like any
@@ -414,13 +414,50 @@ A demo keeps the Subtype of the demo, taken from the Subtypes of the team's demo
 - **Demo Data**: sample demos planned from an activity take that activity's Subtype, the others take turns over the
   Demo type's Subtypes.
 
-### Still to build in phase 3
+Phase 3 is complete with this.
 
-- The demo button on suggested meetings that are not logged as an activity yet.
+## Phase 4: running a demo
+
+### The presenter view (v1.503.0)
+
+- **The run** is on the demo itself (migration 0202): `run_started_at`, `run_ended_at`, `run_paused_at`,
+  `run_paused_seconds`, `run_pause_count` and `run_state` (jsonb). Types and the arithmetic are in
+  `src/shared/demoRun.ts`: `DemoRunState` is the step the presenter is on, seconds per step, skipped step ids, a note
+  per step and the competitor cards marked as mentioned. The plan is still never stored: the state points at steps by
+  id, and `cleanRunState()` bounds whatever was stored or sent.
+- **Routes** (`routes/demoRun.ts`, mounted at `/api/demos/:id/run` behind the same switch and page key):
+  `GET /` answers `{ run, rescue }` to anyone who can read the demo; `POST /start`, `PATCH /` (saves the state, only
+  the fields sent), `POST /pause`, `/resume`, `/end` and `/reset` are the owner's. Start, pause, resume and end are
+  safe to repeat. After the end the clock is closed: a `PATCH` then changes only step notes and competitors.
+- **Who reads what**: a teammate or leader gets the times, the steps and the competitors; the step notes go only to
+  the presenter (`runOf()`). Keep that in any change, and in the wrap-up when it copies notes anywhere.
+- **Status**: starting sets `in_progress`, and it stays that until the review gives the demo an outcome (`completed`).
+  Taking an outcome back returns a demo that was run to `in_progress`, not `planned`. `demoNeedsReview()`
+  (`src/shared/demoBoard.ts`) is true once the run was ended, false while a run is going (even past the meeting's
+  end), and otherwise as before (never run, meeting ended). `DemoSummary` carries `runStartedAt` / `runEndedAt` for it;
+  the two server callers (`demoStateOnMeetings()`, the activities list) pass them too.
+- **Reset** (`POST /reset`) throws the run away and puts the demo back to `planned`, for a rehearsal or a run started
+  by mistake. Refused once the demo has an outcome (`errors.demos.run_closed`).
+- **The page** is `/demos/:id/run` (`components/demos/DemoRunner.tsx`, hooks in `useDemoRun.ts`), inside the app shell.
+  Before the run it asks once (Start the Demo), so opening it never starts the clock by itself. Then: a sticky bar
+  with the clock against the minutes planned for the steps not skipped, Pause, the shortcuts and End Demo; the step
+  rail; the step (why, say, do, land, check in, the closing question on the last step, the note); and the tools
+  (Rescue Me, Objections, Competitors, Discovery). The state is saved a moment after each change and step time every
+  30 seconds, so a closed tab loses at most that; opening the page again resumes on the same step. Anyone but the
+  owner is sent to the demo, and an ended run to the Review tab.
+- **Rescue Me here is the word search** (`rescueScore()`) over the answers `GET /run` sends: the ones for every product
+  and the ones linked to one of the demo's products, never one left with no product. No AI call, so it works with the
+  AI Assistant off. The AI answer from documentation is phase 5.
+- **Where it starts**: Start Demo (or Resume Demo) on the demo's header for its owner, and the Start a Demo pill on
+  the activity in the hour before the meeting, which now opens the presenter view.
+- **The Run** card on top of the Review tab (`DemoRunSummary.tsx`, `summarizeRun()`): started, time presented, pauses,
+  steps shown, skipped and not reached, competitors mentioned, the presenter's step notes, and Reset Run.
+- **Not built yet in phase 4**: the pop-out window for two or more monitors and the floating mini window for one, and
+  the wrap-up into the activity (the run's time and summary on the linked activity).
 
 ## Phases still to build
-4. **Running a demo:** the presenter view for one monitor (floating mini window) and two or more (pop-out window), and
-   the wrap-up into the activity.
+4. **Running a demo, the rest:** the presenter view in its own window, for one monitor (floating mini window) and two
+   or more (pop-out window), and the wrap-up into the activity.
 5. **AI and Documentation Sources:** Rescue Me, the prep brief, CriteriaIQ project requests.
 6. **Call Transcripts:** one provider at a time (Gong, Kaia, Granola or Microsoft Teams), switchable. The provider's name in the text is already `{{transcriptProvider}}` (v1.500.1), so this phase only has to add ids to `src/shared/transcriptProvider.ts` and call `applyTranscriptWording()`.
 7. **Demos dashboards** (the per-person table is for leaders only), event webhooks and MCP tools.

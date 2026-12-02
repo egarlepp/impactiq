@@ -11,15 +11,16 @@ import { useCurrentUser } from '../hooks/useCurrentUser.js'
 import { useDemosEnabled, useDemosSettled } from '../store/demos.js'
 import { DemoPlanForm } from '../components/demos/DemoPlanForm.js'
 import { DemoWorkspace } from '../components/demos/DemoWorkspace.js'
+import { DemoRunner } from '../components/demos/DemoRunner.js'
 import { ERROR_BOX } from '../components/demos/demoUi.js'
 import type { DemoActivityLink, DemoDetail } from '../../shared/demoRecord.js'
 import { isDemoMeetingPrefill } from '../../shared/demoMeeting.js'
 
 // Demos (docs/demos.md, phase 3): the three-pane workspace (the demos, the
 // chosen demo in tabs, what it is for) and Plan a Demo. One page for /demos,
-// /demos/new, /demos/:id and /demos/:id/edit. Hidden, and bounced to Activities, while Demos is off.
+// /demos/new, /demos/:id, /demos/:id/edit and /demos/:id/run (the presenter view, phase 4). Hidden, and bounced to Activities, while Demos is off.
 
-export type DemosView = 'list' | 'new' | 'sheet' | 'edit'
+export type DemosView = 'list' | 'new' | 'sheet' | 'edit' | 'run'
 
 function useDemo(id: string | undefined): { demo: DemoDetail | null; error: string | null } {
   const [demo, setDemo] = useState<DemoDetail | null>(null)
@@ -81,11 +82,12 @@ export default function Demos({ view }: { view: DemosView }) {
 
   // A new demo is planned for the team picked in the sidebar; under All Teams, for the person's default team.
   const teamId = meetingTeamId ?? (active && !active.isAll ? active.id : user?.defaultTeamId ?? user?.memberships[0]?.teamId ?? null)
-  const subtitle = view === 'new' ? t('demos.subtitle_new') : view === 'edit' ? t('demos.subtitle_edit') : t('demos.subtitle')
+  const subtitle = view === 'new' ? t('demos.subtitle_new') : view === 'edit' ? t('demos.subtitle_edit') : view === 'run' ? t('demos.run.subtitle') : t('demos.subtitle')
 
   let body: React.ReactNode
   if (!settled) body = <div className="flex justify-center p-10"><Spinner /></div>
   else if (workspace) body = <DemoWorkspace selectedId={view === 'sheet' ? id ?? null : null} />
+  else if (view === 'run') body = id ? <DemoRunner key={id} demoId={id} /> : <Navigate to="/demos" replace />
   else if (view === 'new' && activityId) {
     // Planned from an activity: its team, name, time and length. An activity that already has a demo opens that demo.
     if (linkError) body = <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(linkError === 'errors.not_found' ? 'demos.activity.not_found' : linkError, { defaultValue: linkError })}</span></div>

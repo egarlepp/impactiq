@@ -102,6 +102,9 @@ export interface DemoSummary {
   crm: DemoCrmContext | null
   /** The ACV of the Opportunity on the linked activity; null when there is none. */
   pipeline: DemoPipeline | null
+  /** When the presenter started running the demo and when they ended it (src/shared/demoRun.ts). */
+  runStartedAt: string | null
+  runEndedAt: string | null
   createdAt: string
   updatedAt: string
 }

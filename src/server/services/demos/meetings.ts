@@ -100,12 +100,13 @@ export async function demoStateOnMeetings(userId: string, eventIds: readonly str
   if (eventIds.length === 0) return out
   const rows = await db.select({
     id: demos.id, eventId: demos.outlookEventId, status: demos.status, scheduledStart: demos.scheduledStart, meetingMinutes: demos.meetingMinutes,
+    runStartedAt: demos.runStartedAt, runEndedAt: demos.runEndedAt,
   }).from(demos).where(and(eq(demos.userId, userId), inArray(demos.outlookEventId, [...eventIds])))
   for (const r of rows) {
     if (!r.eventId) continue
     out.set(r.eventId, {
       demoId: r.id,
-      needsReview: demoNeedsReview({ status: r.status, scheduledStart: r.scheduledStart ? r.scheduledStart.toISOString() : null, meetingMinutes: r.meetingMinutes }, now),
+      needsReview: demoNeedsReview({ status: r.status, scheduledStart: r.scheduledStart ? r.scheduledStart.toISOString() : null, meetingMinutes: r.meetingMinutes, runStartedAt: r.runStartedAt?.toISOString() ?? null, runEndedAt: r.runEndedAt?.toISOString() ?? null }, now),
     })
   }
   return out

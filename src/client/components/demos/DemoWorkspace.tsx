@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ComponentType } from 'r
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  AlertCircle, ArrowLeft, BarChart3, ClipboardCheck, Eye, FlaskConical, GraduationCap, History, LayoutDashboard, ListChecks, PanelsTopLeft, Pencil, Plus,
+  AlertCircle, ArrowLeft, BarChart3, ClipboardCheck, Eye, FlaskConical, GraduationCap, History, LayoutDashboard, ListChecks, PanelsTopLeft, Pencil, Play, Plus,
   Presentation, Printer, Route, SquareKanban, StickyNote, Trash2, User, Users,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
@@ -12,7 +12,7 @@ import { Button, buttonVariants } from '../ui/button.js'
 import { SingleSelect } from '../ui/single-select.js'
 import { Spinner } from '../ui/spinner.js'
 import { cn } from '../../lib/utils.js'
-import { demoMetrics, demoNeedsReview, groupDemosByDate } from '../../../shared/demoBoard.js'
+import { demoIsRunning, demoMetrics, demoNeedsReview, groupDemosByDate } from '../../../shared/demoBoard.js'
 import type { DemoDetail, DemoHistory, DemoSummary } from '../../../shared/demoRecord.js'
 import { DemoBoard } from './DemoBoard.js'
 import { DemoContextRail } from './DemoContextRail.js'
@@ -215,6 +215,11 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
+              {demo.isOwner && (demo.status === 'planned' || demoIsRunning(demo)) && demo.plan.steps.length > 0 && (
+                <Link to={`/demos/${demo.id}/run`} className={buttonVariants({ size: 'sm' })} title={t(demoIsRunning(demo) ? 'demos.run.resume_button_hint' : 'demos.run.start_button_hint')}>
+                  <Play className="h-3.5 w-3.5" />{t(demoIsRunning(demo) ? 'demos.run.resume_button' : 'demos.run.start_button')}
+                </Link>
+              )}
               <Button size="sm" variant="outline" onClick={() => { setTab('runsheet'); window.setTimeout(() => window.print(), 200) }}><Printer className="h-3.5 w-3.5" />{t('demos.sheet.print')}</Button>
               {demo.isOwner && demo.status === 'planned' && <Link to={`/demos/${demo.id}/edit`} className={buttonVariants({ variant: 'outline', size: 'sm' })}><Pencil className="h-3.5 w-3.5" />{t('common.edit')}</Link>}
               {demo.isOwner && <Button size="sm" variant="destructive" disabled={busy} onClick={() => void remove()}><Trash2 className="h-3.5 w-3.5" />{t('common.delete')}</Button>}

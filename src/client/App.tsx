@@ -286,6 +286,7 @@ export default function App() {
                       <Route path="/demos/new" element={<Demos view="new" />} />
                       <Route path="/demos/:id" element={<Demos view="sheet" />} />
                       <Route path="/demos/:id/edit" element={<Demos view="edit" />} />
+                      <Route path="/demos/:id/run" element={<Demos view="run" />} />
                       <Route path="/demo-library" element={<DemoLibrary />} />
                       <Route path="/my-history" element={<MyHistory />} />
                       <Route path="/guide" element={<Guide />} />
