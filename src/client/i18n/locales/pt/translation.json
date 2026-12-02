@@ -6874,16 +6874,15 @@
       "presenter": "Apresentador",
       "rep": "Representante",
       "rep_hint": "Proprietário de {{record}}, segundo {{crm}}",
-      "show_label": "Mostrar",
-      "show_titles": "Cargos",
-      "show_names": "Cargos e nomes",
       "customer_hint": "Marque os papéis que estarão na chamada. Adicione os nomes das pessoas de um papel se você os souber.",
       "names_placeholder": "Nomes (opcional), separados por vírgulas",
       "names_label": "Nomes para {{role}}",
       "internal_hint": "Você e o representante são listados automaticamente; o representante é o proprietário em {{crm}} do registro da atividade vinculada. Adicione qualquer outra pessoa do seu lado.",
       "person_name": "Nome",
       "person_role": "Papel",
-      "add_person": "Adicionar uma pessoa"
+      "add_person": "Adicionar uma pessoa",
+      "switch_to_titles": "Mostrando cargos e nomes. Clique para mostrar apenas os cargos.",
+      "switch_to_names": "Mostrando apenas os cargos. Clique para mostrar cargos e nomes."
     }
   }
 }

@@ -6874,16 +6874,15 @@
       "presenter": "プレゼンター",
       "rep": "営業担当",
       "rep_hint": "{{record}}の所有者（{{crm}}より）",
-      "show_label": "表示",
-      "show_titles": "役職",
-      "show_names": "役職と名前",
       "customer_hint": "通話に参加する役割にチェックを入れます。分かっている場合は、その役割の人の名前を追加します。",
       "names_placeholder": "名前（任意）、カンマ区切り",
       "names_label": "{{role}}の名前",
       "internal_hint": "あなたと営業担当は自動的に表示されます。営業担当は、リンクされたアクティビティのレコードの{{crm}}上の所有者です。社内の他の参加者を追加してください。",
       "person_name": "名前",
       "person_role": "役割",
-      "add_person": "参加者を追加"
+      "add_person": "参加者を追加",
+      "switch_to_titles": "役職と名前を表示中。クリックすると役職のみを表示します。",
+      "switch_to_names": "役職のみを表示中。クリックすると役職と名前を表示します。"
     }
   }
 }

@@ -6874,16 +6874,15 @@
       "presenter": "Presentador",
       "rep": "Comercial",
       "rep_hint": "Propietario de {{record}}, según {{crm}}",
-      "show_label": "Mostrar",
-      "show_titles": "Cargos",
-      "show_names": "Cargos y nombres",
       "customer_hint": "Marca los roles que estarán en la llamada. Añade los nombres de las personas de un rol si los conoces.",
       "names_placeholder": "Nombres (opcional), separados por comas",
       "names_label": "Nombres para {{role}}",
       "internal_hint": "Tú y el comercial aparecéis automáticamente; el comercial es el propietario en {{crm}} del registro de la actividad vinculada. Añade a cualquier otra persona de tu lado.",
       "person_name": "Nombre",
       "person_role": "Rol",
-      "add_person": "Añadir una persona"
+      "add_person": "Añadir una persona",
+      "switch_to_titles": "Se muestran cargos y nombres. Haz clic para mostrar solo los cargos.",
+      "switch_to_names": "Se muestran solo los cargos. Haz clic para mostrar cargos y nombres."
     }
   }
 }

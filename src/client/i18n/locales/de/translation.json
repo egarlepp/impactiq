@@ -6874,16 +6874,15 @@
       "presenter": "Präsentator",
       "rep": "Vertriebsmitarbeiter",
       "rep_hint": "Inhaber von {{record}}, aus {{crm}}",
-      "show_label": "Anzeigen",
-      "show_titles": "Titel",
-      "show_names": "Titel und Namen",
       "customer_hint": "Markieren Sie die Rollen im Gespräch. Tragen Sie die Namen der Personen einer Rolle ein, wenn Sie sie kennen.",
       "names_placeholder": "Namen (optional), durch Kommas getrennt",
       "names_label": "Namen für {{role}}",
       "internal_hint": "Sie und der Vertriebsmitarbeiter werden automatisch aufgeführt; der Vertriebsmitarbeiter ist der {{crm}}-Inhaber des Datensatzes der verknüpften Aktivität. Fügen Sie weitere Personen Ihrer Seite hinzu.",
       "person_name": "Name",
       "person_role": "Rolle",
-      "add_person": "Person hinzufügen"
+      "add_person": "Person hinzufügen",
+      "switch_to_titles": "Titel und Namen werden angezeigt. Klicken, um nur Titel anzuzeigen.",
+      "switch_to_names": "Nur Titel werden angezeigt. Klicken, um Titel und Namen anzuzeigen."
     }
   }
 }

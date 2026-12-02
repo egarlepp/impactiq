@@ -426,7 +426,7 @@ From Eric's review. A demo's call has two sides (`src/shared/demoPeople.ts`):
 
 - **Customer side**: the roles picked on Plan a Demo (`demos.roles`, the titles), each with the names typed for it
   (`demos.customer_people`, `{ name, role }`). A name is kept only for a role the demo lists, so taking a role off the
-  demo drops its names. The Overview shows the roles as pills, with a **Titles / Titles and Names** switch
+  demo drops its names. The Overview lists both sides the same way, one row per person with a role pill; one icon button at the top right of the card (v1.509.1) switches both sides between titles only and titles with names.
   (`DemoPeopleCard.tsx`; the choice is a per-reader convenience in localStorage).
 - **Internal**: the presenter (the demo's owner), the **Rep**, and anyone the presenter added on the form
   (`demos.internal_people`, name and role). The Rep is not stored on the demo: it is the owner of the Opportunity or Deal

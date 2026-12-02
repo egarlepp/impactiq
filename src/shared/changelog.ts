@@ -15,6 +15,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.509.1',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'improvement', text: 'Demos: Who is on the call has one icon button at the top right of the card that switches both sides between titles only and titles with names. The Customer side now lists people the same way as the Internal side.' },
+    ],
+  },
+  {
     version: '1.509.0',
     date: '2026-12-02',
     highlights: [

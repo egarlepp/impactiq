@@ -6874,16 +6874,15 @@
       "presenter": "Presenter",
       "rep": "Rep",
       "rep_hint": "The {{record}} owner, from {{crm}}",
-      "show_label": "Show",
-      "show_titles": "Titles",
-      "show_names": "Titles and Names",
       "customer_hint": "Tick the roles on the call. Add the names of the people in a role if you know them.",
       "names_placeholder": "Names (optional), separated by commas",
       "names_label": "Names for {{role}}",
       "internal_hint": "You and the Rep are listed automatically; the Rep is the {{crm}} owner of the record on the linked activity. Add anyone else from your side.",
       "person_name": "Name",
       "person_role": "Role",
-      "add_person": "Add a Person"
+      "add_person": "Add a Person",
+      "switch_to_titles": "Showing titles and names. Click to show titles only.",
+      "switch_to_names": "Showing titles only. Click to show titles and names."
     }
   }
 }

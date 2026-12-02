@@ -6874,16 +6874,15 @@
       "presenter": "Présentateur",
       "rep": "Commercial",
       "rep_hint": "Propriétaire de {{record}}, d'après {{crm}}",
-      "show_label": "Afficher",
-      "show_titles": "Titres",
-      "show_names": "Titres et noms",
       "customer_hint": "Cochez les rôles présents à l'appel. Ajoutez les noms des personnes d'un rôle si vous les connaissez.",
       "names_placeholder": "Noms (facultatif), séparés par des virgules",
       "names_label": "Noms pour {{role}}",
       "internal_hint": "Vous et le commercial êtes listés automatiquement ; le commercial est le propriétaire {{crm}} de l'enregistrement de l'activité liée. Ajoutez les autres personnes de votre côté.",
       "person_name": "Nom",
       "person_role": "Rôle",
-      "add_person": "Ajouter une personne"
+      "add_person": "Ajouter une personne",
+      "switch_to_titles": "Titres et noms affichés. Cliquez pour n’afficher que les titres.",
+      "switch_to_names": "Titres seuls affichés. Cliquez pour afficher les titres et les noms."
     }
   }
 }
