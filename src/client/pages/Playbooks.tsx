@@ -16,6 +16,7 @@ import { DemoCompetitorsConfig } from '../components/admin/DemoCompetitorsConfig
 import { DemoRescueConfig } from '../components/admin/DemoRescueConfig.js'
 import { DemoRolesConfig } from '../components/admin/DemoRolesConfig.js'
 import { DemoPainsConfig } from '../components/admin/DemoPainsConfig.js'
+import { DocSourcesConfig } from '../components/admin/DocSourcesConfig.js'
 
 // Playbooks (v1.504.0): the demo content pages, moved out of Admin → Demo
 // Content into their own sidebar entry so they can be granted to people who are
@@ -114,6 +115,7 @@ export default function Playbooks() {
               {section === 'demo_rescue' && <DemoRescueConfig />}
               {section === 'demo_roles' && <DemoRolesConfig />}
               {section === 'demo_pains' && <DemoPainsConfig />}
+              {section === 'doc_sources' && <DocSourcesConfig />}
             </div>
           </div>
         </div>

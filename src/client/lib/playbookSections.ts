@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { BookOpenCheck, Flame, LifeBuoy, ListOrdered, MessageCircleQuestion, ShieldQuestion, Swords, UsersRound } from 'lucide-react'
+import { BookOpenCheck, Flame, LibraryBig, LifeBuoy, ListOrdered, MessageCircleQuestion, ShieldQuestion, Swords, UsersRound } from 'lucide-react'
 
 // Playbooks (v1.504.0): the sidebar page that holds the demo content, moved
 // out of Playbooks → Demo Content. One sidebar link opens a second-tier menu, like
@@ -19,6 +19,7 @@ export type PlaybookSection =
   | 'demo_rescue'
   | 'demo_roles'
   | 'demo_pains'
+  | 'doc_sources'
 
 export const PLAYBOOK_SECTION_ICONS: Record<PlaybookSection, ComponentType<{ className?: string }>> = {
   demo_steps: ListOrdered,
@@ -28,6 +29,7 @@ export const PLAYBOOK_SECTION_ICONS: Record<PlaybookSection, ComponentType<{ cla
   demo_rescue: LifeBuoy,
   demo_roles: UsersRound,
   demo_pains: Flame,
+  doc_sources: LibraryBig,
 }
 
 /** The second-tier menu: group headings with their sections underneath. Section names are the `admin.sections.<key>` strings. */
@@ -36,6 +38,11 @@ export const PLAYBOOK_GROUPS: { key: string; labelKey: string; items: PlaybookSe
     key: 'demo_content',
     labelKey: 'admin.categories.demo_content',
     items: ['demo_steps', 'demo_discovery', 'demo_objections', 'demo_competitors', 'demo_rescue', 'demo_roles', 'demo_pains'],
+  },
+  {
+    key: 'documentation',
+    labelKey: 'admin.categories.documentation',
+    items: ['doc_sources'],
   },
 ]
 

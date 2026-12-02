@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.509.0',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'feature', text: 'Playbooks: Documentation Sources. Point ImpactIQ at a GitHub repository of product documentation; its pages are copied on a schedule you choose, for every product or the ones you pick.' },
+      { category: 'feature', text: 'Documentation Sources: Try a Search finds the passages that answer a question, by word. Copying and searching make no AI calls.' },
+      { category: 'security', text: 'Documentation Sources: an access token for a private repository is stored encrypted and never shown again, and is sent only to GitHub.' },
+      { category: 'improvement', text: 'Demo Data adds two sample documentation sources, and Admin → Scheduling has a Playbooks group with the job that copies documentation.' },
+    ],
+  },
+  {
     version: '1.508.0',
     date: '2026-12-02',
     highlights: [

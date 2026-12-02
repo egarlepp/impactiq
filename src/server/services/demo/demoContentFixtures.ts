@@ -16,6 +16,7 @@ import {
 import type { StepRole } from '../../../shared/demoPlan.js'
 import type { DemoDoStep } from '../../../shared/demoSteps.js'
 import type { CompetitorPoint, DiscoveryOption } from '../../../shared/demoContent.js'
+import { removeDemoDocSources, seedDemoDocSources } from './docSourceFixtures.js'
 
 // Sample Demos content (v1.490.0): four of the demo products get a full demo
 // (product fields, steps, discovery questions, objections, competitor cards),
@@ -685,6 +686,8 @@ export interface DemoContentCounts {
   roles: number
   pains: number
   rescueAnswers: number
+  docSources: number
+  docPages: number
 }
 
 /**
@@ -694,7 +697,7 @@ export interface DemoContentCounts {
 export async function seedDemoContent(opts: { adminUserId: string; productIdByName: ReadonlyMap<string, string>; now?: Date }): Promise<DemoContentCounts> {
   const { adminUserId, productIdByName } = opts
   const now = opts.now ?? new Date()
-  const counts: DemoContentCounts = { products: 0, steps: 0, questions: 0, objections: 0, competitorCards: 0, roles: 0, pains: 0, rescueAnswers: 0 }
+  const counts: DemoContentCounts = { products: 0, steps: 0, questions: 0, objections: 0, competitorCards: 0, roles: 0, pains: 0, rescueAnswers: 0, docSources: 0, docPages: 0 }
   // A seed left by a run that was not removed cleanly.
   await removeDemoContent()
 
@@ -800,6 +803,10 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
   counts.roles = seed.roleIds.length
   counts.pains = seed.painIds.length
   counts.rescueAnswers = seed.rescueIds.length
+  // Sample Documentation Sources (v1.509.0), marked is_sample and removed by that flag.
+  const docs = await seedDemoDocSources({ adminUserId, productIdByName, now })
+  counts.docSources = docs.sources
+  counts.docPages = docs.pages
   await db.insert(systemSettings).values({ key: DEMO_CONTENT_SEED_KEY, value: seed })
     .onConflictDoUpdate({ target: systemSettings.key, set: { value: seed } })
   return counts
@@ -819,4 +826,5 @@ export async function removeDemoContent(): Promise<void> {
   if (painIds.length > 0) await db.delete(demoPains).where(inArray(demoPains.id, painIds))
   if (rescueIds.length > 0) await db.delete(demoRescueAnswers).where(inArray(demoRescueAnswers.id, rescueIds))
   await db.delete(systemSettings).where(eq(systemSettings.key, DEMO_CONTENT_SEED_KEY))
+  await removeDemoDocSources()
 }

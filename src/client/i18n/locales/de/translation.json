@@ -1950,7 +1950,8 @@
       "demo_competitors": "Wettbewerberkarten",
       "demo_rescue": "Rettungsanker-Antworten",
       "demo_roles": "Demo-Rollen",
-      "demo_pains": "Pain Points"
+      "demo_pains": "Pain Points",
+      "doc_sources": "Dokumentationsquellen"
     },
     "role_mgmt": {
       "intro": "Legen Sie fest, auf welche Seiten jede Rolle zugreifen kann. Die Admin-Rolle hat immer Vollzugriff und kann nicht geändert werden. Änderungen werden beim nächsten Seitenladen wirksam.",
@@ -3426,7 +3427,7 @@
       "activity_names_placeholder": "Einer pro Zeile, z. B. Zero-Trust-Workshop",
       "activity_names_hint": "Optional. Namen, die Ihr Team tatsächlich verwendet. Etwa die Hälfte der Kundenmeetings und der ohne Meeting erfassten Aktivitäten erhält einen davon, gefolgt vom Account oder der Opportunity. Bis zu 50 Namen.",
       "gong_note": "Enthält Beispiel-Gong-Anrufe mit Transkripten zu aktuellen Kundenterminen, teils mit KI-Notizen, die noch geprüft werden müssen oder bereits geprüft sind. Sie werden ohne Gong-Verbindung angezeigt, und nichts wird an Gong oder die KI gesendet.",
-      "demos_note": "Enthält Beispiel-Demo-Inhalte für vier der Demo-Produkte: Demo-Schritte, Discovery-Fragen, Einwände, Wettbewerberkarten, Demo-Rollen, Pain Points und Rettungsanker-Antworten. Sie erscheinen unter Playbooks → Demo-Inhalte, solange Demos aktiviert ist, und werden mit den Demodaten entfernt."
+      "demos_note": "Enthält Beispiel-Demo-Inhalte für vier der Demo-Produkte: Demo-Schritte, Discovery-Fragen, Einwände, Wettbewerberkarten, Demo-Rollen, Pain Points und Rettungsanker-Antworten. Sie erscheinen unter Playbooks → Demo-Inhalte, solange Demos aktiviert ist, und werden mit den Demodaten entfernt. Außerdem werden zwei Beispiel-Dokumentationsquellen angelegt; sie sind durchsuchbar und werden nie von GitHub kopiert."
     },
     "calendars": {
       "library_title": "Feiertagskalender-Bibliothek",
@@ -3815,7 +3816,8 @@
       "appearance": "Darstellung",
       "monitoring": "Überwachung & Audit",
       "demo": "Beispieldaten",
-      "demo_content": "Demo-Inhalte"
+      "demo_content": "Demo-Inhalte",
+      "documentation": "Dokumentation"
     },
     "sales_team_alignment": {
       "description": "Weisen Sie jedem ImpactIQ-Benutzer die {{crm}} Account-Owner-Manager (Sales Leader) und Account Owner (Vertriebsmitarbeiter) zu, die er unterstützt. Speist das Sales-Team-Breakdown-Dashboard.",
@@ -3944,7 +3946,8 @@
         "security": "Konten und Sicherheit",
         "maintenance": "Wartung und App-Updates",
         "other": "Sonstiges",
-        "transcripts": "Gesprächstranskripte"
+        "transcripts": "Gesprächstranskripte",
+        "playbooks": "Playbooks"
       },
       "recent_title_paged": "Letzte Läufe ({{n}})",
       "recent_per_page": "{{n}} pro Seite",
@@ -4854,6 +4857,91 @@
       "field_label": "Pain Point",
       "field_label_placeholder": "z. B. Wiederherstellungen dauern Tage",
       "field_label_hint": "Eine kurze Formulierung in den Worten des Käufers."
+    },
+    "doc_sources": {
+      "title": "Dokumentationsquellen",
+      "description": "Verbinden Sie ImpactIQ mit einem GitHub-Repository, das Produktdokumentation enthält. Die Markdown-Seiten werden nach Zeitplan hierher kopiert und lassen sich nach Wörtern durchsuchen. Nichts auf dieser Seite nutzt KI: Kopieren und Suchen lösen keine KI-Aufrufe aus.",
+      "count_one": "{{count}} Quelle",
+      "count_other": "{{count}} Quellen",
+      "pages_one": "{{count}} Seite",
+      "pages_other": "{{count}} Seiten",
+      "add": "Quelle hinzufügen",
+      "add_title": "Dokumentationsquelle hinzufügen",
+      "edit_title": "Dokumentationsquelle bearbeiten",
+      "empty": "Noch keine Dokumentationsquellen.",
+      "empty_hint": "Fügen Sie ein GitHub-Repository mit Ihrer Produktdokumentation hinzu. Öffentliche Repositorys brauchen kein Token; ein privates braucht ein Zugriffstoken mit Leserechten.",
+      "off": "Aus",
+      "token_saved": "Token gespeichert",
+      "token_saved_hint": "Für diese Quelle ist ein Zugriffstoken gespeichert. Es wird verschlüsselt abgelegt und nie angezeigt.",
+      "sample": "Beispiel",
+      "sample_hint": "Beispielinhalt aus den Demodaten. Er ist durchsuchbar und wird nie von GitHub kopiert.",
+      "status": {
+        "never": "Noch nicht kopiert",
+        "running": "Wird kopiert",
+        "ok": "Aktuell",
+        "partial": "Mit Problemen kopiert",
+        "error": "Kopieren fehlgeschlagen"
+      },
+      "folders": "Ordner: {{folders}}",
+      "last_copy": "Zuletzt kopiert {{when}}: {{added}} neu, {{updated}} aktualisiert, {{removed}} entfernt, {{unchanged}} unverändert",
+      "copying": "Wird gerade kopiert",
+      "never_copied": "Noch nicht kopiert",
+      "next_copy": "Nächste Kopie {{when}}",
+      "manual_only": "Wird nur kopiert, wenn Sie auf Jetzt synchronisieren klicken",
+      "no_next_copy": "Keine Kopie geplant",
+      "sync_error": {
+        "not_found": "GitHub konnte dieses Repository, diesen Branch oder Ordner nicht finden. Prüfen Sie die Schreibweise. Ein privates Repository braucht ein Zugriffstoken.",
+        "bad_token": "GitHub hat das Zugriffstoken abgelehnt. Prüfen Sie, ob es abgelaufen ist und dieses Repository lesen darf.",
+        "forbidden": "GitHub hat den Zugriff verweigert. Das Token darf dieses Repository möglicherweise nicht lesen.",
+        "rate_limited": "Das Anfragelimit von GitHub wurde erreicht. Die Kopie wird später erneut versucht; ein Zugriffstoken erhöht das Limit.",
+        "too_many_files": "Es gibt zu viele Dateien, um sie auf einmal aufzulisten. Geben Sie engere Ordner an, zum Beispiel docs/guides.",
+        "unreachable": "GitHub war nicht erreichbar. Prüfen Sie den Netzwerkzugang des Servers.",
+        "interrupted": "Die Kopie wurde vorzeitig beendet, meist wegen eines Serverneustarts. Klicken Sie auf Jetzt synchronisieren, um sie erneut zu starten.",
+        "failed": "Die Kopie ist fehlgeschlagen. Klicken Sie auf Jetzt synchronisieren, um es erneut zu versuchen."
+      },
+      "warn_failed_one": "{{count}} Seite konnte nicht gelesen werden; die frühere Kopie wurde behalten.",
+      "warn_failed_other": "{{count}} Seiten konnten nicht gelesen werden; die früheren Kopien wurden behalten.",
+      "warn_missing": "Im Repository nicht gefundene Ordner: {{folders}}",
+      "warn_limit": "{{matched}} Seiten passen, aber nur die ersten {{max}} wurden kopiert. Erhöhen Sie das Seitenlimit oder grenzen Sie die Ordner ein.",
+      "sync_now": "Jetzt synchronisieren",
+      "show_pages": "Seiten",
+      "pages_empty": "Noch keine Seiten kopiert.",
+      "pages_more": "Die {{shown}} neuesten von {{total}} Seiten.",
+      "try_title": "Suche ausprobieren",
+      "try_hint": "Sehen Sie, was eine Wortsuche in den kopierten Seiten findet. Dieselbe Suche wird der Rettungsanker nutzen; sie löst keinen KI-Aufruf aus.",
+      "try_placeholder": "Eine Frage oder ein paar Wörter",
+      "try_product": "Produkt",
+      "try_every_product": "Alle Produkte",
+      "try_none": "Nichts gefunden für „{{query}}“.",
+      "field_name": "Name",
+      "field_name_placeholder": "z. B. Produktdokumentation",
+      "field_location": "GitHub-Repository",
+      "field_location_hint": "Besitzer/Name, oder fügen Sie die GitHub-Adresse des Repositorys ein.",
+      "field_branch": "Branch",
+      "field_branch_hint": "Leer verwendet den Standard-Branch.",
+      "field_include": "Zu kopierende Ordner",
+      "field_include_hint": "Ein Ordner pro Zeile. Leer kopiert jede Markdown-Seite im Repository.",
+      "field_exclude": "Auslassen",
+      "field_exclude_hint": "Ein Textstück pro Zeile. Eine Seite, deren Pfad es enthält, wird übersprungen.",
+      "field_interval": "Kopieren alle",
+      "interval": {
+        "0": "Nur wenn ich auf Jetzt synchronisieren klicke",
+        "6": "6 Stunden",
+        "12": "12 Stunden",
+        "24": "24 Stunden",
+        "72": "3 Tage",
+        "168": "7 Tage"
+      },
+      "field_max_pages": "Seitenlimit",
+      "field_max_pages_hint": "Eine ganze Zahl von 1 bis {{max}}.",
+      "field_token": "Zugriffstoken",
+      "field_token_hint": "Nur für ein privates Repository. Verwenden Sie ein Token mit Leserechten; es wird verschlüsselt gespeichert und nie wieder angezeigt.",
+      "field_token_saved_placeholder": "Ein Token ist gespeichert. Leer lassen, um es zu behalten.",
+      "field_token_clear": "Gespeichertes Token entfernen",
+      "field_enabled": "Ein: nach Zeitplan kopieren und in Suchen einbeziehen",
+      "delete_confirm_one": "„{{name}}“ und die {{count}} kopierte Seite löschen? Das kann nicht rückgängig gemacht werden.",
+      "delete_confirm_other": "„{{name}}“ und die {{count}} kopierten Seiten löschen? Das kann nicht rückgängig gemacht werden.",
+      "last_try": "Zuletzt versucht {{when}}"
     }
   },
   "nudge": {
@@ -5475,7 +5563,11 @@
       "wrapup_too_early": "Eine Demo lässt sich erst zusammenfassen, wenn ihr Durchlauf beendet ist oder ihre Überprüfung ein Ergebnis hat.",
       "wrapup_invalid": "Das konnte nicht hinzugefügt werden. Laden Sie die Seite neu und versuchen Sie es erneut.",
       "wrapup_no_activity": "Diese Demo hat keine eigene Aktivität, zu der etwas hinzugefügt werden kann.",
-      "wrapup_too_long": "Die Notizen der Aktivität würden zu lang. Kürzen Sie die Notizen oder entfernen Sie einen Haken."
+      "wrapup_too_long": "Die Notizen der Aktivität würden zu lang. Kürzen Sie die Notizen oder entfernen Sie einen Haken.",
+      "doc_source_invalid": "Prüfen Sie die Quelle: Sie braucht einen Namen, ein Repository und entweder alle Produkte oder mindestens ein ausgewähltes Produkt.",
+      "doc_source_location": "Geben Sie das Repository als Besitzer/Name ein oder fügen Sie seine GitHub-Adresse ein.",
+      "doc_source_running": "Diese Quelle wird gerade kopiert. Versuchen Sie es erneut, sobald der Vorgang abgeschlossen ist.",
+      "doc_source_sample": "Beispielquellen aus den Demodaten können nicht geändert oder kopiert werden. Löschen Sie sie oder fügen Sie eine eigene Quelle hinzu."
     },
     "products": {
       "import_invalid": "Wählen Sie mindestens einen Eintrag zum Importieren aus."
