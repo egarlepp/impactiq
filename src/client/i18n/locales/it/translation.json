@@ -6216,6 +6216,7 @@
       "review_hint": "Una demo va rivista quando la riunione è terminata. Aprila e registra l'esito nella scheda Revisione.",
       "review_empty": "Niente in attesa di revisione.",
       "group_quarter": "Questo trimestre · {{quarter}}",
+      "group_prev_quarter": "Trimestre precedente · {{quarter}}",
       "group_other": "Altri trimestri e senza orario"
     },
     "form": {

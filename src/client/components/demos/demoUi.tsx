@@ -6,6 +6,8 @@ import { demoNeedsReview } from '../../../shared/demoBoard.js'
 
 // Small pieces shared by the Demos page's list, form and run sheet.
 
+/** The side columns of the Demos page (v1.505.0): a light gray, so the white middle pane stands out. */
+export const SIDE_CARD_TONE = 'border-gray-300 bg-gray-200/70 dark:border-gray-700/70 dark:bg-gray-800/40'
 export const CARD = 'rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800'
 export const PILL = 'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium'
 export const MUTED_PILL = `${PILL} border-gray-200 bg-gray-50 text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300`

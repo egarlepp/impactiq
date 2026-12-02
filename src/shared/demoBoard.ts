@@ -56,6 +56,25 @@ export function quarterBounds(now: Date, cfg?: DemoQuarterConfig): { start: numb
   return { start: new Date(now.getFullYear(), startMonth, 1).getTime(), end: new Date(now.getFullYear(), startMonth + 3, 1).getTime() }
 }
 
+/** The quarter before the one "now" falls in, under the same calendar. */
+export function previousQuarterBounds(now: Date, cfg?: DemoQuarterConfig): { start: number; end: number } {
+  const current = new Date(quarterBounds(now, cfg).start)
+  return { start: new Date(current.getFullYear(), current.getMonth() - 3, 1).getTime(), end: current.getTime() }
+}
+
+/**
+ * What the Demos list shows (v1.505.0): demos from the start of the previous
+ * quarter onward, and demos with no meeting time. An older demo stays only
+ * while it still waits for its review, so the review queue never loses one.
+ */
+export function recentDemos<T extends Timed>(demos: readonly T[], now: Date = new Date(), fiscal?: DemoQuarterConfig): T[] {
+  const from = previousQuarterBounds(now, fiscal).start
+  return demos.filter((d) => {
+    const ms = startMs(d)
+    return ms === null || ms >= from || demoNeedsReview(d, now)
+  })
+}
+
 /** Soonest first for what is still to come, newest first for what has passed; demos with no time last. */
 function byTime<T extends Pick<DemoSummary, 'scheduledStart'>>(list: T[], direction: 'asc' | 'desc'): T[] {
   return [...list].sort((a, b) => {
@@ -74,16 +93,19 @@ export interface DemoDateGroups<T> {
   week: T[]
   /** The rest of this quarter (the app's fiscal calendar), month by month, the current month first. */
   quarter: DemoMonthGroup<T>[]
+  /** The quarter before this one, newest first. */
+  previous: T[]
   /** Other quarters, and demos with no meeting time. */
   other: T[]
 }
 
-/** Today, the rest of this week, the rest of this quarter by month, and everything else. */
+/** Today, the rest of this week, the rest of this quarter by month, the previous quarter, and everything else. */
 export function groupDemosByDate<T extends Pick<DemoSummary, 'scheduledStart'>>(demos: readonly T[], now: Date = new Date(), fiscal?: DemoQuarterConfig): DemoDateGroups<T> {
   const today = dayStart(now)
   const week = weekBounds(now)
   const quarter = quarterBounds(now, fiscal)
-  const todayList: T[] = [], weekList: T[] = [], other: T[] = []
+  const before = previousQuarterBounds(now, fiscal)
+  const todayList: T[] = [], weekList: T[] = [], previous: T[] = [], other: T[] = []
   const months = new Map<number, T[]>()
   for (const d of demos) {
     const ms = startMs(d)
@@ -93,7 +115,8 @@ export function groupDemosByDate<T extends Pick<DemoSummary, 'scheduledStart'>>(
       const at = new Date(ms)
       const key = new Date(at.getFullYear(), at.getMonth(), 1).getTime()
       months.set(key, [...(months.get(key) ?? []), d])
-    } else other.push(d)
+    } else if (ms !== null && ms >= before.start && ms < before.end) previous.push(d)
+    else other.push(d)
   }
   // The current month first, then the months still to come, then the ones behind.
   const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
@@ -103,6 +126,7 @@ export function groupDemosByDate<T extends Pick<DemoSummary, 'scheduledStart'>>(
     today: byTime(todayList, 'asc'),
     week: byTime(weekList, 'asc'),
     quarter: keys.map((k) => ({ monthStart: k, demos: byTime(months.get(k)!, k < thisMonth ? 'desc' : 'asc') })),
+    previous: byTime(previous, 'desc'),
     other: byTime(other, 'desc'),
   }
 }

@@ -6216,6 +6216,7 @@
       "review_hint": "A demo needs a review once its meeting has ended. Open it and record the outcome on the Review tab.",
       "review_empty": "Nothing is waiting for a review.",
       "group_quarter": "This quarter · {{quarter}}",
+      "group_prev_quarter": "Last quarter · {{quarter}}",
       "group_other": "Other quarters and no time"
     },
     "form": {

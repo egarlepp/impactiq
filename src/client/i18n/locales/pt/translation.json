@@ -6216,6 +6216,7 @@
       "review_hint": "Uma demo precisa de revisão quando a reunião termina. Abra-a e registre o resultado na aba Revisão.",
       "review_empty": "Nada aguardando revisão.",
       "group_quarter": "Este trimestre · {{quarter}}",
+      "group_prev_quarter": "Trimestre anterior · {{quarter}}",
       "group_other": "Outros trimestres e sem horário"
     },
     "form": {

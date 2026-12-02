@@ -6216,6 +6216,7 @@
       "review_hint": "会議が終了したデモにはレビューが必要です。デモを開き、「レビュー」タブで結果を記録してください。",
       "review_empty": "レビュー待ちのデモはありません。",
       "group_quarter": "今四半期 · {{quarter}}",
+      "group_prev_quarter": "前四半期 · {{quarter}}",
       "group_other": "他の四半期・日時なし"
     },
     "form": {
