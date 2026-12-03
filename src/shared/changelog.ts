@@ -18,6 +18,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '1.519.3',
     date: '2026-12-03',
     highlights: [
+      { category: 'improvement', text: "Demos: the Print, Edit and Delete icons in a demo's header have no border and sit closer together." },
       { category: 'improvement', text: 'Admin → Integrations: the Microsoft Graph card now says it also serves Microsoft Teams meeting transcripts, and lists the two permissions to add to the same app registration.' },
     ],
   },

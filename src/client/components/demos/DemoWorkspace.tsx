@@ -233,9 +233,11 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
                   <Play className="h-3.5 w-3.5" />{t(demoIsRunning(demo) ? 'demos.run.resume_button' : 'demos.run.start_button')}
                 </Link>
               )}
-              <Button size="sm" variant="outline" className="w-8 px-0" title={t('demos.sheet.print')} aria-label={t('demos.sheet.print')} onClick={() => { setTab('runsheet'); window.setTimeout(() => window.print(), 200) }}><Printer className="h-4 w-4" /></Button>
-              {demo.isOwner && demo.status === 'planned' && <Link to={`/demos/${demo.id}/edit`} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-8 px-0')} title={t('common.edit')} aria-label={t('common.edit')}><Pencil className="h-4 w-4" /></Link>}
-              {demo.isOwner && <Button size="sm" variant="outline" className="w-8 px-0" disabled={busy} title={t('common.delete')} aria-label={t('common.delete')} onClick={() => void remove()}><Trash2 className="h-4 w-4 text-red-600 dark:text-red-400" /></Button>}
+              <div className="flex items-center gap-0.5">
+                <Button size="sm" variant="ghost" className="w-8 px-0" title={t('demos.sheet.print')} aria-label={t('demos.sheet.print')} onClick={() => { setTab('runsheet'); window.setTimeout(() => window.print(), 200) }}><Printer className="h-4 w-4" /></Button>
+                {demo.isOwner && demo.status === 'planned' && <Link to={`/demos/${demo.id}/edit`} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'w-8 px-0')} title={t('common.edit')} aria-label={t('common.edit')}><Pencil className="h-4 w-4" /></Link>}
+                {demo.isOwner && <Button size="sm" variant="ghost" className="w-8 px-0" disabled={busy} title={t('common.delete')} aria-label={t('common.delete')} onClick={() => void remove()}><Trash2 className="h-4 w-4 text-red-600 dark:text-red-400" /></Button>}
+              </div>
             </div>
           </div>
           <div role="tablist" aria-label={demo.title} className="-mx-1 mt-3 flex gap-1 overflow-x-auto">
