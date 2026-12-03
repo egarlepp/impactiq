@@ -12,15 +12,17 @@ import { scopeProductIds } from '../../services/demos/productScope.js'
 import { searchDocs } from '../../services/docSources/search.js'
 import { docSyncState, startDocSync } from '../../services/docSources/sync.js'
 import {
-  DOC_SEARCH_LIMIT_DEFAULT, DOC_SEARCH_LIMIT_MAX, DOC_SEARCH_QUERY_MAX, DOC_SOURCES_MAX, DOC_SOURCE_BRANCH_MAX, DOC_SOURCE_EXCLUDES_MAX,
+  DOC_SEARCH_LIMIT_DEFAULT, DOC_SEARCH_LIMIT_MAX, DOC_SEARCH_QUERY_MAX, DOC_SOURCES_MAX, DOC_SOURCE_KINDS, DOC_SOURCE_LOCATION_MAX, DOC_SOURCE_BRANCH_MAX, DOC_SOURCE_EXCLUDES_MAX,
   DOC_SOURCE_INTERVALS, DOC_SOURCE_INTERVAL_DEFAULT, DOC_SOURCE_NAME_MAX, DOC_SOURCE_PAGES_DEFAULT, DOC_SOURCE_PAGES_MAX,
   DOC_SOURCE_PATHS_MAX, DOC_SOURCE_PATH_MAX, DOC_SOURCE_TOKEN_MAX, EMPTY_DOC_SYNC_STATS, cleanDocPaths, docSourceNextSync,
-  normalizeRepoLocation, type DocPageSummary, type DocSource, type DocSyncStats,
+  isDocSourceKind, normalizeDocLocation, type DocPageSummary, type DocSource, type DocSourceKind, type DocSyncStats,
 } from '../../../shared/docSources.js'
 
 // Playbooks → Documentation Sources (docs/demos.md, phase 5). A source is a
-// GitHub repository of product documentation, copied on a schedule and searched
-// with Postgres full-text search; nothing here calls the AI. A source is for
+// GitHub repository of product documentation, or a website that publishes
+// llms.txt / llms-full.txt, copied on a schedule and searched with Postgres
+// full-text search; nothing here calls the AI. A source's kind is set when it
+// is added and never changed; a website has no branch, folders or token. A source is for
 // every product or for the products it names (scopeProductIds). The access
 // token is stored encrypted and never sent back: the page only learns whether
 // one is saved. Needs the Playbooks page key and is refused while Demos is off.
@@ -31,9 +33,11 @@ const gate = [requireDemosEnabled, requirePlaybooks]
 const uuid = z.string().uuid()
 const pathList = z.array(z.string().max(DOC_SOURCE_PATH_MAX)).max(DOC_SOURCE_PATHS_MAX)
 const bodySchema = z.object({
+  // Read only when a source is added.
+  kind: z.enum(DOC_SOURCE_KINDS).default('github'),
   name: z.string().trim().min(1).max(DOC_SOURCE_NAME_MAX),
   enabled: z.boolean().default(true),
-  location: z.string().trim().min(1).max(500),
+  location: z.string().trim().min(1).max(DOC_SOURCE_LOCATION_MAX),
   branch: z.string().trim().max(DOC_SOURCE_BRANCH_MAX).default(''),
   includePaths: pathList.default([]),
   excludePatterns: z.array(z.string().max(DOC_SOURCE_PATH_MAX)).max(DOC_SOURCE_EXCLUDES_MAX).default([]),
@@ -61,6 +65,7 @@ function stats(raw: unknown): DocSyncStats {
     added: n(s.added), updated: n(s.updated), unchanged: n(s.unchanged), removed: n(s.removed), failed: n(s.failed), skipped: n(s.skipped),
     missingFolders: list(s.missingFolders),
     matched: typeof s.matched === 'number' ? s.matched : null,
+    offSite: n(s.offSite), notMarkdown: n(s.notMarkdown),
     errors: list(s.errors),
   }
 }
@@ -75,6 +80,7 @@ async function view(rows: SourceRow[]): Promise<DocSource[]> {
     const state = docSyncState(r, now)
     return {
       id: r.id,
+      kind: isDocSourceKind(r.kind) ? r.kind : 'github',
       name: r.name,
       enabled: r.enabled,
       allProducts: r.allProducts,
@@ -108,26 +114,30 @@ async function load(rawId: unknown): Promise<SourceRow | null> {
 }
 
 /** The checked values of a save, or the error response to send. */
-async function values(raw: unknown): Promise<
-  | { ok: true; body: z.infer<typeof bodySchema>; location: string; productIds: string[]; fields: Pick<SourceRow, 'name' | 'enabled' | 'location' | 'branch' | 'includePaths' | 'excludePatterns' | 'maxPages' | 'syncIntervalHours' | 'allProducts'> }
+async function values(raw: unknown, existingKind: DocSourceKind | null): Promise<
+  | { ok: true; body: z.infer<typeof bodySchema>; kind: DocSourceKind; location: string; productIds: string[]; fields: Pick<SourceRow, 'name' | 'enabled' | 'location' | 'branch' | 'includePaths' | 'excludePatterns' | 'maxPages' | 'syncIntervalHours' | 'allProducts'> }
   | { ok: false; status: number; error: string }
 > {
   const parsed = bodySchema.safeParse(raw)
   if (!parsed.success) return { ok: false, status: 400, error: invalid.error }
   const body = parsed.data
-  const location = normalizeRepoLocation(body.location)
-  if (!location) return { ok: false, status: 400, error: 'errors.demos.doc_source_location' }
+  const kind = existingKind ?? body.kind
+  const website = kind === 'website'
+  const location = normalizeDocLocation(kind, body.location)
+  if (!location) return { ok: false, status: 400, error: website ? 'errors.demos.doc_source_website' : 'errors.demos.doc_source_location' }
+  // A website is read without a sign-in: no token is kept for one.
+  if (website) { body.token = ''; body.clearToken = true }
   const productIds = await scopeProductIds(body.allProducts, body.productIds)
   if (productIds === 'none') return { ok: false, status: 400, error: invalid.error }
   if (productIds === 'missing') return { ok: false, status: 404, error: 'errors.demos.product_not_found' }
   return {
-    ok: true, body, location, productIds,
+    ok: true, body, kind, location, productIds,
     fields: {
       name: body.name,
       enabled: body.enabled,
       location,
-      branch: body.branch,
-      includePaths: cleanDocPaths(body.includePaths),
+      branch: website ? '' : body.branch,
+      includePaths: website ? [] : cleanDocPaths(body.includePaths),
       excludePatterns: [...new Set(body.excludePatterns.map((p) => p.trim()).filter(Boolean))],
       maxPages: body.maxPages,
       syncIntervalHours: body.syncIntervalHours,
@@ -159,14 +169,15 @@ docSourcesRoutes.get('/doc-sources/search', ...gate, rateLimit({ windowMs: 60_00
 })
 
 docSourcesRoutes.post('/doc-sources', ...gate, async (req, res) => {
-  const checked = await values(req.body)
+  const checked = await values(req.body, null)
   if (!checked.ok) { res.status(checked.status).json({ data: null, error: checked.error, meta: {} }); return }
   const [count] = await db.select({ count: sql<string>`count(*)` }).from(docSources)
   if (Number(count?.count ?? 0) >= DOC_SOURCES_MAX) { res.status(400).json({ data: null, error: 'errors.demos.content_limit', meta: {} }); return }
-  const { body, productIds, fields } = checked
+  const { body, kind, productIds, fields } = checked
   const inserted = await db.transaction(async (tx) => {
     const [row] = await tx.insert(docSources).values({
       ...fields,
+      kind,
       tokenEncrypted: body.token ? encryptToken(body.token) : null,
       updatedBy: req.user!.id,
     }).returning()
@@ -177,7 +188,7 @@ docSourcesRoutes.post('/doc-sources', ...gate, async (req, res) => {
     action: 'doc_source.create',
     targetType: 'doc_source',
     targetId: inserted.id,
-    meta: { name: inserted.name, location: inserted.location, allProducts: inserted.allProducts, products: productIds.length, tokenSet: inserted.tokenEncrypted !== null },
+    meta: { name: inserted.name, kind: inserted.kind, location: inserted.location, allProducts: inserted.allProducts, products: productIds.length, tokenSet: inserted.tokenEncrypted !== null },
   })
   // A new source is copied straight away, so the admin sees whether the settings work.
   if (inserted.enabled) await startDocSync(inserted.id)
@@ -196,7 +207,7 @@ docSourcesRoutes.put('/doc-sources/:id', ...gate, async (req, res) => {
   const existing = await load(req.params['id'])
   if (!existing) { res.status(404).json(notFound); return }
   if (existing.isSample) { res.status(400).json({ data: null, error: 'errors.demos.doc_source_sample', meta: {} }); return }
-  const checked = await values(req.body)
+  const checked = await values(req.body, isDocSourceKind(existing.kind) ? existing.kind : 'github')
   if (!checked.ok) { res.status(checked.status).json({ data: null, error: checked.error, meta: {} }); return }
   const { body, productIds, fields } = checked
   const tokenEncrypted = body.clearToken ? null : body.token ? encryptToken(body.token) : existing.tokenEncrypted

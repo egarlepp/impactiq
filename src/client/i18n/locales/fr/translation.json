@@ -4984,7 +4984,7 @@
     },
     "doc_sources": {
       "title": "Sources de documentation",
-      "description": "Reliez ImpactIQ à un dépôt GitHub qui contient la documentation produit. Ses pages Markdown sont copiées ici selon un calendrier et peuvent être recherchées par mots. Rien sur cette page n’utilise l’IA : la copie et la recherche ne font aucun appel à l’IA.",
+      "description": "Reliez ImpactIQ à un dépôt GitHub qui contient la documentation produit, ou à un site web qui publie llms.txt. Ses pages Markdown sont copiées ici selon un calendrier et peuvent être recherchées par mots. Rien sur cette page n’utilise l’IA : la copie et la recherche ne font aucun appel à l’IA.",
       "count_one": "{{count}} source",
       "count_other": "{{count}} sources",
       "pages_one": "{{count}} page",
@@ -4993,12 +4993,12 @@
       "add_title": "Ajouter une source de documentation",
       "edit_title": "Modifier la source de documentation",
       "empty": "Aucune source de documentation pour l’instant.",
-      "empty_hint": "Ajoutez un dépôt GitHub contenant votre documentation produit. Les dépôts publics n’ont pas besoin de jeton ; un dépôt privé nécessite un jeton d’accès en lecture seule.",
+      "empty_hint": "Ajoutez un dépôt GitHub contenant votre documentation produit, ou un site de documentation qui publie llms.txt. Les dépôts publics n’ont pas besoin de jeton ; un dépôt privé nécessite un jeton d’accès en lecture seule.",
       "off": "Désactivée",
       "token_saved": "Jeton enregistré",
       "token_saved_hint": "Un jeton d’accès est enregistré pour cette source. Il est stocké chiffré et n’est jamais affiché.",
       "sample": "Exemple",
-      "sample_hint": "Contenu d’exemple des données de démonstration. Il peut être recherché et n’est jamais copié depuis GitHub.",
+      "sample_hint": "Contenu d’exemple des données de démonstration. Il est consultable et n’est jamais copié depuis ailleurs.",
       "status": {
         "never": "Pas encore copiée",
         "running": "Copie en cours",
@@ -5021,7 +5021,9 @@
         "too_many_files": "Il y a trop de fichiers pour les lister en une fois. Indiquez des dossiers plus précis, comme docs/guides.",
         "unreachable": "GitHub est injoignable. Vérifiez l’accès réseau du serveur.",
         "interrupted": "La copie s’est arrêtée avant la fin, le plus souvent à cause d’un redémarrage du serveur. Cliquez sur Synchroniser pour la relancer.",
-        "failed": "La copie a échoué. Cliquez sur Synchroniser pour réessayer."
+        "failed": "La copie a échoué. Cliquez sur Synchroniser pour réessayer.",
+        "no_llms_txt": "Aucun llms-full.txt ni llms.txt n’a été trouvé à cette adresse. Vérifiez l’adresse, ou demandez si le site en publie un ; beaucoup de sites n’en ont pas.",
+        "too_large": "Le fichier est trop volumineux pour être copié. Indiquez plutôt le fichier llms.txt du site, ou un dossier de documentation plus restreint."
       },
       "warn_failed_one": "{{count}} page n’a pas pu être lue ; sa copie précédente a été conservée.",
       "warn_failed_other": "{{count}} pages n’ont pas pu être lues ; leurs copies précédentes ont été conservées.",
@@ -5065,7 +5067,30 @@
       "field_enabled": "Activée : copier selon le calendrier et inclure dans les recherches",
       "delete_confirm_one": "Supprimer « {{name}} » et sa {{count}} page copiée ? Cette action est irréversible.",
       "delete_confirm_other": "Supprimer « {{name}} » et ses {{count}} pages copiées ? Cette action est irréversible.",
-      "last_try": "Dernière tentative {{when}}"
+      "last_try": "Dernière tentative {{when}}",
+      "field_kind": "Type de source",
+      "kind": {
+        "github": "Dépôt GitHub",
+        "website": "Site web (llms.txt)"
+      },
+      "kind_hint": {
+        "github": "Copie les pages Markdown d’un dépôt.",
+        "website": "Copie le Markdown qu’un site publie pour être lu par des outils : llms-full.txt si le site en a un, sinon les pages listées dans llms.txt. Sites publics uniquement, sans connexion."
+      },
+      "kind_fixed": "Le type d’une source ne peut pas être modifié. Ajoutez une nouvelle source pour un autre type.",
+      "field_website": "Adresse du site",
+      "field_website_hint": "L’adresse https du site ou du dossier de documentation qui contient llms.txt, par exemple docs.example.com, ou l’adresse d’un seul fichier .txt ou .md.",
+      "sync_error_website": {
+        "not_found": "Le site n’a pas trouvé cette adresse. Vérifiez l’orthographe.",
+        "forbidden": "Le site a refusé l’accès. Seules les pages publiques sans connexion peuvent être copiées.",
+        "rate_limited": "La limite de requêtes du site a été atteinte. La copie sera retentée plus tard.",
+        "unreachable": "Le site est injoignable. Vérifiez l’adresse et l’accès réseau du serveur."
+      },
+      "warn_limit_website": "{{matched}} pages correspondent, mais seules les {{max}} premières ont été copiées. Augmentez la limite de pages ou excluez certaines pages.",
+      "warn_not_markdown_one": "{{count}} page liée n’a pas de version Markdown et a été ignorée.",
+      "warn_not_markdown_other": "{{count}} pages liées n’ont pas de version Markdown et ont été ignorées.",
+      "warn_off_site_one": "{{count}} lien pointe vers un autre site et n’a pas été suivi.",
+      "warn_off_site_other": "{{count}} liens pointent vers d’autres sites et n’ont pas été suivis."
     }
   },
   "nudge": {
@@ -5688,14 +5713,15 @@
       "wrapup_invalid": "L'ajout a échoué. Rechargez la page et réessayez.",
       "wrapup_no_activity": "Cette démo n'a aucune activité à vous à laquelle ajouter le bilan.",
       "wrapup_too_long": "Les notes de l'activité seraient trop longues. Raccourcissez-les ou décochez un élément.",
-      "doc_source_invalid": "Vérifiez la source : il faut un nom, un dépôt, et soit tous les produits, soit au moins un produit choisi.",
+      "doc_source_invalid": "Vérifiez la source : il faut un nom, un dépôt ou une adresse de site, et soit tous les produits, soit au moins un produit choisi.",
       "doc_source_location": "Saisissez le dépôt sous la forme propriétaire/nom, ou collez son adresse GitHub.",
       "doc_source_running": "Cette source est en cours de copie. Réessayez une fois la copie terminée.",
       "doc_source_sample": "Les sources d’exemple des données de démonstration ne peuvent être ni modifiées ni copiées. Supprimez-la ou ajoutez votre propre source.",
       "ask_nothing": "Rien n'a été trouvé pour répondre. Essayez d'autres mots.",
       "brief_closed": "Cette démo est terminée, un brief de préparation ne peut plus être rédigé.",
       "brief_no_products": "Ajoutez au moins un produit à la démo avant de rédiger un brief.",
-      "brief_invalid": "Cette demande de brief de préparation n'est pas valide."
+      "brief_invalid": "Cette demande de brief de préparation n'est pas valide.",
+      "doc_source_website": "Saisissez l’adresse https du site, par exemple docs.example.com. Une adresse avec identifiants, port ou numéro IP n’est pas acceptée."
     },
     "products": {
       "import_invalid": "Choisissez au moins un élément à importer."
