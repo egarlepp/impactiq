@@ -415,7 +415,7 @@ A demo keeps the Subtype of the demo, taken from the Subtypes of the team's demo
   Details shows it, and `demoMetrics().pipelineThisWeek` is the metric card: demos whose meeting fell in this week and
   has ended, not abandoned and not a no-show or rescheduled, each Opportunity once at its highest ACV. Shown in USD
   (`formatDemoAcv()`), the same as the Activities page's ACV figures; there is no display-currency conversion here.
-- **Open pipeline and Revenue Impacted** (v1.522.0): `DemoPipeline` also has `stage` (`open` | `won` | `lost`) and
+- **Open pipeline and Revenue Impacted** (v1.523.0): `DemoPipeline` also has `stage` (`open` | `won` | `lost`) and
   `closeDate`, from the activity's `crm_is_closed` / `crm_is_won` / `crm_opp_close_date` snapshot (the CRM's own flags,
   never stage names, so Lost, Cancelled and Duplicate all read as `lost`). Pipeline Influenced counts `open` only.
   `demoMetrics().revenueThisMonth` is the Revenue Impacted card: Opportunities that are `won` with a close date in the
