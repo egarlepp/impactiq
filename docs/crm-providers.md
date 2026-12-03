@@ -59,7 +59,7 @@ One install talks to one CRM, never two.
   CriteriaIQ connection first. The CriteriaIQ connection (`criteriaiq_config`: base URL, API key
   encrypted with `encryptToken`, `allowPrivateNetwork`) and the read-only client (`services/criteriaiq/client.ts`:
   `testCriteriaIqConnection`, `getCriteriaIqProject`, `findCriteriaIqProjectsByCrmRecord`) need a CriteriaIQ API key with
-  `projects:read`. The one write, a project request from a demo (v1.514+), uses its own key (`docs/demos.md`).
+  `projects:read`. ImpactIQ never writes to CriteriaIQ.
   URLs go through `assertCriteriaIqUrl()` (`ssrfGuard.ts`): public https only, unless the admin ticks the
   private-network option, which allows a private address (and plain http only to one) but still blocks loopback, link-local
   /metadata and IPv4-mapped forms of them; redirects are never followed. On an older CriteriaIQ (no summary API, below)

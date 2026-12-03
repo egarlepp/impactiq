@@ -59,9 +59,6 @@ export const AUDIT_ACTIONS = [
   // v1.484.0: Admin → Products → Import from CriteriaIQ; meta counts what was
   // added, linked and updated.
   'product.criteriaiq_import',
-  // v1.514.0: a demo's owner asked CriteriaIQ for a project from the demo's
-  // Review tab. meta: CriteriaIQ's request id and how many solutions.
-  'demo.criteriaiq_request',
   // v1.485.0: Playbooks → Demo Content → Demo Steps. meta names the step and its
   // product; delete is in DESTRUCTIVE_AUDIT_ACTIONS below.
   'demo_step.create',
@@ -101,9 +98,6 @@ export const AUDIT_ACTIONS = [
   'integration.evaluation_source.update',
   'integration.criteriaiq.save',
   'integration.criteriaiq.clear',
-  // v1.514.0: the key project requests from demos are sent with.
-  'integration.criteriaiq.request_key.save',
-  'integration.criteriaiq.request_key.clear',
   'integration.criteriaiq.live_refresh.enable',
   'integration.criteriaiq.live_refresh.rotate',
   'integration.criteriaiq.live_refresh.disable',
