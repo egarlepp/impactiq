@@ -2784,6 +2784,40 @@
         "index_summary_other": "{{count}} transcripts found so far, last looked {{when}}.",
         "index_none": "Not run yet. The first pass starts within a few minutes.",
         "auto_link_hint": "A transcript is linked to the activity logged from the same calendar meeting. A call someone unlinked is never put back."
+      },
+      "kaia": {
+        "title": "Kaia",
+        "description": "Recordings and transcripts from Kaia's Daily Export, matched to logged activities.",
+        "how_note": "Kaia has no way for another app to read a recording directly. Its Daily Export writes one zip file per recording, once a day, into storage your company owns. Point ImpactIQ at that storage and it reads each meeting's details and transcript from the zip. It never downloads the recording itself and never writes to the storage. A meeting shows up here the day after it was recorded.",
+        "privacy_note": "Every recording in the export folder can be matched, so ImpactIQ decides who sees a transcript: the activity owner, people in the meeting and App Admins, plus leaders on teams that allow it.",
+        "kind_label": "Storage",
+        "kind": {
+          "s3": "AWS S3 bucket",
+          "azure_blob": "Azure Blob Storage container"
+        },
+        "prefix_label": "Folder",
+        "prefix_hint": "The folder the export is written to. Leave empty for the top level.",
+        "bucket_label": "Bucket name",
+        "region_label": "Region",
+        "region_hint": "For example us-east-1.",
+        "access_key_id_label": "Access key ID",
+        "secret_key_label": "Secret access key",
+        "account_label": "Storage account name",
+        "container_label": "Container name",
+        "sas_label": "SAS token",
+        "s3_hint": "Use an access key that can only list and read this bucket (s3:ListBucket and s3:GetObject). ImpactIQ lists the folder before saving and stores the secret access key encrypted.",
+        "azure_hint": "Use a SAS token for this container with Read and List permissions only, and an expiry date you will remember to renew. ImpactIQ lists the folder before saving and stores the token encrypted.",
+        "saved": "Kaia settings saved.",
+        "remove_confirm": "Remove the Kaia connection? The saved storage settings, the recording index and cached transcripts are deleted. Nothing in the storage is touched. Calls linked to activities stay linked.",
+        "folder_ok": "The export folder can be listed.",
+        "recordings_found": "Export zip files were found.",
+        "recordings_none": "No export zip files in the folder yet. Check the folder, or wait for the next Daily Export.",
+        "index_title": "Recording index",
+        "index_hint": "ImpactIQ keeps a list of the recordings from the last year (titles, times and who was in the meeting, no transcripts) so it can suggest and search them on an activity. It looks for new export files every hour.",
+        "index_summary_one": "{{count}} recording in the index, last read {{when}}.",
+        "index_summary_other": "{{count}} recordings in the index, last read {{when}}.",
+        "index_none": "Not read yet. The first pass starts within a few minutes.",
+        "auto_link_hint": "Every hour, an activity with no call gets one when exactly one recording its owner was on is a strong match. A call someone unlinked is never put back."
       }
     },
     "team_assignment": {
@@ -3961,7 +3995,8 @@
         "event_webhooks": "Waiting for an active event webhook (Admin → Integrations → Event Webhooks).",
         "gong": "Waiting for Gong to be connected and chosen as the provider (Admin → Integrations → Call Transcripts).",
         "granola": "Waiting for Granola to be connected and chosen as the provider (Admin → Integrations → Call Transcripts).",
-        "teams_transcripts": "Waiting for the Microsoft integration to be set up and Microsoft Teams to be chosen as the provider (Admin → Integrations → Call Transcripts)."
+        "teams_transcripts": "Waiting for the Microsoft integration to be set up and Microsoft Teams to be chosen as the provider (Admin → Integrations → Call Transcripts).",
+        "kaia": "Waiting for Kaia's export storage to be set up and Kaia to be chosen as the provider (Admin → Integrations → Call Transcripts)."
       },
       "col_job": "Job",
       "col_cadence": "Cadence",
@@ -4229,7 +4264,8 @@
         "slack": "Slack",
         "criteriaiq": "CriteriaIQ",
         "gong": "Gong",
-        "granola": "Granola"
+        "granola": "Granola",
+        "kaia": "Kaia export storage"
       },
       "line": {
         "check_failed": "Check failed: {{error}}",
@@ -5714,6 +5750,14 @@
       "no_permission": "Microsoft refused the request. The transcript permission needs admin consent, and the person has to reconnect Outlook afterwards.",
       "rate_limited": "Microsoft's request limit was reached. Try again in a minute.",
       "unreachable": "Microsoft Teams couldn't be reached."
+    },
+    "kaia": {
+      "not_configured": "Kaia's export storage isn't set up.",
+      "unauthorized": "The storage refused the access key or token. Check it and its permissions, then try again.",
+      "not_found": "The bucket, container or file wasn't found. Check the names.",
+      "unreachable": "The Kaia export storage couldn't be reached.",
+      "bad_response": "The Kaia export storage sent an answer ImpactIQ couldn't read.",
+      "settings_invalid": "Some Kaia settings aren't valid."
     }
   },
   "changelog": {

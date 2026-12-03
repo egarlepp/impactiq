@@ -6,6 +6,7 @@ import {
   DEFAULT_TRANSCRIPT_PROVIDER,
   DEMO_CALL_PREFIX,
   GRANOLA_CALL_PREFIX,
+  KAIA_CALL_PREFIX,
   TEAMS_CALL_PREFIX,
   TRANSCRIPT_PROVIDER_IDS,
   isTranscriptProviderId,
@@ -48,6 +49,10 @@ export async function isTranscriptProviderConfigured(provider: TranscriptProvide
     const { getMsIntegrationConfig } = await import('../config/integrations.js')
     return getMsIntegrationConfig() !== null
   }
+  if (provider === 'kaia') {
+    const { isKaiaConfigured } = await import('../kaia/config.js')
+    return isKaiaConfigured()
+  }
   const { isGongConfigured } = await import('../gong/config.js')
   return isGongConfigured()
 }
@@ -75,5 +80,6 @@ export async function getTranscriptProviderState(): Promise<TranscriptProviderSt
 export function providerCallScope(provider: TranscriptProviderId, col: AnyPgColumn): SQL {
   if (provider === 'granola') return sql`${col} LIKE ${GRANOLA_CALL_PREFIX + '%'}`
   if (provider === 'teams') return sql`${col} LIKE ${TEAMS_CALL_PREFIX + '%'}`
-  return sql`(${col} NOT LIKE ${DEMO_CALL_PREFIX + '%'} AND ${col} NOT LIKE ${GRANOLA_CALL_PREFIX + '%'} AND ${col} NOT LIKE ${TEAMS_CALL_PREFIX + '%'})`
+  if (provider === 'kaia') return sql`${col} LIKE ${KAIA_CALL_PREFIX + '%'}`
+  return sql`(${col} NOT LIKE ${DEMO_CALL_PREFIX + '%'} AND ${col} NOT LIKE ${GRANOLA_CALL_PREFIX + '%'} AND ${col} NOT LIKE ${TEAMS_CALL_PREFIX + '%'} AND ${col} NOT LIKE ${KAIA_CALL_PREFIX + '%'})`
 }

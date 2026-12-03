@@ -12,8 +12,9 @@ const LOCALES = ['en', 'de', 'fr', 'es', 'ja', 'pt', 'it'] as const
 const LITERAL_NAME_ALLOWED = [
   'admin.integrations.gong.', 'errors.gong.', 'admin.scheduling.waiting_for.gong', 'admin.health.', 'admin.demo_data.gong_note',
   'admin.integrations.granola.', 'errors.granola.', 'admin.scheduling.waiting_for.granola',
+  'admin.integrations.kaia.', 'errors.kaia.', 'admin.scheduling.waiting_for.kaia',
 ]
-const PROVIDER_NAMES = ['Gong', 'Granola']
+const PROVIDER_NAMES = ['Gong', 'Granola', 'Kaia']
 
 function flatten(node: unknown, prefix: string, out: Map<string, string>): void {
   if (typeof node === 'string') { out.set(prefix, node); return }
@@ -37,6 +38,10 @@ describe('whose call an id is', () => {
     expect(isLinkableCallId('teams', 'teams-0123456789abcdef0123456789abcdef')).toBe(true)
     expect(isLinkableCallId('teams', 'teams-../x')).toBe(false)
     expect(isLinkableCallId('gong', 'teams-0123456789abcdef0123456789abcdef')).toBe(false)
+    expect(callSourceOf('kaia-0123456789abcdef0123456789abcdef')).toBe('kaia')
+    expect(isLinkableCallId('kaia', 'kaia-0123456789abcdef0123456789abcdef')).toBe(true)
+    expect(isLinkableCallId('kaia', 'kaia-../x')).toBe(false)
+    expect(isLinkableCallId('teams', 'kaia-0123456789abcdef0123456789abcdef')).toBe(false)
   })
 
   it('round-trips a Granola note id and refuses anything else', () => {

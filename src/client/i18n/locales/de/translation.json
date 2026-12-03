@@ -2512,6 +2512,40 @@
         "index_summary_other": "Bisher {{count}} Transkripte gefunden, zuletzt gesucht {{when}}.",
         "index_none": "Noch nicht gelaufen. Der erste Durchlauf beginnt in wenigen Minuten.",
         "auto_link_hint": "Ein Transkript wird mit der Aktivität verknüpft, die aus derselben Kalenderbesprechung erfasst wurde. Ein Gespräch, dessen Verknüpfung jemand aufgehoben hat, wird nie wieder verknüpft."
+      },
+      "kaia": {
+        "title": "Kaia",
+        "description": "Aufzeichnungen und Transkripte aus dem Daily Export von Kaia, den erfassten Aktivitäten zugeordnet.",
+        "how_note": "Kaia bietet anderen Anwendungen keinen direkten Zugriff auf eine Aufzeichnung. Der Daily Export schreibt einmal täglich eine Zip-Datei pro Aufzeichnung in einen Speicher, der Ihrem Unternehmen gehört. Geben Sie ImpactIQ diesen Speicher an, dann liest es die Angaben und das Transkript jedes Meetings aus der Zip-Datei. Die Aufzeichnung selbst wird nie heruntergeladen, und in den Speicher wird nie geschrieben. Ein Meeting erscheint hier am Tag nach der Aufzeichnung.",
+        "privacy_note": "Jede Aufzeichnung im Exportordner kann zugeordnet werden. Deshalb entscheidet ImpactIQ, wer ein Transkript sieht: der Besitzer der Aktivität, die Teilnehmer des Meetings und App-Admins sowie Leiter in Teams, die das erlauben.",
+        "kind_label": "Speicher",
+        "kind": {
+          "s3": "AWS-S3-Bucket",
+          "azure_blob": "Azure-Blob-Storage-Container"
+        },
+        "prefix_label": "Ordner",
+        "prefix_hint": "Der Ordner, in den der Export geschrieben wird. Für die oberste Ebene leer lassen.",
+        "bucket_label": "Bucket-Name",
+        "region_label": "Region",
+        "region_hint": "Zum Beispiel us-east-1.",
+        "access_key_id_label": "Zugriffsschlüssel-ID",
+        "secret_key_label": "Geheimer Zugriffsschlüssel",
+        "account_label": "Name des Speicherkontos",
+        "container_label": "Containername",
+        "sas_label": "SAS-Token",
+        "s3_hint": "Verwenden Sie einen Zugriffsschlüssel, der diesen Bucket nur auflisten und lesen darf (s3:ListBucket und s3:GetObject). ImpactIQ listet den Ordner vor dem Speichern auf und speichert den geheimen Zugriffsschlüssel verschlüsselt.",
+        "azure_hint": "Verwenden Sie ein SAS-Token für diesen Container, das nur Lesen und Auflisten erlaubt, mit einem Ablaufdatum, an dessen Verlängerung Sie denken. ImpactIQ listet den Ordner vor dem Speichern auf und speichert das Token verschlüsselt.",
+        "saved": "Kaia-Einstellungen gespeichert.",
+        "remove_confirm": "Kaia-Verbindung entfernen? Die gespeicherten Speichereinstellungen, der Aufzeichnungsindex und zwischengespeicherte Transkripte werden gelöscht. Im Speicher selbst wird nichts verändert. Mit Aktivitäten verknüpfte Anrufe bleiben verknüpft.",
+        "folder_ok": "Der Exportordner kann aufgelistet werden.",
+        "recordings_found": "Export-Zip-Dateien wurden gefunden.",
+        "recordings_none": "Noch keine Export-Zip-Dateien im Ordner. Prüfen Sie den Ordner oder warten Sie auf den nächsten Daily Export.",
+        "index_title": "Aufzeichnungsindex",
+        "index_hint": "ImpactIQ führt eine Liste der Aufzeichnungen des letzten Jahres (Titel, Zeiten und Teilnehmer, keine Transkripte), um sie bei einer Aktivität vorschlagen und durchsuchen zu können. Es sucht stündlich nach neuen Exportdateien.",
+        "index_summary_one": "{{count}} Aufzeichnung im Index, zuletzt gelesen {{when}}.",
+        "index_summary_other": "{{count}} Aufzeichnungen im Index, zuletzt gelesen {{when}}.",
+        "index_none": "Noch nicht gelesen. Der erste Durchlauf beginnt in wenigen Minuten.",
+        "auto_link_hint": "Stündlich erhält eine Aktivität ohne Anruf einen, wenn genau eine Aufzeichnung, an der ihr Besitzer teilnahm, stark übereinstimmt. Ein Anruf, dessen Verknüpfung jemand aufgehoben hat, wird nie wieder verknüpft."
       }
     },
     "team_assignment": {
@@ -3941,7 +3975,8 @@
         "event_webhooks": "Wartet auf einen aktiven Event-Webhook (Admin → Integrationen → Event-Webhooks).",
         "gong": "Wartet darauf, dass Gong verbunden und als Anbieter gewählt wird (Admin → Integrationen → Gesprächstranskripte).",
         "granola": "Wartet darauf, dass Granola verbunden und als Anbieter gewählt wird (Admin → Integrationen → Gesprächstranskripte).",
-        "teams_transcripts": "Wartet darauf, dass die Microsoft-Integration eingerichtet und Microsoft Teams als Anbieter gewählt wird (Admin → Integrationen → Gesprächstranskripte)."
+        "teams_transcripts": "Wartet darauf, dass die Microsoft-Integration eingerichtet und Microsoft Teams als Anbieter gewählt wird (Admin → Integrationen → Gesprächstranskripte).",
+        "kaia": "Wartet darauf, dass der Exportspeicher von Kaia eingerichtet und Kaia als Anbieter gewählt wird (Admin → Integrationen → Gesprächstranskripte)."
       },
       "col_job": "Job",
       "col_cadence": "Frequenz",
@@ -4209,7 +4244,8 @@
         "slack": "Slack",
         "criteriaiq": "CriteriaIQ",
         "gong": "Gong",
-        "granola": "Granola"
+        "granola": "Granola",
+        "kaia": "Kaia-Exportspeicher"
       },
       "line": {
         "check_failed": "Prüfung fehlgeschlagen: {{error}}",
@@ -5694,6 +5730,14 @@
       "no_permission": "Microsoft hat die Anfrage abgelehnt. Die Transkriptberechtigung benötigt eine Administratoreinwilligung, und die Person muss Outlook danach neu verbinden.",
       "rate_limited": "Das Anfragelimit von Microsoft wurde erreicht. Versuchen Sie es in einer Minute erneut.",
       "unreachable": "Microsoft Teams war nicht erreichbar."
+    },
+    "kaia": {
+      "not_configured": "Der Exportspeicher von Kaia ist nicht eingerichtet.",
+      "unauthorized": "Der Speicher hat den Zugriffsschlüssel oder das Token abgelehnt. Prüfen Sie ihn und seine Berechtigungen und versuchen Sie es erneut.",
+      "not_found": "Bucket, Container oder Datei wurde nicht gefunden. Prüfen Sie die Namen.",
+      "unreachable": "Der Kaia-Exportspeicher war nicht erreichbar.",
+      "bad_response": "Der Kaia-Exportspeicher hat eine Antwort gesendet, die ImpactIQ nicht lesen konnte.",
+      "settings_invalid": "Einige Kaia-Einstellungen sind ungültig."
     }
   },
   "updates": {

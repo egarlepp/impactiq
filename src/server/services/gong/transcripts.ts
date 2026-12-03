@@ -71,6 +71,15 @@ export async function getGongTranscript(callId: string): Promise<{ monologues: G
       .onConflictDoUpdate({ target: gongTranscriptCache.gongCallId, set: { monologues: fromTeams, fetchedAt: at } })
     return { monologues: fromTeams, fetchedAt: at }
   }
+  if (source === 'kaia') {
+    const { fetchKaiaTranscript } = await import('../kaia/recordings.js')
+    const fromKaia = await fetchKaiaTranscript(callId)
+    if (!fromKaia) return null
+    const at = new Date()
+    await db.insert(gongTranscriptCache).values({ gongCallId: callId, monologues: fromKaia, fetchedAt: at })
+      .onConflictDoUpdate({ target: gongTranscriptCache.gongCallId, set: { monologues: fromKaia, fetchedAt: at } })
+    return { monologues: fromKaia, fetchedAt: at }
+  }
   const res = await gongRequest('/v2/calls/transcript', { method: 'POST', body: { filter: { callIds: [callId] } }, allowStatuses: [404] })
   if (res.status === 404) return null
   const monologues = pickTranscript(res.body, callId)

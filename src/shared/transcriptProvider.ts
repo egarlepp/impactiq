@@ -8,10 +8,10 @@
 // it. A new provider adds its id and name here.
 //
 // Text about one provider's own setup (its card on Admin → Integrations,
-// errors.gong.* / errors.granola.*, its jobs and health lines) keeps the
+// errors.gong.* / errors.granola.* / errors.kaia.*, its jobs and health lines) keeps the
 // literal name: it is about that product whichever provider is active.
 
-export const TRANSCRIPT_PROVIDER_IDS = ['gong', 'granola', 'teams'] as const
+export const TRANSCRIPT_PROVIDER_IDS = ['gong', 'granola', 'teams', 'kaia'] as const
 export type TranscriptProviderId = (typeof TRANSCRIPT_PROVIDER_IDS)[number]
 
 export const DEFAULT_TRANSCRIPT_PROVIDER: TranscriptProviderId = 'gong'
@@ -20,6 +20,7 @@ const TRANSCRIPT_PROVIDER_NAMES: Record<TranscriptProviderId, string> = {
   gong: 'Gong',
   granola: 'Granola',
   teams: 'Microsoft Teams',
+  kaia: 'Kaia',
 }
 
 export function transcriptProviderName(provider: TranscriptProviderId): string {
@@ -53,6 +54,10 @@ export const GRANOLA_CALL_ID_RX = /^granola-not_[a-zA-Z0-9]{14}$/
 // index row.
 export const TEAMS_CALL_PREFIX = 'teams-'
 export const TEAMS_CALL_ID_RX = /^teams-[a-f0-9]{32}$/
+// A Kaia call id is "kaia-" plus a hash of the export zip's path
+// (services/kaia/recordings.ts); the path itself stays on the index row.
+export const KAIA_CALL_PREFIX = 'kaia-'
+export const KAIA_CALL_ID_RX = /^kaia-[a-f0-9]{32}$/
 export const GONG_CALL_ID_RX = /^\d{1,30}$/
 
 export type CallSource = TranscriptProviderId | 'demo'
@@ -61,6 +66,7 @@ export function callSourceOf(callId: string): CallSource {
   if (callId.startsWith(DEMO_CALL_PREFIX)) return 'demo'
   if (callId.startsWith(GRANOLA_CALL_PREFIX)) return 'granola'
   if (callId.startsWith(TEAMS_CALL_PREFIX)) return 'teams'
+  if (callId.startsWith(KAIA_CALL_PREFIX)) return 'kaia'
   return 'gong'
 }
 
@@ -78,6 +84,7 @@ export function granolaNoteIdOf(callId: string): string | null {
 export function isLinkableCallId(provider: TranscriptProviderId, callId: string): boolean {
   if (provider === 'granola') return GRANOLA_CALL_ID_RX.test(callId)
   if (provider === 'teams') return TEAMS_CALL_ID_RX.test(callId)
+  if (provider === 'kaia') return KAIA_CALL_ID_RX.test(callId)
   return GONG_CALL_ID_RX.test(callId)
 }
 

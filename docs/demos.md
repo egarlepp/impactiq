@@ -778,8 +778,38 @@ The third provider behind the switch (`services/teams/`, `src/shared/teamsTransc
   to differ in a real tenant: whether an invited attendee (not only the organizer) can list a meeting's transcripts
   with a delegated token, and whether a refresh without a scope keeps the two new permissions.
 
+## Call Transcripts: Kaia (v1.521.0)
+
+The fourth provider behind the switch (`services/kaia/`, `src/shared/kaia.ts`, card `KaiaConnectionCard.tsx`). Eric
+decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API to read a recording with.
+
+- **What is read.** The Daily Export writes one zip per recording, once a day, into storage the customer owns. Each
+  zip holds the transcript as text, the recording, and a JSON file about the meeting. ImpactIQ reads the storage, never
+  Kaia, and only ever reads (list the folder, read a byte range). A meeting is therefore a day behind.
+- **Storage** (`storage.ts`): an AWS S3 bucket (access key, requests signed with Signature Version 4 in
+  `signS3Get()`, no AWS SDK) or an Azure Blob Storage container (SAS token). The host is built from the bucket and
+  region or the account name, each held to the service's own naming rules (`parseKaiaStorage()`), and every request
+  goes through `safeFetch()`, so a redirect is never followed. The secret is tried with a listing before it is saved
+  and stored encrypted. Calls are reported to App Health as `kaia`. **SFTP is not read.**
+- **Only the small files.** `zip.ts` reads a zip's directory from the end of the file and then single files, with
+  ranged requests (zip64 too). The recording inside the zip is never downloaded; a read that would return the whole
+  object (a 200 instead of a 206) is refused.
+- **Index** (`recordings.ts`, `kaia_export_index`, hourly): lists the export folder (at most 100 pages), and for each
+  zip not yet indexed, newest first and at most 100 a pass, reads the meeting JSON into a `gong_calls` row with id
+  `kaia-<hash of the zip's path>`; the path and size are in `gong_calls.source_ref`. A zip that can't be read is
+  remembered (`kaia_export_index_state.skipped`) and not tried again. Rows older than the one-year lookback are culled.
+- **Linking** (`kaia_auto_link`, hourly, `runKaiaAutoLink()` in `connection.ts`): the shared pass. Kaia gives no
+  calendar event id, so a link is by people and time only.
+- **Reading.** `fetchKaiaTranscript()` reads the `.txt` out of the zip on first open, turns it into speaker runs
+  (`parseKaiaTranscript()`) and caches it like every provider's. Who may read it is still `canReadTranscript()`: the
+  export folder holds every recording, so ImpactIQ is the gate.
+- **Not tested against a real export.** The zip's name (`KAIA-<time>+<instance id>.zip`), the JSON's field names and
+  the transcript's line format (`00:00:06 - (2)Name:` then the words) come from Kaia's documentation. The readers
+  accept snake_case or camelCase and fall back to the zip's name and then its modified time for the meeting time.
+  Check the first real export: a zip with no people in its JSON is readable only by App Admins and can't auto-link.
+
 ## Phases still to build
-5. **The rest of phase 5:** maybe other documentation source kinds (a website, Context7, file upload).
-6. **Call Transcripts, the rest:** the provider switch and Granola shipped in v1.517.0 and Microsoft Teams in v1.519.0 (see "Call Transcripts" above). Still to build behind the same switch: **Kaia** (Outreach documents no transcript API; the only programmatic source is Kaia's Daily Export, one zip per recording to the customer's own S3, Azure Blob or SFTP storage, a day behind. Eric decided 2026-12-03 to build it from that export).
+5. **The rest of phase 5:** next, a Website documentation source that reads a site's `llms.txt` / `llms-full.txt`, copied on a schedule into the same search (Eric approved 2026-12-03; never a live call during a demo). Maybe later: Context7, file upload.
+6. **Call Transcripts:** done. The provider switch and Granola shipped in v1.517.0, Microsoft Teams in v1.519.0 and Kaia in v1.521.0 (see the three "Call Transcripts" sections above). Left out on purpose: Kaia exports sent to an SFTP server.
 7. **Demos dashboards** (the per-person table is for leaders only), event webhooks and MCP tools.
 8. **Presenter extras:** phone companion, privacy key, offline queue.

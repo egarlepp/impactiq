@@ -17,6 +17,7 @@ export const JOB_SETUP_NEEDS = [
   'gong',
   'granola',
   'teams_transcripts',
+  'kaia',
   'github_updates',
   'email_or_slack',
   'event_webhooks',
@@ -48,6 +49,8 @@ export const JOB_NEEDS: Readonly<Record<string, JobSetupNeed>> = {
   granola_note_index: 'granola',
   granola_auto_link: 'granola',
   teams_transcript_index: 'teams_transcripts',
+  kaia_export_index: 'kaia',
+  kaia_auto_link: 'kaia',
   check_for_updates: 'github_updates',
   digest_worker: 'email_or_slack',
   weekly_recap_worker: 'email_or_slack',
@@ -105,6 +108,10 @@ async function isSetUp(need: Exclude<JobSetupNeed, 'crm_admin'>): Promise<boolea
     case 'teams_transcripts': {
       const { isTranscriptProviderLive } = await import('../transcripts/provider.js')
       return isTranscriptProviderLive('teams')
+    }
+    case 'kaia': {
+      const { isTranscriptProviderLive } = await import('../transcripts/provider.js')
+      return isTranscriptProviderLive('kaia')
     }
     case 'github_updates': {
       const { getUpdateConfigSummary } = await import('../updates/checkForUpdates.js')

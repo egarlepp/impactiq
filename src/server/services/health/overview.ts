@@ -484,6 +484,8 @@ async function integrationsTile(ctx: JobContext, now: number): Promise<HealthTil
   }
   const { isGranolaConfigured } = await import('../granola/config.js')
   if (await isGranolaConfigured()) report('granola', true, 'off')
+  const { isKaiaConfigured } = await import('../kaia/config.js')
+  if (await isKaiaConfigured()) report('kaia', true, 'off')
   return tileOf('integrations', lines)
 }
 

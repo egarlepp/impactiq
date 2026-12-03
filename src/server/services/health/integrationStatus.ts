@@ -9,7 +9,7 @@ import { integrationStatus, userIntegrations, users } from '../../../../drizzle/
 // credentials. Recording must never fail or slow the call it describes, so it
 // is fire-and-forget and a write error is only logged.
 
-export const INTEGRATION_KEYS = ['salesforce', 'hubspot', 'microsoft', 'slack', 'criteriaiq', 'gong', 'granola'] as const
+export const INTEGRATION_KEYS = ['salesforce', 'hubspot', 'microsoft', 'slack', 'criteriaiq', 'gong', 'granola', 'kaia'] as const
 export type IntegrationKey = typeof INTEGRATION_KEYS[number]
 
 const ERROR_MAX = 300
