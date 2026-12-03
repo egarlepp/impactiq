@@ -288,6 +288,13 @@ Phase 2 is complete with this.
   review, Reviewed; a card opens a drawer built from the list row, with a link to the demo.
 - **Demo Data**: each person's newest sample demo from a past activity is left needing review; the older ones get an
   outcome, a summary and follow-ups (`DEMO_REVIEW_FIXTURES`).
+- **Projects tab** *(v1.516.0)*: a demo never links a Project. `GET /api/demos/:id/projects` (`routes/demoProjects.ts`,
+  `services/demos/projects.ts`, `src/shared/demoProjects.ts`) lists the Projects that other activities link on the demo's
+  Opportunity, and, folded, the earlier ones on the rest of its Account (a Project with any activity on the Opportunity is
+  never repeated there). The Opportunity and Account come only from the activity the demo was planned from, so a demo
+  planned on its own stays empty: there is no Deal or Account picker on a demo, by decision. Read from ImpactIQ's own
+  activities only (no CRM, CriteriaIQ or AI call), under History's read rule; details are the newest activity's snapshot.
+  A CriteriaIQ project links out to CriteriaIQ. Empty while Projects are off. `DemoDetail.project` is no longer shown.
 - **Not built yet**: live CriteriaIQ criteria on the Projects tab (phase 5), attendee names (needs the Outlook meeting link).
 
 ### Demo AI assessment: the Coaching tab (v1.497.0)

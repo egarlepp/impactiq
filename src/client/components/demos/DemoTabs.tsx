@@ -2,7 +2,7 @@ import { useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import {
-  AlertTriangle, Building2, CalendarCheck, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, Circle, ClipboardCheck, Clock, ClosedCaption, Flag, FlaskConical, Flame, History, ListChecks, Lock,
+  AlertTriangle, Building2, CalendarCheck, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, Circle, ClipboardCheck, Clock, ClosedCaption, ExternalLink, Flag, FlaskConical, Flame, History, ListChecks, Lock,
   MapPin, MonitorPlay, Pencil, PlayCircle, Presentation, Scissors, StickyNote, Tag, Target, TrendingUp, User, Users,
 } from 'lucide-react'
 import { Button, buttonVariants } from '../ui/button.js'
@@ -12,6 +12,7 @@ import { Spinner } from '../ui/spinner.js'
 import { cn } from '../../lib/utils.js'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
 import { demoPhase, type DemoDetail, type DemoHistory, type DemoHistoryActivity, type DemoHistoryGroup, type DemoSummary } from '../../../shared/demoRecord.js'
+import type { DemoProjectItem, DemoProjects } from '../../../shared/demoProjects.js'
 import { followUpProgress } from '../../../shared/demoReview.js'
 import { NoteTitle } from './DemoNotePicker.js'
 import { DemoPeopleCard } from './DemoPeopleCard.js'
@@ -20,7 +21,7 @@ import { CARD, INFO_PILL, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDem
 
 // The Demos page's tabs other than the run sheet and the review: Overview,
 // Lifecycle, Projects, History and Notes. Each reads the demo the page already
-// loaded; only History has its own request (made by the page).
+// loaded; only Projects and History have their own request (made by the page).
 
 export type DemoTab = 'overview' | 'runsheet' | 'lifecycle' | 'projects' | 'history' | 'review' | 'coaching' | 'notes'
 export const DEMO_TABS: readonly DemoTab[] = ['overview', 'runsheet', 'lifecycle', 'projects', 'history', 'review', 'coaching', 'notes']
@@ -182,20 +183,29 @@ export function DemoLifecycleTab({ demo, onTab }: { demo: DemoDetail; onTab: (ta
 }
 
 /** The Project on the activity the demo was planned from. */
-export function DemoProjectsTab({ demo }: { demo: DemoDetail }) {
+function ProjectCard({ project: p, showRecord }: { project: DemoProjectItem; showRecord: boolean }) {
   const { t, i18n } = useTranslation()
-  const p = demo.project
-  if (!p) return <Empty icon={FlaskConical} title={t('demos.projects.empty')} hint={t(demo.activityId ? 'demos.projects.empty_hint' : 'demos.projects.no_activity_hint')} />
   const rows: { label: string; value: string | null }[] = [
-    { label: t('demos.projects.type'), value: p.type },
     { label: t('demos.projects.status'), value: p.status },
-    { label: t('demos.projects.stage'), value: p.stage },
+    { label: t('demos.projects.type'), value: p.type },
+    ...(p.stage ? [{ label: t('demos.projects.stage'), value: p.stage }] : []),
     { label: t('demos.projects.start'), value: p.startDate ? formatDemoDay(p.startDate, i18n.language) : null },
     { label: t('demos.projects.end'), value: p.endDate ? formatDemoDay(p.endDate, i18n.language) : null },
+    { label: t('demos.projects.primary_engineer'), value: p.primaryEngineer },
+    ...(showRecord ? [{ label: t('demos.projects.record'), value: p.opportunityName }] : []),
   ]
   return (
-    <section className={CARD}>
-      <h3 className={SECTION_TITLE}><FlaskConical className={ACCENT} />{p.name}</h3>
+    <li className="flex flex-col gap-2 rounded-md border border-gray-200 p-3 dark:border-gray-700">
+      <div className="flex flex-wrap items-center gap-2">
+        <FlaskConical className={ACCENT} />
+        <span className="min-w-0 break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{p.name || t('demos.sheet.not_set')}</span>
+        {p.missing && <span className={WARN_PILL}><AlertTriangle className="h-3 w-3" />{t('demos.projects.missing')}</span>}
+        {p.url && (
+          <a href={p.url} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex shrink-0 items-center gap-1 text-xs text-indigo-600 hover:underline dark:text-indigo-400">
+            <ExternalLink className="h-3.5 w-3.5" />{t('demos.projects.open_criteriaiq')}
+          </a>
+        )}
+      </div>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
         {rows.map((r) => (
           <div key={r.label} className="min-w-0">
@@ -204,8 +214,58 @@ export function DemoProjectsTab({ demo }: { demo: DemoDetail }) {
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">{t('demos.projects.source_hint')}</p>
-    </section>
+      <p className="text-xs text-gray-500 dark:text-gray-400">
+        {t('demos.projects.activity_summary', {
+          count: p.activities,
+          hours: p.hours.toLocaleString(i18n.language, { maximumFractionDigits: 1 }),
+          date: formatDemoDay(p.lastActivity.slice(0, 10), i18n.language),
+        })}
+      </p>
+    </li>
+  )
+}
+
+/**
+ * Projects for the demo's record and, folded, the earlier ones on its account
+ * (src/shared/demoProjects.ts). A demo never links a Project itself, and one
+ * planned on its own has no record to look Projects up on.
+ */
+export function DemoProjectsTab({ demo, projects }: { demo: DemoDetail; projects: DemoProjects | null }) {
+  const { t } = useTranslation()
+  const [accountOpen, setAccountOpen] = useState(false)
+  if (!demo.activityId) return <Empty icon={FlaskConical} title={t('demos.projects.empty')} hint={t('demos.projects.no_activity_hint')} />
+  if (!projects) return <div className="flex justify-center p-10"><Spinner /></div>
+  if (!projects.opportunity && !projects.account) return <Empty icon={FlaskConical} title={t('demos.projects.empty')} hint={t('demos.projects.no_record_hint')} />
+  if (projects.onOpportunity.length === 0 && projects.onAccount.length === 0) return <Empty icon={FlaskConical} title={t('demos.projects.empty')} hint={t('demos.projects.empty_hint')} />
+  // With no Opportunity the demo's record is the Account itself.
+  const record = projects.opportunity ?? projects.account
+  const RecordIcon = projects.opportunity ? Target : Building2
+  const COUNT = 'rounded-full bg-gray-100 px-1.5 py-0.5 text-xs font-normal text-gray-600 dark:bg-gray-800 dark:text-gray-300'
+  return (
+    <div className="flex flex-col gap-3">
+      <section className={CARD}>
+        <h3 className={SECTION_TITLE}>
+          <RecordIcon className={ACCENT} />
+          <span className="min-w-0 break-words">{t('demos.projects.on_record_title', { name: record?.name ?? '' })}</span>
+          <span className={COUNT}>{projects.onOpportunity.length}</span>
+        </h3>
+        {projects.onOpportunity.length === 0
+          ? <p className={MUTED}>{t('demos.projects.on_record_empty')}</p>
+          : <ul className="flex flex-col gap-2">{projects.onOpportunity.map((p) => <ProjectCard key={p.key} project={p} showRecord={false} />)}</ul>}
+      </section>
+      {projects.account && projects.onAccount.length > 0 && (
+        <section className={CARD}>
+          <button type="button" onClick={() => setAccountOpen((v) => !v)} aria-expanded={accountOpen} className={cn(SECTION_TITLE, 'w-full text-left', !accountOpen && 'mb-0')}>
+            {accountOpen ? <ChevronDown className="h-4 w-4 shrink-0 text-gray-400" /> : <ChevronRight className="h-4 w-4 shrink-0 text-gray-400" />}
+            <Building2 className={ACCENT} />
+            <span className="min-w-0 break-words">{t('demos.projects.account_title', { name: projects.account.name })}</span>
+            <span className={COUNT}>{projects.onAccount.length}</span>
+          </button>
+          {accountOpen && <ul className="flex flex-col gap-2">{projects.onAccount.map((p) => <ProjectCard key={p.key} project={p} showRecord />)}</ul>}
+        </section>
+      )}
+      <p className="text-xs text-gray-500 dark:text-gray-400">{t('demos.projects.source_hint')}</p>
+    </div>
   )
 }
 
