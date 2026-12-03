@@ -15,7 +15,7 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.519.1',
+    version: '1.519.2',
     date: '2026-12-03',
     highlights: [
       { category: 'improvement', text: "Demos: Print, Edit and Delete in a demo's header are now icon buttons, with their name shown on hover, so Start Demo is the one full button. Delete is a red trash icon instead of a filled red button." },
