@@ -6657,8 +6657,12 @@
       "hours_week": "今週の時間",
       "quarter_value": "デモ: {{count}} 件 · {{hours}}",
       "quarter": "今四半期",
-      "pipeline_week": "今週影響したパイプライン",
-      "pipeline_week_hint": "今週実施したデモに紐づく商談の ACV です。複数のデモがある商談は 1 回だけ数えます。"
+      "pipeline_week": "今週デモで影響したパイプライン",
+      "pipeline_week_hint": "今週実施したデモがある進行中の商談の ACV です。成立、失注、キャンセルは含みません。複数のデモがある商談は 1 回だけ数えます。",
+      "pipeline_week_hint_hubspot": "今週実施したデモがある進行中の取引の ACV です。成立、失注、キャンセルは含みません。複数のデモがある取引は 1 回だけ数えます。",
+      "revenue_month": "今月影響した売上",
+      "revenue_month_hint": "デモがあり、今月成立した商談の ACV です ({{crm}} の完了予定日による)。複数のデモがある商談は 1 回だけ数えます。",
+      "revenue_month_hint_hubspot": "デモがあり、今月成立した取引の ACV です ({{crm}} の完了予定日による)。複数のデモがある取引は 1 回だけ数えます。"
     },
     "tabs": {
       "overview": "概要",

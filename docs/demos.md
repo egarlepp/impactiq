@@ -423,6 +423,12 @@ A demo keeps the Subtype of the demo, taken from the Subtypes of the team's demo
   Details shows it, and `demoMetrics().pipelineThisWeek` is the metric card: demos whose meeting fell in this week and
   has ended, not abandoned and not a no-show or rescheduled, each Opportunity once at its highest ACV. Shown in USD
   (`formatDemoAcv()`), the same as the Activities page's ACV figures; there is no display-currency conversion here.
+- **Open pipeline and Revenue Impacted** (v1.523.0): `DemoPipeline` also has `stage` (`open` | `won` | `lost`) and
+  `closeDate`, from the activity's `crm_is_closed` / `crm_is_won` / `crm_opp_close_date` snapshot (the CRM's own flags,
+  never stage names, so Lost, Cancelled and Duplicate all read as `lost`). Pipeline Influenced counts `open` only.
+  `demoMetrics().revenueThisMonth` is the Revenue Impacted card: Opportunities that are `won` with a close date in the
+  reader's current calendar month and a demo held at any time (same held rule as above), each once at its highest ACV.
+  As fresh as the snapshot refresh; the client counts only the demos the list returns (`DEMO_LIST_MAX`).
 - **A linked activity's Subtype wins** (v1.502.0): when the demo's activity has a Subtype, every read shows that one
   (`DemoSummary.subtypeFromActivity`), so a Subtype set or changed on the activity shows on the demo, including demos
   planned before v1.501.0. The form then shows the field locked ("change it on the activity"). Like everything taken

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { demoBoardColumn, demoCardStage, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, previousQuarterBounds, quarterBounds, recentDemos, weekBounds } from './demoBoard.js'
 import { cleanFollowUps, followUpProgress } from './demoReview.js'
-import type { DemoSummary } from './demoRecord.js'
+import type { DemoPipeline, DemoSummary } from './demoRecord.js'
 
 // Wednesday 2 December 2026, 10:00 local time.
 const now = new Date(2026, 11, 2, 10, 0)
@@ -80,6 +80,7 @@ describe('demoBoard', () => {
       // This week: soon 1 + later-today 1 + friday 1.5 + monday-ended 2 (logged effort); the abandoned one is left out.
       hoursThisWeek: 5.5,
       pipelineThisWeek: 0,
+      revenueThisMonth: 0,
       // The quarter also has next-week (1) and October's (0.5).
       quarterDemos: 6, quarterHours: 7,
     })
@@ -87,19 +88,38 @@ describe('demoBoard', () => {
     expect(demoMetrics([demo('x', at(2, 12))], now).minutesToNext).toBe(120)
   })
 
-  it('counts each Opportunity once in the week\'s pipeline, for demos done only', () => {
-    const acme = { acv: 180000, key: 'acme' }
-    const done = (id: string, extra: Record<string, unknown> = {}) => ({ ...demo(id, at(30, 9, 10)), outcome: null, pipeline: acme, ...extra })
+  it('counts each open Opportunity once in the week\'s pipeline, for demos done only', () => {
+    const open = (acv: number, key: string) => ({ acv, key, stage: 'open' as const, closeDate: null })
+    const done = (id: string, extra: Record<string, unknown> = {}) => ({ ...demo(id, at(30, 9, 10)), outcome: null, pipeline: open(180000, 'acme'), ...extra })
     expect(demoMetrics([
       done('a'),
-      done('b', { pipeline: { acv: 200000, key: 'acme' } }), // the same Opportunity: its highest ACV, once
-      done('c', { pipeline: { acv: 50000, key: 'beta' }, status: 'completed', outcome: 'landed_well' }),
-      done('no-show', { pipeline: { acv: 9000, key: 'gamma' }, status: 'completed', outcome: 'no_show' }),
-      done('dropped', { pipeline: { acv: 7000, key: 'delta' }, status: 'abandoned' }),
+      done('b', { pipeline: open(200000, 'acme') }), // the same Opportunity: its highest ACV, once
+      done('c', { pipeline: open(50000, 'beta'), status: 'completed', outcome: 'landed_well' }),
+      done('no-show', { pipeline: open(9000, 'gamma'), status: 'completed', outcome: 'no_show' }),
+      done('dropped', { pipeline: open(7000, 'delta'), status: 'abandoned' }),
       done('none', { pipeline: null }),
-      { ...demo('friday', at(4, 9)), outcome: null, pipeline: { acv: 4000, key: 'later' } }, // not held yet
-      { ...demo('october', at(20, 9, 9)), outcome: null, pipeline: { acv: 3000, key: 'old' } }, // another week
+      done('won', { pipeline: { acv: 11000, key: 'won', stage: 'won', closeDate: '2026-12-01' } }), // closed won: not pipeline
+      done('lost', { pipeline: { acv: 12000, key: 'lost', stage: 'lost', closeDate: '2026-11-20' } }), // closed lost or cancelled
+      { ...demo('friday', at(4, 9)), outcome: null, pipeline: open(4000, 'later') }, // not held yet
+      { ...demo('october', at(20, 9, 9)), outcome: null, pipeline: open(3000, 'old') }, // another week
     ], now).pipelineThisWeek).toBe(250000)
+  })
+
+  it('counts revenue impacted: Opportunities with a demo done that closed won this month, each once', () => {
+    const won = (acv: number, key: string, closeDate: string | null) => ({ acv, key, stage: 'won' as const, closeDate })
+    const done = (id: string, start: string, pipeline: DemoPipeline, extra: Record<string, unknown> = {}) => ({ ...demo(id, start), outcome: null, pipeline, ...extra })
+    expect(demoMetrics([
+      done('september', at(10, 9, 8), won(100000, 'acme', '2026-12-01')), // demo in September, closed won this month
+      done('again', at(1, 9), won(120000, 'acme', '2026-12-01')), // the same Opportunity: its highest ACV, once
+      done('beta', at(30, 9, 10), won(40000, 'beta', '2026-12-31')),
+      done('november-close', at(30, 9, 10), won(70000, 'gamma', '2026-11-30')), // closed won last month
+      done('no-date', at(30, 9, 10), won(8000, 'delta', null)),
+      done('lost', at(30, 9, 10), { acv: 6000, key: 'lost', stage: 'lost', closeDate: '2026-12-01' }),
+      done('open', at(30, 9, 10), { acv: 5000, key: 'open', stage: 'open', closeDate: '2026-12-20' }),
+      done('no-show', at(30, 9, 10), won(9000, 'eta', '2026-12-01'), { status: 'completed', outcome: 'no_show' }),
+      done('dropped', at(30, 9, 10), won(7000, 'theta', '2026-12-01'), { status: 'abandoned' }),
+      done('not-held', at(4, 9), won(3000, 'iota', '2026-12-01')), // the demo has not happened yet
+    ], now).revenueThisMonth).toBe(160000)
   })
 })
 
