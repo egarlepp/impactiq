@@ -30,6 +30,8 @@ import { startGongCallIndexWorker } from './services/gong/calls.js'
 import { startGongAutoLinkWorker, startGranolaAutoLinkWorker } from './services/gong/autoLink.js'
 import { startGranolaNoteIndexWorker } from './services/granola/notes.js'
 import { startTeamsTranscriptIndexWorker } from './services/teams/transcripts.js'
+import { startKaiaExportIndexWorker } from './services/kaia/recordings.js'
+import { startKaiaAutoLinkWorker } from './services/kaia/connection.js'
 import { startDocSourceSyncWorker } from './services/docSources/sync.js'
 import { startSfUserSyncWorker } from './services/salesforce/users.js'
 import { startHubspotWriteBackWorker } from './services/hubspot/writeback.js'
@@ -252,6 +254,8 @@ if (SETUP_MODE) {
   startGranolaNoteIndexWorker()
   startGranolaAutoLinkWorker()
   startTeamsTranscriptIndexWorker()
+  startKaiaExportIndexWorker()
+  startKaiaAutoLinkWorker()
   startDocSourceSyncWorker()
   // v1.437.0: nightly Salesforce user directory refresh (pairs with the
   // HubSpot owner sync above; each runs only on its own CRM).

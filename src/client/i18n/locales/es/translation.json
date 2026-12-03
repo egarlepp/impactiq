@@ -2512,6 +2512,40 @@
         "index_summary_other": "{{count}} transcripciones encontradas hasta ahora, última búsqueda {{when}}.",
         "index_none": "Aún no se ha ejecutado. La primera pasada empieza en unos minutos.",
         "auto_link_hint": "Una transcripción se vincula a la actividad registrada a partir de la misma reunión del calendario. Una llamada que alguien desvinculó nunca se vuelve a vincular."
+      },
+      "kaia": {
+        "title": "Kaia",
+        "description": "Grabaciones y transcripciones del Daily Export de Kaia, asociadas a las actividades registradas.",
+        "how_note": "Kaia no ofrece a otra aplicación una forma de leer una grabación directamente. Su Daily Export escribe una vez al día un archivo zip por grabación en un almacenamiento que pertenece a su empresa. Indique ese almacenamiento a ImpactIQ y este leerá del zip los detalles y la transcripción de cada reunión. Nunca descarga la grabación en sí y nunca escribe en el almacenamiento. Una reunión aparece aquí al día siguiente de grabarse.",
+        "privacy_note": "Cualquier grabación de la carpeta de exportación puede asociarse, así que ImpactIQ decide quién ve una transcripción: el propietario de la actividad, las personas de la reunión y los App Admins, además de los líderes de los equipos que lo permiten.",
+        "kind_label": "Almacenamiento",
+        "kind": {
+          "s3": "Bucket de AWS S3",
+          "azure_blob": "Contenedor de Azure Blob Storage"
+        },
+        "prefix_label": "Carpeta",
+        "prefix_hint": "La carpeta donde se escribe la exportación. Déjela vacía para el nivel superior.",
+        "bucket_label": "Nombre del bucket",
+        "region_label": "Región",
+        "region_hint": "Por ejemplo us-east-1.",
+        "access_key_id_label": "ID de clave de acceso",
+        "secret_key_label": "Clave de acceso secreta",
+        "account_label": "Nombre de la cuenta de almacenamiento",
+        "container_label": "Nombre del contenedor",
+        "sas_label": "Token SAS",
+        "s3_hint": "Use una clave de acceso que solo pueda listar y leer este bucket (s3:ListBucket y s3:GetObject). ImpactIQ lista la carpeta antes de guardar y almacena cifrada la clave de acceso secreta.",
+        "azure_hint": "Use un token SAS para este contenedor solo con permisos de Lectura y Lista, y una fecha de caducidad que recuerde renovar. ImpactIQ lista la carpeta antes de guardar y almacena el token cifrado.",
+        "saved": "Configuración de Kaia guardada.",
+        "remove_confirm": "¿Quitar la conexión de Kaia? Se eliminan la configuración de almacenamiento guardada, el índice de grabaciones y las transcripciones en caché. No se toca nada en el almacenamiento. Las llamadas vinculadas a actividades siguen vinculadas.",
+        "folder_ok": "La carpeta de exportación se puede listar.",
+        "recordings_found": "Se encontraron archivos zip de exportación.",
+        "recordings_none": "Aún no hay archivos zip de exportación en la carpeta. Revise la carpeta o espere al próximo Daily Export.",
+        "index_title": "Índice de grabaciones",
+        "index_hint": "ImpactIQ mantiene una lista de las grabaciones del último año (títulos, horas y quién estuvo en la reunión, sin transcripciones) para poder sugerirlas y buscarlas en una actividad. Busca archivos de exportación nuevos cada hora.",
+        "index_summary_one": "{{count}} grabación en el índice, última lectura {{when}}.",
+        "index_summary_other": "{{count}} grabaciones en el índice, última lectura {{when}}.",
+        "index_none": "Aún no se ha leído. La primera pasada empieza en unos minutos.",
+        "auto_link_hint": "Cada hora, una actividad sin llamada recibe una cuando exactamente una grabación en la que estuvo su propietario coincide con claridad. Una llamada que alguien desvinculó nunca se vuelve a vincular."
       }
     },
     "team_assignment": {
@@ -3941,7 +3975,8 @@
         "event_webhooks": "Esperando un webhook de eventos activo (Admin → Integraciones → Webhooks de eventos).",
         "gong": "Esperando a que Gong esté conectado y elegido como proveedor (Admin → Integraciones → Transcripciones de llamadas).",
         "granola": "Esperando a que Granola esté conectado y elegido como proveedor (Admin → Integraciones → Transcripciones de llamadas).",
-        "teams_transcripts": "Esperando a que la integración de Microsoft esté configurada y Microsoft Teams elegido como proveedor (Admin → Integraciones → Transcripciones de llamadas)."
+        "teams_transcripts": "Esperando a que la integración de Microsoft esté configurada y Microsoft Teams elegido como proveedor (Admin → Integraciones → Transcripciones de llamadas).",
+        "kaia": "Esperando a que se configure el almacenamiento de exportación de Kaia y se elija Kaia como proveedor (Admin → Integraciones → Transcripciones de llamadas)."
       },
       "col_job": "Trabajo",
       "col_cadence": "Cadencia",
@@ -4209,7 +4244,8 @@
         "slack": "Slack",
         "criteriaiq": "CriteriaIQ",
         "gong": "Gong",
-        "granola": "Granola"
+        "granola": "Granola",
+        "kaia": "Almacenamiento de exportación de Kaia"
       },
       "line": {
         "check_failed": "La comprobación falló: {{error}}",
@@ -5694,6 +5730,14 @@
       "no_permission": "Microsoft rechazó la solicitud. El permiso de transcripción necesita el consentimiento de un administrador, y la persona debe volver a conectar Outlook después.",
       "rate_limited": "Se alcanzó el límite de solicitudes de Microsoft. Inténtelo de nuevo en un minuto.",
       "unreachable": "No se pudo conectar con Microsoft Teams."
+    },
+    "kaia": {
+      "not_configured": "El almacenamiento de exportación de Kaia no está configurado.",
+      "unauthorized": "El almacenamiento rechazó la clave de acceso o el token. Revíselo junto con sus permisos y vuelva a intentarlo.",
+      "not_found": "No se encontró el bucket, el contenedor o el archivo. Revise los nombres.",
+      "unreachable": "No se pudo acceder al almacenamiento de exportación de Kaia.",
+      "bad_response": "El almacenamiento de exportación de Kaia envió una respuesta que ImpactIQ no pudo leer.",
+      "settings_invalid": "Algunos ajustes de Kaia no son válidos."
     }
   },
   "updates": {

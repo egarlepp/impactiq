@@ -45,6 +45,8 @@ export const JOB_CATEGORY: Readonly<Record<string, JobCategory>> = {
   granola_note_index: 'transcripts',
   granola_auto_link: 'transcripts',
   teams_transcript_index: 'transcripts',
+  kaia_export_index: 'transcripts',
+  kaia_auto_link: 'transcripts',
   // Playbooks: product documentation copied from GitHub
   doc_source_sync: 'playbooks',
   // Nudges, digests and recaps

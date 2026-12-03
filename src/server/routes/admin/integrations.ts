@@ -41,6 +41,7 @@ import { htmlToText } from '../../services/email/rule-sender.js'
 import { validateLogoDataUrl } from './themes.js'
 import { definedEntries } from '../../lib/records.js'
 import { microsoftIdentityUrl } from '../../services/auth/microsoftIdentity.js'
+import { KAIA_SECRET_MAX, KAIA_SECRET_MIN } from '../../../shared/kaia.js'
 
 export const integrationsRoutes = Router()
 
@@ -876,6 +877,67 @@ integrationsRoutes.post('/integrations/gong/index-calls', requireAppAdmin, async
     res.json({ data: result, error: null, meta: {} })
   } catch (err) {
     res.status(502).json({ data: null, error: err instanceof GongError ? err.code : 'errors.gong.unreachable', meta: {} })
+  }
+})
+
+// Kaia (services/kaia/): where the Daily Export is written, an S3 bucket or
+// an Azure Blob container, with a secret that is tried against the storage
+// before it is saved and stored encrypted.
+const kaiaSettingsSchema = z.object({
+  storage: z.unknown().optional(),
+  secret: z.string().trim().min(KAIA_SECRET_MIN).max(KAIA_SECRET_MAX).optional(),
+  autoLink: z.boolean().optional(),
+}).refine((v) => v.storage !== undefined || v.secret !== undefined || v.autoLink !== undefined)
+
+function kaiaFailure(res: import('express').Response, err: unknown, KaiaError: typeof import('../../services/kaia/storage.js').KaiaError): void {
+  const code = err instanceof KaiaError ? err.code : 'errors.kaia.unreachable'
+  const status = code === 'errors.kaia.not_configured' ? 409 : code === 'errors.kaia.unauthorized' || code === 'errors.kaia.not_found' ? 400 : 502
+  res.status(status).json({ data: null, error: code, meta: {} })
+}
+
+integrationsRoutes.get('/integrations/kaia', requireAppAdmin, async (_req, res) => {
+  const { getKaiaConnectionSummary } = await import('../../services/kaia/connection.js')
+  res.json({ data: await getKaiaConnectionSummary(), error: null, meta: {} })
+})
+
+integrationsRoutes.put('/integrations/kaia', requireAppAdmin, async (req, res) => {
+  const parsed = kaiaSettingsSchema.safeParse(req.body)
+  const { parseKaiaStorage } = await import('../../services/kaia/config.js')
+  const storage = parsed.success && parsed.data.storage !== undefined ? parseKaiaStorage(parsed.data.storage) : undefined
+  if (!parsed.success || storage === null) { res.status(400).json({ data: null, error: 'errors.kaia.settings_invalid', meta: {} }); return }
+  const { saveKaiaConnection, getKaiaConnectionSummary } = await import('../../services/kaia/connection.js')
+  const { KaiaError } = await import('../../services/kaia/storage.js')
+  try {
+    await saveKaiaConnection({ storage, secret: parsed.data.secret, autoLink: parsed.data.autoLink })
+  } catch (err) {
+    kaiaFailure(res, err, KaiaError)
+    return
+  }
+  await logAudit(req, {
+    action: 'integration.kaia.save',
+    targetType: 'integration',
+    targetId: 'kaia',
+    meta: { storageKind: storage?.kind ?? null, secretChanged: parsed.data.secret !== undefined, autoLink: parsed.data.autoLink ?? null },
+  })
+  res.json({ data: await getKaiaConnectionSummary(), error: null, meta: {} })
+})
+
+integrationsRoutes.delete('/integrations/kaia', requireAppAdmin, async (req, res) => {
+  const { removeKaiaConnection, getKaiaConnectionSummary } = await import('../../services/kaia/connection.js')
+  await removeKaiaConnection()
+  await logAudit(req, { action: 'integration.kaia.clear', targetType: 'integration', targetId: 'kaia' })
+  res.json({ data: await getKaiaConnectionSummary(), error: null, meta: {} })
+})
+
+// Lists the export folder again with the saved settings. Reads only.
+integrationsRoutes.post('/integrations/kaia/test', requireAppAdmin, async (_req, res) => {
+  const { runKaiaCheck, getKaiaConnectionSummary } = await import('../../services/kaia/connection.js')
+  const { KaiaError } = await import('../../services/kaia/storage.js')
+  try {
+    await runKaiaCheck()
+    res.json({ data: await getKaiaConnectionSummary(), error: null, meta: {} })
+  } catch (err) {
+    kaiaFailure(res, err, KaiaError)
   }
 })
 

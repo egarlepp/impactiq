@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.521.0',
+    date: '2026-12-03',
+    highlights: [
+      { category: 'feature', text: 'Call Transcripts: Kaia as a provider (Admin → Integrations). ImpactIQ reads Kaia\'s Daily Export from the AWS S3 bucket or Azure Blob Storage container your company has it written to, and matches each recording to activities like any other provider\'s calls.' },
+      { category: 'security', text: 'Only each meeting\'s details and transcript are read from the export, never the recording, and ImpactIQ never writes to the storage. The storage secret is checked before saving and kept encrypted.' },
+      { category: 'improvement', text: 'Kaia recordings arrive a day after the meeting, because the export runs once a day. An export sent to an SFTP server is not read.' },
+    ],
+  },
+  {
     version: '1.520.0',
     date: '2026-12-03',
     highlights: [

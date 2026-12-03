@@ -2512,6 +2512,40 @@
         "index_summary_other": "{{count}} transcrições encontradas até agora, última busca {{when}}.",
         "index_none": "Ainda não executado. A primeira passagem começa em alguns minutos.",
         "auto_link_hint": "Uma transcrição é vinculada à atividade registrada a partir da mesma reunião do calendário. Uma chamada que alguém desvinculou nunca é vinculada de novo."
+      },
+      "kaia": {
+        "title": "Kaia",
+        "description": "Gravações e transcrições do Daily Export do Kaia, associadas às atividades registradas.",
+        "how_note": "O Kaia não oferece a outro aplicativo uma forma de ler uma gravação diretamente. O Daily Export grava uma vez por dia um arquivo zip por gravação em um armazenamento que pertence à sua empresa. Indique esse armazenamento ao ImpactIQ e ele lê do zip os detalhes e a transcrição de cada reunião. Ele nunca baixa a gravação em si e nunca grava no armazenamento. Uma reunião aparece aqui no dia seguinte à gravação.",
+        "privacy_note": "Qualquer gravação da pasta de exportação pode ser associada, então o ImpactIQ decide quem vê uma transcrição: o proprietário da atividade, as pessoas da reunião e os App Admins, além dos líderes das equipes que permitem isso.",
+        "kind_label": "Armazenamento",
+        "kind": {
+          "s3": "Bucket do AWS S3",
+          "azure_blob": "Contêiner do Azure Blob Storage"
+        },
+        "prefix_label": "Pasta",
+        "prefix_hint": "A pasta onde a exportação é gravada. Deixe em branco para o nível superior.",
+        "bucket_label": "Nome do bucket",
+        "region_label": "Região",
+        "region_hint": "Por exemplo us-east-1.",
+        "access_key_id_label": "ID da chave de acesso",
+        "secret_key_label": "Chave de acesso secreta",
+        "account_label": "Nome da conta de armazenamento",
+        "container_label": "Nome do contêiner",
+        "sas_label": "Token SAS",
+        "s3_hint": "Use uma chave de acesso que só possa listar e ler este bucket (s3:ListBucket e s3:GetObject). O ImpactIQ lista a pasta antes de salvar e armazena a chave de acesso secreta criptografada.",
+        "azure_hint": "Use um token SAS para este contêiner apenas com permissões de Leitura e Lista, e uma data de validade que você se lembre de renovar. O ImpactIQ lista a pasta antes de salvar e armazena o token criptografado.",
+        "saved": "Configurações do Kaia salvas.",
+        "remove_confirm": "Remover a conexão do Kaia? As configurações de armazenamento salvas, o índice de gravações e as transcrições em cache são excluídos. Nada é alterado no armazenamento. As chamadas vinculadas a atividades continuam vinculadas.",
+        "folder_ok": "A pasta de exportação pode ser listada.",
+        "recordings_found": "Arquivos zip de exportação foram encontrados.",
+        "recordings_none": "Ainda não há arquivos zip de exportação na pasta. Verifique a pasta ou aguarde o próximo Daily Export.",
+        "index_title": "Índice de gravações",
+        "index_hint": "O ImpactIQ mantém uma lista das gravações do último ano (títulos, horários e quem esteve na reunião, sem transcrições) para poder sugeri-las e pesquisá-las em uma atividade. Ele procura novos arquivos de exportação a cada hora.",
+        "index_summary_one": "{{count}} gravação no índice, última leitura {{when}}.",
+        "index_summary_other": "{{count}} gravações no índice, última leitura {{when}}.",
+        "index_none": "Ainda não lido. A primeira passagem começa em alguns minutos.",
+        "auto_link_hint": "A cada hora, uma atividade sem chamada recebe uma quando exatamente uma gravação da qual seu proprietário participou corresponde fortemente. Uma chamada que alguém desvinculou nunca é vinculada de novo."
       }
     },
     "team_assignment": {
@@ -3941,7 +3975,8 @@
         "event_webhooks": "Aguardando um webhook de eventos ativo (Admin → Integrações → Webhooks de eventos).",
         "gong": "Aguardando o Gong ser conectado e escolhido como provedor (Admin → Integrações → Transcrições de chamadas).",
         "granola": "Aguardando o Granola ser conectado e escolhido como provedor (Admin → Integrações → Transcrições de chamadas).",
-        "teams_transcripts": "Aguardando a integração da Microsoft ser configurada e o Microsoft Teams ser escolhido como provedor (Admin → Integrações → Transcrições de chamadas)."
+        "teams_transcripts": "Aguardando a integração da Microsoft ser configurada e o Microsoft Teams ser escolhido como provedor (Admin → Integrações → Transcrições de chamadas).",
+        "kaia": "Aguardando a configuração do armazenamento de exportação do Kaia e a escolha do Kaia como provedor (Admin → Integrações → Transcrições de chamadas)."
       },
       "col_job": "Tarefa",
       "col_cadence": "Cadência",
@@ -4209,7 +4244,8 @@
         "slack": "Slack",
         "criteriaiq": "CriteriaIQ",
         "gong": "Gong",
-        "granola": "Granola"
+        "granola": "Granola",
+        "kaia": "Armazenamento de exportação do Kaia"
       },
       "line": {
         "check_failed": "A verificação falhou: {{error}}",
@@ -5694,6 +5730,14 @@
       "no_permission": "A Microsoft recusou a solicitação. A permissão de transcrição precisa do consentimento de um administrador, e a pessoa deve reconectar o Outlook depois.",
       "rate_limited": "O limite de solicitações da Microsoft foi atingido. Tente novamente em um minuto.",
       "unreachable": "Não foi possível acessar o Microsoft Teams."
+    },
+    "kaia": {
+      "not_configured": "O armazenamento de exportação do Kaia não está configurado.",
+      "unauthorized": "O armazenamento recusou a chave de acesso ou o token. Verifique-o e suas permissões e tente novamente.",
+      "not_found": "O bucket, o contêiner ou o arquivo não foi encontrado. Verifique os nomes.",
+      "unreachable": "Não foi possível acessar o armazenamento de exportação do Kaia.",
+      "bad_response": "O armazenamento de exportação do Kaia enviou uma resposta que o ImpactIQ não conseguiu ler.",
+      "settings_invalid": "Algumas configurações do Kaia não são válidas."
     }
   },
   "updates": {
