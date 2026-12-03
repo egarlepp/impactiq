@@ -1,7 +1,17 @@
 // Playbooks → Documentation Sources (docs/demos.md, phase 5). An admin points
-// ImpactIQ at a GitHub repository of product documentation; its markdown pages
-// are copied on a schedule, cut into sections and made searchable. No AI is
-// involved: the copy and the search are plain Postgres full-text search.
+// ImpactIQ at a GitHub repository of product documentation, or at a website
+// that publishes llms.txt / llms-full.txt; its markdown pages are copied on a
+// schedule, cut into sections and made searchable. No AI is involved: the copy
+// and the search are plain Postgres full-text search.
+
+/** Where a source's pages come from. Set when the source is added and never changed. */
+export const DOC_SOURCE_KINDS = ['github', 'website'] as const
+export type DocSourceKind = (typeof DOC_SOURCE_KINDS)[number]
+
+export function isDocSourceKind(v: unknown): v is DocSourceKind {
+  return typeof v === 'string' && (DOC_SOURCE_KINDS as readonly string[]).includes(v)
+}
+export const DOC_SOURCE_LOCATION_MAX = 500
 
 export const DOC_SOURCE_NAME_MAX = 200
 export const DOC_SOURCES_MAX = 50
@@ -26,7 +36,7 @@ export const DOC_SYNC_STATUSES = ['never', 'running', 'ok', 'partial', 'error'] 
 export type DocSyncStatus = (typeof DOC_SYNC_STATUSES)[number]
 
 /** Why a copy failed, for the page to word (`admin.doc_sources.sync_error.<code>`). */
-export const DOC_SYNC_ERRORS = ['not_found', 'bad_token', 'forbidden', 'rate_limited', 'too_many_files', 'unreachable', 'interrupted', 'failed'] as const
+export const DOC_SYNC_ERRORS = ['not_found', 'bad_token', 'forbidden', 'rate_limited', 'too_many_files', 'unreachable', 'interrupted', 'failed', 'no_llms_txt', 'too_large'] as const
 export type DocSyncError = (typeof DOC_SYNC_ERRORS)[number]
 
 export interface DocSyncStats {
@@ -41,19 +51,24 @@ export interface DocSyncStats {
   missingFolders: string[]
   /** How many files matched when the page limit cut the copy short, else null. */
   matched: number | null
+  /** Website sources: links in llms.txt that point at another site, which are never followed. */
+  offSite: number
+  /** Website sources: linked pages that have no Markdown version. */
+  notMarkdown: number
   /** The first few files that could not be read ("path: reason"). */
   errors: string[]
 }
 
-export const EMPTY_DOC_SYNC_STATS: DocSyncStats = { added: 0, updated: 0, unchanged: 0, removed: 0, failed: 0, skipped: 0, missingFolders: [], matched: null, errors: [] }
+export const EMPTY_DOC_SYNC_STATS: DocSyncStats = { added: 0, updated: 0, unchanged: 0, removed: 0, failed: 0, skipped: 0, missingFolders: [], matched: null, offSite: 0, notMarkdown: 0, errors: [] }
 
 export interface DocSource {
   id: string
+  kind: DocSourceKind
   name: string
   enabled: boolean
   allProducts: boolean
   productIds: string[]
-  /** "owner/repo" on GitHub. */
+  /** "owner/repo" on GitHub, or a website's https address. */
   location: string
   /** Empty = the repository's default branch. */
   branch: string
@@ -107,6 +122,38 @@ export function normalizeRepoLocation(raw: string): string | null {
   const repo = parts.slice(0, 2).join('/')
   if (parts.length < 2 || !REPO_RX.test(repo) || parts[1] === '.' || parts[1] === '..') return null
   return repo
+}
+
+/**
+ * A website source's address from what an admin typed, or null: https only, a
+ * real host name, no sign-in part, port, query or fragment. It is either the
+ * folder that holds llms.txt (the site root or a docs folder) or the address of
+ * one .txt / .md file.
+ */
+export function normalizeWebsiteLocation(raw: string): string | null {
+  let v = raw.trim()
+  if (!v || v.length > DOC_SOURCE_LOCATION_MAX) return null
+  if (!v.includes('://')) v = `https://${v}`
+  let url: URL
+  try { url = new URL(v) } catch { return null }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return null
+  const host = url.hostname.toLowerCase()
+  // A name with a dot that is not an IP address.
+  if (!host.includes('.') || host.startsWith('[') || host.split('.').every((part) => part !== '' && [...part].every((c) => c >= '0' && c <= '9'))) return null
+  const path = url.pathname.split('/').filter(Boolean).join('/')
+  return `https://${host}${path ? `/${path}` : ''}`
+}
+
+/** True when a website source's address names one file instead of a folder. */
+export function websiteLocationIsFile(location: string): boolean {
+  const last = location.split('/').pop() ?? ''
+  const lower = last.toLowerCase()
+  return location.split('/').length > 3 && (lower.endsWith('.txt') || lower.endsWith('.md'))
+}
+
+/** The location as stored, for a source of this kind, or null when it is not valid. */
+export function normalizeDocLocation(kind: DocSourceKind, raw: string): string | null {
+  return kind === 'website' ? normalizeWebsiteLocation(raw) : normalizeRepoLocation(raw)
 }
 
 /** Folder paths without leading or trailing slashes, blanks and repeats dropped. */

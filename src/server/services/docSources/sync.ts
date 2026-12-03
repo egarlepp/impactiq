@@ -10,11 +10,14 @@ import {
 } from '../../../shared/docSources.js'
 import { extractMarkdown, type DocSection } from './extract.js'
 import { GitHubDocsError, GitHubRepo } from './github.js'
+import { WebsiteDocsError, parseLlmsIndex, readWebsiteIndex, readWebsitePage, sha256, splitLlmsFull } from './website.js'
 
-// Copies a documentation source's markdown pages from GitHub into doc_pages /
-// doc_chunks. A file that did not change is recognised by its git blob sha and
-// never downloaded again, so a routine copy is a handful of listing calls. No
-// AI call anywhere in here.
+// Copies a documentation source's markdown pages into doc_pages / doc_chunks.
+// From GitHub, a file that did not change is recognised by its git blob sha and
+// never downloaded again, so a routine copy is a handful of listing calls. From
+// a website (llms.txt / llms-full.txt, ./website.ts) a page that did not change
+// is recognised by a hash of its text and not written again. No AI call
+// anywhere in here.
 
 type SourceRow = typeof docSources.$inferSelect
 
@@ -24,6 +27,10 @@ const HEARTBEAT_MS = 60 * 1000
 const CONCURRENCY = 8
 const MAX_ERRORS_REPORTED = 5
 const HEADING_MAX = 500
+/** Fewer requests at once to someone's website than to GitHub. */
+const WEBSITE_CONCURRENCY = 4
+/** Once this many linked pages in a row had no Markdown, the ".md" address is no longer tried for the rest. */
+const WEBSITE_VARIANT_GIVE_UP = 25
 
 /** The status to show: a copy left "running" by a server that stopped reads as interrupted. */
 export function docSyncState(row: Pick<SourceRow, 'lastSyncStatus' | 'lastSyncError' | 'lastSyncHeartbeatAt'>, now: Date = new Date()): { status: DocSyncStatus; error: DocSyncError | null } {
@@ -142,41 +149,103 @@ async function run(source: SourceRow): Promise<{ status: DocSyncStatus; stats: D
     await db.update(docSources).set({ lastSyncHeartbeatAt: new Date() }).where(eq(docSources.id, source.id))
   }
   try {
-    let token: string | null = null
-    if (source.tokenEncrypted) {
-      try { token = decryptToken(source.tokenEncrypted) } catch { throw new GitHubDocsError('bad_token', 'The saved token could not be read') }
-    }
-    const [owner, repo] = source.location.split('/') as [string, string]
-    const gh = new GitHubRepo(owner, repo, token)
-    const ref = await gh.resolve(source.branch)
-    revision = ref.commit
-    const { files, missing } = await gh.listMarkdown(ref.tree, source.includePaths)
-    stats.missingFolders = missing
-    const wanted = files.filter((f) => !source.excludePatterns.some((p) => f.path.includes(p)))
-    stats.skipped = files.length - wanted.length
-    const limited = wanted.slice(0, source.maxPages)
-    if (wanted.length > limited.length) stats.matched = wanted.length
-
     const existing = new Map((await db.select({ id: docPages.id, path: docPages.path, revision: docPages.revision })
       .from(docPages).where(eq(docPages.sourceId, source.id))).map((p) => [p.path, p]))
     const keep = new Set<string>()
-    await mapLimit(limited, CONCURRENCY, async (f) => {
-      keep.add(f.path)
-      const prev = existing.get(f.path)
-      if (prev?.revision === f.sha) { stats.unchanged += 1; return }
-      try {
-        const doc = extractMarkdown(await gh.readFile(ref.commit, f.path), f.path.split('/').pop() ?? f.path)
-        await savePage(source.id, prev?.id ?? null, {
-          path: f.path, url: gh.webUrl(ref.branch, f.path), title: doc.title, revision: f.sha, bytes: f.size, sections: doc.sections,
+    /** Writes a page unless its text is the copy already held. */
+    const store = async (doc: StoredDoc) => {
+      keep.add(doc.path)
+      const prev = existing.get(doc.path)
+      if (prev?.revision === doc.revision) { stats.unchanged += 1; return }
+      await savePage(source.id, prev?.id ?? null, doc)
+      if (prev) stats.updated += 1
+      else stats.added += 1
+    }
+
+    if (source.kind === 'website') {
+      const index = await readWebsiteIndex(source.location)
+      revision = sha256(index.text).slice(0, 40)
+      const excluded = (path: string) => source.excludePatterns.some((p) => path.includes(p))
+      if (index.mode === 'full') {
+        const all = splitLlmsFull(index.text, index.fileUrl, Number.MAX_SAFE_INTEGER).pages
+        const wanted = all.filter((p) => !excluded(p.path))
+        stats.skipped = all.length - wanted.length
+        const limited = wanted.slice(0, source.maxPages)
+        if (wanted.length > limited.length) stats.matched = wanted.length
+        for (const page of limited) {
+          try {
+            const doc = extractMarkdown(page.markdown, page.title)
+            await store({ path: page.path, url: page.url, title: doc.title, revision: sha256(page.markdown), bytes: Buffer.byteLength(page.markdown), sections: doc.sections })
+          } catch (err) {
+            keep.add(page.path)
+            noteError(page.path, err)
+          }
+          await beat()
+        }
+      } else {
+        const { links, offSite } = parseLlmsIndex(index.text, index.fileUrl)
+        stats.offSite = offSite
+        const wanted = links.filter((l) => !excluded(l.path))
+        stats.skipped = links.length - wanted.length
+        const limited = wanted.slice(0, source.maxPages)
+        if (wanted.length > limited.length) stats.matched = wanted.length
+        let copied = 0
+        let htmlInARow = 0
+        await mapLimit(limited, WEBSITE_CONCURRENCY, async (link) => {
+          try {
+            const page = await readWebsitePage(link.url, copied > 0 || htmlInARow < WEBSITE_VARIANT_GIVE_UP)
+            if (page === 'not_markdown') {
+              // Left out, and any earlier copy goes: the site no longer offers it as Markdown.
+              stats.notMarkdown += 1
+              htmlInARow += 1
+            } else {
+              htmlInARow = 0
+              copied += 1
+              const doc = extractMarkdown(page.text, link.title)
+              await store({ path: link.path, url: link.url, title: doc.title, revision: sha256(page.text), bytes: Buffer.byteLength(page.text), sections: doc.sections })
+            }
+          } catch (err) {
+            // The previous copy of the page is kept rather than lost to a blip.
+            keep.add(link.path)
+            noteError(link.path, err)
+          }
+          await beat()
         })
-        if (prev) stats.updated += 1
-        else stats.added += 1
-      } catch (err) {
-        // The previous copy of the page is kept rather than lost to a blip.
-        noteError(f.path, err)
       }
-      await beat()
-    })
+    } else {
+      let token: string | null = null
+      if (source.tokenEncrypted) {
+        try { token = decryptToken(source.tokenEncrypted) } catch { throw new GitHubDocsError('bad_token', 'The saved token could not be read') }
+      }
+      const [owner, repo] = source.location.split('/') as [string, string]
+      const gh = new GitHubRepo(owner, repo, token)
+      const ref = await gh.resolve(source.branch)
+      revision = ref.commit
+      const { files, missing } = await gh.listMarkdown(ref.tree, source.includePaths)
+      stats.missingFolders = missing
+      const wanted = files.filter((f) => !source.excludePatterns.some((p) => f.path.includes(p)))
+      stats.skipped = files.length - wanted.length
+      const limited = wanted.slice(0, source.maxPages)
+      if (wanted.length > limited.length) stats.matched = wanted.length
+
+      await mapLimit(limited, CONCURRENCY, async (f) => {
+        keep.add(f.path)
+        const prev = existing.get(f.path)
+        if (prev?.revision === f.sha) { stats.unchanged += 1; return }
+        try {
+          const doc = extractMarkdown(await gh.readFile(ref.commit, f.path), f.path.split('/').pop() ?? f.path)
+          await savePage(source.id, prev?.id ?? null, {
+            path: f.path, url: gh.webUrl(ref.branch, f.path), title: doc.title, revision: f.sha, bytes: f.size, sections: doc.sections,
+          })
+          if (prev) stats.updated += 1
+          else stats.added += 1
+        } catch (err) {
+          // The previous copy of the page is kept rather than lost to a blip.
+          noteError(f.path, err)
+        }
+        await beat()
+      })
+    }
 
     const gone = [...existing.values()].filter((p) => !keep.has(p.path)).map((p) => p.id)
     for (let i = 0; i < gone.length; i += 500) await db.delete(docPages).where(inArray(docPages.id, gone.slice(i, i + 500)))
@@ -185,7 +254,7 @@ async function run(source: SourceRow): Promise<{ status: DocSyncStatus; stats: D
     await finish(source.id, status, null, stats, revision)
     return { status, stats }
   } catch (err) {
-    const code: DocSyncError = err instanceof GitHubDocsError ? err.code : 'failed'
+    const code: DocSyncError = err instanceof GitHubDocsError || err instanceof WebsiteDocsError ? err.code : 'failed'
     if (stats.errors.length < MAX_ERRORS_REPORTED) stats.errors.push((err instanceof Error ? err.message : String(err)).slice(0, 400))
     await finish(source.id, 'error', code, stats, revision).catch(() => {})
     return { status: 'error', stats }
