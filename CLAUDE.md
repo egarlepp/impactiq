@@ -1587,6 +1587,11 @@ All team-scoped screens require an active team; global sections live under Globa
   (`demos.prep_brief`) so a reopen spends nothing, and sent to the owner alone (it reads their private notes). It reads
   only what ImpactIQ already holds and the owner may read (`briefMaterial()`): no transcript, no CRM or calendar call,
   never a private meeting's subject. Writing it must not touch `demos.updated_at`.
+- *(v1.514+)* **CriteriaIQ project request** (`services/demos/projectRequest.ts`, `routes/demoProjectRequest.ts`,
+  `services/criteriaiq/evaluationRequests.ts`, `src/shared/demoProjectRequest.ts`, `demos/DemoProjectRequestCard.tsx`):
+  the only write to CriteriaIQ. Owner only, on a click, once per demo, never the Demo Data team, no AI. It uses its own
+  key (`CriteriaIqConfig.requestKey`, CriteriaIQ's "Evaluation requests only" access), never the connection's key, and
+  is on only while that key is saved. Build the request link from the saved address, never from CriteriaIQ's answer.
 - *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/admin/productsImport.ts`, mapping in
   `src/shared/criteriaiqImport.ts`): preview then apply, matched by `products.criteriaiq_ref`, never deletes or renames.
 
@@ -2125,6 +2130,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.513.0 (Demos: Write Prep Brief on a demo's Overview, one AI request per click, saved on the demo; Demo Library searches the copied documentation in v1.512.0; Ask AI in Rescue Me, one AI request per click, in v1.511.0; Rescue Me reads the copied documentation in v1.510.0; the activity's demo icon shows the demo's status in v1.509.2; one icon switch on Who is on the call in v1.509.1; Documentation Sources under Playbooks in v1.509.0; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.514.0 (Demos: Request a Project on a demo's Review tab files a CriteriaIQ project request with its own key; Write Prep Brief on a demo's Overview, one AI request per click, saved on the demo, in v1.513.0; Demo Library searches the copied documentation in v1.512.0; Ask AI in Rescue Me, one AI request per click, in v1.511.0; Rescue Me reads the copied documentation in v1.510.0; the activity's demo icon shows the demo's status in v1.509.2; one icon switch on Who is on the call in v1.509.1; Documentation Sources under Playbooks in v1.509.0; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

@@ -13,6 +13,7 @@ import { Spinner } from '../ui/spinner.js'
 import { CollapsibleCard } from './CollapsibleCard.js'
 import { howToUseHref } from '../../lib/howToUse.js'
 import { CriteriaIqLiveRefresh, type CriteriaIqLiveRefreshSummary } from './CriteriaIqLiveRefresh.js'
+import { CriteriaIqRequestKey, type CriteriaIqProjectRequestsSummary } from './CriteriaIqRequestKey.js'
 import { evaluationSourceChangeAllowed, type EvaluationSourceId, type EvaluationSourceSetting } from '../../../shared/evaluationSource.js'
 import { setEvaluationSourceState } from '../../store/evaluationSource.js'
 
@@ -30,6 +31,7 @@ interface CriteriaIqSummary {
   allowPrivateNetwork: boolean
   apiKeyHint: string | null
   liveRefresh: CriteriaIqLiveRefreshSummary
+  projectRequests: CriteriaIqProjectRequestsSummary
 }
 
 interface CriteriaIqProject {
@@ -147,7 +149,7 @@ export function EvaluationSourceCard() {
     const res = await api.delete<{ ok: boolean }>('/api/admin/integrations/criteriaiq')
     setConnBusy(null)
     if (res.error) { setConnError(res.error); return }
-    applyCfg({ configured: false, baseUrl: null, allowPrivateNetwork: false, apiKeyHint: null, liveRefresh: { enabled: false, secretHint: null, lastWebhookAt: null } })
+    applyCfg({ configured: false, baseUrl: null, allowPrivateNetwork: false, apiKeyHint: null, liveRefresh: { enabled: false, secretHint: null, lastWebhookAt: null }, projectRequests: { enabled: false, keyHint: null } })
     setMatches(null)
     void loadState()
   }
@@ -351,6 +353,10 @@ export function EvaluationSourceCard() {
 
         {cfg?.configured && (
           <CriteriaIqLiveRefresh summary={cfg.liveRefresh} onChange={(liveRefresh) => setCfg((prev) => prev ? { ...prev, liveRefresh } : prev)} />
+        )}
+
+        {cfg?.configured && (
+          <CriteriaIqRequestKey summary={cfg.projectRequests} onChange={(projectRequests) => setCfg((prev) => prev ? { ...prev, projectRequests } : prev)} />
         )}
 
         {cfg?.configured && (

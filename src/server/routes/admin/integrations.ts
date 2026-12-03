@@ -597,6 +597,40 @@ integrationsRoutes.delete('/integrations/criteriaiq/live-refresh', requireAppAdm
   res.json({ data: await getCriteriaIqConfigSummary(), error: null, meta: {} })
 })
 
+// Project requests from demos (v1.514.0, services/demos/projectRequest.ts): a
+// second CriteriaIQ key, with CriteriaIQ's "Evaluation requests only" access.
+// Stored encrypted; only its last 4 characters are ever sent back. Saving it
+// calls CriteriaIQ once to check the key can do what it is for.
+integrationsRoutes.put('/integrations/criteriaiq/request-key', requireAppAdmin, async (req, res) => {
+  const parsed = z.object({ apiKey: z.string().trim().min(8).max(500) }).safeParse(req.body)
+  if (!parsed.success) { res.status(400).json({ data: null, error: 'errors.criteriaiq.api_key_required', meta: {} }); return }
+  const { setCriteriaIqRequestKey, getCriteriaIqConfigSummary, getCriteriaIqConfig } = await import('../../services/criteriaiq/config.js')
+  const before = await getCriteriaIqConfig()
+  if (!before) { res.status(409).json({ data: null, error: 'errors.criteriaiq.not_configured', meta: {} }); return }
+  const { CriteriaIqError } = await import('../../services/criteriaiq/client.js')
+  const { checkCriteriaIqRequestKey } = await import('../../services/criteriaiq/evaluationRequests.js')
+  try {
+    await checkCriteriaIqRequestKey(before, parsed.data.apiKey)
+  } catch (err) {
+    if (!(err instanceof CriteriaIqError)) throw err
+    res.status(err.code === 'errors.criteriaiq.unreachable' ? 502 : 400).json({ data: null, error: err.code, meta: {} })
+    return
+  }
+  await setCriteriaIqRequestKey(parsed.data.apiKey)
+  await logAudit(req, { action: 'integration.criteriaiq.request_key.save', targetType: 'integration', targetId: 'criteriaiq' })
+  res.json({ data: await getCriteriaIqConfigSummary(), error: null, meta: {} })
+})
+
+integrationsRoutes.delete('/integrations/criteriaiq/request-key', requireAppAdmin, async (req, res) => {
+  const { setCriteriaIqRequestKey, getCriteriaIqConfigSummary } = await import('../../services/criteriaiq/config.js')
+  const before = await getCriteriaIqConfigSummary()
+  if (before.projectRequests.enabled) {
+    await setCriteriaIqRequestKey(null)
+    await logAudit(req, { action: 'integration.criteriaiq.request_key.clear', targetType: 'integration', targetId: 'criteriaiq' })
+  }
+  res.json({ data: await getCriteriaIqConfigSummary(), error: null, meta: {} })
+})
+
 integrationsRoutes.post('/integrations/criteriaiq/test', requireAppAdmin, async (_req, res) => {
   const { testCriteriaIqConnection, CriteriaIqError } = await import('../../services/criteriaiq/client.js')
   try {

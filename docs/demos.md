@@ -48,7 +48,7 @@ active solutions and components, so both apps list the same ones. It works wheth
 
 - **Source.** `listCriteriaIqSolutions()` (`services/criteriaiq/client.ts`) reads `GET /api/v1/solutions` with the same
   `projects:read` key as everything else. A CriteriaIQ from before that endpoint answers 403 or 404, reported as
-  `errors.criteriaiq.solutions_unsupported`. Never cached. ImpactIQ never writes to CriteriaIQ.
+  `errors.criteriaiq.solutions_unsupported`. Never cached. The import never writes to CriteriaIQ.
 - **Mapping** (`src/shared/criteriaiqImport.ts`, pure): a solution with components becomes one product per component
   (family = the solution, component = the component, name "Family - Component"); a solution without components becomes
   one product. Each product remembers its source in `products.criteriaiq_ref` (`solution:<id>` or
@@ -687,8 +687,43 @@ and what the demo has to achieve, what to focus on, what to watch for and questi
   it "Sample brief", never "Written by AI".
 - Not tested against a real provider: the tests mock the provider call.
 
+### A CriteriaIQ project request from a demo (v1.514.0)
+
+On a demo's Review tab, the **CriteriaIQ project** card lets the owner ask CriteriaIQ for a project when the customer
+wants to try the product. It is **the only place ImpactIQ writes to CriteriaIQ**, and only on the owner's click. No AI.
+
+- **Its own key.** CriteriaIQ issues API keys by access preset, and no preset carries both `projects:read` (what the
+  connection's key has) and `evaluation-requests:write`. So requests use a second key, saved under **Project requests
+  from demos** on the CriteriaIQ connection card (`criteriaiq_config.requestKeyEncrypted`, `setCriteriaIqRequestKey()`,
+  `PUT` / `DELETE /api/admin/integrations/criteriaiq/request-key`, App Admin, audited
+  `integration.criteriaiq.request_key.save` / `.clear`). Saving it calls CriteriaIQ's options endpoint once with the
+  new key, so a wrong key or one without the access is refused at save. Only its last 4 characters are sent back.
+  The feature is on exactly when that key is saved; there is no other switch.
+- **CriteriaIQ's API** (`services/criteriaiq/evaluationRequests.ts`, through the same `request()` as every other
+  CriteriaIQ call, so `safeFetch()`, the URL check and `recordIntegrationCall()` apply):
+  `GET /api/v1/evaluation-requests/options?account=` (active solutions, and up to 20 accounts for 2+ characters) and
+  `POST /api/v1/evaluation-requests`. CriteriaIQ's refusals map to i18n keys (`errors.criteriaiq.request_*`); its own
+  message text is never passed on.
+- **Routes** (`routes/demoProjectRequest.ts`, mounted at `/api/demos/:id/criteriaiq`). `GET` returns
+  `ProjectRequestView` (`src/shared/demoProjectRequest.ts`) and calls nothing outside ImpactIQ. `GET /options` (owner,
+  40 a minute) and `POST` (owner, 6 a minute, audited `demo.criteriaiq_request`).
+- **Who and when** (`services/demos/projectRequest.ts`): the owner, once the run has ended or the review has an outcome
+  (`demoCanWrapUp()`), never on the Demo Data team, and **once per demo**. Before that the owner sees the card with a
+  note; everyone else who can open the demo sees the card only after a request was made.
+- **What is sent:** the owner's ImpactIQ email as `requesterEmail` (CriteriaIQ needs an active internal user with that
+  email and files the request under them), the account id and solution ids picked in CriteriaIQ's own lists, the two
+  dates, the top reasons, the compelling event, and `externalRef` `impactiq:demo:<id>`, so a retry after a lost answer
+  returns the request already made instead of a second one. Nothing from the activity, the notes or the run.
+- **Prefilled, all editable:** the account search with the linked activity's Account name, the solutions the demo's
+  products were imported from (`solutionIdOfRef(products.criteriaiq_ref)`), start today and end in 30 days, and the top
+  reasons with the review's summary.
+- **Stored** on the demo: `criteriaiq_request_id` and `criteriaiq_requested_at` (migration 0207). The link is built
+  from the saved CriteriaIQ address (`criteriaIqRequestUrl()`), never taken from CriteriaIQ's answer. Sending does not
+  change `updated_at`. A request is changed or withdrawn in CriteriaIQ, not from ImpactIQ.
+- Not tested against a live CriteriaIQ: the tests answer in CriteriaIQ's place from its documented contract.
+
 ## Phases still to build
-5. **The rest of phase 5:** CriteriaIQ project requests.
+5. **The rest of phase 5:** maybe other documentation source kinds (a website, Context7, file upload).
 6. **Call Transcripts:** one provider at a time (Gong, Kaia, Granola or Microsoft Teams), switchable. The provider's name in the text is already `{{transcriptProvider}}` (v1.500.1), so this phase only has to add ids to `src/shared/transcriptProvider.ts` and call `applyTranscriptWording()`.
 7. **Demos dashboards** (the per-person table is for leaders only), event webhooks and MCP tools.
 8. **Presenter extras:** phone companion, privacy key, offline queue.

@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.514.0',
+    date: '2026-12-02',
+    highlights: [
+      { category: 'feature', text: "Demos: Request a Project on a demo's Review tab. When the customer wants to try the product, pick the account and the solutions from CriteriaIQ's own lists, set the dates and the reasons, and CriteriaIQ files the request under your name. One request per demo, with a link to it afterwards." },
+      { category: 'feature', text: 'Admin → Integrations → CriteriaIQ connection has a new "Project requests from demos" key. The card shows on demos only once that key is saved.' },
+      { category: 'security', text: 'Requests use their own CriteriaIQ key with the "Evaluation requests only" access, stored encrypted and checked when saved. The key that reads projects still cannot write anything.' },
+    ],
+  },
+  {
     version: '1.513.0',
     date: '2026-12-02',
     highlights: [

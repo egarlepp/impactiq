@@ -17,6 +17,7 @@ import { CARD, ERROR_BOX, MUTED_PILL, OK_PILL, REVIEW_PILL, formatDemoDay, forma
 import { BODY, LABEL, SECTION_TITLE } from './DemoTabs.js'
 import { DemoRunSummary } from './DemoRunSummary.js'
 import { DemoWrapupCard } from './DemoWrapupCard.js'
+import { DemoProjectRequestCard } from './DemoProjectRequestCard.js'
 
 // The Review tab: what came of the demo. Its owner picks an outcome, writes a
 // short summary and the next step, and lists the follow-ups; saving an outcome
@@ -188,6 +189,7 @@ export function DemoReviewTab({ demo, onSaved }: { demo: DemoDetail; onSaved: (s
       <DemoRunSummary demo={demo} onSaved={onSaved} />
       {demo.isOwner ? <ReviewForm key={demo.id} demo={demo} onSaved={onSaved} /> : <ReadOnly demo={demo} />}
       <DemoWrapupCard key={`wrapup-${demo.id}`} demo={demo} onSaved={onSaved} />
+      <DemoProjectRequestCard key={`request-${demo.id}`} demo={demo} />
     </div>
   )
 }
