@@ -23,6 +23,8 @@ describe('Teams transcript text', () => {
     expect(out[1]!.sentences).toEqual([{ start: 62000, text: 'Thanks, Dana.' }])
     expect(out[2]!.sentences[0]!.start).toBe(3_600_000)
     expect(parseTeamsVtt('')).toEqual([])
+    const nested = parseTeamsVtt('00:00:01.000 --> 00:00:02.000\n<v A>a <b><i>b</i></b> c</v>')
+    expect(nested[0]!.sentences[0]!.text).toBe('a b c')
   })
 })
 

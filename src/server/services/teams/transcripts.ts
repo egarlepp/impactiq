@@ -67,8 +67,20 @@ function vttMs(t: string): number | null {
   return ((Number(m[1] ?? 0) * 60 + Number(m[2])) * 60 + Number(m[3])) * 1000 + Number((m[4] ?? '0').padEnd(3, '0'))
 }
 
+// Cue markup out, repeated until nothing is left to remove. Then the entities,
+// "&amp;" last. The result is shown as text, never as HTML.
+function stripTags(s: string): string {
+  let out = s
+  let prev: string
+  do {
+    prev = out
+    out = out.replace(/<[^>]*>/g, '')
+  } while (out !== prev)
+  return out
+}
+
 function plain(s: string): string {
-  return s.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&(?:apos|#39);/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+  return stripTags(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&(?:apos|#39);/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
 }
 
 // A Teams transcript (WebVTT, each cue "<v Speaker Name>text</v>") in the
