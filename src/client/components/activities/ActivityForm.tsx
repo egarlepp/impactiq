@@ -63,6 +63,7 @@ import { useSalesforce } from '../../hooks/useSalesforce.js'
 import { isoToLocalInputInTZ, localInputInTZToIso } from '../../lib/tz.js'
 import { NotesPanel } from './NotesDrawer.js'
 import { useCrmProjects } from '../../store/evaluationSource.js'
+import { keepsProjectLinkWithoutOpp } from '../../../shared/evaluationSource.js'
 import { crmApiBaseFor, useCrmLabelContext, useCrmProvider } from '../../store/crmProvider.js'
 import { ActivityTypePicker } from './ActivityTypePicker.js'
 import { AssignedSePicker } from './AssignedSePicker.js'
@@ -1030,6 +1031,7 @@ export function ActivityForm({
     }
     setSaving(true)
     setError(null)
+    const keepsProjectLink = keepsProjectLinkWithoutOpp(form.crmRelatedType) || sfSelection?.type === 'Opportunity'
     const payload = {
       teamId,
       title: form.title,
@@ -1089,9 +1091,11 @@ export function ActivityForm({
       // v1.67.0: SF child link populated by per-activity-type Extras
       // (e.g. Eval Work → Evaluation__c). Nulled when the SE clears
       // the picker or the parent Opp is unlinked.
-      crmRelatedType: sfSelection?.type === 'Opportunity' ? form.crmRelatedType : null,
-      crmRelatedId: sfSelection?.type === 'Opportunity' ? form.crmRelatedId : null,
-      crmRelatedName: sfSelection?.type === 'Opportunity' ? form.crmRelatedName : null,
+      // A CriteriaIQ project isn't a child of the Opportunity, so it stays
+      // linked with an Account, a Contact or nothing linked at all.
+      crmRelatedType: keepsProjectLink ? form.crmRelatedType : null,
+      crmRelatedId: keepsProjectLink ? form.crmRelatedId : null,
+      crmRelatedName: keepsProjectLink ? form.crmRelatedName : null,
       status,
     }
 

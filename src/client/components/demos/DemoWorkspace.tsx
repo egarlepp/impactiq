@@ -14,6 +14,7 @@ import { Spinner } from '../ui/spinner.js'
 import { cn } from '../../lib/utils.js'
 import { demoIsRunning, demoMetrics, demoNeedsReview, groupDemosByDate, previousQuarterBounds, recentDemos } from '../../../shared/demoBoard.js'
 import type { DemoDetail, DemoHistory, DemoSummary } from '../../../shared/demoRecord.js'
+import { EMPTY_DEMO_PROJECTS, type DemoProjects } from '../../../shared/demoProjects.js'
 import { DemoBoard } from './DemoBoard.js'
 import { DemoContextRail } from './DemoContextRail.js'
 import { DemoMetricCards } from './DemoMetricCards.js'
@@ -54,6 +55,7 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
   const [demo, setDemo] = useState<DemoDetail | null>(null)
   const [demoError, setDemoError] = useState<string | null>(null)
   const [history, setHistory] = useState<{ id: string; data: DemoHistory } | null>(null)
+  const [projects, setProjects] = useState<{ id: string; data: DemoProjects } | null>(null)
   const [group, setGroup] = useState<DemoListGroup>('date')
   const [showMetrics, setShowMetrics] = useState(readShowMetrics)
   const [busy, setBusy] = useState(false)
@@ -102,6 +104,15 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
     let cancelled = false
     void api.get<DemoHistory>(`/api/demos/${encodeURIComponent(selectedId)}/history`).then((res) => {
       if (!cancelled) setHistory({ id: selectedId, data: res.data ?? { opportunity: null, account: null, groups: [] } })
+    })
+    return () => { cancelled = true }
+  }, [selectedId, tab])
+
+  useEffect(() => {
+    if (!selectedId || tab !== 'projects') return
+    let cancelled = false
+    void api.get<DemoProjects>(`/api/demos/${encodeURIComponent(selectedId)}/projects`).then((res) => {
+      if (!cancelled) setProjects({ id: selectedId, data: res.data ?? EMPTY_DEMO_PROJECTS })
     })
     return () => { cancelled = true }
   }, [selectedId, tab])
@@ -253,7 +264,7 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
           {tab === 'overview' && <DemoOverviewTab demo={demo} onTab={setTab} />}
           {tab === 'runsheet' && <DemoRunSheet demo={demo} />}
           {tab === 'lifecycle' && <DemoLifecycleTab demo={demo} onTab={setTab} />}
-          {tab === 'projects' && <DemoProjectsTab demo={demo} />}
+          {tab === 'projects' && <DemoProjectsTab demo={demo} projects={projects && projects.id === demo.id ? projects.data : null} />}
           {tab === 'history' && <DemoHistoryTab history={history && history.id === demo.id ? history.data : null} hrefFor={hrefFor} />}
           {tab === 'review' && <DemoReviewTab key={railSaves} demo={demo} onSaved={onSaved} />}
           {tab === 'coaching' && <DemoCoachingTab demo={demo} />}

@@ -87,3 +87,12 @@ describe('isWrongSourceProjectLink', () => {
     expect(crmProjectsActive('off')).toBe(false)
   })
 })
+
+describe('keepsProjectLinkWithoutOpp', () => {
+  it('keeps a CriteriaIQ project and drops a CRM Project', async () => {
+    const { keepsProjectLinkWithoutOpp, CRITERIAIQ_RELATED_TYPE } = await import('./evaluationSource.js')
+    expect(keepsProjectLinkWithoutOpp(CRITERIAIQ_RELATED_TYPE)).toBe(true)
+    expect(keepsProjectLinkWithoutOpp('Evaluations__c')).toBe(false)
+    expect(keepsProjectLinkWithoutOpp(null)).toBe(false)
+  })
+})

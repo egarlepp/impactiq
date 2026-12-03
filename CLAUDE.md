@@ -1592,6 +1592,10 @@ All team-scoped screens require an active team; global sections live under Globa
   the only write to CriteriaIQ. Owner only, on a click, once per demo, never the Demo Data team, no AI. It uses its own
   key (`CriteriaIqConfig.requestKey`, CriteriaIQ's "Evaluation requests only" access), never the connection's key, and
   is on only while that key is saved. Build the request link from the saved address, never from CriteriaIQ's answer.
+- *(v1.516+)* **A demo's Projects tab** (`services/demos/projects.ts`, `routes/demoProjects.ts`, `src/shared/demoProjects.ts`):
+  a demo never links a Project. The tab lists Projects that other activities link on the demo's Opportunity and, folded,
+  the earlier ones on its Account, both taken only from the activity the demo was planned from (no Deal or Account
+  picker on a demo). ImpactIQ's own activities only, under History's read rule; no CRM, CriteriaIQ or AI call.
 - *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/admin/productsImport.ts`, mapping in
   `src/shared/criteriaiqImport.ts`): preview then apply, matched by `products.criteriaiq_ref`, never deletes or renames.
 
@@ -2130,6 +2134,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.515.0 (Admin → Integrations grouped into Active, open, and Not active, closed; v1.514.0 Demos: Request a Project on a demo's Review tab files a CriteriaIQ project request with its own key; Write Prep Brief on a demo's Overview, one AI request per click, saved on the demo, in v1.513.0; Demo Library searches the copied documentation in v1.512.0; Ask AI in Rescue Me, one AI request per click, in v1.511.0; Rescue Me reads the copied documentation in v1.510.0; the activity's demo icon shows the demo's status in v1.509.2; one icon switch on Who is on the call in v1.509.1; Documentation Sources under Playbooks in v1.509.0; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.516.0 (Demos: the Projects tab lists the Projects on the demo's Opportunity and the earlier ones on its Account; in v1.515.1: the CriteriaIQ project picker shows on an activity with no Deal or Opportunity linked; in v1.515.0: Admin → Integrations grouped into Active, open, and Not active, closed; v1.514.0 Demos: Request a Project on a demo's Review tab files a CriteriaIQ project request with its own key; Write Prep Brief on a demo's Overview, one AI request per click, saved on the demo, in v1.513.0; Demo Library searches the copied documentation in v1.512.0; Ask AI in Rescue Me, one AI request per click, in v1.511.0; Rescue Me reads the copied documentation in v1.510.0; the activity's demo icon shows the demo's status in v1.509.2; one icon switch on Who is on the call in v1.509.1; Documentation Sources under Playbooks in v1.509.0; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

@@ -15,6 +15,22 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.516.0',
+    date: '2026-12-03',
+    highlights: [
+      { category: 'feature', text: "Demos: the Projects tab now lists the Projects on the demo's Opportunity or Deal, and below them, folded, the earlier Projects on its Account. Each shows status, type, dates, Primary Engineer and how much activity was logged against it." },
+      { category: 'improvement', text: 'A demo no longer needs a Project on its own activity. Projects come from the activities that link one, such as the evaluation type with a CriteriaIQ project. A demo that was not planned from an activity shows none.' },
+    ],
+  },
+  {
+    version: '1.515.1',
+    date: '2026-12-03',
+    highlights: [
+      { category: 'fix', text: 'With CriteriaIQ as the Project source, the CriteriaIQ project picker now shows on an activity before a Deal or Opportunity is linked: search for any project, or link a Company or Account to see its projects. The project stays linked when the activity has no Deal.' },
+      { category: 'improvement', text: 'Admin → Integrations → CriteriaIQ connection: the request key hint names the exact Access option to pick in CriteriaIQ, and says a key made for DemoIQ works too.' },
+    ],
+  },
+  {
     version: '1.515.0',
     date: '2026-12-03',
     highlights: [

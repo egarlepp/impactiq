@@ -85,6 +85,13 @@ export function isCriteriaIqProjectLink(crmRelatedType: string | null | undefine
   return crmRelatedType === CRITERIAIQ_RELATED_TYPE
 }
 
+// A CRM Project (Evaluation) is a child of its Opportunity, so its link goes
+// when the Opportunity does. A CriteriaIQ project stands on its own: the
+// activity form offers it, and a save keeps it, with no Opportunity linked.
+export function keepsProjectLinkWithoutOpp(crmRelatedType: string | null | undefined): boolean {
+  return isCriteriaIqProjectLink(crmRelatedType)
+}
+
 // The CRM's own Evaluation object is the Project source: Salesforce-only
 // features (the Evaluation picker and editor, Engineer Notes posting, the
 // Evaluation preview) work only then.

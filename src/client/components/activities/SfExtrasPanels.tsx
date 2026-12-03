@@ -123,17 +123,21 @@ export function SfExtrasPanel({
     )
   }
   if (otherExtras.length === 0) return null
-  if (!crmOppId) {
-    return (
-      <div className="rounded-md border border-dashed border-gray-300 bg-gray-50 p-3 text-[11px] text-gray-500 dark:border-gray-700 dark:bg-gray-800/40 dark:text-gray-400">
-        {t('activity.form.sf_extras.link_opp_first', { context: crmCtx })}
-      </div>
-    )
-  }
+  const linkOppFirst = (
+    <div className="rounded-md border border-dashed border-gray-300 bg-gray-50 p-3 text-[11px] text-gray-500 dark:border-gray-700 dark:bg-gray-800/40 dark:text-gray-400">
+      {t('activity.form.sf_extras.link_opp_first', { context: crmCtx })}
+    </div>
+  )
+  // A CriteriaIQ project isn't a child of the Opportunity, so its picker is
+  // offered with nothing linked (search only) or with just an Account
+  // (that Account's projects are suggested). Everything else here reads the
+  // Opportunity and waits for one.
+  const needsOpp = (x: SfExtraRow) => x.kind === 'opp_field_display' || !criteriaIqPrimary
+  if (!crmOppId && otherExtras.every(needsOpp)) return linkOppFirst
   return (
     <div className="flex flex-col gap-2">
       {otherExtras.map((x) => x.kind === 'opp_field_display'
-        ? <OppFieldReadout key={x.id} oppId={crmOppId} cfg={x.config} />
+        ? (crmOppId ? <OppFieldReadout key={x.id} oppId={crmOppId} cfg={x.config} /> : null)
         : criteriaIqPrimary
         ? <CriteriaIqProjectPicker
             key={x.id}
@@ -146,7 +150,8 @@ export function SfExtrasPanel({
             onPick={onPickRelated}
             disabled={disabled}
           />
-        : <RelatedObjectPicker
+        : crmOppId
+        ? <RelatedObjectPicker
             key={x.id}
             teamId={teamId}
             oppId={crmOppId}
@@ -157,7 +162,9 @@ export function SfExtrasPanel({
             onPick={onPickRelated}
             disabled={disabled}
           />
+        : null
       )}
+      {!crmOppId && otherExtras.some((x) => x.kind === 'opp_field_display') && linkOppFirst}
     </div>
   )
 }
