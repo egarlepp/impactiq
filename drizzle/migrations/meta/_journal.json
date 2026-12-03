@@ -1457,6 +1457,13 @@
       "when": 1794245600000,
       "tag": "0207_demo_project_request",
       "breakpoints": true
+    },
+    {
+      "idx": 208,
+      "version": "7",
+      "when": 1794332000000,
+      "tag": "0208_drop_demo_project_request",
+      "breakpoints": true
     }
   ]
 }
