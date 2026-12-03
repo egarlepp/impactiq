@@ -100,7 +100,7 @@ describe('Call Transcripts provider', () => {
     expect((await call('GET', '/provider')).json.data).toEqual({ provider: 'gong' })
     await provider.setActiveTranscriptProvider('granola')
     expect((await call('GET', '/provider')).json.data).toEqual({ provider: 'granola' })
-    expect(await provider.getTranscriptProviderState()).toEqual({ provider: 'granola', configured: { gong: true, granola: true } })
+    expect(await provider.getTranscriptProviderState()).toEqual({ provider: 'granola', configured: { gong: true, granola: true, teams: false } })
   })
 
   it('suggests and links only the active provider\'s calls', async () => {

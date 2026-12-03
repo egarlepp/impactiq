@@ -111,6 +111,7 @@ export const AUDIT_ACTIONS = [
   'integration.transcripts.provider',
   'integration.granola.save',
   'integration.granola.clear',
+  'integration.teams_transcripts.save',
   'activity.gong_call.link',
   'activity.gong_call.unlink',
   'team.ai_notes.update',

@@ -49,6 +49,8 @@ export async function syncUserCalendar(userId: string, opts: { force?: boolean; 
       responseStatus: e.responseStatus ?? null,
       // v1.262.0: same "must be in both halves" warning as showAs above.
       sensitivity: e.sensitivity ?? null,
+      // v1.519.0: in both halves too. teams_checked_at is left alone.
+      onlineMeetingUrl: e.onlineMeetingUrl ?? null,
       fetchedAt: new Date(),
     }))
     await db.insert(outlookEvents).values(values).onConflictDoUpdate({
@@ -73,6 +75,7 @@ export async function syncUserCalendar(userId: string, opts: { force?: boolean; 
         isCancelled: sql`excluded.is_cancelled`,
         responseStatus: sql`excluded.response_status`,
         sensitivity: sql`excluded.sensitivity`,
+        onlineMeetingUrl: sql`excluded.online_meeting_url`,
         fetchedAt: sql`excluded.fetched_at`,
       },
     })

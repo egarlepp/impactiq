@@ -2507,6 +2507,29 @@
         "index_summary_one": "{{count}} nota nell'indice, ultima lettura {{when}}.",
         "index_summary_other": "{{count}} note nell'indice, ultima lettura {{when}}.",
         "index_none": "Non ancora letto. Il primo passaggio inizia tra pochi minuti."
+      },
+      "teams_transcripts": {
+        "title": "Microsoft Teams",
+        "description": "Trascrizioni delle riunioni di Microsoft Teams, associate alle attività registrate a partire da esse.",
+        "privacy_note": "ImpactIQ legge una trascrizione di Teams tramite la connessione Microsoft che ogni persona ha già per Outlook, quindi raggiunge solo le riunioni che quella persona ha organizzato o a cui era invitata. Una riunione contrassegnata come Privata o Riservata non viene mai cercata. ImpactIQ decide poi chi vede una trascrizione: il proprietario dell'attività, i partecipanti alla riunione e gli amministratori dell'app, oltre ai responsabili dei team che lo consentono.",
+        "needs_microsoft": "Configura prima l'integrazione Microsoft (scheda Microsoft in questa pagina). Le trascrizioni di Teams usano la stessa registrazione dell'app.",
+        "setup_title": "Cosa deve essere pronto",
+        "setup_permissions": "Un amministratore di Microsoft 365 aggiunge queste autorizzazioni delegate di Microsoft Graph alla registrazione dell'app e concede il consenso dell'amministratore: {{permissions}}.",
+        "setup_reconnect": "Ognuno ricollega Outlook una volta in Le mie impostazioni, così la connessione riceve le nuove autorizzazioni. Fino ad allora le sue riunioni vengono saltate.",
+        "setup_transcribe": "La trascrizione deve essere attiva nella riunione di Teams stessa. Una riunione che nessuno ha trascritto non ha una trascrizione da trovare.",
+        "access_title": "Connessioni",
+        "access_granted": "La tua connessione Microsoft ha l'autorizzazione per le trascrizioni.",
+        "access_missing": "La tua connessione Microsoft non ha ancora l'autorizzazione per le trascrizioni. Ricollega Outlook in Le mie impostazioni dopo il consenso dell'amministratore.",
+        "access_not_connected": "Non hai collegato Outlook, quindi le tue riunioni non possono essere controllate.",
+        "access_unknown": "Non è stato possibile verificare l'autorizzazione per le trascrizioni sulla tua connessione Microsoft.",
+        "connected_users_one": "{{count}} persona ha collegato Outlook.",
+        "connected_users_other": "{{count}} persone hanno collegato Outlook.",
+        "index_title": "Ricerca delle trascrizioni",
+        "index_hint": "Ogni 15 minuti ImpactIQ cerca la trascrizione di ogni riunione di Teams terminata nelle ultime due settimane e continua a cercare per due giorni dopo una riunione, perché Teams può impiegare un po' a pubblicarla. Vengono conservati solo titoli, orari e partecipanti; il testo della trascrizione viene recuperato quando qualcuno la apre.",
+        "index_summary_one": "{{count}} trascrizione trovata finora, ultima ricerca {{when}}.",
+        "index_summary_other": "{{count}} trascrizioni trovate finora, ultima ricerca {{when}}.",
+        "index_none": "Non ancora eseguito. Il primo passaggio inizia tra pochi minuti.",
+        "auto_link_hint": "Una trascrizione viene collegata all'attività registrata dalla stessa riunione del calendario. Una chiamata che qualcuno ha scollegato non viene mai ricollegata."
       }
     },
     "team_assignment": {
@@ -3935,7 +3958,8 @@
         "email_or_slack": "In attesa di email o Slack (Admin → Integrazioni).",
         "event_webhooks": "In attesa di un webhook eventi attivo (Admin → Integrazioni → Webhook eventi).",
         "gong": "In attesa che Gong sia connesso e scelto come provider (Admin → Integrazioni → Trascrizioni delle chiamate).",
-        "granola": "In attesa che Granola sia connesso e scelto come provider (Admin → Integrazioni → Trascrizioni delle chiamate)."
+        "granola": "In attesa che Granola sia connesso e scelto come provider (Admin → Integrazioni → Trascrizioni delle chiamate).",
+        "teams_transcripts": "In attesa che l'integrazione Microsoft sia configurata e che Microsoft Teams sia scelto come provider (Admin → Integrazioni → Trascrizioni delle chiamate)."
       },
       "col_job": "Attività",
       "col_cadence": "Cadenza",
@@ -5657,6 +5681,12 @@
       "not_configured": "{{transcriptProvider}} non è connesso.",
       "not_ready": "{{transcriptProvider}} non ha ancora una trascrizione di questa chiamata. Riprova più tardi.",
       "unreachable": "Impossibile raggiungere {{transcriptProvider}}."
+    },
+    "teams_transcripts": {
+      "not_connected": "Outlook non è collegato per la persona a cui appartiene questa riunione.",
+      "no_permission": "Microsoft ha rifiutato la richiesta. L'autorizzazione per le trascrizioni richiede il consenso dell'amministratore, e la persona deve poi ricollegare Outlook.",
+      "rate_limited": "È stato raggiunto il limite di richieste di Microsoft. Riprova tra un minuto.",
+      "unreachable": "Impossibile raggiungere Microsoft Teams."
     }
   },
   "updates": {

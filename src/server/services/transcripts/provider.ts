@@ -6,6 +6,7 @@ import {
   DEFAULT_TRANSCRIPT_PROVIDER,
   DEMO_CALL_PREFIX,
   GRANOLA_CALL_PREFIX,
+  TEAMS_CALL_PREFIX,
   TRANSCRIPT_PROVIDER_IDS,
   isTranscriptProviderId,
   type TranscriptProviderId,
@@ -41,6 +42,12 @@ export async function isTranscriptProviderConfigured(provider: TranscriptProvide
     const { isGranolaConfigured } = await import('../granola/config.js')
     return isGranolaConfigured()
   }
+  if (provider === 'teams') {
+    // Teams has no connection of its own: it reads each person's meetings
+    // through the Microsoft connection they already have for Outlook.
+    const { getMsIntegrationConfig } = await import('../config/integrations.js')
+    return getMsIntegrationConfig() !== null
+  }
   const { isGongConfigured } = await import('../gong/config.js')
   return isGongConfigured()
 }
@@ -67,5 +74,6 @@ export async function getTranscriptProviderState(): Promise<TranscriptProviderSt
 // "Whose call is it"). Never matches Demo Data's calls.
 export function providerCallScope(provider: TranscriptProviderId, col: AnyPgColumn): SQL {
   if (provider === 'granola') return sql`${col} LIKE ${GRANOLA_CALL_PREFIX + '%'}`
-  return sql`(${col} NOT LIKE ${DEMO_CALL_PREFIX + '%'} AND ${col} NOT LIKE ${GRANOLA_CALL_PREFIX + '%'})`
+  if (provider === 'teams') return sql`${col} LIKE ${TEAMS_CALL_PREFIX + '%'}`
+  return sql`(${col} NOT LIKE ${DEMO_CALL_PREFIX + '%'} AND ${col} NOT LIKE ${GRANOLA_CALL_PREFIX + '%'} AND ${col} NOT LIKE ${TEAMS_CALL_PREFIX + '%'})`
 }

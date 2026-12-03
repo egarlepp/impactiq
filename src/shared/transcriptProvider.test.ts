@@ -33,6 +33,10 @@ describe('whose call an id is', () => {
     expect(callSourceOf('7782342274025937895')).toBe('gong')
     expect(callSourceOf('demo-gong-12')).toBe('demo')
     expect(callSourceOf('granola-not_1d3tmYTlCICgjy')).toBe('granola')
+    expect(callSourceOf('teams-0123456789abcdef0123456789abcdef')).toBe('teams')
+    expect(isLinkableCallId('teams', 'teams-0123456789abcdef0123456789abcdef')).toBe(true)
+    expect(isLinkableCallId('teams', 'teams-../x')).toBe(false)
+    expect(isLinkableCallId('gong', 'teams-0123456789abcdef0123456789abcdef')).toBe(false)
   })
 
   it('round-trips a Granola note id and refuses anything else', () => {

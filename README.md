@@ -102,7 +102,7 @@ Guided demos, built into ImpactIQ. An App Admin turns the feature on or off unde
 - **Sample content** — Demo Data seeds four fictional products with full demos, templates and planned demos
 - **Wrap-up into the activity** (v1.507+) — after a demo, Add to the Activity puts a summary into the activity's notes and can set its hours to the time presented. Fill it in by hand (a ticked part opens its field, filled in from your review and the run) or from the call's transcript: tick the fields, paste or upload the transcript or use a linked call recording, and one AI read drafts them for you to edit. Nothing is added until you click.
 - **Presenter view in its own window** (v1.506+) — Own Window moves the presenter view to a browser window of its own for a second monitor; Floating Window keeps the current step and the clock in a small always-on-top window for one monitor (Chrome and Edge)
-- **Call Transcripts** (v1.517+, Admin → Integrations) — one provider at a time, Gong or Granola, switchable without losing anything. Granola connects with a workspace API key and its meeting notes are matched to activities like Gong calls
+- **Call Transcripts** (v1.517+, Admin → Integrations) — one provider at a time, Gong, Granola or Microsoft Teams (v1.519+), switchable without losing anything. Teams reads each meeting's transcript through the person's own Outlook connection, after a Microsoft 365 admin grants two meeting permissions. Granola connects with a workspace API key and its meeting notes are matched to activities like Gong calls
 - Not built yet: Microsoft Teams and Kaia as call transcript providers (see the phases in docs/demos.md)
 
 ### Leader Dashboards (10 groups, 20+ tabs)

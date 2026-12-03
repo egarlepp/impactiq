@@ -2759,6 +2759,29 @@
         "index_summary_one": "{{count}} note in the index, last read {{when}}.",
         "index_summary_other": "{{count}} notes in the index, last read {{when}}.",
         "index_none": "Not read yet. The first pass starts within a few minutes."
+      },
+      "teams_transcripts": {
+        "title": "Microsoft Teams",
+        "description": "Transcripts of Microsoft Teams meetings, matched to the activities logged from them.",
+        "privacy_note": "ImpactIQ reads a Teams transcript through the Microsoft connection each person already has for Outlook, so it only reaches meetings that person organized or was invited to. A meeting marked Private or Confidential is never looked up. ImpactIQ then decides who sees a transcript: the activity owner, people in the meeting and App Admins, plus leaders on teams that allow it.",
+        "needs_microsoft": "Set up the Microsoft integration first (the Microsoft card on this page). Teams transcripts use the same app registration.",
+        "setup_title": "What has to be in place",
+        "setup_permissions": "A Microsoft 365 admin adds these delegated Microsoft Graph permissions to the app registration and grants admin consent: {{permissions}}.",
+        "setup_reconnect": "Everyone reconnects Outlook once in My Settings, so their connection picks up the new permissions. Until then their meetings are skipped.",
+        "setup_transcribe": "Transcription has to be on in the Teams meeting itself. A meeting nobody transcribed has no transcript to find.",
+        "access_title": "Connections",
+        "access_granted": "Your own Microsoft connection has the transcript permission.",
+        "access_missing": "Your own Microsoft connection does not have the transcript permission yet. Reconnect Outlook in My Settings after the admin consent.",
+        "access_not_connected": "You have not connected Outlook, so your own meetings can't be checked.",
+        "access_unknown": "Your own Microsoft connection could not be checked for the transcript permission.",
+        "connected_users_one": "{{count}} person has connected Outlook.",
+        "connected_users_other": "{{count}} people have connected Outlook.",
+        "index_title": "Transcript lookup",
+        "index_hint": "Every 15 minutes ImpactIQ looks for the transcript of each Teams meeting that ended in the last two weeks, and keeps looking for two days after a meeting, since Teams can take a while to publish one. Only titles, times and attendees are kept; the transcript text is fetched when someone opens it.",
+        "index_summary_one": "{{count}} transcript found so far, last looked {{when}}.",
+        "index_summary_other": "{{count}} transcripts found so far, last looked {{when}}.",
+        "index_none": "Not run yet. The first pass starts within a few minutes.",
+        "auto_link_hint": "A transcript is linked to the activity logged from the same calendar meeting. A call someone unlinked is never put back."
       }
     },
     "team_assignment": {
@@ -3935,7 +3958,8 @@
         "email_or_slack": "Waiting for email or Slack (Admin → Integrations).",
         "event_webhooks": "Waiting for an active event webhook (Admin → Integrations → Event Webhooks).",
         "gong": "Waiting for Gong to be connected and chosen as the provider (Admin → Integrations → Call Transcripts).",
-        "granola": "Waiting for Granola to be connected and chosen as the provider (Admin → Integrations → Call Transcripts)."
+        "granola": "Waiting for Granola to be connected and chosen as the provider (Admin → Integrations → Call Transcripts).",
+        "teams_transcripts": "Waiting for the Microsoft integration to be set up and Microsoft Teams to be chosen as the provider (Admin → Integrations → Call Transcripts)."
       },
       "col_job": "Job",
       "col_cadence": "Cadence",
@@ -5657,6 +5681,12 @@
       "not_configured": "{{transcriptProvider}} isn't connected.",
       "not_ready": "{{transcriptProvider}} has no transcript for this call yet. Try again later.",
       "unreachable": "{{transcriptProvider}} couldn't be reached."
+    },
+    "teams_transcripts": {
+      "not_connected": "Outlook isn't connected for the person whose meeting this is.",
+      "no_permission": "Microsoft refused the request. The transcript permission needs admin consent, and the person has to reconnect Outlook afterwards.",
+      "rate_limited": "Microsoft's request limit was reached. Try again in a minute.",
+      "unreachable": "Microsoft Teams couldn't be reached."
     }
   },
   "changelog": {

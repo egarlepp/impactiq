@@ -272,6 +272,11 @@ export const outlookEvents = pgTable('outlook_events', {
   // full write-up. 'private' and 'confidential' both drive Private Meeting
   // treatment (CLAUDE.md §7).
   sensitivity: text('sensitivity'),
+  // v1.519.0 (Call Transcripts, Microsoft Teams): the Teams join link of an
+  // online meeting, and when its transcripts were last looked for
+  // (services/teams/transcripts.ts). Never sent to the client.
+  onlineMeetingUrl: text('online_meeting_url'),
+  teamsCheckedAt: timestamp('teams_checked_at', { withTimezone: true }),
   fetchedAt: timestamp('fetched_at', { withTimezone: true }).defaultNow().notNull(),
   // v1.91.0: cached SF Account + Opportunity suggestions based on attendee
   // emails. Nulls when SF hasn't been consulted yet or found no matches.
@@ -1359,6 +1364,10 @@ export const gongCalls = pgTable('gong_calls', {
   // [{ system, objectType, objectId }]
   crmObjects: jsonb('crm_objects').notNull().default([]),
   crmObjectIds: text('crm_object_ids').array().notNull().default([]),
+  // v1.519.0: what a provider needs to fetch this call's transcript again
+  // when its call id doesn't carry it. Teams: { meetingId, transcriptId,
+  // userIds } (whose Microsoft connection can read it). Server only.
+  sourceRef: jsonb('source_ref'),
   indexedAt: timestamp('indexed_at', { withTimezone: true }).defaultNow().notNull(),
 })
 

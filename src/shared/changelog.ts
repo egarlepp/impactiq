@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.519.0',
+    date: '2026-12-03',
+    highlights: [
+      { category: 'feature', text: 'Call Transcripts: Microsoft Teams is the third provider. ImpactIQ finds the transcript of each Teams meeting on your calendar and links it to the activity logged from that meeting, with the same Transcripts tab, AI Notes and assessments.' },
+      { category: 'feature', text: 'Teams needs no key of its own: it reads through the Outlook connection each person already has. A Microsoft 365 admin grants two meeting permissions once, then everyone reconnects Outlook in My Settings. The Call Transcripts card lists the steps.' },
+      { category: 'security', text: 'A Teams transcript is only ever read for a meeting the person organized or was invited to, a meeting marked Private or Confidential is never looked up, and the new permissions are only requested while Teams is the chosen provider.' },
+    ],
+  },
+  {
     version: '1.518.0',
     date: '2026-12-03',
     highlights: [

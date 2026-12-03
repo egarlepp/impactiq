@@ -237,7 +237,9 @@ outlookRouter.get('/calendar', async (req, res) => {
     if (r.outlookWritebackEventId) linkedMap.set(r.outlookWritebackEventId, { color: r.color, icon: r.icon })
   }
 
-  const decorated = events.map((e) => {
+  const decorated = events.map((ev) => {
+    // The Teams join link stays on the server (v1.519.0).
+    const { onlineMeetingUrl: _joinUrl, ...e } = ev as typeof ev & { onlineMeetingUrl?: string }
     const linked = linkedMap.get(e.id)
     return {
       ...e,
