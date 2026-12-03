@@ -20,7 +20,6 @@ import { CostGroupsConfig } from '../components/admin/CostGroupsConfig.js'
 import { UserManagement } from '../components/admin/UserManagement.js'
 import { ThemingConfig } from '../components/admin/ThemingConfig.js'
 import { IntegrationsStatus } from '../components/admin/IntegrationsStatus.js'
-import { RateLimitConfig } from '../components/admin/RateLimitConfig.js'
 import { EmailCommunicationsConfig } from '../components/admin/EmailCommunicationsConfig.js'
 import { RoleManagement } from '../components/admin/RoleManagement.js'
 import { AuditLog } from '../components/admin/AuditLog.js'
@@ -292,7 +291,7 @@ export default function Admin() {
           <div className="relative">
           {section === 'teams' && <TeamsConfig onTeamChange={reloadTeams} />}
           {section === 'theming' && <ThemingConfig />}
-          {section === 'integrations' && <div className="flex flex-col gap-6"><IntegrationsStatus /><RateLimitConfig /></div>}
+          {section === 'integrations' && <IntegrationsStatus />}
           {section === 'email_communications' && <EmailCommunicationsConfig />}
           {section === 'role_management' && <RoleManagement />}
           {section === 'audit_log' && <AuditLog />}

@@ -2461,6 +2461,16 @@
         "webhook_key_placeholder": "Cole a chave pública da regra do Gong (PEM ou o texto base64)",
         "webhook_save": "Salvar chave",
         "webhook_remove": "Remover chave"
+      },
+      "groups": {
+        "active_title": "Ativas",
+        "active_hint": "Configuradas e em uso.",
+        "active_empty": "Nada configurado ainda. Abra \"Não ativas\" abaixo para configurar uma integração.",
+        "inactive_title": "Não ativas",
+        "inactive_hint": "Ainda não configuradas ou desativadas. Abra um cartão para configurá-lo.",
+        "inactive_empty": "Todas as integrações estão configuradas.",
+        "expand": "Expandir",
+        "collapse": "Recolher"
       }
     },
     "team_assignment": {
