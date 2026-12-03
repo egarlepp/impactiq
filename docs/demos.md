@@ -331,7 +331,7 @@ plus levels, scores and a place for their own overall score.
   runs in the background.
 - **Demo Data** (`services/demo/demoCoachingFixtures.ts`): each reviewed sample demo gets coaching that fits its outcome,
   scored against whatever assessment is assigned to the demo team's Demo type; a few carry a leader score.
-- **Not built**: leaders cannot run it or score before a run exists; no dashboard over demo scores (phase 7); other
+- **Not built**: leaders cannot run it or score before a run exists; the dashboard over demo scores came in v1.525.0 (see "Demos dashboard"); other
   transcript providers come with Call Transcripts (phase 6).
 
 ### Run sheet shortcuts and card icons (v1.498.0)
@@ -837,8 +837,27 @@ decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API t
   accept snake_case or camelCase and fall back to the zip's name and then its modified time for the meeting time.
   Check the first real export: a zip with no people in its JSON is readable only by App Admins and can't auto-link.
 
+## Phase 7: Demos dashboard (v1.525.0)
+
+- **Where**: Dashboard → Demos (`components/leader/DemosDashboard.tsx`, tab key `demos` in its own group in
+  `lib/dashboardTabs.ts`, hidden while Demos is off through `DEMO_TABS`). Role Management key `dashboard.demos`
+  (migration 0210: leader and team_admin yes, contributor no).
+- **Route**: `GET /api/dashboards/demos` (`routes/dashboards/demos.ts`), behind `requireDemosEnabled` and
+  `requireDashboardAccess('demos')`. It reads the `demos` table for the teams in scope: a demo is placed by
+  `coalesce(run_started_at, scheduled_start)` inside the dashboard's window, and the Team member and Products chips
+  narrow it. No AI, CRM or calendar call.
+- **Roll-up** (`src/shared/demoDashboard.ts`, `summarizeDemoDashboard()`): totals (demos, held, upcoming, needs
+  review, reviewed, from a template, minutes presented with the average and the average planned length), outcomes,
+  products, Subtypes, weeks (UTC Monday). "Held" is a run that ended or an outcome other than no-show or rescheduled.
+  "Needs review" is `demoNeedsReview()`, the same rule as the Demos page.
+- **Who sees people**: `people` is sent only for the teams the caller leads (`demosAccess().leads`), else it is `null`
+  and the screen says so. The leader's overall score follows the Coaching tab's rule (`leadsAssessmentTeam()`) and is
+  never sent for a demo of the caller's own. Keep both rules in any change. The screen says it is not a performance
+  review.
+- **Not built**: a compare period, a drill-in from a row to the demos behind it, and scores by rubric criterion.
+
 ## Phases still to build
 5. **Phase 5:** done with the Website documentation source in v1.522.0 (a site's `llms.txt` / `llms-full.txt`, copied on a schedule into the same search; never a live call during a demo). Not planned unless asked for: Context7, DeepWiki, file upload.
 6. **Call Transcripts:** done. The provider switch and Granola shipped in v1.517.0, Microsoft Teams in v1.519.0 and Kaia in v1.521.0 (see the three "Call Transcripts" sections above). Left out on purpose: Kaia exports sent to an SFTP server.
-7. **Demos dashboards** (the per-person table is for leaders only), event webhooks and MCP tools.
+7. **Demos dashboard:** done in v1.525.0 (above). Still to build: demo event webhooks. Demo MCP tools are handled with the other MCP work.
 8. **Presenter extras:** phone companion, privacy key, offline queue.

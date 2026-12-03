@@ -170,7 +170,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     ].filter((i) => matches(i.label, needle)).slice(0, LOCAL_RESULTS_PER_GROUP)
 
     const dashboards: ResultItem[] = hasPermission(user, 'dashboard')
-      ? visibleDashboardGroups(user, projectsOn).flatMap((g) => g.tabs.map((tt) => ({
+      ? visibleDashboardGroups(user, projectsOn, demosEnabled).flatMap((g) => g.tabs.map((tt) => ({
         key: `dashboard:${tt.key}`,
         label: t(tt.labelKey, { context: crmCtx }),
         detail: t(g.groupKey),
