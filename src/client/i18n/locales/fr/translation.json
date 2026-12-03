@@ -2297,7 +2297,7 @@
           "title": "Demandes de projet depuis les démos",
           "description": "Permet au propriétaire d'une démo de demander un projet à CriteriaIQ depuis l'onglet Bilan de la démo. Il faut une clé CriteriaIQ dédiée, car CriteriaIQ n'a aucun niveau d'accès qui à la fois lit les projets et dépose des demandes.",
           "key_label": "Clé de demande",
-          "key_hint": "Créez-la dans CriteriaIQ sous Admin › Integrations › n8n › API Keys, avec l'accès « Evaluation requests only ». ImpactIQ vérifie la clé à l'enregistrement, la stocke chiffrée et ne l'affiche plus jamais.",
+          "key_hint": "Créez-la dans CriteriaIQ sous Admin › Integrations › API Keys, avec pour Access l’option qui se termine par « requests only (DemoIQ) ». Une clé déjà créée pour DemoIQ convient aussi. Les clés « Read only » et « Read and write » ne peuvent pas déposer de demandes. ImpactIQ vérifie la clé à l’enregistrement, la stocke chiffrée et ne l’affiche plus jamais.",
           "save": "Enregistrer la clé",
           "remove": "Supprimer la clé",
           "remove_confirm": "Supprimer la clé de demande ? Les propriétaires de démos ne pourront plus demander de projet CriteriaIQ depuis une démo."

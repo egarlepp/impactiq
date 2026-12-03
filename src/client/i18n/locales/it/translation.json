@@ -2317,7 +2317,7 @@
           "title": "Richieste di progetto dalle demo",
           "description": "Consente al proprietario di una demo di chiedere un progetto a CriteriaIQ dalla scheda Revisione della demo. Serve una chiave CriteriaIQ dedicata, perché CriteriaIQ non ha un livello di accesso che legga i progetti e insieme registri le richieste.",
           "key_label": "Chiave per le richieste",
-          "key_hint": "Creala in CriteriaIQ in Admin › Integrations › n8n › API Keys, con l'accesso «Evaluation requests only». ImpactIQ verifica la chiave al salvataggio, la conserva cifrata e non la mostra più.",
+          "key_hint": "Creala in CriteriaIQ in Admin › Integrations › API Keys, con Access sull’opzione che termina con \"requests only (DemoIQ)\". Va bene anche una chiave già creata per DemoIQ. Le chiavi \"Read only\" e \"Read and write\" non possono inviare richieste. ImpactIQ verifica la chiave al salvataggio, la conserva cifrata e non la mostra più.",
           "save": "Salva chiave",
           "remove": "Rimuovi chiave",
           "remove_confirm": "Rimuovere la chiave per le richieste? I proprietari delle demo non potranno più chiedere un progetto CriteriaIQ da una demo."

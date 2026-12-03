@@ -2297,7 +2297,7 @@
           "title": "Projektanfragen aus Demos",
           "description": "Der Besitzer einer Demo kann auf dem Tab „Review“ ein Projekt bei CriteriaIQ anfragen. Dafür ist ein eigener CriteriaIQ-Schlüssel nötig, weil CriteriaIQ keine Zugriffsstufe hat, die sowohl Projekte liest als auch Anfragen anlegt.",
           "key_label": "Anfrageschlüssel",
-          "key_hint": "Legen Sie ihn in CriteriaIQ unter Admin › Integrations › n8n › API Keys an, mit dem Zugriff „Evaluation requests only“. ImpactIQ prüft den Schlüssel beim Speichern, speichert ihn verschlüsselt und zeigt ihn nie wieder an.",
+          "key_hint": "Legen Sie ihn in CriteriaIQ unter Admin › Integrations › API Keys an und wählen Sie bei Access die Option, die auf „requests only (DemoIQ)“ endet. Ein bereits für DemoIQ erstellter Schlüssel funktioniert ebenfalls. Schlüssel mit „Read only“ oder „Read and write“ können keine Anfragen anlegen. ImpactIQ prüft den Schlüssel beim Speichern, speichert ihn verschlüsselt und zeigt ihn nie wieder an.",
           "save": "Schlüssel speichern",
           "remove": "Schlüssel entfernen",
           "remove_confirm": "Anfrageschlüssel entfernen? Demo-Besitzer können dann kein CriteriaIQ-Projekt mehr aus einer Demo anfragen."

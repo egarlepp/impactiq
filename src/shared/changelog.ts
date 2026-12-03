@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.514.1',
+    date: '2026-12-03',
+    highlights: [
+      { category: 'fix', text: 'With CriteriaIQ as the Project source, the CriteriaIQ project picker now shows on an activity before a Deal or Opportunity is linked: search for any project, or link a Company or Account to see its projects. The project stays linked when the activity has no Deal.' },
+      { category: 'improvement', text: 'Admin → Integrations → CriteriaIQ connection: the request key hint names the exact Access option to pick in CriteriaIQ, and says a key made for DemoIQ works too.' },
+    ],
+  },
+  {
     version: '1.514.0',
     date: '2026-12-02',
     highlights: [

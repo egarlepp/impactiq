@@ -2297,7 +2297,7 @@
           "title": "デモからのプロジェクト依頼",
           "description": "デモの所有者が、デモの「レビュー」タブから CriteriaIQ にプロジェクトを依頼できるようにします。CriteriaIQ にはプロジェクトの読み取りと依頼の登録を両方行えるアクセスレベルがないため、専用の CriteriaIQ キーが必要です。",
           "key_label": "依頼用キー",
-          "key_hint": "CriteriaIQ の Admin › Integrations › n8n › API Keys で、アクセスを「Evaluation requests only」にして作成します。ImpactIQ は保存時にキーを確認し、暗号化して保存し、以後は表示しません。",
+          "key_hint": "CriteriaIQ の Admin › Integrations › API Keys で作成し、Access には「requests only (DemoIQ)」で終わる選択肢を選びます。DemoIQ 用に作成済みのキーも使えます。「Read only」や「Read and write」のキーではリクエストを登録できません。ImpactIQ は保存時にキーを確認し、暗号化して保存し、二度と表示しません。",
           "save": "キーを保存",
           "remove": "キーを削除",
           "remove_confirm": "依頼用キーを削除しますか？デモの所有者はデモから CriteriaIQ のプロジェクトを依頼できなくなります。"

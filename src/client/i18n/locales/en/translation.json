@@ -2569,7 +2569,7 @@
           "title": "Project requests from demos",
           "description": "Lets a demo's owner ask CriteriaIQ for a project from the demo's Review tab. It needs its own CriteriaIQ key, because CriteriaIQ has no access level that both reads projects and files requests.",
           "key_label": "Request key",
-          "key_hint": "Create it in CriteriaIQ under Admin › Integrations › n8n › API Keys, with Access set to Evaluation requests only. ImpactIQ checks the key when you save it, stores it encrypted and never shows it again.",
+          "key_hint": "Create it in CriteriaIQ under Admin › Integrations › API Keys, with Access set to the option ending in \"requests only (DemoIQ)\". A key already made for DemoIQ works too. Read only and Read and write keys cannot file requests. ImpactIQ checks the key when you save it, stores it encrypted and never shows it again.",
           "save": "Save Key",
           "remove": "Remove Key",
           "remove_confirm": "Remove the request key? Demo owners can no longer request a CriteriaIQ project from a demo."
