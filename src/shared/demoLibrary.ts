@@ -89,3 +89,85 @@ export function groupLibraryProducts(products: readonly DemoLibraryProduct[]): D
     .sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)))
     .map(([family, list]) => ({ family: family === '' ? null : family, products: [...list].sort((a, b) => a.name.localeCompare(b.name)) }))
 }
+
+// ── Template categories (v1.524.0) ────────────────────────────────────────────
+// The library's left column has three categories: System (the read-only
+// library of products, with the system Demo Templates), My Templates and Team
+// Templates. A template is read here, never changed: it is kept on the Plan a
+// Demo form.
+
+/** The categories in the order the column lists them. */
+export const DEMO_LIBRARY_CATEGORIES = ['system', 'personal', 'team'] as const
+export type DemoLibraryCategory = (typeof DEMO_LIBRARY_CATEGORIES)[number]
+
+/** What the library reads of a Demo Template (a DemoTemplate has all of it). */
+export interface DemoLibraryTemplate {
+  id: string
+  scope: DemoLibraryCategory
+  name: string
+  description: string
+  products: Pick<DemoProductRef, 'id' | 'name'>[]
+  roles: string[]
+  notes: string
+  subtypeName: string | null
+}
+
+/** The templates a search finds: every word in the template's name, description, products, roles, Subtype or prep notes. */
+export function filterLibraryTemplates<T extends DemoLibraryTemplate>(templates: readonly T[], query: string): T[] {
+  const words = libraryWords(query)
+  if (words.length === 0) return [...templates]
+  return templates.filter((t) => matches(words, [t.name, t.description, t.subtypeName, t.notes, ...t.roles, ...t.products.map((p) => p.name)]))
+}
+
+/** Which categories are shown and which are folded: kept in the reader's browser. */
+export interface DemoLibraryCategoryPrefs {
+  hidden: DemoLibraryCategory[]
+  folded: DemoLibraryCategory[]
+}
+
+const isCategory = (v: unknown): v is DemoLibraryCategory => typeof v === 'string' && (DEMO_LIBRARY_CATEGORIES as readonly string[]).includes(v)
+
+/** Stored preferences read back safely. At least one category always stays shown. */
+export function readLibraryCategoryPrefs(raw: unknown): DemoLibraryCategoryPrefs {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as { hidden?: unknown; folded?: unknown }
+  const list = (v: unknown): DemoLibraryCategory[] => (Array.isArray(v) ? DEMO_LIBRARY_CATEGORIES.filter((c) => v.some((x) => isCategory(x) && x === c)) : [])
+  const hidden = list(o.hidden)
+  return { hidden: hidden.length >= DEMO_LIBRARY_CATEGORIES.length ? [] : hidden, folded: list(o.folded) }
+}
+
+/** Show or hide one category. Hiding the last one shown is refused. */
+export function toggleLibraryCategoryShown(prefs: DemoLibraryCategoryPrefs, category: DemoLibraryCategory): DemoLibraryCategoryPrefs {
+  if (prefs.hidden.includes(category)) return { ...prefs, hidden: prefs.hidden.filter((c) => c !== category) }
+  if (prefs.hidden.length >= DEMO_LIBRARY_CATEGORIES.length - 1) return prefs
+  return { ...prefs, hidden: DEMO_LIBRARY_CATEGORIES.filter((c) => c === category || prefs.hidden.includes(c)) }
+}
+
+/**
+ * A template's demo as the library shows it: the content of its products that
+ * the team has published, in the template's order, one after the other. A
+ * Rescue Me answer shared by two products is listed once. Products the team
+ * cannot demo are named in `missing`.
+ */
+export function libraryTemplateContent(template: Pick<DemoLibraryTemplate, 'products'>, library: readonly DemoLibraryProduct[]): {
+  products: DemoLibraryProduct[]
+  missing: string[]
+  steps: DemoStep[]
+  discovery: DemoDiscoveryQuestion[]
+  closingQuestions: { productId: string; productName: string; question: string }[]
+  objections: DemoObjection[]
+  competitors: DemoCompetitorCard[]
+  rescue: DemoLibraryRescue[]
+} {
+  const products = template.products.flatMap((ref) => library.filter((p) => p.id === ref.id))
+  const seen = new Set<string>()
+  return {
+    products,
+    missing: template.products.filter((ref) => !products.some((p) => p.id === ref.id)).map((ref) => ref.name),
+    steps: products.flatMap((p) => p.steps),
+    discovery: products.flatMap((p) => p.discovery),
+    closingQuestions: products.filter((p) => p.closingQuestion.trim()).map((p) => ({ productId: p.id, productName: p.name, question: p.closingQuestion })),
+    objections: products.flatMap((p) => p.objections),
+    competitors: products.flatMap((p) => p.competitors),
+    rescue: products.flatMap((p) => p.rescue).filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true))),
+  }
+}

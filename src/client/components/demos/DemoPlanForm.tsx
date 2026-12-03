@@ -36,7 +36,7 @@ const CHECK = 'h-4 w-4 rounded border-gray-300 dark:border-gray-600'
 const SECTION_TITLE = 'mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100'
 const HINT = 'text-xs text-gray-500 dark:text-gray-400'
 
-export function DemoPlanForm({ teamId, demo, activity, fromMeeting }: {
+export function DemoPlanForm({ teamId, demo, activity, fromMeeting, templateId }: {
   /** The team the demo is planned for (the demo's own team when editing). */
   teamId: string
   /** The demo being changed, or undefined to plan a new one. */
@@ -45,6 +45,8 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting }: {
   activity?: DemoActivityLink
   /** The suggested meeting a new demo is planned on: the form opens with it picked. */
   fromMeeting?: DemoMeetingPrefill
+  /** A new demo opened from the Demo Library (?template=): that template is applied once the form has loaded. */
+  templateId?: string | null
 }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
@@ -105,6 +107,24 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting }: {
     })
     return () => { cancelled = true }
   }, [teamId])
+
+  // The template asked for in the URL, read from the caller's own list (so only one they may read), then applied once.
+  const [startTemplate, setStartTemplate] = useState<DemoTemplate | null>(null)
+  useEffect(() => {
+    if (!templateId || demo) return
+    let cancelled = false
+    void api.get<DemoTemplate[]>(`/api/demos/templates?teamId=${encodeURIComponent(teamId)}`).then((res) => {
+      if (!cancelled) setStartTemplate(res.data?.find((x) => x.id === templateId) ?? null)
+    })
+    return () => { cancelled = true }
+  }, [templateId, teamId, demo])
+  useEffect(() => {
+    if (!startTemplate || !options) return
+    applyTemplate(startTemplate)
+    setStartTemplate(null)
+    // applyTemplate reads the form's state of this render; it runs once per template.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startTemplate, options])
 
   // A product already on the demo stays listed after it is retired, so it can be kept or dropped.
   const retired = useMemo(

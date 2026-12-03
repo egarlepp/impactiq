@@ -362,6 +362,14 @@ all of its demo content, to read and search without planning a demo.
   the same item (a step, a question, an objection, a card, an answer). A search that matches the product's own name,
   tagline, type or component keeps the whole product. Products with nothing left drop off the list; the rest show a
   match count.
+- **Template categories** (v1.524.0, `demos/LibraryNav.tsx`, `demos/LibraryTemplate.tsx`): the left column has three
+  categories, System (the products above, with the system Demo Templates), My Templates and Team Templates, read from
+  `GET /api/demos/templates?teamId=` (no new route). Icon-only buttons show or hide a category and one button folds or
+  opens them all; the choice is kept in the browser (`readLibraryCategoryPrefs()`, never on the server). A template
+  opens with `?template=` and shows what it sets plus the content of its products the team has published
+  (`libraryTemplateContent()`). Read only: templates are kept on the Plan a Demo form, which
+  `/demos/new?template=<id>` opens with that template applied (read from the caller's own list). The search also
+  filters templates (`filterLibraryTemplates()`), in the browser.
 - **How to Use ImpactIQ** has a Demos section (`how_to_use.demos_*`, `howToUseSections()` hides it while Demos is off);
   the header's ? on `/demos` and `/demo-library` opens it. Keep it in step when a phase changes what users do.
 - **Navigation:** one `APP_PAGES` entry (`needsDemos`, page key `demos`), so the sidebar and global search list it only

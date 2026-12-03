@@ -47,7 +47,7 @@ Its business case should answer five leadership questions:
 
 ![Demos page with the demo list, a demo's run sheet and its linked activity](docs/screenshots/06-demos.png)
 
-**Demo Library**: every published product's full demo, with search.
+**Demo Library**: every published product's full demo, with search, beside your own, your team's and the system Demo Templates.
 
 ![Demo Library with the product list and a product's demo steps](docs/screenshots/07-demo-library.png)
 

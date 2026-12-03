@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.524.0',
+    date: '2026-12-03',
+    highlights: [
+      { category: 'feature', text: 'Demo Library: the left column now has three categories. System is the library of published products with the system templates, My Templates lists your own Demo Templates and Team Templates your team\'s. Open a template to read what it sets and the full demo of its products.' },
+      { category: 'feature', text: 'Demo Library: Plan a Demo from This Template opens the Plan a Demo form with that template already applied.' },
+      { category: 'improvement', text: 'Demo Library: three icon buttons show or hide a category (the name is on hover) and one button folds or opens them all. Your choice is remembered in your browser. The search also finds templates.' },
+    ],
+  },
+  {
     version: '1.523.0',
     date: '2026-12-03',
     highlights: [

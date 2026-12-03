@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useSearchParams } from 'react-router-dom'
-import { AlertCircle, Boxes, Clock, LibraryBig, ListChecks, Search, SearchX, X } from 'lucide-react'
+import { AlertCircle, Boxes, Clock, LibraryBig, ListChecks } from 'lucide-react'
 import { PageHeader } from '../components/ui/page-header.js'
 import { Spinner } from '../components/ui/spinner.js'
 import { api } from '../lib/api.js'
@@ -11,17 +11,29 @@ import { useCurrentUser } from '../hooks/useCurrentUser.js'
 import { useDemosEnabled, useDemosSettled } from '../store/demos.js'
 import { DemoSheetSections } from '../components/demos/DemoRunSheet.js'
 import { LibraryDocs } from '../components/demos/LibraryDocs.js'
+import { LibraryNav } from '../components/demos/LibraryNav.js'
+import { LibraryTemplate } from '../components/demos/LibraryTemplate.js'
 import { CARD, ERROR_BOX, MUTED_PILL, ProductIcon } from '../components/demos/demoUi.js'
 import {
-  DEMO_LIBRARY_QUERY_MAX, filterLibraryProduct, groupLibraryProducts, libraryItemCount, libraryMinutes, libraryWords, type DemoLibraryProduct,
+  DEMO_LIBRARY_QUERY_MAX, filterLibraryProduct, filterLibraryTemplates, groupLibraryProducts, libraryItemCount, libraryMinutes, libraryWords,
+  readLibraryCategoryPrefs, type DemoLibraryCategoryPrefs, type DemoLibraryProduct,
 } from '../../shared/demoLibrary.js'
+import type { DemoTemplate } from '../../shared/demoTemplate.js'
 
 // The Demo Library (docs/demos.md, phase 3), under Learn: every published
 // product of the team with all of its demo content, to read and search without
 // planning a demo. Read only; the content is written under Admin → Demo
 // Content. The product and the search are in the URL (?product=&q=). The
 // search can be carried into the copied documentation (LibraryDocs), on a
-// click or Enter.
+// click or Enter. The left column (LibraryNav, v1.524.0) has three categories:
+// System (the products, with the system Demo Templates), My Templates and Team
+// Templates; a template is read with ?template=. Which categories are shown
+// and folded is a per-reader convenience kept in the browser.
+
+const PREFS_KEY = 'impactiq.demoLibrary.categories'
+function storedPrefs(): DemoLibraryCategoryPrefs {
+  try { return readLibraryCategoryPrefs(JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? 'null')) } catch { return readLibraryCategoryPrefs(null) }
+}
 
 export default function DemoLibrary() {
   const { t } = useTranslation()
@@ -34,9 +46,17 @@ export default function DemoLibrary() {
   const [params, setParams] = useSearchParams()
   const query = (params.get('q') ?? '').slice(0, DEMO_LIBRARY_QUERY_MAX)
   const productParam = params.get('product')
+  const templateParam = params.get('template')
+  const [prefs, setPrefs] = useState<DemoLibraryCategoryPrefs>(storedPrefs)
+  const savePrefs = (next: DemoLibraryCategoryPrefs) => {
+    setPrefs(next)
+    try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(next)) } catch { /* private window: the choice lasts for this visit */ }
+  }
 
   const [products, setProducts] = useState<DemoLibraryProduct[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // The caller's own, the team's and the system Demo Templates. A failed read leaves the template categories empty.
+  const [templates, setTemplates] = useState<DemoTemplate[]>([])
   // Goes up by one on Enter in the search box, which also searches the documentation.
   const [docsTrigger, setDocsTrigger] = useState(0)
   useEffect(() => {
@@ -44,6 +64,8 @@ export default function DemoLibrary() {
     let cancelled = false
     setProducts(null)
     setError(null)
+    setTemplates([])
+    void api.get<DemoTemplate[]>(`/api/demos/templates?teamId=${teamId}`).then((res) => { if (!cancelled && res.data) setTemplates(res.data) })
     void api.get<DemoLibraryProduct[]>(`/api/demos/library?teamId=${teamId}`).then((res) => {
       if (cancelled) return
       if (res.error || !res.data) setError(res.error ?? 'errors.generic')
@@ -63,15 +85,20 @@ export default function DemoLibrary() {
     [products, query, searching],
   )
   const groups = useMemo(() => groupLibraryProducts(found), [found])
-  const selected = found.find((p) => p.id === productParam) ?? groups[0]?.products[0] ?? null
+  const foundTemplates = useMemo(() => filterLibraryTemplates(templates, query), [templates, query])
+  const template = templateParam ? foundTemplates.find((x) => x.id === templateParam) ?? null : null
+  // With no product left by a search, the first template it found is opened instead.
+  const selected = template ? null : found.find((p) => p.id === productParam) ?? groups[0]?.products[0] ?? null
+  const shownTemplate = template ?? (!selected && searching ? foundTemplates[0] ?? null : null)
   // The header's totals are the whole product's, whatever the search leaves of it.
   const whole = products?.find((p) => p.id === selected?.id) ?? selected
   // Documentation is offered for the product on screen, or, when the search leaves none, for all of them.
   const anyDocs = (products ?? []).some((p) => p.docs)
 
-  const update = (next: { product?: string; q?: string }) => {
+  const update = (next: { product?: string; template?: string; q?: string }) => {
     const copy = new URLSearchParams(params)
-    if (next.product !== undefined) copy.set('product', next.product)
+    if (next.product !== undefined) { copy.set('product', next.product); copy.delete('template') }
+    if (next.template !== undefined) { copy.set('template', next.template); copy.delete('product') }
     if (next.q !== undefined) { if (next.q) copy.set('q', next.q); else copy.delete('q') }
     setParams(copy, { replace: true })
   }
@@ -87,55 +114,16 @@ export default function DemoLibrary() {
   else {
     body = (
       <div className="flex flex-col gap-4 md:h-full md:flex-row">
-        <aside className={cn(CARD, 'flex shrink-0 flex-col gap-3 p-3 md:w-72 md:overflow-y-auto')}>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            <input
-              type="search" value={query} maxLength={DEMO_LIBRARY_QUERY_MAX} onChange={(e) => update({ q: e.target.value })}
-              onKeyDown={(e) => { if (e.key === 'Enter') setDocsTrigger((n) => n + 1) }}
-              placeholder={t('demos.library.search_placeholder')} aria-label={t('demos.library.search_placeholder')}
-              className="w-full rounded-md border border-gray-300 bg-white py-1.5 pl-8 pr-8 text-sm text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
-            />
-            {query && (
-              <button type="button" onClick={() => update({ q: '' })} title={t('demos.library.search_clear')} aria-label={t('demos.library.search_clear')} className="absolute right-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-          {groups.length === 0 ? (
-            <p className="flex items-start gap-2 text-sm text-gray-500 dark:text-gray-400"><SearchX className="mt-0.5 h-4 w-4 shrink-0" />{t('demos.library.no_results')}</p>
-          ) : (
-            <nav aria-label={t('demos.library.products_label')} className="flex flex-col gap-3">
-              {groups.map((g) => (
-                <div key={g.family ?? ''}>
-                  {(g.family || groups.length > 1) && <p className="px-1 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{g.family ?? t('demos.library.no_type')}</p>}
-                  <ul className="flex flex-col gap-0.5">
-                    {g.products.map((p) => {
-                      const on = selected?.id === p.id
-                      return (
-                        <li key={p.id}>
-                          <button
-                            type="button" onClick={() => update({ product: p.id })} aria-current={on ? 'true' : undefined}
-                            className={cn(
-                              'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors',
-                              on ? 'bg-indigo-50 font-semibold text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200' : 'text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700',
-                            )}
-                          >
-                            <ProductIcon product={p} className="h-4 w-4 shrink-0" />
-                            <span className="min-w-0 flex-1 break-words">{p.name}</span>
-                            {searching && <span className={MUTED_PILL} title={t('demos.library.matches', { count: libraryItemCount(p) })}>{libraryItemCount(p)}</span>}
-                          </button>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </div>
-              ))}
-            </nav>
-          )}
-        </aside>
+        <LibraryNav
+          query={query} onQuery={(q) => update({ q })} onEnter={() => setDocsTrigger((n) => n + 1)}
+          groups={groups} templates={foundTemplates}
+          selected={shownTemplate ? { kind: 'template', id: shownTemplate.id } : selected ? { kind: 'product', id: selected.id } : null}
+          onSelect={(next) => update(next.kind === 'product' ? { product: next.id } : { template: next.id })}
+          prefs={prefs} onPrefs={savePrefs}
+        />
 
         <div className="min-w-0 flex-1 md:overflow-y-auto">
+          {shownTemplate && <LibraryTemplate key={shownTemplate.id} template={shownTemplate} library={products} onOpenProduct={(id) => update({ product: id, q: '' })} />}
           {selected && (
             <div className="flex w-full flex-col gap-4">
               <section className={CARD}>
@@ -165,7 +153,7 @@ export default function DemoLibrary() {
               {searching && teamId && whole?.docs && <LibraryDocs teamId={teamId} productId={selected.id} productName={selected.name} query={query} trigger={docsTrigger} />}
             </div>
           )}
-          {!selected && searching && teamId && anyDocs && <LibraryDocs teamId={teamId} productId={null} productName={null} query={query} trigger={docsTrigger} />}
+          {!selected && !shownTemplate && searching && teamId && anyDocs && <LibraryDocs teamId={teamId} productId={null} productName={null} query={query} trigger={docsTrigger} />}
         </div>
       </div>
     )

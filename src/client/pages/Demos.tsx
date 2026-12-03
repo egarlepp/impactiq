@@ -76,6 +76,8 @@ export default function Demos({ view }: { view: DemosView }) {
   const handed = view === 'new' && !activityId ? (location.state as { meeting?: unknown; teamId?: unknown } | null) : null
   const fromMeeting = handed && isDemoMeetingPrefill(handed.meeting) ? handed.meeting : undefined
   const meetingTeamId = fromMeeting && typeof handed?.teamId === 'string' ? handed.teamId : null
+  // Opened from a template in the Demo Library: the form starts with it applied.
+  const templateId = view === 'new' && !activityId ? search.get('template') : null
 
   // The presenter view in its own window shows the demo alone, with no page header.
   const ownWindow = view === 'run' && isRunPopOut(search)
@@ -100,7 +102,7 @@ export default function Demos({ view }: { view: DemosView }) {
     else body = <DemoPlanForm key={link.activityId} teamId={link.teamId} activity={link} />
   } else if (view === 'new') {
     body = teamId
-      ? <DemoPlanForm key={`${teamId}:${fromMeeting?.id ?? ''}`} teamId={teamId} {...(fromMeeting ? { fromMeeting } : {})} />
+      ? <DemoPlanForm key={`${teamId}:${fromMeeting?.id ?? ''}:${templateId ?? ''}`} teamId={teamId} templateId={templateId} {...(fromMeeting ? { fromMeeting } : {})} />
       : <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.no_team')}</span></div>
   } else if (error) body = <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(error === 'errors.not_found' ? 'demos.not_found' : error, { defaultValue: error })}</span></div>
   else if (!demo) body = <div className="flex justify-center p-10"><Spinner /></div>
