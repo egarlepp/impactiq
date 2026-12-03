@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { filterLibraryProduct, groupLibraryProducts, libraryItemCount, libraryMinutes, libraryWords, type DemoLibraryProduct } from './demoLibrary.js'
+import {
+  filterLibraryProduct, filterLibraryTemplates, groupLibraryProducts, libraryItemCount, libraryMinutes, libraryTemplateContent, libraryWords,
+  readLibraryCategoryPrefs, toggleLibraryCategoryShown, type DemoLibraryProduct, type DemoLibraryTemplate,
+} from './demoLibrary.js'
 import type { DemoStep } from './demoSteps.js'
 
 const step = (id: string, title: string, extra: Partial<DemoStep> = {}): DemoStep => ({
@@ -74,5 +77,44 @@ describe('the Demo Library list', () => {
     expect(groups.map((g) => [g.family, g.products.map((p) => p.name)])).toEqual([
       ['Data', ['Gamma']], ['Security', ['Alpha', 'Beta']], [null, ['Zeta']],
     ])
+  })
+})
+
+describe('the Demo Library template categories', () => {
+  const template = (extra: Partial<DemoLibraryTemplate> = {}): DemoLibraryTemplate => ({
+    id: 't1', scope: 'personal', name: 'First look', description: 'For an operations team', products: [{ id: 'p1', name: 'Acme Vault' }],
+    roles: ['CIO'], notes: 'Bring the restore numbers', subtypeName: 'Overview', ...extra,
+  })
+
+  it('finds a template by its name, description, products, roles, Subtype and prep notes', () => {
+    const list = [template(), template({ id: 't2', name: 'Deep dive', description: '', products: [], roles: [], notes: '', subtypeName: null })]
+    expect(filterLibraryTemplates(list, '')).toHaveLength(2)
+    for (const q of ['first', 'operations', 'vault', 'cio', 'overview', 'restore numbers']) expect(filterLibraryTemplates(list, q).map((t) => t.id)).toEqual(['t1'])
+    expect(filterLibraryTemplates(list, 'first dive')).toEqual([])
+  })
+
+  it('reads stored category choices safely and never hides every category', () => {
+    expect(readLibraryCategoryPrefs(null)).toEqual({ hidden: [], folded: [] })
+    expect(readLibraryCategoryPrefs({ hidden: ['team', 'nope', 3], folded: 'x' })).toEqual({ hidden: ['team'], folded: [] })
+    expect(readLibraryCategoryPrefs({ hidden: ['system', 'personal', 'team'], folded: ['team'] })).toEqual({ hidden: [], folded: ['team'] })
+  })
+
+  it('shows and hides a category, but refuses to hide the last one shown', () => {
+    let prefs = toggleLibraryCategoryShown({ hidden: [], folded: [] }, 'team')
+    prefs = toggleLibraryCategoryShown(prefs, 'system')
+    expect(prefs.hidden).toEqual(['system', 'team'])
+    expect(toggleLibraryCategoryShown(prefs, 'personal')).toBe(prefs)
+    expect(toggleLibraryCategoryShown(prefs, 'team').hidden).toEqual(['system'])
+  })
+
+  it("lays a template's products one after the other, names the ones the team cannot demo, and lists a shared answer once", () => {
+    const a = product()
+    const b = product({ id: 'p2', name: 'Acme Relay', closingQuestion: ' ', steps: [step('s9', 'Route a message')] })
+    const content = libraryTemplateContent({ products: [{ id: 'p2', name: 'Acme Relay' }, { id: 'gone', name: 'Acme Old' }, { id: 'p1', name: 'Acme Vault' }] }, [a, b])
+    expect(content.products.map((p) => p.id)).toEqual(['p2', 'p1'])
+    expect(content.missing).toEqual(['Acme Old'])
+    expect(content.steps.map((s) => s.id)).toEqual(['s9', 's1', 's2'])
+    expect(content.closingQuestions.map((q) => q.productId)).toEqual(['p1'])
+    expect(content.rescue.map((r) => r.id)).toEqual(['r1'])
   })
 })
