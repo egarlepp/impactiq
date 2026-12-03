@@ -6657,8 +6657,12 @@
       "hours_week": "Hours this week",
       "quarter_value": "Demos: {{count}} · {{hours}}",
       "quarter": "This quarter",
-      "pipeline_week": "Pipeline influenced this week",
-      "pipeline_week_hint": "ACV of the Opportunities behind the demos done this week. An Opportunity with several demos is counted once."
+      "pipeline_week": "Pipeline influenced with Demos this week",
+      "pipeline_week_hint": "ACV of the open Opportunities with Demos done this week. Closed Won, Closed Lost and Cancelled are left out. An Opportunity with several demos is counted once.",
+      "pipeline_week_hint_hubspot": "ACV of the open Deals with Demos done this week. Closed Won, Closed Lost and Cancelled are left out. A Deal with several demos is counted once.",
+      "revenue_month": "Revenue impacted this month",
+      "revenue_month_hint": "ACV of the Opportunities with Demos that closed won this month, by their close date in {{crm}}. An Opportunity with several demos is counted once.",
+      "revenue_month_hint_hubspot": "ACV of the Deals with Demos that closed won this month, by their close date in {{crm}}. A Deal with several demos is counted once."
     },
     "tabs": {
       "overview": "Overview",

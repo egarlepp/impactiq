@@ -1,8 +1,9 @@
 import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BarChart3, CalendarClock, CheckCircle2, ClipboardCheck, Clock, Timer, TrendingUp } from 'lucide-react'
+import { BarChart3, CalendarClock, CheckCircle2, ClipboardCheck, Clock, Timer, Trophy, TrendingUp } from 'lucide-react'
 import { cn } from '../../lib/utils.js'
 import { formatDemoAcv } from './demoUi.js'
+import { useCrmLabelContext } from '../../store/crmProvider.js'
 import type { DemoMetrics } from '../../../shared/demoBoard.js'
 
 // The Demos page's metric cards, in the App Health tile style (tinted card,
@@ -38,9 +39,10 @@ function Card({ icon: Icon, tone, value, label, small, title }: { icon: Componen
   return (
     <div className={cn('relative overflow-hidden rounded-xl border px-3 py-2.5', s.card)} title={title}>
       <Icon className={cn('pointer-events-none absolute -right-1 top-1/2 h-12 w-12 -translate-y-1/2', s.watermark)} aria-hidden="true" />
-      <p className={cn('flex h-7 items-center gap-1.5 font-bold leading-none', small ? 'text-sm' : 'text-xl', s.text)}>
+      <p className={cn('flex items-center gap-1.5 font-bold', small ? 'min-h-7 text-sm leading-tight' : 'h-7 text-xl leading-none', s.text)}>
         <Icon className={cn('h-4 w-4 shrink-0', s.icon)} />
-        <span className="min-w-0 truncate">{value}</span>
+        {/* A small value (the quarter card) wraps instead of being cut off when eight cards share a row. */}
+        <span className={cn('min-w-0', small ? 'break-words' : 'truncate')}>{value}</span>
       </p>
       <p className="mt-0.5 text-xs leading-tight text-gray-600 dark:text-gray-400">{label}</p>
     </div>
@@ -49,6 +51,8 @@ function Card({ icon: Icon, tone, value, label, small, title }: { icon: Componen
 
 export function DemoMetricCards({ metrics, quarterLabel }: { metrics: DemoMetrics; /** The current quarter's name under the app's fiscal calendar, e.g. "Q4 FY26". */ quarterLabel: string }) {
   const { t, i18n } = useTranslation()
+  // Opportunities on Salesforce, Deals on HubSpot.
+  const crmCtx = useCrmLabelContext()
   const hours = (n: number) => t('demos.metrics.hours_value', { hours: n.toLocaleString(undefined, { maximumFractionDigits: 1 }) })
   const next = metrics.minutesToNext
   const untilNext = next === null ? t('demos.metrics.none')
@@ -57,14 +61,15 @@ export function DemoMetricCards({ metrics, quarterLabel }: { metrics: DemoMetric
     : next < 2880 ? t('demos.metrics.hours_minutes', { hours: Math.floor(next / 60), minutes: next % 60 })
     : t('demos.metrics.days', { count: Math.floor(next / 1440) })
   return (
-    <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-7 print:hidden">
+    <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8 print:hidden">
       <Card icon={CalendarClock} tone="info" value={String(metrics.upcoming)} label={t('demos.metrics.upcoming')} />
       <Card icon={Timer} tone={next !== null && next <= 60 ? 'warn' : 'plain'} value={untilNext} label={t('demos.metrics.until_next')} />
       <Card icon={ClipboardCheck} tone={metrics.needsReview > 0 ? 'alert' : 'ok'} value={String(metrics.needsReview)} label={t('demos.metrics.needs_review')} />
       <Card icon={CheckCircle2} tone="ok" value={String(metrics.completedToday)} label={t('demos.metrics.completed_today')} />
       <Card icon={Clock} tone="plain" value={hours(metrics.hoursThisWeek)} label={t('demos.metrics.hours_week')} />
-      <Card icon={TrendingUp} tone={metrics.pipelineThisWeek > 0 ? 'ok' : 'plain'} value={formatDemoAcv(metrics.pipelineThisWeek, i18n.language, true)} label={t('demos.metrics.pipeline_week')} title={t('demos.metrics.pipeline_week_hint')} />
-      <Card icon={BarChart3} tone="plain" small value={t('demos.metrics.quarter_value', { count: metrics.quarterDemos, hours: hours(metrics.quarterHours) })} label={`${t('demos.metrics.quarter')} · ${quarterLabel}`} />
+      <Card icon={TrendingUp} tone={metrics.pipelineThisWeek > 0 ? 'ok' : 'plain'} value={formatDemoAcv(metrics.pipelineThisWeek, i18n.language, true)} label={t('demos.metrics.pipeline_week')} title={t('demos.metrics.pipeline_week_hint', { context: crmCtx })} />
+      <Card icon={Trophy} tone={metrics.revenueThisMonth > 0 ? 'ok' : 'plain'} value={formatDemoAcv(metrics.revenueThisMonth, i18n.language, true)} label={t('demos.metrics.revenue_month')} title={t('demos.metrics.revenue_month_hint', { context: crmCtx })} />
+      <Card icon={BarChart3} tone="plain" small value={t('demos.metrics.quarter_value', { count: metrics.quarterDemos, hours: hours(metrics.quarterHours).replace(/ /g, '\u00a0') })} label={`${t('demos.metrics.quarter')} · ${quarterLabel}`} />
     </div>
   )
 }

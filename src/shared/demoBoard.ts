@@ -189,16 +189,25 @@ export interface DemoMetrics {
   /** Hours of demos whose meeting falls in this week (Monday to Sunday). */
   hoursThisWeek: number
   /**
-   * ACV of the Opportunities behind the demos done this week: the meeting fell in this week and has ended, and the
-   * demo was not abandoned, a no-show or rescheduled. Each Opportunity counts once, at its highest ACV.
+   * ACV of the open Opportunities behind the demos done this week: the meeting fell in this week and has ended, the
+   * demo was not abandoned, a no-show or rescheduled, and the Opportunity is not closed (won, lost or cancelled, by
+   * the CRM's closed and won flags). Each Opportunity counts once, at its highest ACV.
    */
   pipelineThisWeek: number
+  /**
+   * ACV of the Opportunities with a demo done (any week) that closed won this calendar month, by their close date.
+   * Each Opportunity counts once, at its highest ACV.
+   */
+  revenueThisMonth: number
   /** Demos whose meeting falls in this quarter of the app's fiscal calendar, and their hours. */
   quarterDemos: number
   quarterHours: number
 }
 
 type Measured = Timed & Pick<DemoSummary, 'reviewedAt' | 'effortHours'> & Partial<Pick<DemoSummary, 'pipeline' | 'outcome'>>
+
+/** yyyy-MM of the reader's local month, to compare with a CRM close date (a plain yyyy-MM-dd date). */
+const monthKey = (now: Date): string => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 
 /** A demo's hours: the linked activity's logged effort when there is one, otherwise the meeting length. */
 export function demoHours(d: Pick<DemoSummary, 'effortHours' | 'meetingMinutes'>): number {
@@ -209,8 +218,10 @@ export function demoMetrics(demos: readonly Measured[], now: Date = new Date(), 
   const today = dayStart(now)
   const week = weekBounds(now)
   const quarter = quarterBounds(now, fiscal)
-  const m: DemoMetrics = { upcoming: 0, minutesToNext: null, needsReview: 0, completedToday: 0, hoursThisWeek: 0, pipelineThisWeek: 0, quarterDemos: 0, quarterHours: 0 }
+  const m: DemoMetrics = { upcoming: 0, minutesToNext: null, needsReview: 0, completedToday: 0, hoursThisWeek: 0, pipelineThisWeek: 0, revenueThisMonth: 0, quarterDemos: 0, quarterHours: 0 }
   const pipeline = new Map<string, number>()
+  const revenue = new Map<string, number>()
+  const month = monthKey(now)
   for (const d of demos) {
     const ms = startMs(d)
     if (demoNeedsReview(d, now)) m.needsReview += 1
@@ -227,13 +238,17 @@ export function demoMetrics(demos: readonly Measured[], now: Date = new Date(), 
     }
     if (d.status === 'abandoned' || ms === null) continue
     if (ms >= week.start && ms < week.end) m.hoursThisWeek += demoHours(d)
-    if (ms >= week.start && ms < week.end && d.pipeline && d.outcome !== 'no_show' && d.outcome !== 'rescheduled' && demoPhase(d.scheduledStart, d.meetingMinutes, now) === 'review') {
-      pipeline.set(d.pipeline.key, Math.max(pipeline.get(d.pipeline.key) ?? 0, d.pipeline.acv))
+    const held = !!d.pipeline && d.outcome !== 'no_show' && d.outcome !== 'rescheduled' && demoPhase(d.scheduledStart, d.meetingMinutes, now) === 'review'
+    if (held && d.pipeline) {
+      const p = d.pipeline
+      if (p.stage === 'open' && ms >= week.start && ms < week.end) pipeline.set(p.key, Math.max(pipeline.get(p.key) ?? 0, p.acv))
+      if (p.stage === 'won' && p.closeDate?.slice(0, 7) === month) revenue.set(p.key, Math.max(revenue.get(p.key) ?? 0, p.acv))
     }
     if (ms >= quarter.start && ms < quarter.end) { m.quarterDemos += 1; m.quarterHours += demoHours(d) }
   }
   m.hoursThisWeek = Math.round(m.hoursThisWeek * 10) / 10
   for (const acv of pipeline.values()) m.pipelineThisWeek += acv
+  for (const acv of revenue.values()) m.revenueThisMonth += acv
   m.quarterHours = Math.round(m.quarterHours * 10) / 10
   return m
 }

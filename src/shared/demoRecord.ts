@@ -129,7 +129,16 @@ export interface DemoPipeline {
   acv: number
   /** Same for every demo on the same Opportunity, so its ACV is counted once. Not the CRM id. */
   key: string
+  /**
+   * Where the Opportunity (or Deal) stands, from the CRM's own closed and won flags as last refreshed
+   * (never from stage names): open, closed won, or closed any other way (lost, cancelled, duplicate).
+   */
+  stage: DemoPipelineStage
+  /** The Opportunity's close date (yyyy-MM-dd) as the CRM last gave it; null when unknown. */
+  closeDate: string | null
 }
+
+export type DemoPipelineStage = 'open' | 'won' | 'lost'
 
 /** The Project (evaluation) on the linked activity, as last refreshed from the CRM. */
 export interface DemoProjectRef {
