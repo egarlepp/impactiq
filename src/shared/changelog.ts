@@ -15,10 +15,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.519.1',
+    version: '1.519.3',
     date: '2026-12-03',
     highlights: [
       { category: 'improvement', text: 'Admin → Integrations: the Microsoft Graph card now says it also serves Microsoft Teams meeting transcripts, and lists the two permissions to add to the same app registration.' },
+    ],
+  },
+  {
+    version: '1.519.2',
+    date: '2026-12-03',
+    highlights: [
+      { category: 'improvement', text: "Demos: Print, Edit and Delete in a demo's header are now icon buttons, with their name shown on hover, so Start Demo is the one full button. Delete is a red trash icon instead of a filled red button." },
     ],
   },
   {
