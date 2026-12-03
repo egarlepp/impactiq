@@ -2103,8 +2103,8 @@
         "internal_domains_label": "Domaines e-mail internes"
       },
       "microsoft": {
-        "name": "Microsoft Graph (Outlook)",
-        "description": "Panneau de calendrier Outlook dans la vue hebdomadaire. Les utilisateurs voient leurs événements de calendrier et peuvent pré-remplir les formulaires d'activité en cliquant sur les événements.",
+        "name": "Microsoft Graph (Outlook, Teams)",
+        "description": "Panneau de calendrier Outlook dans la vue hebdomadaire. Les utilisateurs voient leurs événements de calendrier et peuvent pré-remplir les formulaires d'activité en cliquant sur les événements. La même connexion lit les transcriptions des réunions Microsoft Teams lorsque Teams est le fournisseur choisi pour les transcriptions d'appels.",
         "vars": "MS_CLIENT_ID · MS_CLIENT_SECRET · MS_TENANT_ID",
         "app_only_label": "Activer l'accès calendrier au niveau application",
         "app_only_hint": "Nécessaire pour que les admins voient le vrai calendrier Outlook d'un autre membre. Voir",
@@ -2115,7 +2115,9 @@
         "writeback_title": "Écriture dans le calendrier (facultatif)",
         "writeback_hint": "Pour permettre aux utilisateurs d’écrire leurs activités journalisées dans leur propre calendrier Outlook, accordez l’autorisation déléguée Calendars.ReadWrite sur l’enregistrement de l’application Azure. Les utilisateurs doivent reconnecter Outlook ensuite, puis s’inscrire dans Paramètres → Connexions. La lecture des calendriers fonctionne avec Calendars.Read seul.",
         "internal_domains_label": "Domaines e-mail internes (invitations d’écriture)",
-        "internal_domains_hint": "Séparés par des virgules. Les participants de ces domaines reçoivent une véritable invitation Outlook lors de l’écriture d’une activité ; les autres sont uniquement ajoutés à la description de l’événement. Laisser vide pour utiliser le domaine e-mail de connexion de chaque utilisateur."
+        "internal_domains_hint": "Séparés par des virgules. Les participants de ces domaines reçoivent une véritable invitation Outlook lors de l’écriture d’une activité ; les autres sont uniquement ajoutés à la description de l’événement. Laisser vide pour utiliser le domaine e-mail de connexion de chaque utilisateur.",
+        "teams_title": "Transcriptions des réunions Teams (facultatif)",
+        "teams_hint": "Pour lire les transcriptions des réunions Microsoft Teams, ajoutez ces autorisations déléguées au même enregistrement d’application Azure et accordez le consentement de l’administrateur : {{permissions}}. Choisissez ensuite Microsoft Teams sur la carte Transcriptions d'appels et demandez aux utilisateurs de reconnecter Outlook. ImpactIQ ne demande ces autorisations que lorsque Teams est le fournisseur choisi."
       },
       "smtp": {
         "name": "Configuration des e-mails",
@@ -5168,7 +5170,7 @@
     },
     "step7": {
       "title": "Microsoft Graph / Outlook (Facultatif)",
-      "description": "Connectez une inscription d'application Azure AD pour activer le panneau de calendrier Outlook dans la vue hebdomadaire.",
+      "description": "Connectez une inscription d'application Azure AD pour activer le panneau de calendrier Outlook dans la vue hebdomadaire. Le même enregistrement d'application pourra ensuite lire les transcriptions des réunions Microsoft Teams.",
       "client_id_label": "Application (Client) ID",
       "client_secret_label": "Valeur du Client Secret",
       "tenant_id_label": "Directory (Tenant) ID",

@@ -2103,8 +2103,8 @@
         "internal_domains_label": "Interne E-Mail-Domains"
       },
       "microsoft": {
-        "name": "Microsoft Graph (Outlook)",
-        "description": "Outlook-Kalenderpanel in der Wochenansicht. Benutzer sehen ihre Kalenderereignisse und können Aktivitätsformulare durch Klicken auf Ereignisse vorbefüllen.",
+        "name": "Microsoft Graph (Outlook, Teams)",
+        "description": "Outlook-Kalenderpanel in der Wochenansicht. Benutzer sehen ihre Kalenderereignisse und können Aktivitätsformulare durch Klicken auf Ereignisse vorbefüllen. Über dieselbe Verbindung werden Transkripte von Microsoft Teams-Besprechungen gelesen, wenn Teams als Anbieter für Gesprächstranskripte gewählt ist.",
         "vars": "MS_CLIENT_ID · MS_CLIENT_SECRET · MS_TENANT_ID",
         "app_only_label": "Anwendungsübergreifenden Kalenderzugriff aktivieren",
         "app_only_hint": "Erforderlich, damit Admins den echten Outlook-Kalender anderer Teammitglieder sehen können. Siehe",
@@ -2115,7 +2115,9 @@
         "writeback_title": "Kalender-Rückschreibung (optional)",
         "writeback_hint": "Damit Nutzer ihre erfassten Aktivitäten in ihren eigenen Outlook-Kalender schreiben können, erteilen Sie der Azure-App-Registrierung die delegierte Berechtigung Calendars.ReadWrite. Nutzer müssen Outlook danach neu verbinden und sich unter Einstellungen → Verbindungen anmelden. Das Lesen von Kalendern funktioniert allein mit Calendars.Read.",
         "internal_domains_label": "Interne E-Mail-Domains (Rückschreib-Einladungen)",
-        "internal_domains_hint": "Kommagetrennt. Teilnehmer mit diesen Domains erhalten eine echte Outlook-Einladung, wenn eine Aktivität zurückgeschrieben wird; alle anderen werden nur zur Ereignisbeschreibung hinzugefügt. Leer lassen, um die Login-E-Mail-Domain des jeweiligen Benutzers zu verwenden."
+        "internal_domains_hint": "Kommagetrennt. Teilnehmer mit diesen Domains erhalten eine echte Outlook-Einladung, wenn eine Aktivität zurückgeschrieben wird; alle anderen werden nur zur Ereignisbeschreibung hinzugefügt. Leer lassen, um die Login-E-Mail-Domain des jeweiligen Benutzers zu verwenden.",
+        "teams_title": "Transkripte von Teams-Besprechungen (optional)",
+        "teams_hint": "Um Transkripte von Microsoft Teams-Besprechungen zu lesen, fügen Sie derselben Azure-App-Registrierung diese delegierten Berechtigungen hinzu und erteilen Sie die Administratorzustimmung: {{permissions}}. Wählen Sie dann auf der Karte „Gesprächstranskripte“ Microsoft Teams aus und lassen Sie die Nutzer Outlook neu verbinden. ImpactIQ fordert diese Berechtigungen nur an, solange Teams der gewählte Anbieter ist."
       },
       "smtp": {
         "name": "E-Mail-Konfiguration",
@@ -5168,7 +5170,7 @@
     },
     "step7": {
       "title": "Microsoft Graph / Outlook (Optional)",
-      "description": "Verbinden Sie eine Azure-AD-App-Registrierung, um das Outlook-Kalenderpanel in der Wochenansicht zu aktivieren.",
+      "description": "Verbinden Sie eine Azure-AD-App-Registrierung, um das Outlook-Kalenderpanel in der Wochenansicht zu aktivieren. Dieselbe App-Registrierung kann später auch Transkripte von Microsoft Teams-Besprechungen lesen.",
       "client_id_label": "Anwendungs- (Client-) ID",
       "client_secret_label": "Wert des Client-Secrets",
       "tenant_id_label": "Verzeichnis- (Tenant-) ID",

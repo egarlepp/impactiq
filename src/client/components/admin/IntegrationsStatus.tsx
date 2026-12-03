@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { TEAMS_TRANSCRIPT_SCOPES } from '../../../shared/teamsTranscripts.js'
 import { useTranslation } from 'react-i18next'
 import { LogIn, Cloud, CalendarDays, AlertCircle, Plug, PlugZap, ChevronDown, ChevronUp, CheckCircle2, Eye, EyeOff, Mail, Save as SaveIcon, Activity as ActivityIcon, LogOut, RefreshCw, Settings as SettingsIcon, Copy, MessageSquare, Trash2, GitBranch, Lock } from 'lucide-react'
 import { Badge } from '../ui/badge.js'
@@ -697,6 +698,11 @@ function MicrosoftForm({ existing, onSaved }: { existing: MsConfigSummary | null
           {t('admin.integrations.microsoft.writeback_hint', 'To let users write their logged activities back to their own Outlook calendar, grant the delegated Calendars.ReadWrite permission on the Azure app registration. Users must reconnect Outlook after this is added, then opt in under Settings → Connections. Reading calendars works with Calendars.Read alone.')}{' '}
           <a href="https://github.com/egarlepp/impactiq/blob/main/docs/outlook-writeback.md" target="_blank" rel="noopener noreferrer" className="underline">docs/outlook-writeback.md</a>
         </p>
+      </div>
+      {/* v1.519.3: the same app registration serves Teams meeting transcripts. */}
+      <div className="rounded-md border border-blue-200 bg-blue-50 p-3 text-xs leading-relaxed text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
+        <p className="font-semibold">{t('admin.integrations.microsoft.teams_title')}</p>
+        <p className="mt-1">{t('admin.integrations.microsoft.teams_hint', { permissions: TEAMS_TRANSCRIPT_SCOPES.join(', ') })}</p>
       </div>
       <div className="rounded-md border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800/50">
         <label className="flex cursor-pointer items-start gap-2 text-sm">

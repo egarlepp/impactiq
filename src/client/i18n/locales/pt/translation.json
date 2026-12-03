@@ -2103,8 +2103,8 @@
         "internal_domains_label": "Domínios de e-mail internos"
       },
       "microsoft": {
-        "name": "Microsoft Graph (Outlook)",
-        "description": "Painel do calendário do Outlook na visualização semanal. Os usuários veem os eventos do calendário e podem pré-preencher os formulários de atividade clicando nos eventos.",
+        "name": "Microsoft Graph (Outlook, Teams)",
+        "description": "Painel do calendário do Outlook na visualização semanal. Os usuários veem os eventos do calendário e podem pré-preencher os formulários de atividade clicando nos eventos. A mesma conexão lê as transcrições das reuniões do Microsoft Teams quando o Teams é o provedor escolhido para as transcrições de chamadas.",
         "vars": "MS_CLIENT_ID · MS_CLIENT_SECRET · MS_TENANT_ID",
         "app_only_label": "Ativar acesso ao calendário no nível de aplicativo",
         "app_only_hint": "Necessário para que administradores vejam o calendário Outlook real de outros membros. Consulte",
@@ -2115,7 +2115,9 @@
         "writeback_title": "Gravação no calendário (opcional)",
         "writeback_hint": "Para permitir que os usuários gravem suas atividades registradas no próprio calendário do Outlook, conceda a permissão delegada Calendars.ReadWrite no registro do aplicativo do Azure. Os usuários devem reconectar o Outlook depois disso e então aderir em Configurações → Conexões. A leitura de calendários funciona apenas com Calendars.Read.",
         "internal_domains_label": "Domínios de e-mail internos (convites de gravação)",
-        "internal_domains_hint": "Separados por vírgula. Participantes nesses domínios recebem um convite real do Outlook quando uma atividade é gravada; os demais são adicionados apenas à descrição do evento. Deixe em branco para usar o domínio de e-mail de login de cada usuário."
+        "internal_domains_hint": "Separados por vírgula. Participantes nesses domínios recebem um convite real do Outlook quando uma atividade é gravada; os demais são adicionados apenas à descrição do evento. Deixe em branco para usar o domínio de e-mail de login de cada usuário.",
+        "teams_title": "Transcrições de reuniões do Teams (opcional)",
+        "teams_hint": "Para ler as transcrições das reuniões do Microsoft Teams, adicione estas permissões delegadas ao mesmo registro do aplicativo do Azure e conceda o consentimento do administrador: {{permissions}}. Depois escolha Microsoft Teams no cartão Transcrições de chamadas e peça aos usuários que reconectem o Outlook. O ImpactIQ só solicita essas permissões enquanto o Teams é o provedor escolhido."
       },
       "smtp": {
         "name": "Configuração de e-mail",
@@ -5168,7 +5170,7 @@
     },
     "step7": {
       "title": "Microsoft Graph / Outlook (opcional)",
-      "description": "Conecte um registro de aplicativo do Azure AD para habilitar o painel do calendário do Outlook na visualização semanal.",
+      "description": "Conecte um registro de aplicativo do Azure AD para habilitar o painel do calendário do Outlook na visualização semanal. O mesmo registro de aplicativo poderá ler depois as transcrições das reuniões do Microsoft Teams.",
       "client_id_label": "Application (Client) ID",
       "client_secret_label": "Client Secret Value",
       "tenant_id_label": "Directory (Tenant) ID",

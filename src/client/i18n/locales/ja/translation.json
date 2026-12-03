@@ -2103,8 +2103,8 @@
         "internal_domains_label": "社内メールドメイン"
       },
       "microsoft": {
-        "name": "Microsoft Graph (Outlook)",
-        "description": "週次ビューの Outlook カレンダーパネル。ユーザーはカレンダーのイベントを確認でき、イベントをクリックしてアクティビティフォームを事前入力できます。",
+        "name": "Microsoft Graph (Outlook、Teams)",
+        "description": "週次ビューの Outlook カレンダーパネル。ユーザーはカレンダーのイベントを確認でき、イベントをクリックしてアクティビティフォームを事前入力できます。通話の文字起こしのプロバイダーに Teams を選ぶと、同じ接続で Microsoft Teams 会議の文字起こしも読み取ります。",
         "vars": "MS_CLIENT_ID · MS_CLIENT_SECRET · MS_TENANT_ID",
         "app_only_label": "アプリケーションレベル(任意のメールボックス)のカレンダーアクセスを有効化",
         "app_only_hint": "管理者が他のメンバーの実際の Outlook カレンダーを見るために必要です。参照:",
@@ -2115,7 +2115,9 @@
         "writeback_title": "カレンダー書き込み（任意）",
         "writeback_hint": "ユーザーが記録したアクティビティを自分のOutlookカレンダーに書き込めるようにするには、Azureアプリ登録で委任されたCalendars.ReadWrite権限を付与してください。追加後、ユーザーはOutlookを再接続し、設定→接続でオプトインする必要があります。カレンダーの読み取りはCalendars.Readのみで機能します。",
         "internal_domains_label": "社内メールドメイン（書き込み招待）",
-        "internal_domains_hint": "カンマ区切り。これらのドメインの参加者は、アクティビティが書き込まれると実際のOutlook招待を受け取ります。それ以外は予定の説明にのみ追加されます。空欄の場合は各ユーザーのログインメールのドメインを使用します。"
+        "internal_domains_hint": "カンマ区切り。これらのドメインの参加者は、アクティビティが書き込まれると実際のOutlook招待を受け取ります。それ以外は予定の説明にのみ追加されます。空欄の場合は各ユーザーのログインメールのドメインを使用します。",
+        "teams_title": "Teams 会議の文字起こし（任意）",
+        "teams_hint": "Microsoft Teams 会議の文字起こしを読み取るには、同じAzureアプリ登録に次の委任されたアクセス許可を追加し、管理者の同意を付与してください: {{permissions}}。その後、「通話の文字起こし」カードで Microsoft Teams を選び、ユーザーに Outlook を再接続してもらいます。ImpactIQ がこれらのアクセス許可を要求するのは、Teams がプロバイダーに選ばれている間だけです。"
       },
       "smtp": {
         "name": "メール構成",
@@ -5168,7 +5170,7 @@
     },
     "step7": {
       "title": "Microsoft Graph / Outlook(任意)",
-      "description": "Azure AD アプリ登録を接続し、週次ビューの Outlook カレンダーパネルを有効にします。",
+      "description": "Azure AD アプリ登録を接続し、週次ビューの Outlook カレンダーパネルを有効にします。同じアプリ登録で、後から Microsoft Teams 会議の文字起こしも読み取れます。",
       "client_id_label": "アプリケーション(クライアント)ID",
       "client_secret_label": "クライアントシークレット値",
       "tenant_id_label": "ディレクトリ(テナント)ID",
