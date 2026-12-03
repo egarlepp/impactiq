@@ -4984,7 +4984,7 @@
     },
     "doc_sources": {
       "title": "Dokumentationsquellen",
-      "description": "Verbinden Sie ImpactIQ mit einem GitHub-Repository, das Produktdokumentation enthält. Die Markdown-Seiten werden nach Zeitplan hierher kopiert und lassen sich nach Wörtern durchsuchen. Nichts auf dieser Seite nutzt KI: Kopieren und Suchen lösen keine KI-Aufrufe aus.",
+      "description": "Verbinden Sie ImpactIQ mit einem GitHub-Repository, das Produktdokumentation enthält, oder mit einer Website, die llms.txt veröffentlicht. Die Markdown-Seiten werden nach Zeitplan hierher kopiert und lassen sich nach Wörtern durchsuchen. Nichts auf dieser Seite nutzt KI: Kopieren und Suchen lösen keine KI-Aufrufe aus.",
       "count_one": "{{count}} Quelle",
       "count_other": "{{count}} Quellen",
       "pages_one": "{{count}} Seite",
@@ -4993,12 +4993,12 @@
       "add_title": "Dokumentationsquelle hinzufügen",
       "edit_title": "Dokumentationsquelle bearbeiten",
       "empty": "Noch keine Dokumentationsquellen.",
-      "empty_hint": "Fügen Sie ein GitHub-Repository mit Ihrer Produktdokumentation hinzu. Öffentliche Repositorys brauchen kein Token; ein privates braucht ein Zugriffstoken mit Leserechten.",
+      "empty_hint": "Fügen Sie ein GitHub-Repository mit Ihrer Produktdokumentation hinzu oder eine Dokumentations-Website, die llms.txt veröffentlicht. Öffentliche Repositorys brauchen kein Token; ein privates braucht ein Zugriffstoken mit Leserechten.",
       "off": "Aus",
       "token_saved": "Token gespeichert",
       "token_saved_hint": "Für diese Quelle ist ein Zugriffstoken gespeichert. Es wird verschlüsselt abgelegt und nie angezeigt.",
       "sample": "Beispiel",
-      "sample_hint": "Beispielinhalt aus den Demodaten. Er ist durchsuchbar und wird nie von GitHub kopiert.",
+      "sample_hint": "Beispielinhalt aus den Demodaten. Er ist durchsuchbar und wird nie von irgendwo kopiert.",
       "status": {
         "never": "Noch nicht kopiert",
         "running": "Wird kopiert",
@@ -5021,7 +5021,9 @@
         "too_many_files": "Es gibt zu viele Dateien, um sie auf einmal aufzulisten. Geben Sie engere Ordner an, zum Beispiel docs/guides.",
         "unreachable": "GitHub war nicht erreichbar. Prüfen Sie den Netzwerkzugang des Servers.",
         "interrupted": "Die Kopie wurde vorzeitig beendet, meist wegen eines Serverneustarts. Klicken Sie auf Jetzt synchronisieren, um sie erneut zu starten.",
-        "failed": "Die Kopie ist fehlgeschlagen. Klicken Sie auf Jetzt synchronisieren, um es erneut zu versuchen."
+        "failed": "Die Kopie ist fehlgeschlagen. Klicken Sie auf Jetzt synchronisieren, um es erneut zu versuchen.",
+        "no_llms_txt": "Unter dieser Adresse wurde weder llms-full.txt noch llms.txt gefunden. Prüfen Sie die Adresse oder fragen Sie nach, ob die Website eine solche Datei veröffentlicht; viele tun es nicht.",
+        "too_large": "Die Datei ist zu groß zum Kopieren. Verweisen Sie stattdessen auf die llms.txt der Website oder auf einen engeren Dokumentationsordner."
       },
       "warn_failed_one": "{{count}} Seite konnte nicht gelesen werden; die frühere Kopie wurde behalten.",
       "warn_failed_other": "{{count}} Seiten konnten nicht gelesen werden; die früheren Kopien wurden behalten.",
@@ -5065,7 +5067,30 @@
       "field_enabled": "Ein: nach Zeitplan kopieren und in Suchen einbeziehen",
       "delete_confirm_one": "„{{name}}“ und die {{count}} kopierte Seite löschen? Das kann nicht rückgängig gemacht werden.",
       "delete_confirm_other": "„{{name}}“ und die {{count}} kopierten Seiten löschen? Das kann nicht rückgängig gemacht werden.",
-      "last_try": "Zuletzt versucht {{when}}"
+      "last_try": "Zuletzt versucht {{when}}",
+      "field_kind": "Quellentyp",
+      "kind": {
+        "github": "GitHub-Repository",
+        "website": "Website (llms.txt)"
+      },
+      "kind_hint": {
+        "github": "Kopiert die Markdown-Seiten eines Repositorys.",
+        "website": "Kopiert das Markdown, das eine Website für Werkzeuge veröffentlicht: llms-full.txt, wenn vorhanden, sonst die in llms.txt aufgeführten Seiten. Nur öffentliche Websites, ohne Anmeldung."
+      },
+      "kind_fixed": "Der Typ einer Quelle lässt sich nicht ändern. Legen Sie für einen anderen Typ eine neue Quelle an.",
+      "field_website": "Website-Adresse",
+      "field_website_hint": "Die https-Adresse der Website oder des Dokumentationsordners mit llms.txt, etwa docs.example.com, oder die Adresse einer einzelnen .txt- oder .md-Datei.",
+      "sync_error_website": {
+        "not_found": "Die Website hat diese Adresse nicht gefunden. Prüfen Sie die Schreibweise.",
+        "forbidden": "Die Website hat den Zugriff verweigert. Es lassen sich nur öffentliche Seiten ohne Anmeldung kopieren.",
+        "rate_limited": "Das Anfragelimit der Website wurde erreicht. Das Kopieren wird später erneut versucht.",
+        "unreachable": "Die Website war nicht erreichbar. Prüfen Sie die Adresse und den Netzwerkzugang des Servers."
+      },
+      "warn_limit_website": "{{matched}} Seiten passen, aber nur die ersten {{max}} wurden kopiert. Erhöhen Sie das Seitenlimit oder lassen Sie Seiten aus.",
+      "warn_not_markdown_one": "{{count}} verlinkte Seite hat keine Markdown-Fassung und wurde ausgelassen.",
+      "warn_not_markdown_other": "{{count}} verlinkte Seiten haben keine Markdown-Fassung und wurden ausgelassen.",
+      "warn_off_site_one": "{{count}} Link führt zu einer anderen Website und wurde nicht verfolgt.",
+      "warn_off_site_other": "{{count}} Links führen zu anderen Websites und wurden nicht verfolgt."
     }
   },
   "nudge": {
@@ -5688,14 +5713,15 @@
       "wrapup_invalid": "Das konnte nicht hinzugefügt werden. Laden Sie die Seite neu und versuchen Sie es erneut.",
       "wrapup_no_activity": "Diese Demo hat keine eigene Aktivität, zu der etwas hinzugefügt werden kann.",
       "wrapup_too_long": "Die Notizen der Aktivität würden zu lang. Kürzen Sie die Notizen oder entfernen Sie einen Haken.",
-      "doc_source_invalid": "Prüfen Sie die Quelle: Sie braucht einen Namen, ein Repository und entweder alle Produkte oder mindestens ein ausgewähltes Produkt.",
+      "doc_source_invalid": "Prüfen Sie die Quelle: Sie braucht einen Namen, ein Repository oder eine Website-Adresse und entweder alle Produkte oder mindestens ein ausgewähltes Produkt.",
       "doc_source_location": "Geben Sie das Repository als Besitzer/Name ein oder fügen Sie seine GitHub-Adresse ein.",
       "doc_source_running": "Diese Quelle wird gerade kopiert. Versuchen Sie es erneut, sobald der Vorgang abgeschlossen ist.",
       "doc_source_sample": "Beispielquellen aus den Demodaten können nicht geändert oder kopiert werden. Löschen Sie sie oder fügen Sie eine eigene Quelle hinzu.",
       "ask_nothing": "Es wurde nichts gefunden, woraus sich antworten ließe. Versuchen Sie andere Wörter.",
       "brief_closed": "Diese Demo ist vorbei, ein Vorbereitungs-Briefing kann nicht mehr geschrieben werden.",
       "brief_no_products": "Fügen Sie der Demo mindestens ein Produkt hinzu, bevor Sie ein Briefing schreiben.",
-      "brief_invalid": "Diese Anfrage für ein Vorbereitungs-Briefing ist ungültig."
+      "brief_invalid": "Diese Anfrage für ein Vorbereitungs-Briefing ist ungültig.",
+      "doc_source_website": "Geben Sie die https-Adresse der Website ein, etwa docs.example.com. Eine Adresse mit Anmeldedaten, Port oder IP-Nummer wird nicht angenommen."
     },
     "products": {
       "import_invalid": "Wählen Sie mindestens einen Eintrag zum Importieren aus."

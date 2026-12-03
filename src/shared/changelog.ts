@@ -23,6 +23,15 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    version: '1.522.0',
+    date: '2026-12-03',
+    highlights: [
+      { category: 'feature', text: 'Documentation Sources (Playbooks): a new Website source type. Give it a documentation site\'s address and ImpactIQ copies the Markdown the site publishes in llms-full.txt, or the pages its llms.txt lists, into the same search Rescue Me and the Demo Library use. No AI is used to copy or search.' },
+      { category: 'security', text: 'A Website source reads public https sites only, with no sign-in. Links to other sites are counted and never followed, and a redirect is followed only within the same site.' },
+      { category: 'fix', text: 'A "# comment" line inside a code block of a copied documentation page is no longer read as a heading.' },
+    ],
+  },
+  {
     version: '1.521.0',
     date: '2026-12-03',
     highlights: [

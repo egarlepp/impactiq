@@ -601,6 +601,21 @@ and the search is Postgres full-text search.
   source is claimed with a conditional update, so two replicas never copy it at once, and a run with no heartbeat for
   10 minutes reads as `interrupted` (`docSyncState()`). Failures are stored as a code (`DOC_SYNC_ERRORS`) that the page
   words (`admin.doc_sources.sync_error.<code>`), never as English text.
+- **Website sources (v1.522.0)** (`doc_sources.kind` = `website`, `services/docSources/website.ts`). The kind is
+  chosen when a source is added and never changes; no migration (the column has been there since 0205). `location` is
+  an https address (`normalizeWebsiteLocation()`: no plain http, sign-in part, port, IP address or single-label host):
+  the site or docs folder that holds the files, or one `.txt` / `.md` file. A copy tries `llms-full.txt` first (one
+  request; cut into a page per top-level `# ` heading outside code blocks, a `Source:` / `URL:` line under the heading
+  becomes the page's link when it is on the same site), then `llms.txt` (its Markdown links on the same site, each
+  fetched once; an HTML answer is retried at the address plus `.md`, or `index.html.md` for a folder). A page is
+  recognised as unchanged by a sha256 of its text. Never followed: links to another host (counted in
+  `stats.offSite`), plain http, a redirect to another site. Never parsed: HTML. A linked page with no Markdown version
+  is counted (`stats.notMarkdown`) and left out, and after 25 such pages in a row with none copied the `.md` address
+  is no longer tried. A website keeps no token, branch or folders; Leave Out and the page limit apply to the page
+  path. Limits: 25 MB for the index file (`too_large`), 1 MB a page, 4 requests at once. New codes `no_llms_txt` and
+  `too_large`; the page words `not_found` / `forbidden` / `rate_limited` / `unreachable` for a site from
+  `admin.doc_sources.sync_error_website`. **Never tested against a real site** (the build environment has no outbound
+  access to one): tests run against a fake site behind `safeFetch()`.
 - **Token.** Only for a private repository. Stored with `encryptToken`, never sent back (the page gets `tokenSet`),
   sent only to the two GitHub hosts. A blank token on save keeps the saved one; `clearToken` removes it.
 - **Job** `doc_source_sync` (`JOB_CATEGORY` `playbooks`, 15 minute tick): copies each source whose interval has passed
@@ -815,7 +830,7 @@ decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API t
   Check the first real export: a zip with no people in its JSON is readable only by App Admins and can't auto-link.
 
 ## Phases still to build
-5. **The rest of phase 5:** next, a Website documentation source that reads a site's `llms.txt` / `llms-full.txt`, copied on a schedule into the same search (Eric approved 2026-12-03; never a live call during a demo). Maybe later: Context7, file upload.
+5. **Phase 5:** done with the Website documentation source in v1.522.0 (a site's `llms.txt` / `llms-full.txt`, copied on a schedule into the same search; never a live call during a demo). Not planned unless asked for: Context7, DeepWiki, file upload.
 6. **Call Transcripts:** done. The provider switch and Granola shipped in v1.517.0, Microsoft Teams in v1.519.0 and Kaia in v1.521.0 (see the three "Call Transcripts" sections above). Left out on purpose: Kaia exports sent to an SFTP server.
 7. **Demos dashboards** (the per-person table is for leaders only), event webhooks and MCP tools.
 8. **Presenter extras:** phone companion, privacy key, offline queue.

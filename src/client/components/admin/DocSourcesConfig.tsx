@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   AlertCircle, AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, CircleSlash, Clock, ExternalLink, FileText, FlaskConical,
-  FolderGit2, KeyRound, LibraryBig, Package, Pencil, Plus, RefreshCw, Save, Search, Trash2, X, XCircle,
+  FolderGit2, Globe, KeyRound, LibraryBig, Package, Pencil, Plus, RefreshCw, Save, Search, Trash2, X, XCircle,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { formatDateTimeInTZ } from '../../lib/tz.js'
@@ -14,9 +14,9 @@ import { SingleSelect } from '../ui/single-select.js'
 import { Spinner } from '../ui/spinner.js'
 import { Textarea } from '../ui/textarea.js'
 import {
-  DOC_SEARCH_QUERY_MAX, DOC_SOURCES_MAX, DOC_SOURCE_BRANCH_MAX, DOC_SOURCE_INTERVALS, DOC_SOURCE_INTERVAL_DEFAULT, DOC_SOURCE_NAME_MAX,
-  DOC_SOURCE_PAGES_DEFAULT, DOC_SOURCE_PAGES_MAX, DOC_SOURCE_TOKEN_MAX, cleanDocPaths, normalizeRepoLocation, parseDocList, splitDocSnippet,
-  type DocPageSummary, type DocSearchHit, type DocSource, type DocSyncStatus,
+  DOC_SEARCH_QUERY_MAX, DOC_SOURCES_MAX, DOC_SOURCE_BRANCH_MAX, DOC_SOURCE_KINDS, DOC_SOURCE_LOCATION_MAX, DOC_SOURCE_INTERVALS, DOC_SOURCE_INTERVAL_DEFAULT, DOC_SOURCE_NAME_MAX,
+  DOC_SOURCE_PAGES_DEFAULT, DOC_SOURCE_PAGES_MAX, DOC_SOURCE_TOKEN_MAX, cleanDocPaths, normalizeDocLocation, parseDocList, splitDocSnippet,
+  type DocPageSummary, type DocSearchHit, type DocSource, type DocSourceKind, type DocSyncStatus,
 } from '../../../shared/docSources.js'
 import { FieldLabel, FormSaveBar } from './FormSection.js'
 import { MUTED_PILL, PILL } from './demoContent/ProductContentShell.js'
@@ -24,8 +24,9 @@ import { ProductScopeField, ProductScopePills, WARN_PILL, scopeIsSet } from './d
 import type { ProductOption } from './demoContent/useProductContent.js'
 
 // Playbooks → Documentation → Documentation Sources (docs/demos.md, phase 5).
-// A source is a GitHub repository of product documentation. Its markdown pages
-// are copied on a schedule and made searchable; nothing on this page calls the
+// A source is a GitHub repository of product documentation, or a website that
+// publishes llms.txt / llms-full.txt. Its markdown pages are copied on a
+// schedule and made searchable; nothing on this page calls the
 // AI. Each source is for every product or for the products picked here.
 
 const ALL = 'all'
@@ -35,6 +36,7 @@ const ERROR_PILL = `${PILL} border-red-200 bg-red-50 text-red-700 dark:border-re
 const INFO_PILL = `${PILL} border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300`
 
 interface SourceForm {
+  kind: DocSourceKind
   name: string
   location: string
   branch: string
@@ -50,7 +52,7 @@ interface SourceForm {
 }
 
 const EMPTY_FORM: SourceForm = {
-  name: '', location: '', branch: '', includePaths: '', excludePatterns: '', maxPages: String(DOC_SOURCE_PAGES_DEFAULT),
+  kind: 'github', name: '', location: '', branch: '', includePaths: '', excludePatterns: '', maxPages: String(DOC_SOURCE_PAGES_DEFAULT),
   syncIntervalHours: DOC_SOURCE_INTERVAL_DEFAULT, enabled: true, token: '', clearToken: false, allProducts: true, productIds: [],
 }
 
@@ -124,6 +126,7 @@ export function DocSourcesConfig() {
 
   function open(item: 'new' | DocSource) {
     setForm(item === 'new' ? EMPTY_FORM : {
+      kind: item.kind,
       name: item.name,
       location: item.location,
       branch: item.branch,
@@ -143,10 +146,11 @@ export function DocSourcesConfig() {
 
   const maxPages = Number(form.maxPages)
   const maxPagesOk = Number.isInteger(maxPages) && maxPages >= 1 && maxPages <= DOC_SOURCE_PAGES_MAX
-  const locationOk = normalizeRepoLocation(form.location) !== null
+  const isWebsite = form.kind === 'website'
+  const locationOk = normalizeDocLocation(form.kind, form.location) !== null
   const missing = [
     ...(form.name.trim() ? [] : [t('admin.doc_sources.field_name')]),
-    ...(form.location.trim() ? [] : [t('admin.doc_sources.field_location')]),
+    ...(form.location.trim() ? [] : [t(isWebsite ? 'admin.doc_sources.field_website' : 'admin.doc_sources.field_location')]),
     ...(scopeIsSet(form) ? [] : [t('admin.demo_rescue.field_products')]),
   ]
   const tokenSaved = editing !== null && editing !== 'new' && editing.tokenSet
@@ -156,6 +160,7 @@ export function DocSourcesConfig() {
     setSaving(true)
     setFormError(null)
     const body = {
+      kind: form.kind,
       name: form.name.trim(),
       enabled: form.enabled,
       location: form.location.trim(),
@@ -281,16 +286,23 @@ export function DocSourcesConfig() {
                       <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{item.name}</p>
                       <StatusPill source={item} />
                       {!item.enabled && <span className={MUTED_PILL}><CircleSlash className="h-3 w-3" />{t('admin.doc_sources.off')}</span>}
-                      {item.tokenSet && <span className={MUTED_PILL} title={t('admin.doc_sources.token_saved_hint')}><KeyRound className="h-3 w-3" />{t('admin.doc_sources.token_saved')}</span>}
+                      {item.tokenSet && item.kind !== 'website' && <span className={MUTED_PILL} title={t('admin.doc_sources.token_saved_hint')}><KeyRound className="h-3 w-3" />{t('admin.doc_sources.token_saved')}</span>}
                     </div>
-                    {!item.isSample && (
+                    {!item.isSample && (item.kind === 'website' ? (
+                      <a
+                        href={item.location} target="_blank" rel="noopener noreferrer"
+                        className="mt-1 inline-flex items-center gap-1 break-all text-xs text-indigo-700 hover:underline dark:text-indigo-300"
+                      >
+                        <Globe className="h-3 w-3 shrink-0" />{item.location.replace('https://', '')}<ExternalLink className="h-3 w-3 shrink-0" />
+                      </a>
+                    ) : (
                       <a
                         href={`https://github.com/${item.location}`} target="_blank" rel="noopener noreferrer"
                         className="mt-1 inline-flex items-center gap-1 text-xs text-indigo-700 hover:underline dark:text-indigo-300"
                       >
                         <FolderGit2 className="h-3 w-3" />{item.location}{item.branch ? ` (${item.branch})` : ''}<ExternalLink className="h-3 w-3" />
                       </a>
-                    )}
+                    ))}
                     {item.includePaths.length > 0 && (
                       <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">{t('admin.doc_sources.folders', { folders: item.includePaths.join(', ') })}</p>
                     )}
@@ -313,14 +325,16 @@ export function DocSourcesConfig() {
                     )}
                     {item.lastSyncStatus === 'error' && item.lastSyncError && (
                       <p className="mt-1.5 flex items-start gap-1.5 text-xs text-red-700 dark:text-red-300">
-                        <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t(`admin.doc_sources.sync_error.${item.lastSyncError}`)}
+                        <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t(item.kind === 'website' ? [`admin.doc_sources.sync_error_website.${item.lastSyncError}`, `admin.doc_sources.sync_error.${item.lastSyncError}`] : `admin.doc_sources.sync_error.${item.lastSyncError}`)}
                       </p>
                     )}
-                    {(stats.failed > 0 || stats.missingFolders.length > 0 || stats.matched !== null) && item.lastSyncStatus !== 'running' && (
+                    {(stats.failed > 0 || stats.missingFolders.length > 0 || stats.matched !== null || stats.notMarkdown > 0 || stats.offSite > 0) && item.lastSyncStatus !== 'running' && (
                       <ul className="mt-1.5 flex flex-col gap-0.5 text-xs text-amber-800 dark:text-amber-300">
                         {stats.failed > 0 && <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.doc_sources.warn_failed', { count: stats.failed })}</li>}
                         {stats.missingFolders.length > 0 && <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.doc_sources.warn_missing', { folders: stats.missingFolders.join(', ') })}</li>}
-                        {stats.matched !== null && <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.doc_sources.warn_limit', { matched: stats.matched, max: item.maxPages })}</li>}
+                        {stats.matched !== null && <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t(item.kind === 'website' ? 'admin.doc_sources.warn_limit_website' : 'admin.doc_sources.warn_limit', { matched: stats.matched, max: item.maxPages })}</li>}
+                        {stats.notMarkdown > 0 && <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.doc_sources.warn_not_markdown', { count: stats.notMarkdown })}</li>}
+                        {stats.offSite > 0 && <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.doc_sources.warn_off_site', { count: stats.offSite })}</li>}
                       </ul>
                     )}
                   </div>
@@ -425,30 +439,57 @@ export function DocSourcesConfig() {
             <FieldLabel required htmlFor="doc-source-name">{t('admin.doc_sources.field_name')}</FieldLabel>
             <Input id="doc-source-name" value={form.name} maxLength={DOC_SOURCE_NAME_MAX} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('admin.doc_sources.field_name_placeholder')} />
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="flex flex-col gap-1 sm:col-span-2">
-              <FieldLabel required htmlFor="doc-source-location">{t('admin.doc_sources.field_location')}</FieldLabel>
-              <Input id="doc-source-location" value={form.location} maxLength={500} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder="acme/product-docs" />
-              <p className={`text-[11px] ${form.location.trim() && !locationOk ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}>{t('admin.doc_sources.field_location_hint')}</p>
-            </div>
-            <div className="flex flex-col gap-1">
-              <FieldLabel optional htmlFor="doc-source-branch">{t('admin.doc_sources.field_branch')}</FieldLabel>
-              <Input id="doc-source-branch" value={form.branch} maxLength={DOC_SOURCE_BRANCH_MAX} onChange={(e) => setForm({ ...form, branch: e.target.value })} placeholder="main" />
-              <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.doc_sources.field_branch_hint')}</p>
-            </div>
+          <div className="flex flex-col gap-1">
+            <FieldLabel htmlFor="doc-source-kind">{t('admin.doc_sources.field_kind')}</FieldLabel>
+            <Select
+              id="doc-source-kind" value={form.kind} disabled={editing !== 'new'}
+              onChange={(e) => setForm({ ...form, kind: e.target.value as DocSourceKind, location: '' })}
+            >
+              {DOC_SOURCE_KINDS.map((k) => <option key={k} value={k}>{t(`admin.doc_sources.kind.${k}`)}</option>)}
+            </Select>
+            <p className="text-[11px] text-gray-500 dark:text-gray-400">{t(editing === 'new' ? `admin.doc_sources.kind_hint.${form.kind}` : 'admin.doc_sources.kind_fixed')}</p>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-1">
-              <FieldLabel optional htmlFor="doc-source-include">{t('admin.doc_sources.field_include')}</FieldLabel>
-              <Textarea id="doc-source-include" rows={3} value={form.includePaths} onChange={(e) => setForm({ ...form, includePaths: e.target.value })} placeholder={'docs/guides\ndocs/reference'} />
-              <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.doc_sources.field_include_hint')}</p>
-            </div>
-            <div className="flex flex-col gap-1">
-              <FieldLabel optional htmlFor="doc-source-exclude">{t('admin.doc_sources.field_exclude')}</FieldLabel>
-              <Textarea id="doc-source-exclude" rows={3} value={form.excludePatterns} onChange={(e) => setForm({ ...form, excludePatterns: e.target.value })} placeholder={'/release-notes/\nCHANGELOG'} />
-              <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.doc_sources.field_exclude_hint')}</p>
-            </div>
-          </div>
+          {isWebsite ? (
+            <>
+              <div className="flex flex-col gap-1">
+                <FieldLabel required htmlFor="doc-source-location">{t('admin.doc_sources.field_website')}</FieldLabel>
+                <Input id="doc-source-location" value={form.location} maxLength={DOC_SOURCE_LOCATION_MAX} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder="https://docs.example.com" />
+                <p className={`text-[11px] ${form.location.trim() && !locationOk ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}>{t('admin.doc_sources.field_website_hint')}</p>
+              </div>
+                <div className="flex flex-col gap-1">
+                  <FieldLabel optional htmlFor="doc-source-exclude">{t('admin.doc_sources.field_exclude')}</FieldLabel>
+                  <Textarea id="doc-source-exclude" rows={3} value={form.excludePatterns} onChange={(e) => setForm({ ...form, excludePatterns: e.target.value })} placeholder={'/release-notes/\nCHANGELOG'} />
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.doc_sources.field_exclude_hint')}</p>
+                </div>
+            </>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="flex flex-col gap-1 sm:col-span-2">
+                  <FieldLabel required htmlFor="doc-source-location">{t('admin.doc_sources.field_location')}</FieldLabel>
+                  <Input id="doc-source-location" value={form.location} maxLength={500} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder="acme/product-docs" />
+                  <p className={`text-[11px] ${form.location.trim() && !locationOk ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}>{t('admin.doc_sources.field_location_hint')}</p>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <FieldLabel optional htmlFor="doc-source-branch">{t('admin.doc_sources.field_branch')}</FieldLabel>
+                  <Input id="doc-source-branch" value={form.branch} maxLength={DOC_SOURCE_BRANCH_MAX} onChange={(e) => setForm({ ...form, branch: e.target.value })} placeholder="main" />
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.doc_sources.field_branch_hint')}</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-1">
+                  <FieldLabel optional htmlFor="doc-source-include">{t('admin.doc_sources.field_include')}</FieldLabel>
+                  <Textarea id="doc-source-include" rows={3} value={form.includePaths} onChange={(e) => setForm({ ...form, includePaths: e.target.value })} placeholder={'docs/guides\ndocs/reference'} />
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.doc_sources.field_include_hint')}</p>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <FieldLabel optional htmlFor="doc-source-exclude">{t('admin.doc_sources.field_exclude')}</FieldLabel>
+                  <Textarea id="doc-source-exclude" rows={3} value={form.excludePatterns} onChange={(e) => setForm({ ...form, excludePatterns: e.target.value })} placeholder={'/release-notes/\nCHANGELOG'} />
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.doc_sources.field_exclude_hint')}</p>
+                </div>
+              </div>
+            </>
+          )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1">
               <FieldLabel htmlFor="doc-source-interval">{t('admin.doc_sources.field_interval')}</FieldLabel>
@@ -462,21 +503,23 @@ export function DocSourcesConfig() {
               <p className={`text-[11px] ${maxPagesOk ? 'text-gray-500 dark:text-gray-400' : 'text-red-600 dark:text-red-400'}`}>{t('admin.doc_sources.field_max_pages_hint', { max: DOC_SOURCE_PAGES_MAX })}</p>
             </div>
           </div>
-          <div className="flex flex-col gap-1">
-            <FieldLabel optional htmlFor="doc-source-token">{t('admin.doc_sources.field_token')}</FieldLabel>
-            <Input
-              id="doc-source-token" type="password" autoComplete="off" value={form.token} maxLength={DOC_SOURCE_TOKEN_MAX} disabled={form.clearToken}
-              onChange={(e) => setForm({ ...form, token: e.target.value })}
-              placeholder={tokenSaved ? t('admin.doc_sources.field_token_saved_placeholder') : ''}
-            />
-            <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.doc_sources.field_token_hint')}</p>
-            {tokenSaved && (
-              <label className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-                <input type="checkbox" className="h-4 w-4 rounded border-gray-300 dark:border-gray-600" checked={form.clearToken} onChange={(e) => setForm({ ...form, clearToken: e.target.checked, token: '' })} />
-                {t('admin.doc_sources.field_token_clear')}
-              </label>
-            )}
-          </div>
+          {!isWebsite && (
+            <div className="flex flex-col gap-1">
+              <FieldLabel optional htmlFor="doc-source-token">{t('admin.doc_sources.field_token')}</FieldLabel>
+              <Input
+                id="doc-source-token" type="password" autoComplete="off" value={form.token} maxLength={DOC_SOURCE_TOKEN_MAX} disabled={form.clearToken}
+                onChange={(e) => setForm({ ...form, token: e.target.value })}
+                placeholder={tokenSaved ? t('admin.doc_sources.field_token_saved_placeholder') : ''}
+              />
+              <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.doc_sources.field_token_hint')}</p>
+              {tokenSaved && (
+                <label className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+                  <input type="checkbox" className="h-4 w-4 rounded border-gray-300 dark:border-gray-600" checked={form.clearToken} onChange={(e) => setForm({ ...form, clearToken: e.target.checked, token: '' })} />
+                  {t('admin.doc_sources.field_token_clear')}
+                </label>
+              )}
+            </div>
+          )}
           <ProductScopeField name="doc-source-scope" value={form} products={products} onChange={(scope) => setForm({ ...form, ...scope })} />
           <label className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
             <input type="checkbox" className="h-4 w-4 rounded border-gray-300 dark:border-gray-600" checked={form.enabled} onChange={(e) => setForm({ ...form, enabled: e.target.checked })} />

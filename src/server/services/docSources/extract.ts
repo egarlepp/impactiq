@@ -129,7 +129,8 @@ export function extractMarkdown(source: string, fileName: string): ExtractedDoc 
   for (const rawLine of body.split('\n')) {
     const line = rawLine.trimEnd()
     if (FENCE.test(line)) { inFence = !inFence; continue }
-    if (inFence) { lines.push(line); continue }
+    // A "# comment" inside a code block is code, not a heading: indented, it is never read as one.
+    if (inFence) { lines.push(headingOf(line) ? ` ${line}` : line); continue }
     if (MDX_IMPORT.test(line)) continue
     if (line.trimStart().startsWith(':::')) continue // admonition fences, their content is kept
     if (ONLY_A_TAG.test(line)) continue

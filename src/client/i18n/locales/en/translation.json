@@ -5004,7 +5004,7 @@
     },
     "doc_sources": {
       "title": "Documentation Sources",
-      "description": "Point ImpactIQ at a GitHub repository that holds product documentation. Its Markdown pages are copied here on a schedule and can be searched by word. Nothing on this page uses AI: copying and searching make no AI calls.",
+      "description": "Point ImpactIQ at a GitHub repository that holds product documentation, or at a website that publishes llms.txt. Its Markdown pages are copied here on a schedule and can be searched by word. Nothing on this page uses AI: copying and searching make no AI calls.",
       "count_one": "{{count}} source",
       "count_other": "{{count}} sources",
       "pages_one": "{{count}} page",
@@ -5013,12 +5013,12 @@
       "add_title": "Add a Documentation Source",
       "edit_title": "Edit Documentation Source",
       "empty": "No documentation sources yet.",
-      "empty_hint": "Add a GitHub repository with your product documentation. Public repositories need no token; a private one needs a read-only access token.",
+      "empty_hint": "Add a GitHub repository with your product documentation, or a documentation website that publishes llms.txt. Public repositories need no token; a private one needs a read-only access token.",
       "off": "Off",
       "token_saved": "Token saved",
       "token_saved_hint": "An access token is saved for this source. It is stored encrypted and never shown.",
       "sample": "Sample",
-      "sample_hint": "Sample content from Demo Data. It can be searched, and it is never copied from GitHub.",
+      "sample_hint": "Sample content from Demo Data. It can be searched, and it is never copied from anywhere.",
       "status": {
         "never": "Not copied yet",
         "running": "Copying",
@@ -5041,7 +5041,9 @@
         "too_many_files": "There are too many files to list at once. Add narrower folders to copy, such as docs/guides.",
         "unreachable": "GitHub could not be reached. Check the server's network access.",
         "interrupted": "The copy stopped before it finished, usually because the server restarted. Click Sync Now to run it again.",
-        "failed": "The copy failed. Click Sync Now to try again."
+        "failed": "The copy failed. Click Sync Now to try again.",
+        "no_llms_txt": "No llms-full.txt or llms.txt was found at that address. Check the address, or ask whether the site publishes one; many sites do not.",
+        "too_large": "The file is too large to copy. Point the source at the site's llms.txt file instead, or at a narrower docs folder."
       },
       "warn_failed_one": "{{count}} page could not be read; its earlier copy was kept.",
       "warn_failed_other": "{{count}} pages could not be read; their earlier copies were kept.",
@@ -5085,7 +5087,30 @@
       "field_enabled": "On: copy on schedule and include in searches",
       "delete_confirm_one": "Delete \"{{name}}\" and its {{count}} copied page? This can't be undone.",
       "delete_confirm_other": "Delete \"{{name}}\" and its {{count}} copied pages? This can't be undone.",
-      "last_try": "Last tried {{when}}"
+      "last_try": "Last tried {{when}}",
+      "field_kind": "Source Type",
+      "kind": {
+        "github": "GitHub repository",
+        "website": "Website (llms.txt)"
+      },
+      "kind_hint": {
+        "github": "Copies the Markdown pages of a repository.",
+        "website": "Copies the Markdown a site publishes for reading by tools: llms-full.txt when the site has it, otherwise the pages listed in llms.txt. Only public sites, no sign-in."
+      },
+      "kind_fixed": "The type of a source can't be changed. Add a new source for a different type.",
+      "field_website": "Website Address",
+      "field_website_hint": "The https address of the site or docs folder that holds llms.txt, such as docs.example.com, or the address of one .txt or .md file.",
+      "sync_error_website": {
+        "not_found": "The site could not find that address. Check the spelling.",
+        "forbidden": "The site refused access. Only public pages that need no sign-in can be copied.",
+        "rate_limited": "The site's request limit was reached. The copy will be tried again later.",
+        "unreachable": "The site could not be reached. Check the address and the server's network access."
+      },
+      "warn_limit_website": "{{matched}} pages matched, but only the first {{max}} were copied. Raise the page limit or leave some pages out.",
+      "warn_not_markdown_one": "{{count}} linked page has no Markdown version and was left out.",
+      "warn_not_markdown_other": "{{count}} linked pages have no Markdown version and were left out.",
+      "warn_off_site_one": "{{count}} link points to another site and was not followed.",
+      "warn_off_site_other": "{{count}} links point to other sites and were not followed."
     }
   },
   "nudge": {
@@ -5708,14 +5733,15 @@
       "wrapup_invalid": "That could not be added. Reload the page and try again.",
       "wrapup_no_activity": "This demo has no activity of yours to add to.",
       "wrapup_too_long": "The activity's notes would be too long. Shorten the notes or untick something.",
-      "doc_source_invalid": "Check the source: it needs a name, a repository, and either every product or at least one chosen product.",
+      "doc_source_invalid": "Check the source: it needs a name, a repository or website address, and either every product or at least one chosen product.",
       "doc_source_location": "Enter the repository as owner/name, or paste its GitHub address.",
       "doc_source_running": "This source is being copied right now. Try again when it has finished.",
       "doc_source_sample": "Sample sources from Demo Data can't be changed or copied. Delete it, or add your own source.",
       "ask_nothing": "Nothing was found to answer from. Try other words.",
       "brief_closed": "This demo is over, so a prep brief can no longer be written.",
       "brief_no_products": "Add at least one product to the demo before writing a brief.",
-      "brief_invalid": "That request for a prep brief is not valid."
+      "brief_invalid": "That request for a prep brief is not valid.",
+      "doc_source_website": "Enter the site's https address, such as docs.example.com. An address with a sign-in, a port or an IP number is not accepted."
     },
     "products": {
       "import_invalid": "Choose at least one item to import."
