@@ -30,6 +30,8 @@ export const AUDIT_ACTIONS = [
   'role_permissions.update',
   // v1.441.0: Admin → Scheduling's Clear on Recent runs (deletes every job run since v1.443.0).
   'job_runs.clear',
+  // v1.520.0: Admin → Scheduling's master pause (manual / automatic in Demo Mode).
+  'scheduling.pause',
   'integration.salesforce.save',
   'integration.microsoft.save',
   'integration.okta.save',

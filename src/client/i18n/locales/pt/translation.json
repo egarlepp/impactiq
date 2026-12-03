@@ -4017,7 +4017,30 @@
       "recent_clear_confirm": "Excluir todas as execuções? Todas as execuções são removidas permanentemente da tabela. Os cartões acima, a última execução de cada tarefa e as execuções com falha (7 d) recomeçam do zero.",
       "category_active": "{{n}} ativas",
       "category_inactive": "{{n}} inativas",
-      "category_active_title": "Ativas: ligadas e configuradas ({{active}}). Inativas: desligadas ou não configuradas ({{inactive}})."
+      "category_active_title": "Ativas: ligadas e configuradas ({{active}}). Inativas: desligadas ou não configuradas ({{inactive}}).",
+      "pause": {
+        "title": "Pausar tarefas agendadas",
+        "status_running": "As tarefas agendadas estão em execução.",
+        "status_manual": "As tarefas agendadas estão pausadas. O trabalho na fila, como a gravação no CRM, aguarda e é enviado quando você retomar.",
+        "status_demo": "As tarefas agendadas estão pausadas porque há dados de demonstração. O trabalho na fila, como a gravação no CRM, aguarda e é enviado quando a pausa terminar.",
+        "manual_since": "Pausado desde {{when}}",
+        "pause_now": "Pausar todas as tarefas",
+        "resume": "Retomar tarefas",
+        "auto_label": "Pausar automaticamente enquanto houver dados de demonstração",
+        "auto_hint_present": "Há dados de demonstração agora. As tarefas retomam sozinhas quando eles forem removidos (a menos que você também as tenha pausado manualmente).",
+        "auto_hint_absent": "Não há dados de demonstração agora. As tarefas pausam sozinhas quando eles são gerados e retomam quando são removidos.",
+        "what_pauses": "Uma pausa ignora cada execução agendada, incluindo a gravação no CRM e no Outlook, o envio de notas, as transcrições de chamadas, as cópias de documentação, os lembretes, os resumos e os webhooks de eventos. Executar agora ainda executa uma tarefa.",
+        "keeps_running": "Estas continuam durante uma pausa:",
+        "exempt": {
+          "sync_audit_cull": "remove linhas de registro antigas do banco de dados do próprio app",
+          "restart_scheduler": "uma reinicialização de manutenção que você agendou",
+          "password_expiry_enforcement": "a expiração de senha em 90 dias",
+          "refresh_criteriaiq_projects": "a conexão com o CriteriaIQ, que o modo de demonstração também usa"
+        },
+        "not_jobs": "As migrações do banco de dados rodam quando o servidor inicia e os backups são feitos em Backup e restauração, então uma pausa nunca os afeta.",
+        "row_paused": "Pausada",
+        "row_title": "Parada pela pausa no topo desta página"
+      }
     },
     "sync_history": {
       "description": "Cada tentativa de writeback do {{crm}} no tenant. Mantido por 30 dias; linhas mais antigas são removidas automaticamente a cada 6 horas.",
@@ -4200,6 +4223,8 @@
         "jobs_overdue": "{{count}} tarefa(s) pararam de rodar no horário: {{names}}",
         "jobs_failing": "{{count}} tarefa(s) falharam na última execução: {{names}}",
         "jobs_waiting": "{{count}} tarefa(s) aguardando configuração",
+        "jobs_paused_manual": "{{count}} tarefa(s) pausada(s) em Agendamento",
+        "jobs_paused_demo": "{{count}} tarefa(s) pausada(s) enquanto houver dados de demonstração",
         "jobs_disabled": "{{count}} tarefa(s) desligada(s)",
         "queues_none": "Nenhuma fila em uso",
         "queue_clear": "{{queue}}: nada aguardando",

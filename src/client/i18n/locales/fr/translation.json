@@ -4017,7 +4017,30 @@
       "recent_clear_confirm": "Supprimer toutes les exécutions ? Toutes les exécutions sont définitivement supprimées du tableau. Les cartes ci-dessus, la dernière exécution de chaque tâche et les exécutions en échec (7 j) repartent de zéro.",
       "category_active": "{{n}} actives",
       "category_inactive": "{{n}} inactives",
-      "category_active_title": "Actives : activées et configurées ({{active}}). Inactives : désactivées ou non configurées ({{inactive}})."
+      "category_active_title": "Actives : activées et configurées ({{active}}). Inactives : désactivées ou non configurées ({{inactive}}).",
+      "pause": {
+        "title": "Suspendre les tâches planifiées",
+        "status_running": "Les tâches planifiées s’exécutent.",
+        "status_manual": "Les tâches planifiées sont suspendues. Le travail en file d’attente, comme l’écriture dans le CRM, attend et sera envoyé à la reprise.",
+        "status_demo": "Les tâches planifiées sont suspendues car des données de démonstration sont présentes. Le travail en file d’attente, comme l’écriture dans le CRM, attend et sera envoyé à la fin de la suspension.",
+        "manual_since": "Suspendu depuis {{when}}",
+        "pause_now": "Suspendre toutes les tâches",
+        "resume": "Reprendre les tâches",
+        "auto_label": "Suspendre automatiquement tant que des données de démonstration sont présentes",
+        "auto_hint_present": "Des données de démonstration sont présentes. Les tâches reprennent d’elles-mêmes une fois qu’elles sont supprimées (sauf si vous les avez aussi suspendues à la main).",
+        "auto_hint_absent": "Aucune donnée de démonstration pour l’instant. Les tâches se suspendent d’elles-mêmes quand elles sont générées et reprennent quand elles sont supprimées.",
+        "what_pauses": "Une suspension saute chaque exécution planifiée, y compris l’écriture dans le CRM et Outlook, l’envoi des notes, les transcriptions d’appels, les copies de documentation, les rappels, les résumés et les webhooks d’événements. « Exécuter » lance quand même une tâche.",
+        "keeps_running": "Celles-ci continuent pendant une suspension :",
+        "exempt": {
+          "sync_audit_cull": "supprime les anciennes lignes de journal de la base de données de l’application",
+          "restart_scheduler": "un redémarrage de maintenance que vous avez planifié",
+          "password_expiry_enforcement": "l’expiration des mots de passe après 90 jours",
+          "refresh_criteriaiq_projects": "la connexion CriteriaIQ, que le mode démo utilise aussi"
+        },
+        "not_jobs": "Les migrations de la base de données s’exécutent au démarrage du serveur et les sauvegardes se font depuis Sauvegarde et restauration, donc une suspension ne les touche jamais.",
+        "row_paused": "Suspendu",
+        "row_title": "Retenu par la suspension en haut de cette page"
+      }
     },
     "sync_history": {
       "description": "Chaque tentative d'écriture vers {{crm}} dans le tenant. Conservée 30 jours ; les lignes plus anciennes sont supprimées automatiquement toutes les 6 heures.",
@@ -4200,6 +4223,8 @@
         "jobs_overdue": "{{count}} tâche(s) ne s'exécutent plus selon le planning : {{names}}",
         "jobs_failing": "{{count}} tâche(s) en échec lors de la dernière exécution : {{names}}",
         "jobs_waiting": "{{count}} tâche(s) en attente de configuration",
+        "jobs_paused_manual": "{{count}} tâche(s) suspendue(s) dans Planification",
+        "jobs_paused_demo": "{{count}} tâche(s) suspendue(s) tant que des données de démonstration sont présentes",
         "jobs_disabled": "{{count}} tâche(s) désactivée(s)",
         "queues_none": "Aucune file d'attente utilisée",
         "queue_clear": "{{queue}} : rien en attente",

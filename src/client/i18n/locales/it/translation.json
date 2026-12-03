@@ -4037,7 +4037,30 @@
       "recent_clear_confirm": "Eliminare tutte le esecuzioni? Tutte le esecuzioni vengono rimosse definitivamente dalla tabella. Le schede in alto, l'ultima esecuzione di ogni job e le esecuzioni non riuscite (7 g) ripartono da zero.",
       "category_active": "{{n}} attivi",
       "category_inactive": "{{n}} inattivi",
-      "category_active_title": "Attivi: accesi e configurati ({{active}}). Inattivi: spenti o non configurati ({{inactive}})."
+      "category_active_title": "Attivi: accesi e configurati ({{active}}). Inattivi: spenti o non configurati ({{inactive}}).",
+      "pause": {
+        "title": "Sospendi i processi pianificati",
+        "status_running": "I processi pianificati sono in esecuzione.",
+        "status_manual": "I processi pianificati sono sospesi. Il lavoro in coda, come la scrittura nel CRM, attende e viene inviato alla ripresa.",
+        "status_demo": "I processi pianificati sono sospesi perché sono presenti dati demo. Il lavoro in coda, come la scrittura nel CRM, attende e viene inviato al termine della sospensione.",
+        "manual_since": "Sospeso dal {{when}}",
+        "pause_now": "Sospendi tutti i processi",
+        "resume": "Riprendi i processi",
+        "auto_label": "Sospendi automaticamente finché sono presenti dati demo",
+        "auto_hint_present": "Ora sono presenti dati demo. I processi riprendono da soli quando vengono rimossi (a meno che non li abbia sospesi anche a mano).",
+        "auto_hint_absent": "Al momento non ci sono dati demo. I processi si sospendono da soli quando vengono generati e riprendono quando vengono rimossi.",
+        "what_pauses": "Una sospensione salta ogni esecuzione pianificata, compresa la scrittura nel CRM e in Outlook, l’invio delle note, le trascrizioni delle chiamate, le copie della documentazione, i promemoria, i riepiloghi e i webhook degli eventi. Esegui ora avvia comunque un processo.",
+        "keeps_running": "Questi continuano durante una sospensione:",
+        "exempt": {
+          "sync_audit_cull": "elimina le vecchie righe di log dal database dell’app",
+          "restart_scheduler": "un riavvio di manutenzione che hai pianificato",
+          "password_expiry_enforcement": "la scadenza delle password dopo 90 giorni",
+          "refresh_criteriaiq_projects": "la connessione a CriteriaIQ, usata anche dalla modalità demo"
+        },
+        "not_jobs": "Le migrazioni del database vengono eseguite all’avvio del server e i backup si fanno da Backup e ripristino, quindi una sospensione non li riguarda mai.",
+        "row_paused": "Sospeso",
+        "row_title": "Fermato dalla sospensione in cima a questa pagina"
+      }
     },
     "sync_history": {
       "description": "Ogni tentativo di writeback su {{crm}} nel tenant. Conservato per 30 giorni; le righe più vecchie vengono rimosse automaticamente ogni 6 ore.",
@@ -4220,6 +4243,8 @@
         "jobs_overdue": "{{count}} processo/i non vengono più eseguiti secondo la pianificazione: {{names}}",
         "jobs_failing": "{{count}} processo/i non riusciti all'ultima esecuzione: {{names}}",
         "jobs_waiting": "{{count}} processo/i in attesa di configurazione",
+        "jobs_paused_manual": "{{count}} processo/i sospeso/i in Pianificazione",
+        "jobs_paused_demo": "{{count}} processo/i sospeso/i finché sono presenti dati demo",
         "jobs_disabled": "{{count}} processo/i disattivato/i",
         "queues_none": "Nessuna coda in uso",
         "queue_clear": "{{queue}}: niente in attesa",

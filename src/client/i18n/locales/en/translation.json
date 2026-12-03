@@ -4037,7 +4037,30 @@
       "recent_clear_confirm": "Delete every job run? This permanently removes all runs from the table. The cards above, each job's Last run and Failed Runs (7d) start over.",
       "category_active": "{{n}} active",
       "category_inactive": "{{n}} inactive",
-      "category_active_title": "Active: turned on and set up ({{active}}). Inactive: turned off or not set up ({{inactive}})."
+      "category_active_title": "Active: turned on and set up ({{active}}). Inactive: turned off or not set up ({{inactive}}).",
+      "pause": {
+        "title": "Pause scheduled jobs",
+        "status_running": "Scheduled jobs are running.",
+        "status_manual": "Scheduled jobs are paused. Queued work, such as CRM write-back, waits and is sent once you resume.",
+        "status_demo": "Scheduled jobs are paused because Demo Data is present. Queued work, such as CRM write-back, waits and is sent once the pause ends.",
+        "manual_since": "Paused since {{when}}",
+        "pause_now": "Pause All Jobs",
+        "resume": "Resume Jobs",
+        "auto_label": "Pause automatically while Demo Data is present",
+        "auto_hint_present": "Demo Data is present now. Jobs resume on their own once it is removed (unless you also paused them by hand).",
+        "auto_hint_absent": "No Demo Data right now. Jobs pause on their own when it is generated and resume when it is removed.",
+        "what_pauses": "A pause skips every scheduled run, including CRM and Outlook write-back, note pushes, call transcripts, documentation copies, nudges, digests and event webhooks. Run Now still runs a job.",
+        "keeps_running": "These keep running during a pause:",
+        "exempt": {
+          "sync_audit_cull": "cleans up old log rows in the app’s own database",
+          "restart_scheduler": "a maintenance restart you scheduled",
+          "password_expiry_enforcement": "the 90-day password expiry",
+          "refresh_criteriaiq_projects": "the CriteriaIQ connection, which Demo Mode uses too"
+        },
+        "not_jobs": "Database migrations run when the server starts and backups are taken from Backup & Restore, so a pause never affects them.",
+        "row_paused": "Paused",
+        "row_title": "Held by the pause at the top of this page"
+      }
     },
     "sync_history": {
       "description": "Every {{crm}} write-back attempt across the tenant. Retained for the last 30 days; older rows are culled automatically every 6 hours.",
@@ -4220,6 +4243,8 @@
         "jobs_overdue": "{{count}} job(s) stopped running on schedule: {{names}}",
         "jobs_failing": "{{count}} job(s) failed on their last run: {{names}}",
         "jobs_waiting": "{{count}} job(s) waiting for setup",
+        "jobs_paused_manual": "{{count}} job(s) paused on Scheduling",
+        "jobs_paused_demo": "{{count}} job(s) paused while Demo Data is present",
         "jobs_disabled": "{{count}} job(s) turned off",
         "queues_none": "No queues in use",
         "queue_clear": "{{queue}}: nothing waiting",

@@ -10,6 +10,8 @@ import { getEmailIntegrationConfig, getMsIntegrationConfig, getSfIntegrationConf
 import { getJobHeartbeats, type JobHeartbeat } from '../jobs/scheduler.js'
 import { jobAppliesToCrm } from '../jobs/jobCrm.js'
 import { JOB_NEEDS, jobWaitingFor, resolveSetupNeed } from '../jobs/jobReadiness.js'
+import { getJobPauseState } from '../jobs/jobPause.js'
+import { isPauseExempt, type JobPauseReason } from '../../../shared/jobPause.js'
 import { getMigrationStatus } from './migrations.js'
 import { countUsersNeedingReconnect, getIntegrationStatuses, type IntegrationCallStatus } from './integrationStatus.js'
 import { getReadinessCalls } from './readiness.js'
@@ -178,6 +180,9 @@ interface JobContext {
   liveKeys: string[]
   disabledKeys: Set<string>
   waitingKeys: Set<string>
+  // v1.520.0: jobs held by Scheduling's master pause, and why.
+  pausedKeys: Set<string>
+  pausedBy: JobPauseReason | null
   latest: Map<string, LatestRun>
 }
 
@@ -188,8 +193,11 @@ async function jobContext(): Promise<JobContext> {
   const disabledKeys = new Set(configRows.filter((c) => c.enabled === false).map((c) => c.jobKey))
   const waitingKeys = new Set<string>()
   for (const k of registered) if (await jobWaitingFor(k, crm)) waitingKeys.add(k)
-  const liveKeys = registered.filter((k) => !disabledKeys.has(k) && !waitingKeys.has(k))
-  return { crm, liveKeys, disabledKeys, waitingKeys, latest: await latestRuns(liveKeys) }
+  const runnable = registered.filter((k) => !disabledKeys.has(k) && !waitingKeys.has(k))
+  const pausedBy = await getJobPauseState().then((p) => p.pausedBy, () => null)
+  const pausedKeys = new Set(pausedBy ? runnable.filter((k) => !isPauseExempt(k)) : [])
+  const liveKeys = runnable.filter((k) => !pausedKeys.has(k))
+  return { crm, liveKeys, disabledKeys, waitingKeys, pausedKeys, pausedBy, latest: await latestRuns(liveKeys) }
 }
 
 // ─── Tiles ──────────────────────────────────────────────────────────────
@@ -258,6 +266,7 @@ async function jobsTile(ctx: JobContext, now: number): Promise<HealthTile> {
   if (overdue.length > 0) lines.push(line('jobs_overdue', 'error', { count: overdue.length, names: overdue.join(', ') }))
   if (failing.length > 0) lines.push(line('jobs_failing', 'warning', { count: failing.length, names: failing.join(', ') }))
   if (overdue.length === 0 && failing.length === 0) lines.push(line('jobs_ok', 'ok', { count: ctx.liveKeys.length }))
+  if (ctx.pausedBy) lines.push(line(ctx.pausedBy === 'manual' ? 'jobs_paused_manual' : 'jobs_paused_demo', 'warning', { count: ctx.pausedKeys.size }))
   if (ctx.waitingKeys.size > 0) lines.push(line('jobs_waiting', 'off', { count: ctx.waitingKeys.size }))
   if (ctx.disabledKeys.size > 0) {
     const disabledHere = [...heartbeats.keys()].filter((k) => ctx.disabledKeys.has(k) && jobAppliesToCrm(k, ctx.crm)).length
@@ -284,7 +293,7 @@ function queueLines(queue: string, q: QueueFacts): HealthLine[] {
 // A queue whose worker can't run (disabled, or its integration isn't set up)
 // still collects work; that's worth a warning even when it's young.
 function workerBlocked(ctx: JobContext, jobKey: string): boolean {
-  return ctx.disabledKeys.has(jobKey) || ctx.waitingKeys.has(jobKey)
+  return ctx.disabledKeys.has(jobKey) || ctx.waitingKeys.has(jobKey) || ctx.pausedKeys.has(jobKey)
 }
 
 async function crmWritebackFacts(ctx: JobContext, now: number): Promise<QueueFacts> {

@@ -17,6 +17,7 @@ import { logAudit } from '../services/audit/log.js'
 import { encryptionKeyCheck } from '../services/config/crypto.js'
 import { reloadIntegrationConfigs } from '../services/config/integrations.js'
 import { clearAiCache } from '../services/ai/providers.js'
+import { clearJobPauseCache } from '../services/jobs/jobPause.js'
 import { loadAuthPolicy } from '../services/config/auth-policy.js'
 import { loadRateLimitSettings } from '../services/config/rate-limit-config.js'
 import { clearCrmFeaturesCache } from '../services/crm/features.js'
@@ -257,6 +258,7 @@ backupRouter.post('/import/:token/apply', async (req, res) => {
     clearEvaluationSourceCache()
     clearCriteriaIqCache()
     clearAiCache()
+    clearJobPauseCache()
     await Promise.allSettled([reloadIntegrationConfigs(), loadAuthPolicy(), loadRateLimitSettings()])
     // Every session was removed by the restore — the caller included. The
     // client sends them to the sign-in page next.
