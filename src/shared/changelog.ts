@@ -15,6 +15,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.519.1',
+    date: '2026-12-03',
+    highlights: [
+      { category: 'improvement', text: 'Admin → Integrations: the Microsoft Graph card now says it also serves Microsoft Teams meeting transcripts, and lists the two permissions to add to the same app registration.' },
+    ],
+  },
+  {
     version: '1.519.0',
     date: '2026-12-03',
     highlights: [

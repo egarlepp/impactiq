@@ -425,7 +425,7 @@ export default function Setup() {
       }
     }
     if (msClientId && msClientSecret && msTenantId) {
-      lines.push('', '# Microsoft Graph (Outlook)')
+      lines.push('', '# Microsoft Graph (Outlook, Teams)')
       lines.push(`MS_CLIENT_ID=${msClientId}`)
       lines.push(`MS_CLIENT_SECRET=${msClientSecret}`)
       lines.push(`MS_TENANT_ID=${msTenantId}`)

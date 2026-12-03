@@ -2375,8 +2375,8 @@
         "internal_domains_hint": "Comma-separated list. Attendees whose email domain matches are treated as internal and skipped when suggesting Accounts/Opportunities from meeting attendees."
       },
       "microsoft": {
-        "name": "Microsoft Graph (Outlook)",
-        "description": "Outlook calendar panel in the weekly view. Users see their calendar events and can pre-fill activity forms by clicking events.",
+        "name": "Microsoft Graph (Outlook, Teams)",
+        "description": "Outlook calendar panel in the weekly view. Users see their calendar events and can pre-fill activity forms by clicking events. The same connection reads Microsoft Teams meeting transcripts when Teams is the Call Transcripts provider.",
         "vars": "MS_CLIENT_ID · MS_CLIENT_SECRET · MS_TENANT_ID",
         "app_only_label": "Enable application-level (any-mailbox) calendar access",
         "app_only_hint": "Required so admins can see another team member's real Outlook calendar in the person switcher. Grants tenant-wide Calendars.Read to this app registration. See",
@@ -2387,7 +2387,9 @@
         "writeback_title": "Calendar write-back (optional)",
         "writeback_hint": "To let users write their logged activities back to their own Outlook calendar, grant the delegated Calendars.ReadWrite permission on the Azure app registration. Users must reconnect Outlook after this is added, then opt in under Settings → Connections. Reading calendars works with Calendars.Read alone.",
         "internal_domains_label": "Internal email domains (write-back invites)",
-        "internal_domains_hint": "Comma-separated. Attendees at these domains get a real Outlook invite when an activity is written back; everyone else is added to the event description only. Leave blank to use each user’s own login-email domain."
+        "internal_domains_hint": "Comma-separated. Attendees at these domains get a real Outlook invite when an activity is written back; everyone else is added to the event description only. Leave blank to use each user’s own login-email domain.",
+        "teams_title": "Teams meeting transcripts (optional)",
+        "teams_hint": "To read Microsoft Teams meeting transcripts, add these delegated permissions to the same Azure app registration and grant admin consent: {{permissions}}. Then choose Microsoft Teams on the Call Transcripts card and have users reconnect Outlook. ImpactIQ only asks for these permissions while Teams is the chosen provider."
       },
       "smtp": {
         "name": "Email Configuration",
@@ -5188,7 +5190,7 @@
     },
     "step7": {
       "title": "Microsoft Graph / Outlook (Optional)",
-      "description": "Connect an Azure AD app registration to enable the Outlook calendar panel in the weekly view.",
+      "description": "Connect an Azure AD app registration to enable the Outlook calendar panel in the weekly view. The same app registration can later read Microsoft Teams meeting transcripts.",
       "client_id_label": "Application (Client) ID",
       "client_secret_label": "Client Secret Value",
       "tenant_id_label": "Directory (Tenant) ID",
