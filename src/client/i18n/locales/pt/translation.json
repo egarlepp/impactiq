@@ -6631,8 +6631,12 @@
       "hours_week": "Horas nesta semana",
       "quarter_value": "Demos: {{count}} · {{hours}}",
       "quarter": "Este trimestre",
-      "pipeline_week": "Pipeline influenciado nesta semana",
-      "pipeline_week_hint": "ACV das oportunidades por trás das demos realizadas nesta semana. Uma oportunidade com várias demos é contada uma vez."
+      "pipeline_week": "Pipeline influenciado com demos nesta semana",
+      "pipeline_week_hint": "ACV das oportunidades abertas com demos realizadas nesta semana. Ganhas, perdidas e canceladas ficam de fora. Uma oportunidade com várias demos é contada uma vez.",
+      "pipeline_week_hint_hubspot": "ACV dos Deals abertos com demos realizadas nesta semana. Ganhos, perdidos e cancelados ficam de fora. Um Deal com várias demos é contado uma vez.",
+      "revenue_month": "Receita impactada neste mês",
+      "revenue_month_hint": "ACV das oportunidades com demos ganhas neste mês, pela data de fechamento no {{crm}}. Uma oportunidade com várias demos é contada uma vez.",
+      "revenue_month_hint_hubspot": "ACV dos Deals com demos ganhos neste mês, pela data de fechamento no {{crm}}. Um Deal com várias demos é contado uma vez."
     },
     "tabs": {
       "overview": "Visão geral",

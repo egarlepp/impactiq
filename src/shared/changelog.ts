@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.522.0',
+    date: '2026-12-03',
+    highlights: [
+      { category: 'feature', text: 'Demos: a new Revenue Impacted metric card shows this month\'s closed won value: the ACV of the Opportunities (or HubSpot Deals) with a demo done that closed won this month, by their close date. Each one counts once.' },
+      { category: 'improvement', text: 'Demos: Pipeline Influenced now counts open Opportunities and Deals only, leaving out Closed Won, Closed Lost and Cancelled, and its card reads "Pipeline influenced with Demos this week".' },
+    ],
+  },
+  {
     version: '1.521.0',
     date: '2026-12-03',
     highlights: [

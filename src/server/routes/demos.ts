@@ -174,10 +174,20 @@ async function productRefs(demoIds: readonly string[]): Promise<Map<string, Demo
  * one. The key tells two demos on the same Opportunity apart from two
  * Opportunities without sending the CRM id: ids stay on the activity.
  */
-function pipelineOf(a: { whatType: string | null; whatId: string | null; acv: string | null }): DemoPipeline | null {
+function pipelineOf(a: {
+  whatType: string | null; whatId: string | null; acv: string | null
+  isClosed: boolean | null; isWon: boolean | null; closeDate: string | null; formCloseDate: string | null
+}): DemoPipeline | null {
   const acv = Number(a.acv)
   if (a.whatType !== 'Opportunity' || !a.whatId || !Number.isFinite(acv) || acv <= 0) return null
-  return { acv, key: createHash('sha256').update(a.whatId).digest('hex').slice(0, 16) }
+  // The CRM's own flags (Salesforce IsClosed/IsWon, HubSpot hs_is_closed/hs_is_closed_won), kept by the snapshot refresh.
+  const stage = a.isWon ? 'won' : a.isClosed ? 'lost' : 'open'
+  return {
+    acv,
+    key: createHash('sha256').update(a.whatId).digest('hex').slice(0, 16),
+    stage,
+    closeDate: (a.closeDate ?? a.formCloseDate)?.slice(0, 10) ?? null,
+  }
 }
 
 async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary[]> {
@@ -191,6 +201,8 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
       whatType: activities.crmWhatType, whatName: activities.crmWhatName, accountName: activities.crmAccountName,
       subtypeId: activities.subtypeId, subtypeName: activities.subtypeName,
       whatId: activities.crmWhatId, acv: activities.acv, repName: activities.crmOppOwnerName,
+      isClosed: activities.crmIsClosed, isWon: activities.crmIsWon,
+      closeDate: activities.crmOppCloseDate, formCloseDate: activities.oppCloseDate,
     }).from(activities).where(inArray(activities.id, activityIds)),
   ])
   const ownerName = new Map(owners.map((o) => [o.id, o.name]))
