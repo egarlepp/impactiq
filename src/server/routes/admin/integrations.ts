@@ -913,6 +913,35 @@ integrationsRoutes.post('/integrations/gong/index-calls', requireAppAdmin, async
   }
 })
 
+// Microsoft Teams transcripts (services/teams/): no key of its own, it reads
+// through each person's Microsoft connection. One setting: automatic linking.
+async function teamsTranscriptsSummary(userId: string): Promise<import('../../../shared/teamsTranscripts.js').TeamsTranscriptsSummary> {
+  const { getMsIntegrationConfig } = await import('../../services/config/integrations.js')
+  const { getTeamsTranscriptsConfig } = await import('../../services/teams/config.js')
+  const { getTeamsIndexStatus } = await import('../../services/teams/transcripts.js')
+  const { teamsAccessOf, teamsAccessToken } = await import('../../services/teams/client.js')
+  const status = await getTeamsIndexStatus()
+  return {
+    microsoftConfigured: getMsIntegrationConfig() !== null,
+    autoLink: (await getTeamsTranscriptsConfig()).autoLink,
+    myAccess: teamsAccessOf(await teamsAccessToken(userId)),
+    ...status,
+  }
+}
+
+integrationsRoutes.get('/integrations/teams-transcripts', requireAppAdmin, async (req, res) => {
+  res.json({ data: await teamsTranscriptsSummary(req.user!.id), error: null, meta: {} })
+})
+
+integrationsRoutes.put('/integrations/teams-transcripts', requireAppAdmin, async (req, res) => {
+  const parsed = z.object({ autoLink: z.boolean() }).safeParse(req.body)
+  if (!parsed.success) { res.status(400).json({ data: null, error: 'errors.validation', meta: {} }); return }
+  const { saveTeamsTranscriptsConfig } = await import('../../services/teams/config.js')
+  await saveTeamsTranscriptsConfig({ autoLink: parsed.data.autoLink })
+  await logAudit(req, { action: 'integration.teams_transcripts.save', targetType: 'integration', targetId: 'teams_transcripts', meta: { autoLink: parsed.data.autoLink } })
+  res.json({ data: await teamsTranscriptsSummary(req.user!.id), error: null, meta: {} })
+})
+
 // Per-team "Leaders can read transcripts" (decided question 1).
 integrationsRoutes.get('/integrations/gong/transcript-access', requireAppAdmin, async (_req, res) => {
   const { teams } = await import('../../../../drizzle/schema.js')

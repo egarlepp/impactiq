@@ -9,6 +9,7 @@ import { Spinner } from '../ui/spinner.js'
 import { CollapsibleCard } from './CollapsibleCard.js'
 import { GongConnectionCard } from './GongConnectionCard.js'
 import { GranolaConnectionCard } from './GranolaConnectionCard.js'
+import { TeamsTranscriptsCard } from './TeamsTranscriptsCard.js'
 import { setTranscriptProviderState } from '../../store/transcriptProvider.js'
 import {
   TRANSCRIPT_PROVIDER_IDS, isTranscriptProviderId, transcriptProviderName, type TranscriptProviderId, type TranscriptProviderState,
@@ -104,7 +105,9 @@ export function CallTranscriptsCard() {
           </p>
           {active === 'granola'
             ? <GranolaConnectionCard key="granola" onChange={() => { void load() }} />
-            : <GongConnectionCard key="gong" />}
+            : active === 'teams'
+              ? <TeamsTranscriptsCard key="teams" />
+              : <GongConnectionCard key="gong" />}
         </>
       )}
     </CollapsibleCard>

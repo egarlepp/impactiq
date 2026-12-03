@@ -11,7 +11,7 @@
 // errors.gong.* / errors.granola.*, its jobs and health lines) keeps the
 // literal name: it is about that product whichever provider is active.
 
-export const TRANSCRIPT_PROVIDER_IDS = ['gong', 'granola'] as const
+export const TRANSCRIPT_PROVIDER_IDS = ['gong', 'granola', 'teams'] as const
 export type TranscriptProviderId = (typeof TRANSCRIPT_PROVIDER_IDS)[number]
 
 export const DEFAULT_TRANSCRIPT_PROVIDER: TranscriptProviderId = 'gong'
@@ -19,6 +19,7 @@ export const DEFAULT_TRANSCRIPT_PROVIDER: TranscriptProviderId = 'gong'
 const TRANSCRIPT_PROVIDER_NAMES: Record<TranscriptProviderId, string> = {
   gong: 'Gong',
   granola: 'Granola',
+  teams: 'Microsoft Teams',
 }
 
 export function transcriptProviderName(provider: TranscriptProviderId): string {
@@ -47,6 +48,11 @@ export const GRANOLA_CALL_PREFIX = 'granola-'
 // A Granola note id is "not_" plus 14 letters or digits.
 export const GRANOLA_NOTE_ID_RX = /^not_[a-zA-Z0-9]{14}$/
 export const GRANOLA_CALL_ID_RX = /^granola-not_[a-zA-Z0-9]{14}$/
+// A Teams call id is "teams-" plus a hash of the meeting and the transcript
+// (services/teams/transcripts.ts); the Graph ids themselves stay on the
+// index row.
+export const TEAMS_CALL_PREFIX = 'teams-'
+export const TEAMS_CALL_ID_RX = /^teams-[a-f0-9]{32}$/
 export const GONG_CALL_ID_RX = /^\d{1,30}$/
 
 export type CallSource = TranscriptProviderId | 'demo'
@@ -54,6 +60,7 @@ export type CallSource = TranscriptProviderId | 'demo'
 export function callSourceOf(callId: string): CallSource {
   if (callId.startsWith(DEMO_CALL_PREFIX)) return 'demo'
   if (callId.startsWith(GRANOLA_CALL_PREFIX)) return 'granola'
+  if (callId.startsWith(TEAMS_CALL_PREFIX)) return 'teams'
   return 'gong'
 }
 
@@ -69,7 +76,9 @@ export function granolaNoteIdOf(callId: string): string | null {
 
 // A call id a person may ask to link under this provider.
 export function isLinkableCallId(provider: TranscriptProviderId, callId: string): boolean {
-  return provider === 'granola' ? GRANOLA_CALL_ID_RX.test(callId) : GONG_CALL_ID_RX.test(callId)
+  if (provider === 'granola') return GRANOLA_CALL_ID_RX.test(callId)
+  if (provider === 'teams') return TEAMS_CALL_ID_RX.test(callId)
+  return GONG_CALL_ID_RX.test(callId)
 }
 
 // GET /api/gong/provider and the Call Transcripts card.

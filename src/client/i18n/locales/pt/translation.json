@@ -2496,6 +2496,29 @@
         "index_summary_one": "{{count}} nota no índice, última leitura {{when}}.",
         "index_summary_other": "{{count}} notas no índice, última leitura {{when}}.",
         "index_none": "Ainda não lido. A primeira passagem começa em alguns minutos."
+      },
+      "teams_transcripts": {
+        "title": "Microsoft Teams",
+        "description": "Transcrições de reuniões do Microsoft Teams, associadas às atividades registradas a partir delas.",
+        "privacy_note": "O ImpactIQ lê uma transcrição do Teams pela conexão da Microsoft que cada pessoa já tem para o Outlook, portanto só alcança reuniões que essa pessoa organizou ou para as quais foi convidada. Uma reunião marcada como Particular ou Confidencial nunca é consultada. Depois, o ImpactIQ decide quem vê uma transcrição: o proprietário da atividade, as pessoas da reunião e os administradores do aplicativo, além dos líderes das equipes que permitem.",
+        "needs_microsoft": "Configure primeiro a integração da Microsoft (cartão Microsoft nesta página). As transcrições do Teams usam o mesmo registro de aplicativo.",
+        "setup_title": "O que precisa estar pronto",
+        "setup_permissions": "Um administrador do Microsoft 365 adiciona estas permissões delegadas do Microsoft Graph ao registro de aplicativo e concede o consentimento de administrador: {{permissions}}.",
+        "setup_reconnect": "Todos reconectam o Outlook uma vez em Minhas configurações, para que a conexão receba as novas permissões. Até lá, as reuniões dessa pessoa são ignoradas.",
+        "setup_transcribe": "A transcrição precisa estar ativada na própria reunião do Teams. Uma reunião que ninguém transcreveu não tem transcrição para encontrar.",
+        "access_title": "Conexões",
+        "access_granted": "Sua própria conexão da Microsoft tem a permissão de transcrição.",
+        "access_missing": "Sua própria conexão da Microsoft ainda não tem a permissão de transcrição. Reconecte o Outlook em Minhas configurações após o consentimento de administrador.",
+        "access_not_connected": "Você não conectou o Outlook, então suas próprias reuniões não podem ser verificadas.",
+        "access_unknown": "Não foi possível verificar a permissão de transcrição na sua própria conexão da Microsoft.",
+        "connected_users_one": "{{count}} pessoa conectou o Outlook.",
+        "connected_users_other": "{{count}} pessoas conectaram o Outlook.",
+        "index_title": "Busca de transcrições",
+        "index_hint": "A cada 15 minutos, o ImpactIQ procura a transcrição de cada reunião do Teams encerrada nas últimas duas semanas e continua procurando por dois dias após uma reunião, pois o Teams pode demorar para publicá-la. Apenas títulos, horários e participantes são guardados; o texto da transcrição é buscado quando alguém a abre.",
+        "index_summary_one": "{{count}} transcrição encontrada até agora, última busca {{when}}.",
+        "index_summary_other": "{{count}} transcrições encontradas até agora, última busca {{when}}.",
+        "index_none": "Ainda não executado. A primeira passagem começa em alguns minutos.",
+        "auto_link_hint": "Uma transcrição é vinculada à atividade registrada a partir da mesma reunião do calendário. Uma chamada que alguém desvinculou nunca é vinculada de novo."
       }
     },
     "team_assignment": {
@@ -3924,7 +3947,8 @@
         "email_or_slack": "Aguardando e-mail ou Slack (Admin → Integrações).",
         "event_webhooks": "Aguardando um webhook de eventos ativo (Admin → Integrações → Webhooks de eventos).",
         "gong": "Aguardando o Gong ser conectado e escolhido como provedor (Admin → Integrações → Transcrições de chamadas).",
-        "granola": "Aguardando o Granola ser conectado e escolhido como provedor (Admin → Integrações → Transcrições de chamadas)."
+        "granola": "Aguardando o Granola ser conectado e escolhido como provedor (Admin → Integrações → Transcrições de chamadas).",
+        "teams_transcripts": "Aguardando a integração da Microsoft ser configurada e o Microsoft Teams ser escolhido como provedor (Admin → Integrações → Transcrições de chamadas)."
       },
       "col_job": "Tarefa",
       "col_cadence": "Cadência",
@@ -5659,6 +5683,12 @@
       "not_configured": "{{transcriptProvider}} não está conectado.",
       "not_ready": "{{transcriptProvider}} ainda não tem uma transcrição desta chamada. Tente novamente mais tarde.",
       "unreachable": "Não foi possível acessar {{transcriptProvider}}."
+    },
+    "teams_transcripts": {
+      "not_connected": "O Outlook não está conectado para a pessoa a quem esta reunião pertence.",
+      "no_permission": "A Microsoft recusou a solicitação. A permissão de transcrição precisa do consentimento de um administrador, e a pessoa deve reconectar o Outlook depois.",
+      "rate_limited": "O limite de solicitações da Microsoft foi atingido. Tente novamente em um minuto.",
+      "unreachable": "Não foi possível acessar o Microsoft Teams."
     }
   },
   "updates": {

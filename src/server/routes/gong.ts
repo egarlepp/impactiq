@@ -23,6 +23,8 @@ import { GongError } from '../services/gong/client.js'
 import { callScopeFor, DEMO_GONG_CALL_ID_RX, gongReadinessForTeam, isGongAvailable } from '../services/gong/demo.js'
 import { callSourceOf, isLinkableCallId, type TranscriptProviderId } from '../../shared/transcriptProvider.js'
 import { GranolaError } from '../services/granola/client.js'
+import { TeamsError } from '../services/teams/client.js'
+import { checkActivityMeetingNow } from '../services/teams/transcripts.js'
 import { granolaSpeakerParties } from '../services/granola/transcripts.js'
 import { getActiveTranscriptProvider } from '../services/transcripts/provider.js'
 import { getGongIdentities, isOnCall, mergeIdentities, onCallCondition, type GongIdentity } from '../services/gong/identity.js'
@@ -168,7 +170,7 @@ function notFound(res: import('express').Response): void {
 }
 
 function gongFailure(res: import('express').Response, err: unknown): void {
-  const code = err instanceof GongError || err instanceof GranolaError ? err.code : 'errors.transcripts.unreachable'
+  const code = err instanceof GongError || err instanceof GranolaError || err instanceof TeamsError ? err.code : 'errors.transcripts.unreachable'
   res.status(502).json({ data: null, error: code, meta: {} })
 }
 
@@ -262,6 +264,8 @@ gongRouter.get('/activities/:id/suggestions', async (req, res) => {
   if (!act) return notFound(res)
   const { owner, both } = await searchIdentity(callerId, act.userId)
   const outlookEventIds = outlookIdsOf(act)
+  // Teams has no index to wait for: look this activity's own meeting up now.
+  if (!act.demo && act.provider === 'teams') await checkActivityMeetingNow({ userId: act.userId, outlookEventIds })
   const near = and(
     gte(gongCalls.startedAt, new Date(act.startDatetime.getTime() - DAY_MS)),
     lte(gongCalls.startedAt, new Date(act.endDatetime.getTime() + DAY_MS)),
@@ -404,6 +408,8 @@ gongRouter.get('/activities/:id/calls/:callId/transcript', async (req, res) => {
   let parties = ((call?.parties ?? []) as GongParty[])
   // Granola names speakers in the transcript itself, not on the note.
   if (callSourceOf(callId) === 'granola') parties = granolaSpeakerParties(parties, transcript.monologues, call?.primaryUserId ?? null)
+  // Teams names speakers in the transcript too; matched to attendees by name.
+  if (callSourceOf(callId) === 'teams') parties = granolaSpeakerParties(parties, transcript.monologues, null)
   const known = parties.length === 0 ? [] : await db.select({ email: users.email }).from(users)
     .where(sql`lower(${users.email}) = ANY(${textArray(parties.map((p) => p.email?.toLowerCase()).filter((e): e is string => !!e))})`)
   const knownEmails = new Set(known.map((k) => k.email.toLowerCase()))

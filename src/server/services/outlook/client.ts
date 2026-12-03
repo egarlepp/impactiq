@@ -62,7 +62,9 @@ async function getAccessToken(userId: string): Promise<string | null> {
     const refreshToken = decryptToken(integration.refreshTokenEncrypted)
     let refreshed: Awaited<ReturnType<typeof refreshAccessToken>>
     try {
-      refreshed = await refreshAccessToken(refreshToken)
+      // v1.519.0: on Teams, keep whatever the person consented to.
+      const { getActiveTranscriptProvider } = await import('../transcripts/provider.js')
+      refreshed = await refreshAccessToken(refreshToken, { allGranted: (await getActiveTranscriptProvider()) === 'teams' })
     } catch (err) {
       // App Health counts this user as needing to reconnect Outlook.
       await markUserIntegrationFailed(integration.id, err)
@@ -119,6 +121,9 @@ export interface GraphCalendarEvent {
   // owner's OWN calendar, Graph returns full details regardless of
   // sensitivity; it's purely a signal the calling code has to act on.
   sensitivity?: string
+  // v1.519.0: the join link of a Microsoft Teams meeting, kept so its
+  // transcripts can be found later (services/teams/). Server only.
+  onlineMeetingUrl?: string
 }
 
 interface GraphAttendeeRaw {
@@ -143,6 +148,9 @@ interface GraphEventRaw {
   isCancelled?: boolean
   responseStatus?: { response?: string }
   sensitivity?: string
+  isOnlineMeeting?: boolean
+  onlineMeetingProvider?: string
+  onlineMeeting?: { joinUrl?: string } | null
 }
 
 interface GraphCalendarViewResponse {
@@ -168,7 +176,7 @@ export async function fetchCalendarEvents(
     endDateTime: endIso,
     '$top': '100',
     '$orderby': 'start/dateTime',
-    '$select': 'id,subject,bodyPreview,isAllDay,start,end,location,attendees,organizer,type,seriesMasterId,showAs,isCancelled,responseStatus,sensitivity',
+    '$select': 'id,subject,bodyPreview,isAllDay,start,end,location,attendees,organizer,type,seriesMasterId,showAs,isCancelled,responseStatus,sensitivity,isOnlineMeeting,onlineMeetingProvider,onlineMeeting',
   })
 
   // Follow @odata.nextLink so a busy window (>100 events) returns ALL events,
@@ -226,6 +234,8 @@ function mapGraphEvents(body: GraphCalendarViewResponse): GraphCalendarEvent[] {
     if (e.isCancelled !== undefined) event.isCancelled = e.isCancelled
     if (e.responseStatus?.response) event.responseStatus = e.responseStatus.response
     if (e.sensitivity) event.sensitivity = e.sensitivity
+    const joinUrl = e.isOnlineMeeting && e.onlineMeetingProvider === 'teamsForBusiness' ? e.onlineMeeting?.joinUrl : undefined
+    if (typeof joinUrl === 'string' && joinUrl.startsWith('https://')) event.onlineMeetingUrl = joinUrl
     return event
   })
 }
@@ -467,7 +477,7 @@ export async function fetchCalendarEventsAsApp(
     endDateTime: endIso,
     '$top': '100',
     '$orderby': 'start/dateTime',
-    '$select': 'id,subject,bodyPreview,isAllDay,start,end,location,attendees,organizer,type,seriesMasterId,showAs,isCancelled,responseStatus,sensitivity',
+    '$select': 'id,subject,bodyPreview,isAllDay,start,end,location,attendees,organizer,type,seriesMasterId,showAs,isCancelled,responseStatus,sensitivity,isOnlineMeeting,onlineMeetingProvider,onlineMeeting',
   })
   const res = await fetch(
     `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(mailboxUpn)}/calendarView?${params.toString()}`,

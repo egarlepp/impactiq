@@ -2,6 +2,7 @@ import crypto from 'crypto'
 import type { Request } from 'express'
 import { getMsIntegrationConfig } from '../config/integrations.js'
 import { microsoftIdentityUrl } from './microsoftIdentity.js'
+import { TEAMS_TRANSCRIPT_SCOPES } from '../../../shared/teamsTranscripts.js'
 
 const ENCRYPTION_KEY = process.env['TOKEN_ENCRYPTION_KEY'] ?? '0'.repeat(64)
 
@@ -46,6 +47,17 @@ function redirectUri(req?: Request): string {
 // handled with a reconnect prompt).
 const SCOPES = ['openid', 'profile', 'offline_access', 'Calendars.ReadWrite', 'User.Read']
 
+// v1.519.0: with Microsoft Teams as the call transcript provider, a connect
+// also asks for the two meeting permissions (shared/teamsTranscripts.ts). On
+// any other provider nothing changes, so an install that never chose Teams
+// never asks its tenant admin for a new consent. People already connected
+// keep their token until they reconnect; transcript lookups are refused for
+// them until then.
+export async function microsoftScopes(): Promise<string[]> {
+  const { getActiveTranscriptProvider } = await import('../transcripts/provider.js')
+  return (await getActiveTranscriptProvider()) === 'teams' ? [...SCOPES, ...TEAMS_TRANSCRIPT_SCOPES] : [...SCOPES]
+}
+
 const STATE_TTL_MS = 10 * 60 * 1000
 
 // v1.423.0: the state also signs a nonce that must match the encrypted
@@ -79,14 +91,14 @@ export function verifyOAuthState(state: string): { userId: string; nonce: string
   return { userId, nonce }
 }
 
-export function getMicrosoftAuthUrl(state: string, opts?: { silent?: boolean; loginHint?: string; req?: Request }): string | null {
+export function getMicrosoftAuthUrl(state: string, opts?: { silent?: boolean; loginHint?: string; req?: Request; scopes?: string[] }): string | null {
   const cfg = getMsIntegrationConfig()
   if (!cfg) return null
   const params = new URLSearchParams({
     response_type: 'code',
     client_id: cfg.clientId,
     redirect_uri: redirectUri(opts?.req),
-    scope: SCOPES.join(' '),
+    scope: (opts?.scopes ?? SCOPES).join(' '),
     state,
     response_mode: 'query',
     prompt: opts?.silent ? 'none' : 'select_account',
@@ -104,7 +116,7 @@ export interface MsTokenResponse {
   id_token?: string
 }
 
-export async function exchangeAuthorizationCode(code: string, req?: Request): Promise<MsTokenResponse> {
+export async function exchangeAuthorizationCode(code: string, req?: Request, scopes?: string[]): Promise<MsTokenResponse> {
   const cfg = getMsIntegrationConfig()
   if (!cfg) throw new Error('Microsoft client credentials are not configured')
 
@@ -114,7 +126,7 @@ export async function exchangeAuthorizationCode(code: string, req?: Request): Pr
     client_id: cfg.clientId,
     client_secret: cfg.clientSecret,
     redirect_uri: redirectUri(req),
-    scope: SCOPES.join(' '),
+    scope: (scopes ?? SCOPES).join(' '),
   })
 
   const res = await fetch(tokenEndpoint(), {
@@ -127,7 +139,11 @@ export async function exchangeAuthorizationCode(code: string, req?: Request): Pr
   return JSON.parse(text) as MsTokenResponse
 }
 
-export async function refreshAccessToken(refreshToken: string): Promise<MsTokenResponse> {
+// `allGranted` leaves the scope out of the request, so Microsoft answers with
+// every permission the person consented to when they connected, whether or
+// not that includes the Teams ones. Asking for a permission they never
+// consented to would fail the whole refresh.
+export async function refreshAccessToken(refreshToken: string, opts: { allGranted?: boolean } = {}): Promise<MsTokenResponse> {
   const cfg = getMsIntegrationConfig()
   if (!cfg) throw new Error('Microsoft client credentials are not configured')
 
@@ -136,8 +152,8 @@ export async function refreshAccessToken(refreshToken: string): Promise<MsTokenR
     refresh_token: refreshToken,
     client_id: cfg.clientId,
     client_secret: cfg.clientSecret,
-    scope: SCOPES.join(' '),
   })
+  if (!opts.allGranted) body.set('scope', SCOPES.join(' '))
 
   const res = await fetch(tokenEndpoint(), {
     method: 'POST',

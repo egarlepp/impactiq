@@ -764,8 +764,51 @@ Phase 6, first part: the provider switch, and Granola as the second provider.
 - **Not tested against a live Granola:** there is no Granola workspace to test with. The client, the index and the
   transcript reader are built from Granola's API documentation and tested with answers written from it.
 
+## Call Transcripts: Microsoft Teams (v1.519.0)
+
+The third provider behind the switch (`services/teams/`, `src/shared/teamsTranscripts.ts`, card `TeamsTranscriptsCard.tsx`).
+
+- **No connection of its own.** Teams is "configured" when the Microsoft integration is. Every Graph request is made
+  as one person, with the delegated token they already have for Outlook (`teamsGraphGet()`, fixed host, reported to
+  App Health under Microsoft). So a transcript is only reachable for a meeting that person organized or was invited to.
+- **Permissions.** `OnlineMeetings.Read` and `OnlineMeetingTranscript.Read.All` (delegated; the second needs a tenant
+  admin's consent). `microsoftScopes()` (`services/auth/microsoft.ts`) adds them to a connect only while Teams is the
+  active provider, so an install on Gong or Granola never asks for a new consent. People already connected reconnect
+  Outlook once. While Teams is active a token refresh leaves the scope out, so Microsoft answers with whatever the
+  person consented to and a person who has not reconnected keeps a working calendar.
+- **Finding transcripts.** A delegated token has no list of every recorded meeting, so the index starts from the
+  calendar ImpactIQ already caches. The calendar sync now keeps a Teams meeting's join link
+  (`outlook_events.online_meeting_url`, server only). `teams_transcript_index` (15 minutes,
+  `indexTeamsTranscripts()`) takes meetings that ended more than ten minutes and less than two weeks ago, asks Graph
+  for the meeting by its join link (`/me/onlineMeetings?$filter=JoinWebUrl eq ...`) and then for its transcripts, and
+  keeps looking every two hours for two days (`outlook_events.teams_checked_at`), since Teams publishes a transcript
+  late. At most 60 meetings a pass. A person Graph refuses, or whose token says the permission is missing
+  (`teamsAccessOf()`), is skipped for the rest of the pass.
+- **Never looked up:** all-day, cancelled and declined events, and any meeting marked Private or Confidential.
+- **The index row.** One `gong_calls` row per transcript, id `teams-<hash of meeting id and transcript id>`. The Graph
+  ids, the people whose connection can read it and their calendar event ids are in `gong_calls.source_ref` (new,
+  migration 0209, server only). A recurring meeting is one online meeting, so only transcripts that started within 30
+  minutes of this occurrence are taken (`transcriptsOfOccurrence()`). Title, times and attendees come from the
+  calendar event.
+- **Linking.** The lookup knows which calendar event it came from, so with Link calls automatically on it links the
+  transcript straight to the activity logged from that event (`link_method` `calendar_event`), and never puts back a
+  link someone removed (`gong_link_dismissals`). There is no separate auto-link job. Opening the Transcripts tab on an
+  activity whose meeting has no transcript yet looks that one meeting up right away (`checkActivityMeetingNow()`, at
+  most every five minutes), so nobody waits for the next pass.
+- **Reading.** `fetchTeamsTranscript()` gets the WebVTT text (`.../transcripts/{id}/content?$format=text/vtt`) through
+  any person in `source_ref.userIds` who still has a working connection, turns it into speaker runs (`parseTeamsVtt()`)
+  and caches it like every other provider's. Speakers are matched to attendees by name. Who may read it is still
+  `canReadTranscript()`.
+- **Limits.** Transcription has to be on in the meeting. Only meetings on a connected person's calendar are found, so
+  an ad hoc call with no calendar event is not. Channel meetings and meetings organized in another tenant may be
+  refused by Graph. There is no link back to the recording in Teams.
+- **Not tested against a live tenant:** there is no Microsoft 365 tenant with Teams transcripts to test with. The Graph
+  calls are built from Microsoft's documentation and tested with answers written from it. The two things most likely
+  to differ in a real tenant: whether an invited attendee (not only the organizer) can list a meeting's transcripts
+  with a delegated token, and whether a refresh without a scope keeps the two new permissions.
+
 ## Phases still to build
 5. **The rest of phase 5:** maybe other documentation source kinds (a website, Context7, file upload).
-6. **Call Transcripts, the rest:** the provider switch and Granola shipped in v1.517.0 (see "Call Transcripts" below). Still to build, each as a provider behind the same switch: **Microsoft Teams** (Graph `onlineMeetings/{id}/transcripts`, needs the delegated `OnlineMeetingTranscript.Read.All` permission and so a tenant admin's consent and a reconnect per user) and **Kaia** (Outreach documents no transcript API; the only programmatic source is Kaia's Daily Export, one zip per recording to the customer's own S3, Azure Blob or SFTP storage, a day behind. Eric decided 2026-12-03 to build it from that export).
+6. **Call Transcripts, the rest:** the provider switch and Granola shipped in v1.517.0 and Microsoft Teams in v1.519.0 (see "Call Transcripts" above). Still to build behind the same switch: **Kaia** (Outreach documents no transcript API; the only programmatic source is Kaia's Daily Export, one zip per recording to the customer's own S3, Azure Blob or SFTP storage, a day behind. Eric decided 2026-12-03 to build it from that export).
 7. **Demos dashboards** (the per-person table is for leaders only), event webhooks and MCP tools.
 8. **Presenter extras:** phone companion, privacy key, offline queue.

@@ -2496,6 +2496,29 @@
         "index_summary_one": "{{count}} Notiz im Index, zuletzt gelesen {{when}}.",
         "index_summary_other": "{{count}} Notizen im Index, zuletzt gelesen {{when}}.",
         "index_none": "Noch nicht gelesen. Der erste Durchlauf beginnt in wenigen Minuten."
+      },
+      "teams_transcripts": {
+        "title": "Microsoft Teams",
+        "description": "Transkripte von Microsoft-Teams-Besprechungen, den daraus erfassten Aktivitäten zugeordnet.",
+        "privacy_note": "ImpactIQ liest ein Teams-Transkript über die Microsoft-Verbindung, die jede Person bereits für Outlook hat, und erreicht daher nur Besprechungen, die diese Person organisiert hat oder zu denen sie eingeladen war. Eine als Privat oder Vertraulich markierte Besprechung wird nie abgefragt. ImpactIQ entscheidet dann, wer ein Transkript sieht: der Eigentümer der Aktivität, die Teilnehmer der Besprechung und App-Admins sowie Leiter in Teams, die es erlauben.",
+        "needs_microsoft": "Richten Sie zuerst die Microsoft-Integration ein (Microsoft-Karte auf dieser Seite). Teams-Transkripte nutzen dieselbe App-Registrierung.",
+        "setup_title": "Was eingerichtet sein muss",
+        "setup_permissions": "Ein Microsoft-365-Admin fügt der App-Registrierung diese delegierten Microsoft-Graph-Berechtigungen hinzu und erteilt die Administratoreinwilligung: {{permissions}}.",
+        "setup_reconnect": "Alle verbinden Outlook einmal neu unter Meine Einstellungen, damit ihre Verbindung die neuen Berechtigungen erhält. Bis dahin werden ihre Besprechungen übersprungen.",
+        "setup_transcribe": "Die Transkription muss in der Teams-Besprechung selbst aktiviert sein. Für eine Besprechung, die niemand transkribiert hat, gibt es kein Transkript.",
+        "access_title": "Verbindungen",
+        "access_granted": "Ihre eigene Microsoft-Verbindung hat die Transkriptberechtigung.",
+        "access_missing": "Ihre eigene Microsoft-Verbindung hat die Transkriptberechtigung noch nicht. Verbinden Sie Outlook nach der Administratoreinwilligung unter Meine Einstellungen neu.",
+        "access_not_connected": "Sie haben Outlook nicht verbunden, daher können Ihre eigenen Besprechungen nicht geprüft werden.",
+        "access_unknown": "Ihre eigene Microsoft-Verbindung konnte nicht auf die Transkriptberechtigung geprüft werden.",
+        "connected_users_one": "{{count}} Person hat Outlook verbunden.",
+        "connected_users_other": "{{count}} Personen haben Outlook verbunden.",
+        "index_title": "Transkriptsuche",
+        "index_hint": "Alle 15 Minuten sucht ImpactIQ das Transkript jeder Teams-Besprechung, die in den letzten zwei Wochen endete, und sucht nach einer Besprechung zwei Tage lang weiter, da Teams für die Veröffentlichung etwas Zeit brauchen kann. Gespeichert werden nur Titel, Zeiten und Teilnehmer; der Transkripttext wird abgerufen, wenn ihn jemand öffnet.",
+        "index_summary_one": "Bisher {{count}} Transkript gefunden, zuletzt gesucht {{when}}.",
+        "index_summary_other": "Bisher {{count}} Transkripte gefunden, zuletzt gesucht {{when}}.",
+        "index_none": "Noch nicht gelaufen. Der erste Durchlauf beginnt in wenigen Minuten.",
+        "auto_link_hint": "Ein Transkript wird mit der Aktivität verknüpft, die aus derselben Kalenderbesprechung erfasst wurde. Ein Gespräch, dessen Verknüpfung jemand aufgehoben hat, wird nie wieder verknüpft."
       }
     },
     "team_assignment": {
@@ -3924,7 +3947,8 @@
         "email_or_slack": "Wartet auf E-Mail oder Slack (Admin → Integrationen).",
         "event_webhooks": "Wartet auf einen aktiven Event-Webhook (Admin → Integrationen → Event-Webhooks).",
         "gong": "Wartet darauf, dass Gong verbunden und als Anbieter gewählt wird (Admin → Integrationen → Gesprächstranskripte).",
-        "granola": "Wartet darauf, dass Granola verbunden und als Anbieter gewählt wird (Admin → Integrationen → Gesprächstranskripte)."
+        "granola": "Wartet darauf, dass Granola verbunden und als Anbieter gewählt wird (Admin → Integrationen → Gesprächstranskripte).",
+        "teams_transcripts": "Wartet darauf, dass die Microsoft-Integration eingerichtet und Microsoft Teams als Anbieter gewählt wird (Admin → Integrationen → Gesprächstranskripte)."
       },
       "col_job": "Job",
       "col_cadence": "Frequenz",
@@ -5659,6 +5683,12 @@
       "not_configured": "{{transcriptProvider}} ist nicht verbunden.",
       "not_ready": "{{transcriptProvider}} hat für dieses Gespräch noch kein Transkript. Versuchen Sie es später erneut.",
       "unreachable": "{{transcriptProvider}} war nicht erreichbar."
+    },
+    "teams_transcripts": {
+      "not_connected": "Outlook ist für die Person, deren Besprechung dies ist, nicht verbunden.",
+      "no_permission": "Microsoft hat die Anfrage abgelehnt. Die Transkriptberechtigung benötigt eine Administratoreinwilligung, und die Person muss Outlook danach neu verbinden.",
+      "rate_limited": "Das Anfragelimit von Microsoft wurde erreicht. Versuchen Sie es in einer Minute erneut.",
+      "unreachable": "Microsoft Teams war nicht erreichbar."
     }
   },
   "updates": {

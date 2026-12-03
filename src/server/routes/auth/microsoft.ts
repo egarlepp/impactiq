@@ -8,6 +8,7 @@ import { normalizeTimeZone } from '../../../shared/windowsTimezones.js'
 import {
   exchangeAuthorizationCode as exchangeMsCode,
   getMicrosoftAuthUrl,
+  microsoftScopes,
   isMicrosoftConfigured,
   signCallbackState as signMsState,
   verifyOAuthState as verifyMsState,
@@ -28,7 +29,7 @@ export const microsoftAuthRoutes = Router()
 // On interaction_required / consent_required / login_required the callback
 // re-initiates the flow with prompt=select_account.
 // Pass ?interactive=1 to skip the silent attempt (used by the callback fallback).
-microsoftAuthRoutes.get('/microsoft', requireAuth, (req, res) => {
+microsoftAuthRoutes.get('/microsoft', requireAuth, async (req, res) => {
   if (!isMicrosoftConfigured()) {
     res.status(503).json({ data: null, error: 'errors.microsoft.oauth_not_configured', meta: {} })
     return
@@ -39,7 +40,8 @@ microsoftAuthRoutes.get('/microsoft', requireAuth, (req, res) => {
   const stateUserId = silent ? `silent:${req.user!.id}` : req.user!.id
   const nonce = generateBindingNonce()
   const state = signMsState(stateUserId, nonce)
-  const url = getMicrosoftAuthUrl(state, silent ? { silent: true, loginHint: req.user!.email, req } : { req })
+  const scopes = await microsoftScopes()
+  const url = getMicrosoftAuthUrl(state, silent ? { silent: true, loginHint: req.user!.email, req, scopes } : { req, scopes })
   if (!url) {
     res.status(503).json({ data: null, error: 'errors.microsoft.oauth_not_configured', meta: {} })
     return
@@ -95,7 +97,7 @@ microsoftAuthRoutes.get('/microsoft/callback', async (req, res) => {
 
   let tokens
   try {
-    tokens = await exchangeMsCode(code, req)
+    tokens = await exchangeMsCode(code, req, await microsoftScopes())
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error'
     res.redirect(`/?msConnect=error&reason=${encodeURIComponent(message)}`)

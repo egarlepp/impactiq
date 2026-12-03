@@ -2496,6 +2496,29 @@
         "index_summary_one": "インデックス内のメモ: {{count}} 件、最終読み取り {{when}}。",
         "index_summary_other": "インデックス内のメモ: {{count}} 件、最終読み取り {{when}}。",
         "index_none": "まだ読み取っていません。最初の読み取りは数分以内に始まります。"
+      },
+      "teams_transcripts": {
+        "title": "Microsoft Teams",
+        "description": "Microsoft Teams 会議の文字起こしを、その会議から記録したアクティビティに関連付けます。",
+        "privacy_note": "ImpactIQ は、各ユーザーが Outlook 用にすでに持っている Microsoft 接続を通じて Teams の文字起こしを読み取るため、そのユーザーが開催した会議または招待された会議にしかアクセスしません。「非公開」または「社外秘」に設定された会議は検索されません。そのうえで、誰が文字起こしを見られるかは ImpactIQ が判断します。アクティビティの所有者、会議の参加者、アプリ管理者、および許可されたチームのリーダーです。",
+        "needs_microsoft": "先に Microsoft 連携を設定してください（このページの Microsoft カード）。Teams の文字起こしは同じアプリ登録を使用します。",
+        "setup_title": "必要な準備",
+        "setup_permissions": "Microsoft 365 管理者が、アプリ登録に次の Microsoft Graph の委任されたアクセス許可を追加し、管理者の同意を付与します: {{permissions}}。",
+        "setup_reconnect": "全員が「マイ設定」で Outlook を一度再接続し、接続に新しいアクセス許可を反映させます。それまでは、そのユーザーの会議はスキップされます。",
+        "setup_transcribe": "Teams 会議自体で文字起こしがオンになっている必要があります。誰も文字起こしをしていない会議には、文字起こしがありません。",
+        "access_title": "接続",
+        "access_granted": "あなた自身の Microsoft 接続には文字起こしのアクセス許可があります。",
+        "access_missing": "あなた自身の Microsoft 接続には、まだ文字起こしのアクセス許可がありません。管理者の同意後に「マイ設定」で Outlook を再接続してください。",
+        "access_not_connected": "Outlook を接続していないため、あなた自身の会議は確認できません。",
+        "access_unknown": "あなた自身の Microsoft 接続について、文字起こしのアクセス許可を確認できませんでした。",
+        "connected_users_one": "{{count}} 人が Outlook を接続しています。",
+        "connected_users_other": "{{count}} 人が Outlook を接続しています。",
+        "index_title": "文字起こしの検索",
+        "index_hint": "ImpactIQ は 15 分ごとに、過去 2 週間に終了した各 Teams 会議の文字起こしを探し、会議後 2 日間は探し続けます（Teams での公開に時間がかかることがあるため）。保存されるのはタイトル、時刻、出席者のみで、文字起こしの本文は誰かが開いたときに取得されます。",
+        "index_summary_one": "これまでに {{count}} 件の文字起こしが見つかりました。最終検索: {{when}}。",
+        "index_summary_other": "これまでに {{count}} 件の文字起こしが見つかりました。最終検索: {{when}}。",
+        "index_none": "まだ実行されていません。最初の処理は数分以内に始まります。",
+        "auto_link_hint": "文字起こしは、同じ予定表の会議から記録されたアクティビティにリンクされます。誰かがリンクを解除した通話が再びリンクされることはありません。"
       }
     },
     "team_assignment": {
@@ -3924,7 +3947,8 @@
         "email_or_slack": "メールまたは Slack を待っています（管理 → 連携）。",
         "event_webhooks": "有効なイベント Webhook を待っています（管理 → 連携 → イベント Webhook）。",
         "gong": "Gong が接続され、プロバイダーとして選択されるのを待っています(管理 → 連携 → 通話の文字起こし)。",
-        "granola": "Granola が接続され、プロバイダーとして選択されるのを待っています(管理 → 連携 → 通話の文字起こし)。"
+        "granola": "Granola が接続され、プロバイダーとして選択されるのを待っています(管理 → 連携 → 通話の文字起こし)。",
+        "teams_transcripts": "Microsoft 連携が設定され、Microsoft Teams がプロバイダーとして選択されるのを待っています（管理 → 連携 → 通話の文字起こし）。"
       },
       "col_job": "ジョブ",
       "col_cadence": "頻度",
@@ -5659,6 +5683,12 @@
       "not_configured": "{{transcriptProvider}} が接続されていません。",
       "not_ready": "{{transcriptProvider}} にはこの通話の文字起こしがまだありません。後でもう一度お試しください。",
       "unreachable": "{{transcriptProvider}} に接続できませんでした。"
+    },
+    "teams_transcripts": {
+      "not_connected": "この会議の所有者の Outlook が接続されていません。",
+      "no_permission": "Microsoft がリクエストを拒否しました。文字起こしのアクセス許可には管理者の同意が必要で、その後ユーザーが Outlook を再接続する必要があります。",
+      "rate_limited": "Microsoft のリクエスト上限に達しました。1 分後にもう一度お試しください。",
+      "unreachable": "Microsoft Teams に接続できませんでした。"
     }
   },
   "updates": {
