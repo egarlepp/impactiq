@@ -118,7 +118,7 @@ One install talks to one CRM, never two.
   `/evaluations/*`, `/field-prepend*`) use `requireCrmProjects()` (409 `errors.evaluation_source.not_crm`), so Engineer
   Notes posting is hidden (`useCrmProjects()`). Salesforce code never reads a CriteriaIQ id: `refresh_opp_snapshots`,
   `detect_disconnected_links`, the drawer's link-status check and the CRM provider lock all skip `'CriteriaIQ'` links.
-  *(v1.514.1+)* The picker shows with no Opportunity linked (search only, plus the Account's projects when an Account
+  *(v1.515.1+)* The picker shows with no Opportunity linked (search only, plus the Account's projects when an Account
   is linked) and the form keeps the link then (`keepsProjectLinkWithoutOpp()`, `src/shared/evaluationSource.ts`); a CRM
   Project picker still waits for its Opportunity.
   Known limits: Opportunity suggestions need a linked Opportunity, no hover preview on a CriteriaIQ link,

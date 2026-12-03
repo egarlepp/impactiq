@@ -11,6 +11,8 @@ import { CrmLockedOutNote, CrmProviderCard, InactiveCrmNote, useCrmLockedOut } f
 import { EvaluationSourceCard } from './EvaluationSourceCard.js'
 import { HubspotConnectionCard } from './HubspotConnectionCard.js'
 import { GongConnectionCard } from './GongConnectionCard.js'
+import { IntegrationGroup } from './IntegrationGroup.js'
+import { RateLimitConfig } from './RateLimitConfig.js'
 import { useCrmProvider } from '../../store/crmProvider.js'
 
 interface AdminSfStatus {
@@ -96,9 +98,60 @@ const INTEGRATIONS: IntegrationDef[] = [
   { key: 'github', nameKey: 'admin.integrations.github.name', descKey: 'admin.integrations.github.description', icon: GitBranch },
 ]
 
-// Cards listed above the CRM group on the Integrations page; the rest of
-// INTEGRATIONS (Slack, App Updates) follow the CRM group and Projects.
-const BEFORE_CRM_KEYS = new Set<IntegrationKey>(['okta', 'azureSso', 'microsoft', 'smtp'])
+// Every card on the Integrations page, in page order. The page splits them
+// into an Active group (open) and a Not active group (closed), each keeping
+// this order.
+type PageCardKey = Exclude<IntegrationKey, 'salesforce'> | 'crm' | 'projects' | 'gong' | 'rateLimit'
+const PAGE_CARD_ORDER: PageCardKey[] = ['okta', 'azureSso', 'microsoft', 'smtp', 'crm', 'projects', 'gong', 'slack', 'github', 'rateLimit']
+
+// What decides whether a card counts as active, read once when the page
+// opens. The self-fetching cards (CRM, Projects, Gong, Rate Limiting) answer
+// from the same endpoints they load themselves; a failed read counts as not
+// active rather than hiding the card.
+interface GroupingSignals {
+  crmProvider: string | null
+  evaluationPrimary: string | null
+  gongConfigured: boolean
+  rateLimitEnabled: boolean
+}
+
+async function loadGroupingSignals(): Promise<GroupingSignals> {
+  const [crmRes, evalRes, gongRes, rateRes] = await Promise.all([
+    api.get<{ provider: string }>('/api/admin/integrations/crm-provider'),
+    api.get<{ primary: string }>('/api/admin/integrations/evaluation-source'),
+    api.get<{ configured: boolean }>('/api/admin/integrations/gong'),
+    api.get<{ enabled: boolean }>('/api/admin/rate-limit'),
+  ])
+  return {
+    crmProvider: crmRes.data?.provider ?? null,
+    evaluationPrimary: evalRes.data?.primary ?? null,
+    gongConfigured: gongRes.data?.configured === true,
+    rateLimitEnabled: rateRes.data?.enabled === true,
+  }
+}
+
+function activePageCards(statuses: IntegrationStatuses, signals: GroupingSignals): Set<PageCardKey> {
+  const active = new Set<PageCardKey>()
+  for (const key of PAGE_CARD_ORDER) {
+    switch (key) {
+      case 'crm':
+        if (signals.crmProvider !== null && signals.crmProvider !== 'none') active.add(key)
+        break
+      case 'projects':
+        if (signals.evaluationPrimary !== null && signals.evaluationPrimary !== 'off') active.add(key)
+        break
+      case 'gong':
+        if (signals.gongConfigured) active.add(key)
+        break
+      case 'rateLimit':
+        if (signals.rateLimitEnabled) active.add(key)
+        break
+      default:
+        if (statuses[key].configured) active.add(key)
+    }
+  }
+  return active
+}
 
 function MaskedInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   const [show, setShow] = useState(false)
@@ -1133,15 +1186,25 @@ export function IntegrationsStatus() {
   const [disconnectingAdminSf, setDisconnectingAdminSf] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Which cards sit in the Active group. Worked out once, when the page
+  // opens, and kept for the visit: a card saved or turned off here shows its
+  // new state in its own badge, but doesn't jump to the other group (and
+  // close) under the admin's cursor. It moves the next time the page opens.
+  const [activeCards, setActiveCards] = useState<Set<PageCardKey> | null>(null)
 
   async function loadAll() {
-    const [statusRes, cfgRes, sfRes] = await Promise.all([
+    const [statusRes, cfgRes, sfRes, signals] = await Promise.all([
       api.get<IntegrationStatuses>('/api/admin/integrations/status'),
       api.get<IntegrationConfigSummary>('/api/admin/integrations/config'),
       api.get<AdminSfStatus>('/auth/salesforce-admin/status'),
+      activeCards ? Promise.resolve(null) : loadGroupingSignals(),
     ])
     if (statusRes.error) setError(statusRes.error)
     else setStatuses(statusRes.data ?? null)
+    const loadedStatuses = statusRes.data
+    if (signals && loadedStatuses) {
+      setActiveCards((prev) => prev ?? activePageCards(loadedStatuses, signals))
+    }
     setConfig(cfgRes.data ?? null)
     setAdminSf(sfRes.data ?? null)
     setLoading(false)
@@ -1166,7 +1229,7 @@ export function IntegrationsStatus() {
     )
   }
 
-  if (error || !statuses) {
+  if (error || !statuses || !activeCards) {
     return (
       <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -1186,105 +1249,111 @@ export function IntegrationsStatus() {
   )
   const salesforceDef = INTEGRATIONS.find((d) => d.key === 'salesforce')!
 
+  // The CRM group: choosing the CRM, every CRM's connection card (all listed
+  // whichever is chosen, so each can be set up first), the admin Salesforce
+  // connection, and CRM features. Expands and collapses as one card.
+  const crmCard = (
+    <CrmProviderCard key="crm" refreshKey={crmConfigVersion}>
+      {card(salesforceDef)}
+      <HubspotConnectionCard onChanged={() => setCrmConfigVersion((v) => v + 1)} />
+      {/* Admin Salesforce connection — metadata introspection for config dropdowns */}
+      {sfIsCrm && statuses.salesforce.configured && (
+        <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
+          {/* v1.73.0: token-health banner. When the stored admin SF
+              token can no longer describe (revoked, expired), SF-backed
+              dropdowns silently break across the app. This surfaces
+              the root cause and points admins at Reconnect. */}
+          {adminSf?.connected && adminSf.tokenHealthy === false && (
+            <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="flex-1">
+                <p className="font-semibold">{t('admin.integrations.admin_sf.token_broken_title', 'Admin Salesforce token is not working')}</p>
+                <p className="mt-0.5">{t('admin.integrations.admin_sf.token_broken_body', 'SF-backed dropdowns and lookups across the app will silently return empty until this is fixed. Click Reconnect to re-authorize.')}</p>
+                {adminSf.tokenError && (
+                  <p className="mt-1 font-mono text-[10px]">{adminSf.tokenError}</p>
+                )}
+              </div>
+              <Button size="sm" variant="outline" onClick={() => { window.location.href = '/auth/salesforce-admin' }}>
+                <RefreshCw className="mr-1 h-3.5 w-3.5" />
+                {t('admin.integrations.admin_sf.reconnect', 'Reconnect')}
+              </Button>
+            </div>
+          )}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className={`rounded-md p-2 ${adminSf?.connected ? 'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'}`}>
+                {adminSf?.connected ? <PlugZap className="h-4 w-4" /> : <Plug className="h-4 w-4" />}
+              </div>
+              <div>
+                <p className="font-medium text-gray-900 dark:text-gray-100">{t('admin.integrations.admin_sf.name')}</p>
+                <p className="mt-1 max-w-prose text-xs text-gray-500 dark:text-gray-400">
+                  {t('admin.integrations.admin_sf.description')}
+                </p>
+                {adminSf?.connected && (
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500 dark:text-gray-400">
+                    {adminSf.instanceUrl && <span className="font-mono">{adminSf.instanceUrl}</span>}
+                    {adminSf.connectedByEmail && (
+                      <span>{t('admin.integrations.admin_sf.connected_by', { email: adminSf.connectedByEmail })}</span>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Badge variant={adminSf?.connected ? 'success' : 'secondary'} className="inline-flex items-center gap-1">
+                {adminSf?.connected ? <CheckCircle2 className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
+                {adminSf?.connected ? t('admin.integrations.connected') : t('admin.integrations.not_connected')}
+              </Badge>
+              {adminSf?.connected ? (
+                <>
+                  <TestButton provider="admin-salesforce" onSuccess={() => { void loadAll() }} />
+                  <Button variant="outline" size="sm" onClick={() => { window.location.href = '/auth/salesforce-admin' }} title={t('admin.integrations.admin_sf.reconnect_tip', 'Re-run the admin Salesforce OAuth flow to refresh the token')}>
+                    <RefreshCw className="mr-1 h-3.5 w-3.5" />
+                    {t('admin.integrations.admin_sf.reconnect', 'Reconnect')}
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={disconnectAdminSf} disabled={disconnectingAdminSf}>
+                    {disconnectingAdminSf ? <Spinner className="mr-1 h-3 w-3" /> : <LogOut className="mr-1 h-3.5 w-3.5" />}
+                    {t('admin.integrations.admin_sf.disconnect')}
+                  </Button>
+                </>
+              ) : (
+                <Button size="sm" onClick={() => { window.location.href = '/auth/salesforce-admin' }}>
+                  <Plug className="mr-1 h-3.5 w-3.5" />
+                  {t('admin.integrations.admin_sf.connect')}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      <CrmFeaturesCard />
+    </CrmProviderCard>
+  )
+
+  const pageCard = (key: PageCardKey): React.ReactNode => {
+    switch (key) {
+      case 'crm': return crmCard
+      case 'projects': return <EvaluationSourceCard key={key} />
+      case 'gong': return <GongConnectionCard key={key} />
+      case 'rateLimit': return <RateLimitConfig key={key} />
+      default: return card(INTEGRATIONS.find((d) => d.key === key)!)
+    }
+  }
+  const activeKeys = PAGE_CARD_ORDER.filter((key) => activeCards.has(key))
+  const inactiveKeys = PAGE_CARD_ORDER.filter((key) => !activeCards.has(key))
+
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm text-gray-500 dark:text-gray-400">{t('admin.integrations.description')}</p>
 
-
-      {/* Order: SSO and Microsoft/email first, then the CRM group and
-          Projects, then Slack and App Updates. Rate Limiting renders after
-          this component on the Integrations page. */}
-      <div className="flex flex-col gap-4">
-        {INTEGRATIONS.filter((def) => BEFORE_CRM_KEYS.has(def.key)).map(card)}
-      </div>
-
-      {/* The CRM group: choosing the CRM, every CRM's connection card (all
-          listed whichever is chosen, so each can be set up first), the admin
-          Salesforce connection, and CRM features. Expands and collapses as
-          one card. */}
-      <CrmProviderCard refreshKey={crmConfigVersion}>
-        {card(salesforceDef)}
-        <HubspotConnectionCard onChanged={() => setCrmConfigVersion((v) => v + 1)} />
-        {/* Admin Salesforce connection — metadata introspection for config dropdowns */}
-        {sfIsCrm && statuses.salesforce.configured && (
-          <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-            {/* v1.73.0: token-health banner. When the stored admin SF
-                token can no longer describe (revoked, expired), SF-backed
-                dropdowns silently break across the app. This surfaces
-                the root cause and points admins at Reconnect. */}
-            {adminSf?.connected && adminSf.tokenHealthy === false && (
-              <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <div className="flex-1">
-                  <p className="font-semibold">{t('admin.integrations.admin_sf.token_broken_title', 'Admin Salesforce token is not working')}</p>
-                  <p className="mt-0.5">{t('admin.integrations.admin_sf.token_broken_body', 'SF-backed dropdowns and lookups across the app will silently return empty until this is fixed. Click Reconnect to re-authorize.')}</p>
-                  {adminSf.tokenError && (
-                    <p className="mt-1 font-mono text-[10px]">{adminSf.tokenError}</p>
-                  )}
-                </div>
-                <Button size="sm" variant="outline" onClick={() => { window.location.href = '/auth/salesforce-admin' }}>
-                  <RefreshCw className="mr-1 h-3.5 w-3.5" />
-                  {t('admin.integrations.admin_sf.reconnect', 'Reconnect')}
-                </Button>
-              </div>
-            )}
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className={`rounded-md p-2 ${adminSf?.connected ? 'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'}`}>
-                  {adminSf?.connected ? <PlugZap className="h-4 w-4" /> : <Plug className="h-4 w-4" />}
-                </div>
-                <div>
-                  <p className="font-medium text-gray-900 dark:text-gray-100">{t('admin.integrations.admin_sf.name')}</p>
-                  <p className="mt-1 max-w-prose text-xs text-gray-500 dark:text-gray-400">
-                    {t('admin.integrations.admin_sf.description')}
-                  </p>
-                  {adminSf?.connected && (
-                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500 dark:text-gray-400">
-                      {adminSf.instanceUrl && <span className="font-mono">{adminSf.instanceUrl}</span>}
-                      {adminSf.connectedByEmail && (
-                        <span>{t('admin.integrations.admin_sf.connected_by', { email: adminSf.connectedByEmail })}</span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <Badge variant={adminSf?.connected ? 'success' : 'secondary'} className="inline-flex items-center gap-1">
-                  {adminSf?.connected ? <CheckCircle2 className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
-                  {adminSf?.connected ? t('admin.integrations.connected') : t('admin.integrations.not_connected')}
-                </Badge>
-                {adminSf?.connected ? (
-                  <>
-                    <TestButton provider="admin-salesforce" onSuccess={() => { void loadAll() }} />
-                    <Button variant="outline" size="sm" onClick={() => { window.location.href = '/auth/salesforce-admin' }} title={t('admin.integrations.admin_sf.reconnect_tip', 'Re-run the admin Salesforce OAuth flow to refresh the token')}>
-                      <RefreshCw className="mr-1 h-3.5 w-3.5" />
-                      {t('admin.integrations.admin_sf.reconnect', 'Reconnect')}
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={disconnectAdminSf} disabled={disconnectingAdminSf}>
-                      {disconnectingAdminSf ? <Spinner className="mr-1 h-3 w-3" /> : <LogOut className="mr-1 h-3.5 w-3.5" />}
-                      {t('admin.integrations.admin_sf.disconnect')}
-                    </Button>
-                  </>
-                ) : (
-                  <Button size="sm" onClick={() => { window.location.href = '/auth/salesforce-admin' }}>
-                    <Plug className="mr-1 h-3.5 w-3.5" />
-                    {t('admin.integrations.admin_sf.connect')}
-                  </Button>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-        <CrmFeaturesCard />
-      </CrmProviderCard>
-
-      <EvaluationSourceCard />
-
-      <GongConnectionCard />
-
-      <div className="flex flex-col gap-4">
-        {INTEGRATIONS.filter((def) => def.key !== 'salesforce' && !BEFORE_CRM_KEYS.has(def.key)).map(card)}
-      </div>
+      {/* Active (set up and in use) first and open; Not active below and
+          closed. Each group keeps PAGE_CARD_ORDER. */}
+      <IntegrationGroup kind="active" count={activeKeys.length} defaultOpen>
+        {activeKeys.map(pageCard)}
+      </IntegrationGroup>
+      <IntegrationGroup kind="inactive" count={inactiveKeys.length} defaultOpen={false}>
+        {inactiveKeys.map(pageCard)}
+      </IntegrationGroup>
     </div>
   )
 }

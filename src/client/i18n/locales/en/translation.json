@@ -2733,6 +2733,16 @@
         "webhook_key_placeholder": "Paste the public key from the Gong rule (PEM or the base64 text)",
         "webhook_save": "Save key",
         "webhook_remove": "Remove key"
+      },
+      "groups": {
+        "active_title": "Active",
+        "active_hint": "Set up and in use.",
+        "active_empty": "Nothing is set up yet. Open Not active below to set up an integration.",
+        "inactive_title": "Not active",
+        "inactive_hint": "Not set up yet or turned off. Open a card to set it up.",
+        "inactive_empty": "Every integration is set up.",
+        "expand": "Expand",
+        "collapse": "Collapse"
       }
     },
     "team_assignment": {

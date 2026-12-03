@@ -2461,6 +2461,16 @@
         "webhook_key_placeholder": "Gong ルールの公開鍵を貼り付け (PEM または base64 テキスト)",
         "webhook_save": "鍵を保存",
         "webhook_remove": "鍵を削除"
+      },
+      "groups": {
+        "active_title": "有効",
+        "active_hint": "設定済みで使用中です。",
+        "active_empty": "まだ何も設定されていません。下の「無効」を開いて連携を設定してください。",
+        "inactive_title": "無効",
+        "inactive_hint": "未設定またはオフになっています。カードを開いて設定してください。",
+        "inactive_empty": "すべての連携が設定済みです。",
+        "expand": "展開",
+        "collapse": "折りたたむ"
       }
     },
     "team_assignment": {
