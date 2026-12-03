@@ -2461,6 +2461,16 @@
         "webhook_key_placeholder": "Öffentlichen Schlüssel aus der Gong-Regel einfügen (PEM oder Base64-Text)",
         "webhook_save": "Schlüssel speichern",
         "webhook_remove": "Schlüssel entfernen"
+      },
+      "groups": {
+        "active_title": "Aktiv",
+        "active_hint": "Eingerichtet und in Verwendung.",
+        "active_empty": "Noch nichts eingerichtet. Öffnen Sie unten „Nicht aktiv“, um eine Integration einzurichten.",
+        "inactive_title": "Nicht aktiv",
+        "inactive_hint": "Noch nicht eingerichtet oder ausgeschaltet. Öffnen Sie eine Karte, um sie einzurichten.",
+        "inactive_empty": "Alle Integrationen sind eingerichtet.",
+        "expand": "Aufklappen",
+        "collapse": "Zuklappen"
       }
     },
     "team_assignment": {

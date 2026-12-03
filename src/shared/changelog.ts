@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.515.0',
+    date: '2026-12-03',
+    highlights: [
+      { category: 'improvement', text: 'Admin → Integrations is split in two: Active (set up and in use) at the top and open, Not active below and closed. Each group shows how many integrations it holds.' },
+      { category: 'improvement', text: 'Rate Limiting now sits in those groups with the other integration cards.' },
+    ],
+  },
+  {
     version: '1.514.0',
     date: '2026-12-02',
     highlights: [
