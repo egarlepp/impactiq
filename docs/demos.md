@@ -694,40 +694,11 @@ and what the demo has to achieve, what to focus on, what to watch for and questi
   it "Sample brief", never "Written by AI".
 - Not tested against a real provider: the tests mock the provider call.
 
-### A CriteriaIQ project request from a demo (v1.514.0)
+### No writes to CriteriaIQ (v1.518.0)
 
-On a demo's Review tab, the **CriteriaIQ project** card lets the owner ask CriteriaIQ for a project when the customer
-wants to try the product. It is **the only place ImpactIQ writes to CriteriaIQ**, and only on the owner's click. No AI.
-
-- **Its own key.** CriteriaIQ issues API keys by access preset, and no preset carries both `projects:read` (what the
-  connection's key has) and `evaluation-requests:write`. So requests use a second key, saved under **Project requests
-  from demos** on the CriteriaIQ connection card (`criteriaiq_config.requestKeyEncrypted`, `setCriteriaIqRequestKey()`,
-  `PUT` / `DELETE /api/admin/integrations/criteriaiq/request-key`, App Admin, audited
-  `integration.criteriaiq.request_key.save` / `.clear`). Saving it calls CriteriaIQ's options endpoint once with the
-  new key, so a wrong key or one without the access is refused at save. Only its last 4 characters are sent back.
-  The feature is on exactly when that key is saved; there is no other switch.
-- **CriteriaIQ's API** (`services/criteriaiq/evaluationRequests.ts`, through the same `request()` as every other
-  CriteriaIQ call, so `safeFetch()`, the URL check and `recordIntegrationCall()` apply):
-  `GET /api/v1/evaluation-requests/options?account=` (active solutions, and up to 20 accounts for 2+ characters) and
-  `POST /api/v1/evaluation-requests`. CriteriaIQ's refusals map to i18n keys (`errors.criteriaiq.request_*`); its own
-  message text is never passed on.
-- **Routes** (`routes/demoProjectRequest.ts`, mounted at `/api/demos/:id/criteriaiq`). `GET` returns
-  `ProjectRequestView` (`src/shared/demoProjectRequest.ts`) and calls nothing outside ImpactIQ. `GET /options` (owner,
-  40 a minute) and `POST` (owner, 6 a minute, audited `demo.criteriaiq_request`).
-- **Who and when** (`services/demos/projectRequest.ts`): the owner, once the run has ended or the review has an outcome
-  (`demoCanWrapUp()`), never on the Demo Data team, and **once per demo**. Before that the owner sees the card with a
-  note; everyone else who can open the demo sees the card only after a request was made.
-- **What is sent:** the owner's ImpactIQ email as `requesterEmail` (CriteriaIQ needs an active internal user with that
-  email and files the request under them), the account id and solution ids picked in CriteriaIQ's own lists, the two
-  dates, the top reasons, the compelling event, and `externalRef` `impactiq:demo:<id>`, so a retry after a lost answer
-  returns the request already made instead of a second one. Nothing from the activity, the notes or the run.
-- **Prefilled, all editable:** the account search with the linked activity's Account name, the solutions the demo's
-  products were imported from (`solutionIdOfRef(products.criteriaiq_ref)`), start today and end in 30 days, and the top
-  reasons with the review's summary.
-- **Stored** on the demo: `criteriaiq_request_id` and `criteriaiq_requested_at` (migration 0207). The link is built
-  from the saved CriteriaIQ address (`criteriaIqRequestUrl()`), never taken from CriteriaIQ's answer. Sending does not
-  change `updated_at`. A request is changed or withdrawn in CriteriaIQ, not from ImpactIQ.
-- Not tested against a live CriteriaIQ: the tests answer in CriteriaIQ's place from its documented contract.
+ImpactIQ only reads CriteriaIQ, with the connection's one Read only key. The CriteriaIQ project request from a demo's
+Review tab (v1.514.0) was removed in v1.518.0, with its second key, its routes and its two `demos` columns (migration
+0208). Don't add a write to CriteriaIQ without the owner's decision.
 
 ## Call Transcripts (v1.517.0)
 

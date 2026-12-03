@@ -24,6 +24,14 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    version: '1.518.0',
+    date: '2026-12-03',
+    highlights: [
+      { category: 'improvement', text: "Demos: the Request a Project card is gone from a demo's Review tab. ImpactIQ no longer sends project requests to CriteriaIQ." },
+      { category: 'security', text: 'ImpactIQ only reads CriteriaIQ, with one Read only key. The second key for project requests is no longer asked for or stored.' },
+    ],
+  },
+  {
     version: '1.517.0',
     date: '2026-12-03',
     highlights: [
