@@ -10,7 +10,8 @@ import {
 import { scheduleJob } from '../jobs/scheduler.js'
 import { writeRun } from '../jobs/writeRun.js'
 import { getGongConfig } from './config.js'
-import { notDemoGongCall } from './demo.js'
+import type { TranscriptProviderId } from '../../../shared/transcriptProvider.js'
+import { isTranscriptProviderLive, providerCallScope } from '../transcripts/provider.js'
 import { getDemoTeamId } from '../demo/ids.js'
 import { getGongIdentities, onCallCondition } from './identity.js'
 import { outlookIdsOf, scoreGongCall, toMatchActivity } from './match.js'
@@ -81,15 +82,17 @@ export interface AutoLinkResult {
 }
 
 // One pass. With `callIds` (the webhook), only activities near those calls
-// are considered; otherwise every activity in the lookback window.
-export async function autoLinkGongCalls(opts: { now?: number; callIds?: string[] } = {}): Promise<AutoLinkResult> {
+// are considered; otherwise every activity in the lookback window. Only the
+// given provider's calls are linked (Gong unless said otherwise).
+export async function autoLinkGongCalls(opts: { now?: number; callIds?: string[]; provider?: TranscriptProviderId } = {}): Promise<AutoLinkResult> {
   const now = opts.now ?? Date.now()
+  const scope = providerCallScope(opts.provider ?? 'gong', gongCalls.id)
   let from = new Date(now - GONG_AUTO_LINK_LOOKBACK_DAYS * DAY_MS)
   let to = new Date(now + DAY_MS)
   let onlyCalls: CallRow[] | null = null
   if (opts.callIds) {
     if (opts.callIds.length === 0) return { activities: 0, linked: 0 }
-    onlyCalls = await db.select().from(gongCalls).where(and(inArray(gongCalls.id, opts.callIds), notDemoGongCall(gongCalls.id)))
+    onlyCalls = await db.select().from(gongCalls).where(and(inArray(gongCalls.id, opts.callIds), scope))
     if (onlyCalls.length === 0) return { activities: 0, linked: 0 }
     const starts = onlyCalls.map((c) => c.startedAt.getTime())
     from = new Date(Math.min(...starts) - DAY_MS)
@@ -144,7 +147,7 @@ export async function autoLinkGongCalls(opts: { now?: number; callIds?: string[]
       const hi = new Date(Math.max(...list.map((a) => a.endDatetime.getTime())) + DAY_MS)
       const sameMeeting = outlookIds.length > 0 ? sql`gong_calls.calendar_event_id = ANY(${textArray(outlookIds)})` : sql`false`
       calls = await db.select().from(gongCalls).where(and(
-        notDemoGongCall(gongCalls.id),
+        scope,
         gte(gongCalls.startedAt, lo),
         lte(gongCalls.startedAt, hi),
         sql`(${onCallCondition(owner)} OR ${sameMeeting})`,
@@ -200,7 +203,7 @@ export async function autoLinkGongCalls(opts: { now?: number; callIds?: string[]
 // the job until Gong is set up (JOB_NEEDS in jobReadiness.ts).
 export async function runGongAutoLink(opts: { source?: 'scheduled' | 'manual' | 'webhook'; callIds?: string[] } = {}): Promise<AutoLinkResult | null> {
   const cfg = await getGongConfig()
-  if (!cfg || !cfg.autoLink) return null
+  if (!cfg || !cfg.autoLink || !(await isTranscriptProviderLive('gong'))) return null
   const startedAt = new Date()
   const source = opts.source ?? 'scheduled'
   try {
@@ -222,4 +225,32 @@ export function startGongAutoLinkWorker(): void {
   stopFn = scheduleJob('gong_auto_link', 15 * 60 * 1000, async () => {
     await runGongAutoLink().catch(() => {})
   }, { firstRunDelayMs: 10 * 60 * 1000 })
+}
+
+// The same pass over Granola's notes, when Granola is the active provider
+// and its Link calls automatically switch is on.
+export async function runGranolaAutoLink(opts: { source?: 'scheduled' | 'manual' } = {}): Promise<AutoLinkResult | null> {
+  const { getGranolaConfig } = await import('../granola/config.js')
+  const cfg = await getGranolaConfig()
+  if (!cfg || !cfg.autoLink || !(await isTranscriptProviderLive('granola'))) return null
+  const startedAt = new Date()
+  const source = opts.source ?? 'scheduled'
+  try {
+    const result = await autoLinkGongCalls({ provider: 'granola' })
+    if (result.linked > 0 || source === 'manual') {
+      await writeRun('granola_auto_link', startedAt, 'ok', `${result.linked} calls linked`, { ...result, source })
+    }
+    return result
+  } catch (err) {
+    await writeRun('granola_auto_link', startedAt, 'error', err instanceof Error ? err.message : String(err), { source })
+    throw err
+  }
+}
+
+let stopGranolaFn: (() => void) | null = null
+export function startGranolaAutoLinkWorker(): void {
+  if (stopGranolaFn) return
+  stopGranolaFn = scheduleJob('granola_auto_link', 15 * 60 * 1000, async () => {
+    await runGranolaAutoLink().catch(() => {})
+  }, { firstRunDelayMs: 11 * 60 * 1000 })
 }

@@ -1447,6 +1447,13 @@ All team-scoped screens require an active team; global sections live under Globa
   private note is owner + App Admins only. Never part of the CRM payload
   *(v1.458+)* My Notes has a Written / AI switch (`GET /api/ai-notes/mine`: the caller's own activities, teams with the
   switch on); its right pane is `AiNotesTab` itself, so both views act on one table
+  *(v1.517+)* **Call Transcripts**: one provider at a time (`system_settings.transcript_provider`, Gong or Granola,
+  `services/transcripts/provider.ts`), chosen on the Call Transcripts card. Every provider's calls share `gong_calls`,
+  `activity_gong_calls` and `gong_transcript_cache`; the call id says whose it is (`callSourceOf()`,
+  `src/shared/transcriptProvider.ts`). Scope any new query over those tables with `providerCallScope()` /
+  `callScopeFor()`, gate a provider's job on `isTranscriptProviderLive()`, and never fetch from a provider that is not
+  the active one. A new provider adds its id, a call id prefix, a `services/<provider>/` client that calls
+  `recordIntegrationCall()`, and its own card. Granola: `services/granola/`, every call through `granolaRequest()`.
   *(v1.459+)* Demo Data seeds Gong calls (`demo-gong-` ids), cached transcripts and AI Notes (`services/demo/gongFixtures.ts`).
   `services/gong/demo.ts` keeps them apart: demo-team activities see only demo calls and real ones never do, a demo
   transcript is never fetched from Gong, culls/disconnect/auto-link skip demo rows, and the demo team's AI Notes show
@@ -2134,6 +2141,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.516.0 (Demos: the Projects tab lists the Projects on the demo's Opportunity and the earlier ones on its Account; in v1.515.1: the CriteriaIQ project picker shows on an activity with no Deal or Opportunity linked; in v1.515.0: Admin → Integrations grouped into Active, open, and Not active, closed; v1.514.0 Demos: Request a Project on a demo's Review tab files a CriteriaIQ project request with its own key; Write Prep Brief on a demo's Overview, one AI request per click, saved on the demo, in v1.513.0; Demo Library searches the copied documentation in v1.512.0; Ask AI in Rescue Me, one AI request per click, in v1.511.0; Rescue Me reads the copied documentation in v1.510.0; the activity's demo icon shows the demo's status in v1.509.2; one icon switch on Who is on the call in v1.509.1; Documentation Sources under Playbooks in v1.509.0; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Last updated: December 2026 — v1.517.0 (Call Transcripts: one provider at a time on Admin → Integrations, Gong or Granola, switchable; in v1.516.0: Demos, the Projects tab lists the Projects on the demo's Opportunity and the earlier ones on its Account; in v1.515.1: the CriteriaIQ project picker shows on an activity with no Deal or Opportunity linked; in v1.515.0: Admin → Integrations grouped into Active, open, and Not active, closed; v1.514.0 Demos: Request a Project on a demo's Review tab files a CriteriaIQ project request with its own key; Write Prep Brief on a demo's Overview, one AI request per click, saved on the demo, in v1.513.0; Demo Library searches the copied documentation in v1.512.0; Ask AI in Rescue Me, one AI request per click, in v1.511.0; Rescue Me reads the copied documentation in v1.510.0; the activity's demo icon shows the demo's status in v1.509.2; one icon switch on Who is on the call in v1.509.1; Documentation Sources under Playbooks in v1.509.0; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*

@@ -2471,6 +2471,31 @@
         "inactive_empty": "Todas las integraciones están configuradas.",
         "expand": "Expandir",
         "collapse": "Contraer"
+      },
+      "transcripts": {
+        "title": "Transcripciones de llamadas",
+        "description": "Grabaciones y transcripciones de llamadas, asociadas a las actividades registradas. Un solo proveedor a la vez.",
+        "provider_label": "Proveedor",
+        "option_connected": "{{name}} (conectado)",
+        "switch_hint": "Puede cambiar en cualquier momento y no se elimina nada. El otro proveedor conserva su conexión pero deja de leerse, y sus llamadas ya no se sugieren. Las llamadas ya vinculadas a actividades siguen vinculadas."
+      },
+      "granola": {
+        "title": "Granola",
+        "description": "Notas de reuniones y transcripciones de Granola, asociadas a las actividades registradas.",
+        "privacy_note": "Una clave de espacio de trabajo de Granola lee las notas públicas de su espacio de trabajo y las notas de los espacios con acceso de API activado. No puede leer notas privadas, por lo que una reunión que alguien mantiene privada en Granola nunca llega a ImpactIQ. Después, ImpactIQ decide quién ve una transcripción: el propietario de la actividad, las personas de la reunión y los administradores de la aplicación, además de los líderes de los equipos que lo permiten.",
+        "key_label": "Clave de API",
+        "key_hint": "Un administrador de Granola crea una clave de espacio de trabajo en la aplicación de escritorio de Granola, en Settings → Connectors → Workspace API keys (plan Business o Enterprise). ImpactIQ la comprueba con Granola antes de guardarla y la almacena cifrada.",
+        "saved": "Configuración de Granola guardada.",
+        "remove_confirm": "¿Quitar la conexión de Granola? Se eliminan la clave guardada, el índice de notas y las transcripciones en caché. Las llamadas vinculadas a actividades siguen vinculadas.",
+        "notes_ok": "Las notas se pueden leer.",
+        "transcripts_ok": "Las transcripciones se pueden leer.",
+        "transcripts_off": "Las transcripciones están desactivadas para la API en su espacio de trabajo de Granola. Un administrador de Granola puede activarlas.",
+        "transcripts_unknown": "No se pudieron comprobar las transcripciones: la clave aún no lee ninguna nota con transcripción.",
+        "index_title": "Índice de notas",
+        "index_hint": "ImpactIQ mantiene una lista de las notas de Granola del último año (títulos, horas y quién estuvo en la reunión, sin transcripciones) para sugerirlas y buscarlas en una actividad. Se actualiza cada 15 minutos.",
+        "index_summary_one": "{{count}} nota en el índice, última lectura {{when}}.",
+        "index_summary_other": "{{count}} notas en el índice, última lectura {{when}}.",
+        "index_none": "Aún no se ha leído. La primera pasada empieza en unos minutos."
       }
     },
     "team_assignment": {
@@ -3898,7 +3923,8 @@
         "github_updates": "Esperando el token de GitHub (Admin → Integraciones → Actualizaciones).",
         "email_or_slack": "Esperando correo electrónico o Slack (Admin → Integraciones).",
         "event_webhooks": "Esperando un webhook de eventos activo (Admin → Integraciones → Webhooks de eventos).",
-        "gong": "Esperando la conexión con Gong (Admin → Integraciones)."
+        "gong": "Esperando a que Gong esté conectado y elegido como proveedor (Admin → Integraciones → Transcripciones de llamadas).",
+        "granola": "Esperando a que Granola esté conectado y elegido como proveedor (Admin → Integraciones → Transcripciones de llamadas)."
       },
       "col_job": "Trabajo",
       "col_cadence": "Cadencia",
@@ -4142,7 +4168,8 @@
         "email": "Correo",
         "slack": "Slack",
         "criteriaiq": "CriteriaIQ",
-        "gong": "Gong"
+        "gong": "Gong",
+        "granola": "Granola"
       },
       "line": {
         "check_failed": "La comprobación falló: {{error}}",
@@ -5618,6 +5645,20 @@
       "too_short": "Es demasiado corto para ser una transcripción. Pegue o suba la llamada completa.",
       "failed": "La IA no devolvió un coaching utilizable. Inténtelo de nuevo.",
       "not_run": "Todavía no se ha ejecutado el coaching de esta demo."
+    },
+    "granola": {
+      "not_configured": "Granola no está conectado.",
+      "unauthorized": "Granola rechazó la clave de API. Compruebe la clave e inténtelo de nuevo.",
+      "forbidden": "La clave de Granola no tiene acceso a esto.",
+      "rate_limited": "Se alcanzó el límite de solicitudes de Granola. Inténtelo de nuevo en un minuto.",
+      "unreachable": "No se pudo conectar con Granola.",
+      "bad_response": "Granola envió una respuesta que ImpactIQ no pudo leer.",
+      "settings_invalid": "Algunos ajustes de Granola no son válidos."
+    },
+    "transcripts": {
+      "not_configured": "{{transcriptProvider}} no está conectado.",
+      "not_ready": "{{transcriptProvider}} aún no tiene una transcripción de esta llamada. Inténtelo más tarde.",
+      "unreachable": "No se pudo conectar con {{transcriptProvider}}."
     }
   },
   "updates": {

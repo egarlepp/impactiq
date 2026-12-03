@@ -729,8 +729,43 @@ wants to try the product. It is **the only place ImpactIQ writes to CriteriaIQ**
   change `updated_at`. A request is changed or withdrawn in CriteriaIQ, not from ImpactIQ.
 - Not tested against a live CriteriaIQ: the tests answer in CriteriaIQ's place from its documented contract.
 
+## Call Transcripts (v1.517.0)
+
+Phase 6, first part: the provider switch, and Granola as the second provider.
+
+- **One provider at a time** (`system_settings.transcript_provider`, `services/transcripts/provider.ts`), chosen on
+  Admin → Integrations → Call Transcripts (`CallTranscriptsCard.tsx`, App Admin, audited
+  `integration.transcripts.provider`). An install that never chose is on Gong. The client reads it from
+  `GET /api/gong/provider` (`store/transcriptProvider.ts`) and points `{{transcriptProvider}}` at it.
+- **Switching deletes nothing.** The other provider keeps its connection, index rows and cached transcripts; its jobs
+  wait (`JOB_NEEDS` `gong` / `granola` mean "connected and active", `isTranscriptProviderLive()`), Gong's webhook
+  answers 404, and its calls stop being suggested, searched, linked or fetched. A link already on an activity stays as
+  its snapshot, and its transcript is read from the cache only, until the cache period ends.
+- **One index for every provider.** Calls of every provider sit in `gong_calls`, links in `activity_gong_calls`, and
+  transcripts in `gong_transcript_cache`; the id says whose call it is (`callSourceOf()`, `src/shared/transcriptProvider.ts`):
+  numeric for Gong, `demo-gong-` for Demo Data, `granola-<note id>` for Granola. `providerCallScope()` is the SQL form.
+  So suggestions, search, auto-linking, the access rule (`canReadTranscript()`), AI Notes, assessments and the demo
+  wrap-up needed no second copy. The table names still say gong; renaming them is its own change, like the CRM rename.
+- **Granola** (`services/granola/`, `src/shared/granola.ts`, card `GranolaConnectionCard.tsx`): one API key (a
+  workspace key is the one to use), tried against Granola before it is saved, stored encrypted. Every call goes through
+  `granolaRequest()` (fixed host `public-api.granola.ai`, 4 requests a second, 429 retried, reported to App Health).
+  - `granola_note_index` (15 minutes): lists notes changed since the last pass plus one older 30-day slice while the
+    first backfill walks back a year (`planIndexWindows()`, shared with Gong), and reads each new or changed note for
+    its meeting time and attendees. A note is placed at its calendar event's start, else at the time it was made.
+  - `granola_auto_link` (15 minutes): the same pass as Gong's (`autoLinkGongCalls({ provider: 'granola' })`).
+  - A transcript is fetched on first open (`fetchGranolaTranscript()`, paged) and cached like Gong's. Granola names
+    speakers in the transcript, so the route adds them to the note's people (`granolaSpeakerParties()`).
+  - **Limits, from Granola's own rules:** a workspace key reads public notes and notes in spaces with API access on,
+    never private ones; API keys need Granola's Business or Enterprise plan; a note is readable only once Granola has
+    summarized it; a workspace admin can turn transcripts off for the API (the card's check says so). Matching is by
+    email and time: Granola's calendar event id is the calendar's own, which is not always the id Outlook gives
+    ImpactIQ, so "same meeting" matches only where the two agree.
+- The transcript cache period is still the one on the Gong card (30 days when Gong was never set up).
+- **Not tested against a live Granola:** there is no Granola workspace to test with. The client, the index and the
+  transcript reader are built from Granola's API documentation and tested with answers written from it.
+
 ## Phases still to build
 5. **The rest of phase 5:** maybe other documentation source kinds (a website, Context7, file upload).
-6. **Call Transcripts:** one provider at a time (Gong, Kaia, Granola or Microsoft Teams), switchable. The provider's name in the text is already `{{transcriptProvider}}` (v1.500.1), so this phase only has to add ids to `src/shared/transcriptProvider.ts` and call `applyTranscriptWording()`.
+6. **Call Transcripts, the rest:** the provider switch and Granola shipped in v1.517.0 (see "Call Transcripts" below). Still to build, each as a provider behind the same switch: **Microsoft Teams** (Graph `onlineMeetings/{id}/transcripts`, needs the delegated `OnlineMeetingTranscript.Read.All` permission and so a tenant admin's consent and a reconnect per user) and **Kaia** (Outreach documents no transcript API; the only programmatic source is Kaia's Daily Export, one zip per recording to the customer's own S3, Azure Blob or SFTP storage, a day behind. Eric decided 2026-12-03 to build it from that export).
 7. **Demos dashboards** (the per-person table is for leaders only), event webhooks and MCP tools.
 8. **Presenter extras:** phone companion, privacy key, offline queue.

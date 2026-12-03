@@ -2743,6 +2743,31 @@
         "inactive_empty": "Every integration is set up.",
         "expand": "Expand",
         "collapse": "Collapse"
+      },
+      "transcripts": {
+        "title": "Call Transcripts",
+        "description": "Call recordings and transcripts, matched to logged activities. One provider at a time.",
+        "provider_label": "Provider",
+        "option_connected": "{{name}} (connected)",
+        "switch_hint": "You can switch at any time and nothing is deleted. The other provider keeps its connection but stops being read, and its calls are no longer suggested. Calls already linked to activities stay linked."
+      },
+      "granola": {
+        "title": "Granola",
+        "description": "Meeting notes and transcripts from Granola, matched to logged activities.",
+        "privacy_note": "A Granola workspace key reads the notes that are public in your workspace and the notes in spaces with API access on. It cannot read private notes, so a meeting someone keeps private in Granola never reaches ImpactIQ. ImpactIQ then decides who sees a transcript: the activity owner, people in the meeting and App Admins, plus leaders on teams that allow it.",
+        "key_label": "API key",
+        "key_hint": "A Granola admin creates a workspace key in the Granola desktop app under Settings → Connectors → Workspace API keys (Business or Enterprise plan). ImpactIQ checks it with Granola before saving it and stores it encrypted.",
+        "saved": "Granola settings saved.",
+        "remove_confirm": "Remove the Granola connection? The saved key, the note index and cached transcripts are deleted. Calls linked to activities stay linked.",
+        "notes_ok": "Notes can be read.",
+        "transcripts_ok": "Transcripts can be read.",
+        "transcripts_off": "Transcripts are turned off for the API in your Granola workspace. A Granola admin can turn them on.",
+        "transcripts_unknown": "Transcripts could not be checked: the key reads no note with a transcript yet.",
+        "index_title": "Note index",
+        "index_hint": "ImpactIQ keeps a list of Granola notes from the last year (titles, times and who was in the meeting, no transcripts) so it can suggest and search them on an activity. It updates every 15 minutes.",
+        "index_summary_one": "{{count}} note in the index, last read {{when}}.",
+        "index_summary_other": "{{count}} notes in the index, last read {{when}}.",
+        "index_none": "Not read yet. The first pass starts within a few minutes."
       }
     },
     "team_assignment": {
@@ -3918,7 +3943,8 @@
         "github_updates": "Waiting for the GitHub token (Admin → Integrations → App Updates).",
         "email_or_slack": "Waiting for email or Slack (Admin → Integrations).",
         "event_webhooks": "Waiting for an active event webhook (Admin → Integrations → Event Webhooks).",
-        "gong": "Waiting for the Gong connection (Admin → Integrations)."
+        "gong": "Waiting for Gong to be connected and chosen as the provider (Admin → Integrations → Call Transcripts).",
+        "granola": "Waiting for Granola to be connected and chosen as the provider (Admin → Integrations → Call Transcripts)."
       },
       "col_job": "Job",
       "col_cadence": "Cadence",
@@ -4162,7 +4188,8 @@
         "email": "Email",
         "slack": "Slack",
         "criteriaiq": "CriteriaIQ",
-        "gong": "Gong"
+        "gong": "Gong",
+        "granola": "Granola"
       },
       "line": {
         "check_failed": "Check failed: {{error}}",
@@ -5638,6 +5665,20 @@
       "too_short": "That is too short to be a transcript. Paste or upload the whole call.",
       "failed": "The AI did not return usable coaching. Try again.",
       "not_run": "Coaching has not been run for this demo yet."
+    },
+    "granola": {
+      "not_configured": "Granola isn't connected.",
+      "unauthorized": "Granola refused the API key. Check the key and try again.",
+      "forbidden": "The Granola key doesn't have access to this.",
+      "rate_limited": "Granola's request limit was reached. Try again in a minute.",
+      "unreachable": "Granola couldn't be reached.",
+      "bad_response": "Granola sent an answer ImpactIQ couldn't read.",
+      "settings_invalid": "Some Granola settings aren't valid."
+    },
+    "transcripts": {
+      "not_configured": "{{transcriptProvider}} isn't connected.",
+      "not_ready": "{{transcriptProvider}} has no transcript for this call yet. Try again later.",
+      "unreachable": "{{transcriptProvider}} couldn't be reached."
     }
   },
   "changelog": {

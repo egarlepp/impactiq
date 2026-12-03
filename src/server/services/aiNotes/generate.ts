@@ -14,7 +14,8 @@ import type { AiNotesBlockedReason } from '../../../shared/aiNotes.js'
 import { isAiFeatureOn } from '../../../shared/ai.js'
 import { aiAvailability, hashInput, runAi, teamSpentThisMonthUsd, type AiResult } from '../ai/gateway.js'
 import { getAiSettings, providerForFeature } from '../ai/providers.js'
-import { getGongTranscriptCacheDays, isGongConfigured } from '../gong/config.js'
+import { getGongTranscriptCacheDays } from '../gong/config.js'
+import { isActiveTranscriptProviderConfigured } from '../transcripts/provider.js'
 import { getGongTranscript } from '../gong/transcripts.js'
 import { DEMO_TEAM_SLUG } from '../demo/ids.js'
 import { assessmentsForActivity, loadScoringActivity, scoreActivity } from '../aiAssessments/score.js'
@@ -116,7 +117,7 @@ export interface GenerateActivity { id: string; userId: string; teamId: string; 
 // in link order. Calls without a transcript yet are skipped.
 export async function loadTranscriptCalls(activityId: string): Promise<PromptCall[]> {
   const calls: PromptCall[] = []
-  if (!(await isGongConfigured())) return calls
+  if (!(await isActiveTranscriptProviderConfigured())) return calls
   const ids = (await linkedCallIds(activityId)).slice(0, MAX_CALLS)
   const rows = ids.length === 0 ? [] : await db.select().from(gongCalls).where(inArray(gongCalls.id, ids))
   const byId = new Map(rows.map((r) => [r.id, r]))

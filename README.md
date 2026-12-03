@@ -103,7 +103,8 @@ Guided demos, built into ImpactIQ. An App Admin turns the feature on or off unde
 - **Wrap-up into the activity** (v1.507+) — after a demo, Add to the Activity puts a summary into the activity's notes and can set its hours to the time presented. Fill it in by hand (a ticked part opens its field, filled in from your review and the run) or from the call's transcript: tick the fields, paste or upload the transcript or use a linked call recording, and one AI read drafts them for you to edit. Nothing is added until you click.
 - **Presenter view in its own window** (v1.506+) — Own Window moves the presenter view to a browser window of its own for a second monitor; Floating Window keeps the current step and the clock in a small always-on-top window for one monitor (Chrome and Edge)
 - **CriteriaIQ project request** (v1.514+) — on a demo's Review tab, once an App Admin has saved the request key on the CriteriaIQ connection card: pick the account and solutions from CriteriaIQ's lists, set the dates and the reasons, and CriteriaIQ files the request under the owner's name. One per demo; the only thing ImpactIQ writes to CriteriaIQ, with its own "Evaluation requests only" key
-- Not built yet: call transcript providers beyond Gong (see the phases in docs/demos.md)
+- **Call Transcripts** (v1.517+, Admin → Integrations) — one provider at a time, Gong or Granola, switchable without losing anything. Granola connects with a workspace API key and its meeting notes are matched to activities like Gong calls
+- Not built yet: Microsoft Teams and Kaia as call transcript providers (see the phases in docs/demos.md)
 
 ### Leader Dashboards (10 groups, 20+ tabs)
 - **Capacity**: team heatmap, this-week capacity, capacity trend

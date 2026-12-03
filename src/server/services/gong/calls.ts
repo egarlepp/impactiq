@@ -6,7 +6,7 @@ import { scheduleJob } from '../jobs/scheduler.js'
 import { writeRun } from '../jobs/writeRun.js'
 import { GongError, gongListAll, gongRequest } from './client.js'
 import { getGongConfig } from './config.js'
-import { notDemoGongCall } from './demo.js'
+import { isTranscriptProviderLive, providerCallScope } from '../transcripts/provider.js'
 
 // The Gong call index (Gong plan, phase 2). gong_call_index reads call
 // metadata (parties, CRM context, calendar event id) from
@@ -153,7 +153,7 @@ async function saveState(state: IndexState): Promise<void> {
 
 // On disconnect. Demo calls stay until Remove Demo Data.
 export async function clearGongCallIndex(): Promise<void> {
-  await db.delete(gongCalls).where(notDemoGongCall(gongCalls.id))
+  await db.delete(gongCalls).where(providerCallScope('gong', gongCalls.id))
   await db.delete(systemSettings).where(eq(systemSettings.key, STATE_KEY))
 }
 
@@ -265,13 +265,13 @@ export async function indexGongCalls(now: number = Date.now()): Promise<GongCall
     }
   }
   if (!next.backfillDone && next.backfilledFrom && Date.parse(next.backfilledFrom) <= now - GONG_INDEX_LOOKBACK_DAYS * DAY_MS) next.backfillDone = true
-  const removed = (await db.delete(gongCalls).where(and(lt(gongCalls.startedAt, new Date(now - GONG_INDEX_LOOKBACK_DAYS * DAY_MS)), notDemoGongCall(gongCalls.id))).returning({ id: gongCalls.id })).length
+  const removed = (await db.delete(gongCalls).where(and(lt(gongCalls.startedAt, new Date(now - GONG_INDEX_LOOKBACK_DAYS * DAY_MS)), providerCallScope('gong', gongCalls.id))).returning({ id: gongCalls.id })).length
   await saveState(next)
   return { calls, backfillDone: next.backfillDone, removed }
 }
 
 export async function runGongCallIndex(opts: { source?: 'scheduled' | 'manual' } = {}): Promise<GongCallIndexResult | null> {
-  if (!(await getGongConfig())) return null
+  if (!(await isTranscriptProviderLive('gong'))) return null
   const startedAt = new Date()
   try {
     const result = await indexGongCalls()

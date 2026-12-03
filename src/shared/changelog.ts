@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.517.0',
+    date: '2026-12-03',
+    highlights: [
+      { category: 'feature', text: 'Call Transcripts: Admin → Integrations now has one Call Transcripts card where an App Admin chooses the provider. One provider at a time; switching deletes nothing, and calls already linked to activities stay linked.' },
+      { category: 'feature', text: 'Granola is the second provider beside Gong. Connect it with a Granola workspace API key: meeting notes are matched to activities the same way calls are, with suggestions, search, automatic linking, transcripts, AI Notes and assessments.' },
+      { category: 'improvement', text: "Only the active provider is read. The other provider's jobs wait, shown as Not set up on Admin → Scheduling, and its calls are no longer suggested." },
+      { category: 'security', text: 'A Granola workspace key cannot read private notes, so a meeting kept private in Granola never reaches ImpactIQ. Who may read a transcript follows the same rules as before.' },
+    ],
+  },
+  {
     version: '1.516.0',
     date: '2026-12-03',
     highlights: [

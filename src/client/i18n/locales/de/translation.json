@@ -2471,6 +2471,31 @@
         "inactive_empty": "Alle Integrationen sind eingerichtet.",
         "expand": "Aufklappen",
         "collapse": "Zuklappen"
+      },
+      "transcripts": {
+        "title": "Gesprächstranskripte",
+        "description": "Gesprächsaufzeichnungen und Transkripte, den erfassten Aktivitäten zugeordnet. Immer nur ein Anbieter.",
+        "provider_label": "Anbieter",
+        "option_connected": "{{name}} (verbunden)",
+        "switch_hint": "Sie können jederzeit wechseln, es wird nichts gelöscht. Der andere Anbieter behält seine Verbindung, wird aber nicht mehr gelesen, und seine Gespräche werden nicht mehr vorgeschlagen. Bereits mit Aktivitäten verknüpfte Gespräche bleiben verknüpft."
+      },
+      "granola": {
+        "title": "Granola",
+        "description": "Besprechungsnotizen und Transkripte aus Granola, den erfassten Aktivitäten zugeordnet.",
+        "privacy_note": "Ein Granola-Workspace-Schlüssel liest die Notizen, die in Ihrem Workspace öffentlich sind, und die Notizen in Bereichen mit aktiviertem API-Zugriff. Private Notizen kann er nicht lesen, sodass eine Besprechung, die jemand in Granola privat hält, ImpactIQ nie erreicht. ImpactIQ entscheidet dann, wer ein Transkript sieht: der Eigentümer der Aktivität, die Teilnehmer der Besprechung und App-Admins sowie Leiter in Teams, die es erlauben.",
+        "key_label": "API-Schlüssel",
+        "key_hint": "Ein Granola-Admin erstellt einen Workspace-Schlüssel in der Granola-Desktop-App unter Settings → Connectors → Workspace API keys (Business- oder Enterprise-Tarif). ImpactIQ prüft ihn vor dem Speichern bei Granola und speichert ihn verschlüsselt.",
+        "saved": "Granola-Einstellungen gespeichert.",
+        "remove_confirm": "Granola-Verbindung entfernen? Der gespeicherte Schlüssel, der Notizindex und zwischengespeicherte Transkripte werden gelöscht. Mit Aktivitäten verknüpfte Gespräche bleiben verknüpft.",
+        "notes_ok": "Notizen können gelesen werden.",
+        "transcripts_ok": "Transkripte können gelesen werden.",
+        "transcripts_off": "Transkripte sind in Ihrem Granola-Workspace für die API deaktiviert. Ein Granola-Admin kann sie aktivieren.",
+        "transcripts_unknown": "Transkripte konnten nicht geprüft werden: Der Schlüssel liest noch keine Notiz mit Transkript.",
+        "index_title": "Notizindex",
+        "index_hint": "ImpactIQ führt eine Liste der Granola-Notizen des letzten Jahres (Titel, Zeiten und Teilnehmer, keine Transkripte), um sie bei einer Aktivität vorzuschlagen und zu durchsuchen. Sie wird alle 15 Minuten aktualisiert.",
+        "index_summary_one": "{{count}} Notiz im Index, zuletzt gelesen {{when}}.",
+        "index_summary_other": "{{count}} Notizen im Index, zuletzt gelesen {{when}}.",
+        "index_none": "Noch nicht gelesen. Der erste Durchlauf beginnt in wenigen Minuten."
       }
     },
     "team_assignment": {
@@ -3898,7 +3923,8 @@
         "github_updates": "Wartet auf das GitHub-Token (Admin → Integrationen → App-Updates).",
         "email_or_slack": "Wartet auf E-Mail oder Slack (Admin → Integrationen).",
         "event_webhooks": "Wartet auf einen aktiven Event-Webhook (Admin → Integrationen → Event-Webhooks).",
-        "gong": "Wartet auf die Gong-Verbindung (Admin → Integrationen)."
+        "gong": "Wartet darauf, dass Gong verbunden und als Anbieter gewählt wird (Admin → Integrationen → Gesprächstranskripte).",
+        "granola": "Wartet darauf, dass Granola verbunden und als Anbieter gewählt wird (Admin → Integrationen → Gesprächstranskripte)."
       },
       "col_job": "Job",
       "col_cadence": "Frequenz",
@@ -4142,7 +4168,8 @@
         "email": "E-Mail",
         "slack": "Slack",
         "criteriaiq": "CriteriaIQ",
-        "gong": "Gong"
+        "gong": "Gong",
+        "granola": "Granola"
       },
       "line": {
         "check_failed": "Prüfung fehlgeschlagen: {{error}}",
@@ -5618,6 +5645,20 @@
       "too_short": "Das ist zu kurz für ein Transkript. Fügen Sie den gesamten Anruf ein oder laden Sie ihn hoch.",
       "failed": "Die KI hat kein verwertbares Coaching geliefert. Versuchen Sie es erneut.",
       "not_run": "Für diese Demo wurde noch kein Coaching gestartet."
+    },
+    "granola": {
+      "not_configured": "Granola ist nicht verbunden.",
+      "unauthorized": "Granola hat den API-Schlüssel abgelehnt. Prüfen Sie den Schlüssel und versuchen Sie es erneut.",
+      "forbidden": "Der Granola-Schlüssel hat hierauf keinen Zugriff.",
+      "rate_limited": "Das Anfragelimit von Granola wurde erreicht. Versuchen Sie es in einer Minute erneut.",
+      "unreachable": "Granola war nicht erreichbar.",
+      "bad_response": "Granola hat eine Antwort gesendet, die ImpactIQ nicht lesen konnte.",
+      "settings_invalid": "Einige Granola-Einstellungen sind ungültig."
+    },
+    "transcripts": {
+      "not_configured": "{{transcriptProvider}} ist nicht verbunden.",
+      "not_ready": "{{transcriptProvider}} hat für dieses Gespräch noch kein Transkript. Versuchen Sie es später erneut.",
+      "unreachable": "{{transcriptProvider}} war nicht erreichbar."
     }
   },
   "updates": {

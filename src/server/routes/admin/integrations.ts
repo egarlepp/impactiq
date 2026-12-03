@@ -823,6 +823,83 @@ integrationsRoutes.put('/integrations/gong/linking', requireAppAdmin, async (req
   res.json({ data: await getGongConnectionSummary(), error: null, meta: {} })
 })
 
+// Call Transcripts (v1.517.0): which provider the install uses. One at a
+// time; switching deletes nothing (services/transcripts/provider.ts).
+integrationsRoutes.get('/integrations/transcripts', requireAppAdmin, async (_req, res) => {
+  const { getTranscriptProviderState } = await import('../../services/transcripts/provider.js')
+  res.json({ data: await getTranscriptProviderState(), error: null, meta: {} })
+})
+
+integrationsRoutes.put('/integrations/transcripts', requireAppAdmin, async (req, res) => {
+  const { isTranscriptProviderId } = await import('../../../shared/transcriptProvider.js')
+  const { getActiveTranscriptProvider, getTranscriptProviderState, setActiveTranscriptProvider } = await import('../../services/transcripts/provider.js')
+  const provider = (req.body as Record<string, unknown> | undefined)?.['provider']
+  if (!isTranscriptProviderId(provider)) { res.status(400).json({ data: null, error: 'errors.validation', meta: {} }); return }
+  const before = await getActiveTranscriptProvider()
+  if (before !== provider) {
+    await setActiveTranscriptProvider(provider)
+    await logAudit(req, { action: 'integration.transcripts.provider', targetType: 'integration', targetId: 'transcripts', meta: { from: before, to: provider } })
+  }
+  res.json({ data: await getTranscriptProviderState(), error: null, meta: {} })
+})
+
+// Granola connection (services/granola/): one API key, tried against
+// Granola before it is saved and stored encrypted.
+const granolaSettingsSchema = z.object({
+  apiKey: z.string().trim().min(8).max(400).optional(),
+  autoLink: z.boolean().optional(),
+})
+
+function granolaFailure(res: import('express').Response, err: unknown, GranolaError: typeof import('../../services/granola/client.js').GranolaError): void {
+  const code = err instanceof GranolaError ? err.code : 'errors.granola.unreachable'
+  const status = code === 'errors.granola.not_configured' ? 409 : code === 'errors.granola.unauthorized' ? 400 : 502
+  res.status(status).json({ data: null, error: code, meta: {} })
+}
+
+integrationsRoutes.get('/integrations/granola', requireAppAdmin, async (_req, res) => {
+  const { getGranolaConnectionSummary } = await import('../../services/granola/connection.js')
+  res.json({ data: await getGranolaConnectionSummary(), error: null, meta: {} })
+})
+
+integrationsRoutes.put('/integrations/granola', requireAppAdmin, async (req, res) => {
+  const parsed = granolaSettingsSchema.safeParse(req.body)
+  if (!parsed.success) { res.status(400).json({ data: null, error: 'errors.granola.settings_invalid', meta: {} }); return }
+  const { saveGranolaConnection, getGranolaConnectionSummary } = await import('../../services/granola/connection.js')
+  const { GranolaError } = await import('../../services/granola/client.js')
+  try {
+    await saveGranolaConnection(parsed.data)
+  } catch (err) {
+    granolaFailure(res, err, GranolaError)
+    return
+  }
+  await logAudit(req, {
+    action: 'integration.granola.save',
+    targetType: 'integration',
+    targetId: 'granola',
+    meta: { keyChanged: parsed.data.apiKey !== undefined, autoLink: parsed.data.autoLink ?? null },
+  })
+  res.json({ data: await getGranolaConnectionSummary(), error: null, meta: {} })
+})
+
+integrationsRoutes.delete('/integrations/granola', requireAppAdmin, async (req, res) => {
+  const { removeGranolaConnection, getGranolaConnectionSummary } = await import('../../services/granola/connection.js')
+  await removeGranolaConnection()
+  await logAudit(req, { action: 'integration.granola.clear', targetType: 'integration', targetId: 'granola' })
+  res.json({ data: await getGranolaConnectionSummary(), error: null, meta: {} })
+})
+
+// Reads one note and its transcript with the saved key. Never writes.
+integrationsRoutes.post('/integrations/granola/test', requireAppAdmin, async (_req, res) => {
+  const { runGranolaCheck, getGranolaConnectionSummary } = await import('../../services/granola/connection.js')
+  const { GranolaError } = await import('../../services/granola/client.js')
+  try {
+    await runGranolaCheck()
+    res.json({ data: await getGranolaConnectionSummary(), error: null, meta: {} })
+  } catch (err) {
+    granolaFailure(res, err, GranolaError)
+  }
+})
+
 // v1.453.0 (Gong plan, phase 2): the Gong call index, run by hand.
 integrationsRoutes.post('/integrations/gong/index-calls', requireAppAdmin, async (_req, res) => {
   const { runGongCallIndex } = await import('../../services/gong/calls.js')
