@@ -49,6 +49,7 @@ import { seedDemoNoteProfiles } from './profileFixtures.js'
 import { removeDemoContent, seedDemoContent } from './demoContentFixtures.js'
 import { attachDemoRecordNotes, seedDemoRecords, seedDemoTemplates } from './demoRecordFixtures.js'
 import { seedDemoCoaching } from './demoCoachingFixtures.js'
+import { clearJobPauseCache } from '../jobs/jobPause.js'
 import { getCrmProviderId } from '../crm/providerSetting.js'
 import { getEffectiveCrmFeatures } from '../crm/features.js'
 import { HUBSPOT_PROJECTS_OBJECT_TYPE_ID } from '../../../shared/hubspot.js'
@@ -1061,6 +1062,8 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
     settings,
     leaderPassword: leaderLogin ? encryptToken(leaderLogin.password) : null,
   })
+  // v1.520.0: Scheduling's automatic pause follows Demo Data at once.
+  clearJobPauseCache()
 
   return {
     teamId,
@@ -1504,6 +1507,7 @@ export async function removeDemoData(): Promise<{ teams: number; users: number; 
   // a later Generate) starts from them; the leader's password goes.
   const previous = await readDemoOutlookFlag()
   await setDemoOutlookFlag({ enabled: false, userIds: [], settings: previous.settings, leaderPassword: null })
+  clearJobPauseCache()
 
   return {
     teams: demoTeam ? 1 : 0,

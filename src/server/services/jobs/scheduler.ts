@@ -93,6 +93,11 @@ async function jobBlockedReason(jobKey: string): Promise<'inactive_crm' | 'not_s
   return null
 }
 
+async function isPausedNow(jobKey: string): Promise<string | null> {
+  const { jobPausedReason } = await import('./jobPause.js')
+  return jobPausedReason(jobKey)
+}
+
 export async function runJobNow(jobKey: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const task = registry.get(jobKey)
   if (!task) return { ok: false, error: 'not_found' }
@@ -150,7 +155,9 @@ export function scheduleJob(
     const previous = heartbeats.get(jobKey)
     heartbeats.set(jobKey, { nextDueAt: null, runningSince: Date.now(), intervalMs: previous?.intervalMs ?? defaultIntervalMs })
     const cfg = await readJobConfig(jobKey)
-    if (cfg.enabled && (await jobBlockedReason(jobKey)) === null) {
+    // v1.520.0: Admin → Scheduling's master pause (manual, or automatic while
+    // Demo Data is present) skips scheduled ticks only; Run Now still runs.
+    if (cfg.enabled && (await jobBlockedReason(jobKey)) === null && (await isPausedNow(jobKey)) === null) {
       try {
         // Another replica holding this job's lock means it's running there;
         // this process just waits for its next tick.

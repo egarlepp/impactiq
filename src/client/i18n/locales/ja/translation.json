@@ -4017,7 +4017,30 @@
       "recent_clear_confirm": "すべてのジョブ実行を削除しますか？表のすべての実行が完全に削除されます。上のカード、各ジョブの最終実行、失敗した実行 (7日) は最初からになります。",
       "category_active": "有効 {{n}}",
       "category_inactive": "無効 {{n}}",
-      "category_active_title": "有効: オンで設定済み（{{active}}）。無効: オフまたは未設定（{{inactive}}）。"
+      "category_active_title": "有効: オンで設定済み（{{active}}）。無効: オフまたは未設定（{{inactive}}）。",
+      "pause": {
+        "title": "スケジュールジョブの一時停止",
+        "status_running": "スケジュールジョブは実行中です。",
+        "status_manual": "スケジュールジョブは一時停止中です。CRMへの書き戻しなどの待機中の処理は保持され、再開後に送信されます。",
+        "status_demo": "デモデータがあるため、スケジュールジョブは一時停止中です。CRMへの書き戻しなどの待機中の処理は保持され、一時停止が終わった後に送信されます。",
+        "manual_since": "{{when}} から一時停止中",
+        "pause_now": "すべてのジョブを一時停止",
+        "resume": "ジョブを再開",
+        "auto_label": "デモデータがある間は自動で一時停止する",
+        "auto_hint_present": "現在デモデータがあります。削除するとジョブは自動で再開します（手動でも一時停止している場合を除く）。",
+        "auto_hint_absent": "現在デモデータはありません。生成するとジョブは自動で一時停止し、削除すると再開します。",
+        "what_pauses": "一時停止中は、CRMとOutlookへの書き戻し、メモの送信、通話の文字起こし、ドキュメントのコピー、ナッジ、ダイジェスト、イベントWebhookを含むすべてのスケジュール実行がスキップされます。「今すぐ実行」では引き続きジョブを実行できます。",
+        "keeps_running": "次のジョブは一時停止中も実行されます：",
+        "exempt": {
+          "sync_audit_cull": "アプリ自身のデータベースから古いログ行を削除します",
+          "restart_scheduler": "予定したメンテナンス再起動",
+          "password_expiry_enforcement": "90日のパスワード有効期限",
+          "refresh_criteriaiq_projects": "デモモードでも使うCriteriaIQへの接続"
+        },
+        "not_jobs": "データベースの移行はサーバー起動時に実行され、バックアップは「バックアップと復元」から取得するため、一時停止の影響は受けません。",
+        "row_paused": "一時停止中",
+        "row_title": "このページ上部の一時停止により停止中"
+      }
     },
     "sync_history": {
       "description": "テナント全体の {{crm}} ライトバックの試行。30日間保持され、古い行は6時間ごとに自動的に削除されます。",
@@ -4200,6 +4223,8 @@
         "jobs_overdue": "スケジュールどおりに実行されなくなったジョブ {{count}} 件: {{names}}",
         "jobs_failing": "前回の実行で失敗したジョブ {{count}} 件: {{names}}",
         "jobs_waiting": "設定待ちのジョブ {{count}} 件",
+        "jobs_paused_manual": "スケジュールで {{count}} 件のジョブを一時停止中",
+        "jobs_paused_demo": "デモデータがあるため {{count}} 件のジョブを一時停止中",
         "jobs_disabled": "オフになっているジョブ {{count}} 件",
         "queues_none": "使用中のキューはありません",
         "queue_clear": "{{queue}}: 待機中なし",

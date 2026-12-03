@@ -92,7 +92,11 @@ schedulingRoutes.get('/scheduling', requireAppAdmin, async (req, res) => {
   ].filter((r) => jobAppliesToCrm(r.jobKey, activeCrm))
   // v1.438.0: the setup each listed job is still waiting for (null = ready).
   // A waiting job doesn't run, so the page shows that instead of Active.
-  const registry = await Promise.all(listed.map(async (r) => ({ ...r, waitingFor: await jobWaitingFor(r.jobKey, activeCrm) })))
+  // v1.520.0: pauseExempt = keeps running through the master pause.
+  const { isPauseExempt } = await import('../../../shared/jobPause.js')
+  const { getJobPauseState } = await import('../../services/jobs/jobPause.js')
+  const registry = await Promise.all(listed.map(async (r) => ({ ...r, waitingFor: await jobWaitingFor(r.jobKey, activeCrm), pauseExempt: isPauseExempt(r.jobKey) })))
+  const pause = await getJobPauseState()
   // v1.437.0: only the active CRM's jobs are listed (jobs/jobCrm.ts), and with
   // the CRM set to None no CRM job is. The scheduler skips the same jobs, so
   // the page shows exactly what runs. Recent runs and the failed-runs count
@@ -122,7 +126,30 @@ schedulingRoutes.get('/scheduling', requireAppAdmin, async (req, res) => {
   // this same rule, regardless of which job tripped it — surfaced once here
   // rather than duplicated onto every registry entry.
   const errorEmailRule = { key: 'job_failure_alert', name: 'Scheduled job failure alert' }
-  res.json({ data: { registry, latest: latestPerJob, recent, config, errorEmailRule, failedRuns7d: Number(failedRuns7dRow?.c ?? 0), activeCrm, recentLimit, recentPage, recentTotal }, error: null })
+  res.json({ data: { registry, latest: latestPerJob, recent, config, errorEmailRule, failedRuns7d: Number(failedRuns7dRow?.c ?? 0), activeCrm, pause, recentLimit, recentPage, recentTotal }, error: null })
+})
+
+// v1.520.0: the master pause. `manual` pauses every scheduled job until it
+// is turned off; `autoInDemoMode` pauses them while Demo Data is present.
+schedulingRoutes.put('/scheduling/pause', requireAppAdmin, async (req, res) => {
+  const { z } = await import('zod')
+  const parsed = z.object({ manual: z.boolean().optional(), autoInDemoMode: z.boolean().optional() }).strict().safeParse(req.body)
+  if (!parsed.success || (parsed.data.manual === undefined && parsed.data.autoInDemoMode === undefined)) {
+    res.status(400).json({ data: null, error: 'errors.validation_failed', meta: {} })
+    return
+  }
+  const { setJobPauseSettings } = await import('../../services/jobs/jobPause.js')
+  const { before, after } = await setJobPauseSettings(parsed.data, req.user!.id)
+  await logAudit(req, {
+    action: 'scheduling.pause',
+    targetType: 'scheduling',
+    targetId: 'pause',
+    meta: {
+      before: { manual: before.manual, autoInDemoMode: before.autoInDemoMode, pausedBy: before.pausedBy },
+      after: { manual: after.manual, autoInDemoMode: after.autoInDemoMode, pausedBy: after.pausedBy },
+    },
+  })
+  res.json({ data: after, error: null, meta: {} })
 })
 
 // v1.443.0: Clear on Recent runs deletes every row in job_runs (v1.441.0

@@ -4017,7 +4017,30 @@
       "recent_clear_confirm": "¿Eliminar todas las ejecuciones? Se eliminan de forma permanente todas las ejecuciones de la tabla. Las tarjetas de arriba, la última ejecución de cada tarea y las ejecuciones fallidas (7 d) empiezan de cero.",
       "category_active": "{{n}} activas",
       "category_inactive": "{{n}} inactivas",
-      "category_active_title": "Activas: encendidas y configuradas ({{active}}). Inactivas: apagadas o sin configurar ({{inactive}})."
+      "category_active_title": "Activas: encendidas y configuradas ({{active}}). Inactivas: apagadas o sin configurar ({{inactive}}).",
+      "pause": {
+        "title": "Pausar tareas programadas",
+        "status_running": "Las tareas programadas se están ejecutando.",
+        "status_manual": "Las tareas programadas están en pausa. El trabajo en cola, como la escritura en el CRM, espera y se envía al reanudar.",
+        "status_demo": "Las tareas programadas están en pausa porque hay datos de demostración. El trabajo en cola, como la escritura en el CRM, espera y se envía cuando termina la pausa.",
+        "manual_since": "En pausa desde {{when}}",
+        "pause_now": "Pausar todas las tareas",
+        "resume": "Reanudar tareas",
+        "auto_label": "Pausar automáticamente mientras haya datos de demostración",
+        "auto_hint_present": "Ahora hay datos de demostración. Las tareas se reanudan solas cuando se eliminan (salvo que también las haya pausado a mano).",
+        "auto_hint_absent": "Ahora no hay datos de demostración. Las tareas se pausan solas cuando se generan y se reanudan cuando se eliminan.",
+        "what_pauses": "Una pausa omite cada ejecución programada, incluida la escritura en el CRM y en Outlook, el envío de notas, las transcripciones de llamadas, las copias de documentación, los avisos, los resúmenes y los webhooks de eventos. Ejecutar ahora sigue ejecutando una tarea.",
+        "keeps_running": "Estas siguen ejecutándose durante una pausa:",
+        "exempt": {
+          "sync_audit_cull": "elimina filas de registro antiguas de la base de datos de la aplicación",
+          "restart_scheduler": "un reinicio de mantenimiento que usted programó",
+          "password_expiry_enforcement": "la caducidad de contraseñas a los 90 días",
+          "refresh_criteriaiq_projects": "la conexión con CriteriaIQ, que el modo demo también usa"
+        },
+        "not_jobs": "Las migraciones de la base de datos se ejecutan al iniciar el servidor y las copias de seguridad se hacen desde Copia de seguridad y restauración, así que una pausa nunca las afecta.",
+        "row_paused": "En pausa",
+        "row_title": "Detenida por la pausa de la parte superior de esta página"
+      }
     },
     "sync_history": {
       "description": "Cada intento de escritura a {{crm}} en el tenant. Se conserva durante 30 días; las filas antiguas se eliminan automáticamente cada 6 horas.",
@@ -4200,6 +4223,8 @@
         "jobs_overdue": "{{count}} tarea(s) dejaron de ejecutarse según lo programado: {{names}}",
         "jobs_failing": "{{count}} tarea(s) fallaron en su última ejecución: {{names}}",
         "jobs_waiting": "{{count}} tarea(s) a la espera de configuración",
+        "jobs_paused_manual": "{{count}} tarea(s) en pausa en Programación",
+        "jobs_paused_demo": "{{count}} tarea(s) en pausa mientras haya datos de demostración",
         "jobs_disabled": "{{count}} tarea(s) desactivada(s)",
         "queues_none": "No hay colas en uso",
         "queue_clear": "{{queue}}: nada en espera",

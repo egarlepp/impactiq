@@ -4017,7 +4017,30 @@
       "recent_clear_confirm": "Alle Job-Läufe löschen? Damit werden alle Läufe dauerhaft aus der Tabelle entfernt. Die Karten oben, der letzte Lauf jedes Jobs und die fehlgeschlagenen Läufe (7 T.) beginnen von vorn.",
       "category_active": "{{n}} aktiv",
       "category_inactive": "{{n}} inaktiv",
-      "category_active_title": "Aktiv: eingeschaltet und eingerichtet ({{active}}). Inaktiv: ausgeschaltet oder nicht eingerichtet ({{inactive}})."
+      "category_active_title": "Aktiv: eingeschaltet und eingerichtet ({{active}}). Inaktiv: ausgeschaltet oder nicht eingerichtet ({{inactive}}).",
+      "pause": {
+        "title": "Geplante Jobs pausieren",
+        "status_running": "Geplante Jobs laufen.",
+        "status_manual": "Geplante Jobs sind pausiert. Wartende Arbeit wie das Zurückschreiben ins CRM bleibt erhalten und wird nach dem Fortsetzen gesendet.",
+        "status_demo": "Geplante Jobs sind pausiert, weil Demodaten vorhanden sind. Wartende Arbeit wie das Zurückschreiben ins CRM bleibt erhalten und wird nach der Pause gesendet.",
+        "manual_since": "Pausiert seit {{when}}",
+        "pause_now": "Alle Jobs pausieren",
+        "resume": "Jobs fortsetzen",
+        "auto_label": "Automatisch pausieren, solange Demodaten vorhanden sind",
+        "auto_hint_present": "Demodaten sind derzeit vorhanden. Die Jobs laufen von selbst weiter, sobald sie entfernt sind (außer Sie haben sie auch von Hand pausiert).",
+        "auto_hint_absent": "Derzeit keine Demodaten. Die Jobs pausieren von selbst, wenn sie erzeugt werden, und laufen weiter, wenn sie entfernt werden.",
+        "what_pauses": "Eine Pause überspringt jeden geplanten Lauf, auch das Zurückschreiben ins CRM und nach Outlook, Notiz-Übertragungen, Gesprächsprotokolle, Dokumentationskopien, Hinweise, Zusammenfassungen und Ereignis-Webhooks. „Jetzt ausführen“ führt einen Job trotzdem aus.",
+        "keeps_running": "Diese laufen während einer Pause weiter:",
+        "exempt": {
+          "sync_audit_cull": "entfernt alte Protokollzeilen aus der eigenen Datenbank der App",
+          "restart_scheduler": "ein von Ihnen geplanter Wartungsneustart",
+          "password_expiry_enforcement": "der Passwortablauf nach 90 Tagen",
+          "refresh_criteriaiq_projects": "die CriteriaIQ-Verbindung, die auch der Demomodus nutzt"
+        },
+        "not_jobs": "Datenbankmigrationen laufen beim Serverstart, und Sicherungen werden unter Sicherung & Wiederherstellung erstellt, daher betrifft eine Pause sie nie.",
+        "row_paused": "Pausiert",
+        "row_title": "Durch die Pause oben auf dieser Seite angehalten"
+      }
     },
     "sync_history": {
       "description": "Jeder {{crm}}-Writeback-Versuch im Tenant. 30 Tage aufbewahrt; ältere Zeilen werden alle 6 Stunden automatisch entfernt.",
@@ -4200,6 +4223,8 @@
         "jobs_overdue": "{{count}} Job(s) laufen nicht mehr nach Zeitplan: {{names}}",
         "jobs_failing": "{{count}} Job(s) beim letzten Lauf fehlgeschlagen: {{names}}",
         "jobs_waiting": "{{count}} Job(s) warten auf Einrichtung",
+        "jobs_paused_manual": "{{count}} Job(s) unter Zeitplanung pausiert",
+        "jobs_paused_demo": "{{count}} Job(s) pausiert, solange Demodaten vorhanden sind",
         "jobs_disabled": "{{count}} Job(s) ausgeschaltet",
         "queues_none": "Keine Warteschlangen in Verwendung",
         "queue_clear": "{{queue}}: nichts wartet",

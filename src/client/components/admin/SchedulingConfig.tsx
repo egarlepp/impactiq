@@ -1,12 +1,14 @@
 import { Fragment, useEffect, useRef, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CheckCircle2, XCircle, Clock, Power, PowerOff, Pencil, Save, X, PlayCircle, HelpCircle, BellOff, AlertOctagon, Hourglass, Plug, PlugZap, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, ListFilter, Eraser } from 'lucide-react'
+import { CheckCircle2, XCircle, Clock, Power, PowerOff, Pencil, Save, X, PlayCircle, HelpCircle, BellOff, AlertOctagon, Hourglass, Plug, PlugZap, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, ListFilter, Eraser, CirclePause } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Spinner } from '../ui/spinner.js'
 import { SingleSelect } from '../ui/single-select.js'
 import { TablePagination } from '../ui/table-controls.js'
 import { JOB_CATEGORIES, RECENT_RUN_LIMITS, jobCategory, type JobCategory, type RecentRunLimit } from '../../../shared/jobCategories.js'
 import { cn } from '../../lib/utils.js'
+import type { JobPauseState } from '../../../shared/jobPause.js'
+import { SchedulingPauseCard } from './SchedulingPauseCard.js'
 
 interface JobRegistryEntry {
   jobKey: string
@@ -29,6 +31,8 @@ interface JobRegistryEntry {
   // v1.438.0: the integration this job is still waiting for (null = ready).
   // A waiting job doesn't run until it's connected.
   waitingFor?: string | null
+  // v1.520.0: keeps running through Scheduling's master pause.
+  pauseExempt?: boolean
 }
 interface JobLatest { job_key: string; started_at: string; finished_at: string | null; duration_ms: number | null; status: string; message: string | null }
 interface JobRun {
@@ -73,6 +77,8 @@ interface Payload {
   // v1.441.0: Recent runs is paged; recentTotal counts every listed run.
   recentPage?: number
   recentTotal?: number
+  // v1.520.0: the master pause (manual, or automatic while Demo Data is present).
+  pause?: JobPauseState
 }
 
 function fmtDuration(ms: number | null): string {
@@ -343,6 +349,8 @@ export function SchedulingConfig() {
         </p>
       )}
 
+      {data.pause && <SchedulingPauseCard pause={data.pause} onChanged={() => void reload()} />}
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatCard
           icon={XCircle}
@@ -459,6 +467,7 @@ export function SchedulingConfig() {
                       runResult={runResult[r.jobKey]}
                       runEtaAt={runEta[r.jobKey]}
                       onRunNow={() => runNow(r.jobKey)}
+                      paused={!!data.pause?.pausedBy && !r.pauseExempt}
                       t={t}
                     />
                   ))}
@@ -541,7 +550,7 @@ export function SchedulingConfig() {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function JobRow({ entry, latest, config, saving, onPatch, errorEmailRule, running, runResult, runEtaAt, onRunNow, t }: {
+function JobRow({ entry, latest, config, saving, onPatch, errorEmailRule, running, runResult, runEtaAt, onRunNow, paused, t }: {
   entry: JobRegistryEntry
   latest: JobLatest | undefined
   config: JobConfig | undefined
@@ -552,6 +561,7 @@ function JobRow({ entry, latest, config, saving, onPatch, errorEmailRule, runnin
   runResult: 'ok' | 'noop' | 'busy' | 'error' | undefined
   runEtaAt: number | undefined
   onRunNow: () => void
+  paused: boolean
   t: any
 }) {
   const status = latest?.status ?? 'never_run'
@@ -643,6 +653,12 @@ function JobRow({ entry, latest, config, saving, onPatch, errorEmailRule, runnin
           {enabled ? <Power className="h-3.5 w-3.5" /> : <PowerOff className="h-3.5 w-3.5" />}
           {enabled ? t('admin.scheduling.active_on', 'Active') : t('admin.scheduling.active_off', 'Inactive')}
         </button>
+        )}
+        {paused && enabled && !waitingText && (
+          <span title={t('admin.scheduling.pause.row_title')} className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+            <CirclePause className="h-3.5 w-3.5" />
+            {t('admin.scheduling.pause.row_paused')}
+          </span>
         )}
       </td>
       <td className="px-3 py-2 text-gray-700 dark:text-gray-200">

@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.520.0',
+    date: '2026-12-03',
+    highlights: [
+      { category: 'feature', text: 'Admin → Scheduling: Pause All Jobs stops every scheduled job until you resume, and a new setting pauses them automatically while Demo Data is present. Queued work such as CRM write-back waits and is sent when the pause ends.' },
+      { category: 'improvement', text: 'Housekeeping, a scheduled maintenance restart, password expiry and the CriteriaIQ connection keep running during a pause. App Health shows how many jobs are paused and why.' },
+    ],
+  },
+  {
     version: '1.519.3',
     date: '2026-12-03',
     highlights: [
