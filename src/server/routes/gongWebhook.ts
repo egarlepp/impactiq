@@ -14,6 +14,7 @@ import { lt } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { gongWebhookReceipts } from '../../../drizzle/schema.js'
 import { getGongConfig } from '../services/gong/config.js'
+import { getActiveTranscriptProvider } from '../services/transcripts/provider.js'
 import { GONG_WEBHOOK_MAX_TOKEN_LIFETIME_MS, parseGongWebhookBody, verifyGongWebhook } from '../services/gong/webhook.js'
 import { indexGongCallsById } from '../services/gong/calls.js'
 import { runGongAutoLink } from '../services/gong/autoLink.js'
@@ -24,7 +25,8 @@ export const gongWebhookRouter = Router()
 gongWebhookRouter.post('/', express.raw({ type: () => true, limit: '1mb' }), async (req, res) => {
   try {
     const cfg = await getGongConfig()
-    if (!cfg || !cfg.webhookPublicKeyPem) {
+    // v1.517.0: nothing is taken from Gong while another provider is active.
+    if (!cfg || !cfg.webhookPublicKeyPem || (await getActiveTranscriptProvider()) !== 'gong') {
       res.status(404).json({ data: null, error: 'errors.not_found', meta: {} })
       return
     }

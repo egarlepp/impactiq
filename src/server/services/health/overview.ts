@@ -473,6 +473,8 @@ async function integrationsTile(ctx: JobContext, now: number): Promise<HealthTil
     report('gong', true, 'off')
     if (gong.lastCheck && !gong.lastCheck.ready) lines.push(line('integration_gong_not_ready', 'warning', { at: gong.lastCheck.checkedAt }))
   }
+  const { isGranolaConfigured } = await import('../granola/config.js')
+  if (await isGranolaConfigured()) report('granola', true, 'off')
   return tileOf('integrations', lines)
 }
 

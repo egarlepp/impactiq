@@ -20,7 +20,11 @@ import { logAudit } from '../services/audit/log.js'
 import { canViewActivity } from '../services/activities/access.js'
 import { canLinkGongCalls, canReadTranscript } from '../services/gong/access.js'
 import { GongError } from '../services/gong/client.js'
-import { callScopeFor, DEMO_GONG_CALL_ID_RX, gongReadinessForTeam, isDemoGongCallId, isGongAvailable } from '../services/gong/demo.js'
+import { callScopeFor, DEMO_GONG_CALL_ID_RX, gongReadinessForTeam, isGongAvailable } from '../services/gong/demo.js'
+import { callSourceOf, isLinkableCallId, type TranscriptProviderId } from '../../shared/transcriptProvider.js'
+import { GranolaError } from '../services/granola/client.js'
+import { granolaSpeakerParties } from '../services/granola/transcripts.js'
+import { getActiveTranscriptProvider } from '../services/transcripts/provider.js'
 import { getGongIdentities, isOnCall, mergeIdentities, onCallCondition, type GongIdentity } from '../services/gong/identity.js'
 import { outlookIdsOf, scoreGongCall, toMatchActivity } from '../services/gong/match.js'
 import { getGongTranscript } from '../services/gong/transcripts.js'
@@ -74,11 +78,17 @@ gongRouter.get('/status', async (req, res) => {
   res.json({ data: { enabled: available && allowed }, error: null, meta: {} })
 })
 
+// Which provider the install uses, for the {{transcriptProvider}} wording.
+// Any signed-in user; it names a product, nothing else.
+gongRouter.get('/provider', async (_req, res) => {
+  res.json({ data: { provider: await getActiveTranscriptProvider() }, error: null, meta: {} })
+})
+
 // Every other route: Gong connected (or demo Gong data present) and the page
 // key granted. Per-activity routes also check the activity's own team.
 gongRouter.use(async (req, res, next) => {
   if (!(await isGongAvailable())) {
-    res.status(409).json({ data: null, error: 'errors.gong.not_configured', meta: {} })
+    res.status(409).json({ data: null, error: 'errors.transcripts.not_configured', meta: {} })
     return
   }
   if (!(await hasTranscriptsPage(req.user!.id))) {
@@ -106,6 +116,8 @@ interface LoadedActivity {
   meetingOwnerEmail: string | null
   // A demo-team activity: demo Gong calls only.
   demo: boolean
+  // The active call transcript provider: a real activity only sees its calls.
+  provider: TranscriptProviderId
 }
 
 // The activity, or null (missing or not visible: callers answer 404 for both).
@@ -132,7 +144,7 @@ async function loadActivity(callerId: string, id: string): Promise<LoadedActivit
   // A real activity needs a real connection; a demo one needs demo calls.
   const readiness = await gongReadinessForTeam(act.teamId)
   if (!readiness.ready) return null
-  return { ...act, demo: readiness.demo }
+  return { ...act, demo: readiness.demo, provider: readiness.provider }
 }
 
 type CallRow = typeof gongCalls.$inferSelect
@@ -156,7 +168,7 @@ function notFound(res: import('express').Response): void {
 }
 
 function gongFailure(res: import('express').Response, err: unknown): void {
-  const code = err instanceof GongError ? err.code : 'errors.gong.unreachable'
+  const code = err instanceof GongError || err instanceof GranolaError ? err.code : 'errors.transcripts.unreachable'
   res.status(502).json({ data: null, error: code, meta: {} })
 }
 
@@ -256,7 +268,7 @@ gongRouter.get('/activities/:id/suggestions', async (req, res) => {
   )
   const sameMeeting = outlookEventIds.length > 0 ? sql`gong_calls.calendar_event_id = ANY(${textArray(outlookEventIds)})` : sql`false`
   const candidates = await db.select().from(gongCalls)
-    .where(and(onCallCondition(both), callScopeFor(act.demo), sql`(${near} OR ${sameMeeting})`))
+    .where(and(onCallCondition(both), callScopeFor(act.demo, act.provider), sql`(${near} OR ${sameMeeting})`))
     .orderBy(gongCalls.startedAt)
     .limit(100)
   const linked = new Set((await db.select({ id: activityGongCalls.gongCallId }).from(activityGongCalls).where(eq(activityGongCalls.activityId, act.id))).map((r) => r.id))
@@ -296,14 +308,14 @@ gongRouter.get('/activities/:id/search', async (req, res) => {
   const from = parsed.data.from ? new Date(parsed.data.from) : new Date(act.startDatetime.getTime() - 3 * DAY_MS)
   const to = parsed.data.to ? new Date(parsed.data.to) : new Date(act.startDatetime.getTime() + 3 * DAY_MS)
   const { both } = await searchIdentity(callerId, act.userId)
-  const conditions = [onCallCondition(both), callScopeFor(act.demo), gte(gongCalls.startedAt, from > floor ? from : floor), lte(gongCalls.startedAt, to)]
+  const conditions = [onCallCondition(both), callScopeFor(act.demo, act.provider), gte(gongCalls.startedAt, from > floor ? from : floor), lte(gongCalls.startedAt, to)]
   const q = parsed.data.q
   if (q) conditions.push(ilike(gongCalls.title, `%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`))
   const rows = await db.select().from(gongCalls).where(and(...conditions)).orderBy(desc(gongCalls.startedAt)).limit(25)
   res.json({ data: rows.map(summarize), error: null, meta: {} })
 })
 
-const linkBody = z.object({ gongCallId: z.string().regex(/^\d{1,30}$/).or(z.string().regex(DEMO_GONG_CALL_ID_RX)) })
+const linkBody = z.object({ gongCallId: z.string().min(1).max(64) })
 
 // POST /activities/:id/calls { gongCallId }: link a call by hand. Owner or
 // App Admin, and only a call the owner or the caller was on.
@@ -320,10 +332,14 @@ gongRouter.post('/activities/:id/calls', async (req, res) => {
     res.status(400).json({ data: null, error: 'errors.validation', meta: {} })
     return
   }
-  const [call] = await db.select().from(gongCalls).where(eq(gongCalls.id, parsed.data.gongCallId)).limit(1)
+  const wanted = parsed.data.gongCallId
+  // Demo calls link only to demo activities; a real activity only takes a
+  // call of the active provider.
+  const linkable = act.demo ? DEMO_GONG_CALL_ID_RX.test(wanted) : isLinkableCallId(act.provider, wanted)
+  if (!linkable) return notFound(res)
+  const [call] = await db.select().from(gongCalls).where(eq(gongCalls.id, wanted)).limit(1)
   const { both } = await searchIdentity(callerId, act.userId)
-  // Demo calls link only to demo activities, real calls only to real ones.
-  if (!call || isDemoGongCallId(call.id) !== act.demo || !isOnCall(both, call)) return notFound(res)
+  if (!call || !isOnCall(both, call)) return notFound(res)
   await db.insert(activityGongCalls).values({
     activityId: act.id,
     gongCallId: call.id,
@@ -382,10 +398,12 @@ gongRouter.get('/activities/:id/calls/:callId/transcript', async (req, res) => {
     return gongFailure(res, err)
   }
   if (!transcript) {
-    res.status(404).json({ data: null, error: 'errors.gong.transcript_not_ready', meta: {} })
+    res.status(404).json({ data: null, error: 'errors.transcripts.not_ready', meta: {} })
     return
   }
-  const parties = ((call?.parties ?? []) as GongParty[])
+  let parties = ((call?.parties ?? []) as GongParty[])
+  // Granola names speakers in the transcript itself, not on the note.
+  if (callSourceOf(callId) === 'granola') parties = granolaSpeakerParties(parties, transcript.monologues, call?.primaryUserId ?? null)
   const known = parties.length === 0 ? [] : await db.select({ email: users.email }).from(users)
     .where(sql`lower(${users.email}) = ANY(${textArray(parties.map((p) => p.email?.toLowerCase()).filter((e): e is string => !!e))})`)
   const knownEmails = new Set(known.map((k) => k.email.toLowerCase()))

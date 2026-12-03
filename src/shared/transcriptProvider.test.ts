@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
-  DEFAULT_TRANSCRIPT_PROVIDER, TRANSCRIPT_PROVIDER_IDS, isTranscriptProviderId, transcriptWordingVariables,
+  DEFAULT_TRANSCRIPT_PROVIDER, TRANSCRIPT_PROVIDER_IDS, callSourceOf, granolaCallId, granolaNoteIdOf, isLinkableCallId,
+  isTranscriptProviderId, transcriptWordingVariables,
 } from './transcriptProvider.js'
 
 const LOCALES = ['en', 'de', 'fr', 'es', 'ja', 'pt', 'it'] as const
@@ -10,7 +11,9 @@ const LOCALES = ['en', 'de', 'fr', 'es', 'ja', 'pt', 'it'] as const
 // Text about Gong's own setup keeps the literal name (see transcriptProvider.ts).
 const LITERAL_NAME_ALLOWED = [
   'admin.integrations.gong.', 'errors.gong.', 'admin.scheduling.waiting_for.gong', 'admin.health.', 'admin.demo_data.gong_note',
+  'admin.integrations.granola.', 'errors.granola.', 'admin.scheduling.waiting_for.granola',
 ]
+const PROVIDER_NAMES = ['Gong', 'Granola']
 
 function flatten(node: unknown, prefix: string, out: Map<string, string>): void {
   if (typeof node === 'string') { out.set(prefix, node); return }
@@ -25,6 +28,30 @@ function loadLocale(locale: string): Map<string, string> {
   return out
 }
 
+describe('whose call an id is', () => {
+  it('reads the provider from the id', () => {
+    expect(callSourceOf('7782342274025937895')).toBe('gong')
+    expect(callSourceOf('demo-gong-12')).toBe('demo')
+    expect(callSourceOf('granola-not_1d3tmYTlCICgjy')).toBe('granola')
+  })
+
+  it('round-trips a Granola note id and refuses anything else', () => {
+    const id = granolaCallId('not_1d3tmYTlCICgjy')
+    expect(granolaNoteIdOf(id)).toBe('not_1d3tmYTlCICgjy')
+    expect(granolaNoteIdOf('granola-not_short')).toBeNull()
+    expect(granolaNoteIdOf('granola-not_1d3tmYTlCICgjy/../x')).toBeNull()
+    expect(granolaNoteIdOf('12345')).toBeNull()
+  })
+
+  it('only lets a provider link its own calls', () => {
+    expect(isLinkableCallId('gong', '12345')).toBe(true)
+    expect(isLinkableCallId('gong', 'granola-not_1d3tmYTlCICgjy')).toBe(false)
+    expect(isLinkableCallId('granola', 'granola-not_1d3tmYTlCICgjy')).toBe(true)
+    expect(isLinkableCallId('granola', '12345')).toBe(false)
+    expect(isLinkableCallId('granola', 'demo-gong-1')).toBe(false)
+  })
+})
+
 describe('transcript provider wording', () => {
   it('names every provider', () => {
     expect(transcriptWordingVariables('gong')).toEqual({ transcriptProvider: 'Gong' })
@@ -36,7 +63,7 @@ describe('transcript provider wording', () => {
 
   it.each(LOCALES)('%s names the provider only through {{transcriptProvider}} outside its own settings', (locale) => {
     const literal = [...loadLocale(locale)]
-      .filter(([key, value]) => value.includes('Gong') && !LITERAL_NAME_ALLOWED.some((p) => key.startsWith(p)))
+      .filter(([key, value]) => PROVIDER_NAMES.some((n) => value.includes(n)) && !LITERAL_NAME_ALLOWED.some((p) => key.startsWith(p)))
       .map(([key]) => key)
     expect(literal).toEqual([])
   })

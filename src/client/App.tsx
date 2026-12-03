@@ -8,6 +8,7 @@ import { Spinner } from './components/ui/spinner.js'
 import { useTheme } from './store/theme.js'
 import { TeamProvider } from './store/team.js'
 import { useCrmProvider } from './store/crmProvider.js'
+import { useTranscriptProvider } from './store/transcriptProvider.js'
 import { useTerminology } from './store/terminology.js'
 import { useDemosSettings } from './store/demos.js'
 import { usePrintInLightMode } from './hooks/usePrintInLightMode.js'
@@ -42,6 +43,7 @@ function PageShell({ children }: { children: React.ReactNode }) {
   const { theme } = useTheme()
   // Loads the install's CRM once, which points {{crm}} in every string at it.
   useCrmProvider()
+  useTranscriptProvider()
   // Same for {{evalTerm}} / {{evalWork}} (Admin → Workplace → Terminology).
   useTerminology()
   // Whether Demos is on (Admin → Integrations → Demo Settings).

@@ -3,7 +3,8 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { db } from '../../db/index.js'
 import { gongCalls } from '../../../../drizzle/schema.js'
 import { getDemoTeamId } from '../demo/ids.js'
-import { isGongConfigured } from './config.js'
+import type { TranscriptProviderId } from '../../../shared/transcriptProvider.js'
+import { getActiveTranscriptProvider, isTranscriptProviderConfigured, providerCallScope } from '../transcripts/provider.js'
 
 // Demo Gong data (v1.459.0). The Demo Data generator seeds sample Gong calls,
 // their transcripts and AI Notes on the demo team's activities, so the
@@ -39,9 +40,10 @@ export async function hasDemoGongCalls(): Promise<boolean> {
   return !!row
 }
 
-// Whether Gong features can show at all: a real connection, or demo calls.
+// Whether transcript features can show at all: the active provider is
+// connected, or demo calls exist.
 export async function isGongAvailable(): Promise<boolean> {
-  if (await isGongConfigured()) return true
+  if (await isTranscriptProviderConfigured(await getActiveTranscriptProvider())) return true
   return hasDemoGongCalls()
 }
 
@@ -50,16 +52,20 @@ export interface GongTeamReadiness {
   ready: boolean
   // The team is the demo team: its activities use demo calls only.
   demo: boolean
+  // The active call transcript provider (v1.517.0); a real activity only
+  // sees this provider's calls.
+  provider: TranscriptProviderId
 }
 
 export async function gongReadinessForTeam(teamId: string): Promise<GongTeamReadiness> {
   const demoTeamId = await getDemoTeamId()
-  if (demoTeamId && teamId === demoTeamId) return { ready: await hasDemoGongCalls(), demo: true }
-  return { ready: await isGongConfigured(), demo: false }
+  const provider = await getActiveTranscriptProvider()
+  if (demoTeamId && teamId === demoTeamId) return { ready: await hasDemoGongCalls(), demo: true, provider }
+  return { ready: await isTranscriptProviderConfigured(provider), demo: false, provider }
 }
 
 // The gong_calls filter for one activity: demo calls for a demo activity,
-// real calls otherwise.
-export function callScopeFor(demo: boolean): SQL {
-  return demo ? onlyDemoGongCalls(gongCalls.id) : notDemoGongCall(gongCalls.id)
+// the active provider's calls otherwise.
+export function callScopeFor(demo: boolean, provider: TranscriptProviderId): SQL {
+  return demo ? onlyDemoGongCalls(gongCalls.id) : providerCallScope(provider, gongCalls.id)
 }

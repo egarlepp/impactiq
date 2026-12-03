@@ -4,6 +4,8 @@ import { gongTranscriptCache } from '../../../../drizzle/schema.js'
 import type { GongTranscriptMonologue } from '../../../shared/gong.js'
 import { gongRequest } from './client.js'
 import { getGongTranscriptCacheDays } from './config.js'
+import { callSourceOf, granolaNoteIdOf } from '../../../shared/transcriptProvider.js'
+import { getActiveTranscriptProvider, providerCallScope } from '../transcripts/provider.js'
 import { isDemoGongCallId, notDemoGongCall } from './demo.js'
 
 // Transcripts are fetched from Gong the first time someone opens one and kept
@@ -45,6 +47,21 @@ export async function getGongTranscript(callId: string): Promise<{ monologues: G
   if (cached) return { monologues: cached.monologues as GongTranscriptMonologue[], fetchedAt: cached.fetchedAt }
   // Demo transcripts only ever come from the cache Demo Data filled.
   if (isDemoGongCallId(callId)) return null
+  // A call from a provider that is no longer the active one is only ever
+  // read from the cache (v1.517.0): its connection is not used any more.
+  const source = callSourceOf(callId)
+  if (source !== await getActiveTranscriptProvider()) return null
+  if (source === 'granola') {
+    const noteId = granolaNoteIdOf(callId)
+    if (!noteId) return null
+    const { fetchGranolaTranscript } = await import('../granola/transcripts.js')
+    const fromGranola = await fetchGranolaTranscript(noteId)
+    if (!fromGranola) return null
+    const at = new Date()
+    await db.insert(gongTranscriptCache).values({ gongCallId: callId, monologues: fromGranola, fetchedAt: at })
+      .onConflictDoUpdate({ target: gongTranscriptCache.gongCallId, set: { monologues: fromGranola, fetchedAt: at } })
+    return { monologues: fromGranola, fetchedAt: at }
+  }
   const res = await gongRequest('/v2/calls/transcript', { method: 'POST', body: { filter: { callIds: [callId] } }, allowStatuses: [404] })
   if (res.status === 404) return null
   const monologues = pickTranscript(res.body, callId)
@@ -61,7 +78,12 @@ export async function cullGongTranscripts(now: number = Date.now()): Promise<num
   return (await db.delete(gongTranscriptCache).where(and(lt(gongTranscriptCache.fetchedAt, cutoff), notDemoGongCall(gongTranscriptCache.gongCallId))).returning({ id: gongTranscriptCache.gongCallId })).length
 }
 
-// On disconnect. Demo transcripts stay until Remove Demo Data.
+// On disconnect. Demo transcripts stay until Remove Demo Data, and another
+// provider's stay until that provider is disconnected.
 export async function clearGongTranscripts(): Promise<void> {
-  await db.delete(gongTranscriptCache).where(notDemoGongCall(gongTranscriptCache.gongCallId))
+  await db.delete(gongTranscriptCache).where(providerCallScope('gong', gongTranscriptCache.gongCallId))
+}
+
+export async function clearGranolaTranscripts(): Promise<void> {
+  await db.delete(gongTranscriptCache).where(providerCallScope('granola', gongTranscriptCache.gongCallId))
 }

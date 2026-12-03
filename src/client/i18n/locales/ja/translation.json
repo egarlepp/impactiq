@@ -2471,6 +2471,31 @@
         "inactive_empty": "すべての連携が設定済みです。",
         "expand": "展開",
         "collapse": "折りたたむ"
+      },
+      "transcripts": {
+        "title": "通話の文字起こし",
+        "description": "通話の録音と文字起こしを、記録済みのアクティビティに紐づけます。利用できるプロバイダーは一度に 1 つです。",
+        "provider_label": "プロバイダー",
+        "option_connected": "{{name}}(接続済み)",
+        "switch_hint": "いつでも切り替えられ、何も削除されません。もう一方のプロバイダーの接続は残りますが読み取りは止まり、その通話は候補に表示されなくなります。アクティビティにリンク済みの通話はそのまま残ります。"
+      },
+      "granola": {
+        "title": "Granola",
+        "description": "Granola の会議メモと文字起こしを、記録済みのアクティビティに紐づけます。",
+        "privacy_note": "Granola のワークスペースキーは、ワークスペース内で公開されているメモと、API アクセスが有効なスペースのメモを読み取ります。非公開のメモは読み取れないため、Granola で非公開にしている会議が ImpactIQ に届くことはありません。そのうえで、文字起こしを見られる人は ImpactIQ が決めます。アクティビティの所有者、会議の参加者、アプリ管理者、および許可されたチームのリーダーです。",
+        "key_label": "API キー",
+        "key_hint": "Granola の管理者が、Granola デスクトップアプリの Settings → Connectors → Workspace API keys でワークスペースキーを作成します(Business または Enterprise プラン)。ImpactIQ は保存前に Granola で確認し、暗号化して保存します。",
+        "saved": "Granola の設定を保存しました。",
+        "remove_confirm": "Granola の接続を削除しますか?保存済みのキー、メモのインデックス、キャッシュされた文字起こしが削除されます。アクティビティにリンク済みの通話は残ります。",
+        "notes_ok": "メモを読み取れます。",
+        "transcripts_ok": "文字起こしを読み取れます。",
+        "transcripts_off": "Granola ワークスペースで API からの文字起こしの利用がオフになっています。Granola の管理者がオンにできます。",
+        "transcripts_unknown": "文字起こしを確認できませんでした。このキーで読める、文字起こし付きのメモがまだありません。",
+        "index_title": "メモのインデックス",
+        "index_hint": "ImpactIQ は過去 1 年間の Granola メモの一覧(タイトル、時刻、参加者。文字起こしは含みません)を保持し、アクティビティでの候補表示と検索に使います。15 分ごとに更新されます。",
+        "index_summary_one": "インデックス内のメモ: {{count}} 件、最終読み取り {{when}}。",
+        "index_summary_other": "インデックス内のメモ: {{count}} 件、最終読み取り {{when}}。",
+        "index_none": "まだ読み取っていません。最初の読み取りは数分以内に始まります。"
       }
     },
     "team_assignment": {
@@ -3898,7 +3923,8 @@
         "github_updates": "GitHub トークンを待っています（管理 → 連携 → アプリの更新）。",
         "email_or_slack": "メールまたは Slack を待っています（管理 → 連携）。",
         "event_webhooks": "有効なイベント Webhook を待っています（管理 → 連携 → イベント Webhook）。",
-        "gong": "Gong 接続を待っています (管理 → 連携)。"
+        "gong": "Gong が接続され、プロバイダーとして選択されるのを待っています(管理 → 連携 → 通話の文字起こし)。",
+        "granola": "Granola が接続され、プロバイダーとして選択されるのを待っています(管理 → 連携 → 通話の文字起こし)。"
       },
       "col_job": "ジョブ",
       "col_cadence": "頻度",
@@ -4142,7 +4168,8 @@
         "email": "メール",
         "slack": "Slack",
         "criteriaiq": "CriteriaIQ",
-        "gong": "Gong"
+        "gong": "Gong",
+        "granola": "Granola"
       },
       "line": {
         "check_failed": "確認に失敗しました: {{error}}",
@@ -5618,6 +5645,20 @@
       "too_short": "文字起こしとしては短すぎます。通話全体を貼り付けるかアップロードしてください。",
       "failed": "AI から使えるコーチングが返りませんでした。もう一度お試しください。",
       "not_run": "このデモのコーチングはまだ実行されていません。"
+    },
+    "granola": {
+      "not_configured": "Granola が接続されていません。",
+      "unauthorized": "Granola が API キーを拒否しました。キーを確認して、もう一度お試しください。",
+      "forbidden": "Granola のキーにはこの操作の権限がありません。",
+      "rate_limited": "Granola のリクエスト上限に達しました。1 分後にもう一度お試しください。",
+      "unreachable": "Granola に接続できませんでした。",
+      "bad_response": "Granola から ImpactIQ が読み取れない応答が返されました。",
+      "settings_invalid": "Granola の設定の一部が正しくありません。"
+    },
+    "transcripts": {
+      "not_configured": "{{transcriptProvider}} が接続されていません。",
+      "not_ready": "{{transcriptProvider}} にはこの通話の文字起こしがまだありません。後でもう一度お試しください。",
+      "unreachable": "{{transcriptProvider}} に接続できませんでした。"
     }
   },
   "updates": {

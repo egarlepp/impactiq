@@ -10,7 +10,7 @@ import { CrmFeaturesCard } from './CrmFeaturesCard.js'
 import { CrmLockedOutNote, CrmProviderCard, InactiveCrmNote, useCrmLockedOut } from './CrmProviderCard.js'
 import { EvaluationSourceCard } from './EvaluationSourceCard.js'
 import { HubspotConnectionCard } from './HubspotConnectionCard.js'
-import { GongConnectionCard } from './GongConnectionCard.js'
+import { CallTranscriptsCard } from './CallTranscriptsCard.js'
 import { IntegrationGroup } from './IntegrationGroup.js'
 import { RateLimitConfig } from './RateLimitConfig.js'
 import { useCrmProvider } from '../../store/crmProvider.js'
@@ -119,13 +119,13 @@ async function loadGroupingSignals(): Promise<GroupingSignals> {
   const [crmRes, evalRes, gongRes, rateRes] = await Promise.all([
     api.get<{ provider: string }>('/api/admin/integrations/crm-provider'),
     api.get<{ primary: string }>('/api/admin/integrations/evaluation-source'),
-    api.get<{ configured: boolean }>('/api/admin/integrations/gong'),
+    api.get<{ provider: string; configured: Record<string, boolean> }>('/api/admin/integrations/transcripts'),
     api.get<{ enabled: boolean }>('/api/admin/rate-limit'),
   ])
   return {
     crmProvider: crmRes.data?.provider ?? null,
     evaluationPrimary: evalRes.data?.primary ?? null,
-    gongConfigured: gongRes.data?.configured === true,
+    gongConfigured: !!gongRes.data && gongRes.data.configured[gongRes.data.provider] === true,
     rateLimitEnabled: rateRes.data?.enabled === true,
   }
 }
@@ -1334,7 +1334,7 @@ export function IntegrationsStatus() {
     switch (key) {
       case 'crm': return crmCard
       case 'projects': return <EvaluationSourceCard key={key} />
-      case 'gong': return <GongConnectionCard key={key} />
+      case 'gong': return <CallTranscriptsCard key={key} />
       case 'rateLimit': return <RateLimitConfig key={key} />
       default: return card(INTEGRATIONS.find((d) => d.key === key)!)
     }
