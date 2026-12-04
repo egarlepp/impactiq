@@ -1721,6 +1721,16 @@ export const dashboardPresets = pgTable('dashboard_presets', {
   uniquePerUser: unique().on(t.userId, t.name),
 }))
 
+// v1.527.0: a person's dashboard navigation (pinned tabs, favorites,
+// recently opened), one row per person. Shape rules in src/shared/dashboardNav.ts.
+export const dashboardNavPrefs = pgTable('dashboard_nav_prefs', {
+  userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  pinned: text('pinned').array().notNull().default([]),
+  favorites: text('favorites').array().notNull().default([]),
+  recent: text('recent').array().notNull().default([]),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
 export const notifications = pgTable('notifications', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),

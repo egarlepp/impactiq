@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { db } from '../db/index.js'
-import { dashboardPresets } from '../../../drizzle/schema.js'
+import { dashboardPresets, dashboardNavPrefs } from '../../../drizzle/schema.js'
+import { dashboardNavPrefsSchema, EMPTY_DASHBOARD_NAV_PREFS } from '../../shared/dashboardNav.js'
 import { and, eq } from 'drizzle-orm'
 import { requireAuth } from '../middleware/auth.js'
 import { capacityDashRoutes } from './dashboards/capacity.js'
@@ -97,6 +98,32 @@ dashboardsRouter.delete('/presets/:id', async (req, res) => {
     .returning({ id: dashboardPresets.id })
   if (deleted.length === 0) { res.status(404).json({ data: null, error: 'errors.not_found', meta: {} }); return }
   res.json({ data: { id }, error: null, meta: {} })
+})
+
+// ─── Dashboard navigation (v1.527.0) ──────────────────────────────────
+// The caller's own pinned tabs, favorites and recently opened dashboards.
+// Only ever reads or writes the caller's row; the client drops keys the
+// caller can't open, so a stale key here never widens access.
+dashboardsRouter.get('/nav-prefs', async (req, res) => {
+  const userId = req.user?.id
+  if (!userId) { res.status(401).json({ data: null, error: 'errors.unauthorized', meta: {} }); return }
+  const [row] = await db
+    .select({ pinned: dashboardNavPrefs.pinned, favorites: dashboardNavPrefs.favorites, recent: dashboardNavPrefs.recent })
+    .from(dashboardNavPrefs)
+    .where(eq(dashboardNavPrefs.userId, userId))
+  res.json({ data: row ?? EMPTY_DASHBOARD_NAV_PREFS, error: null, meta: {} })
+})
+
+dashboardsRouter.put('/nav-prefs', async (req, res) => {
+  const userId = req.user?.id
+  if (!userId) { res.status(401).json({ data: null, error: 'errors.unauthorized', meta: {} }); return }
+  const parsed = dashboardNavPrefsSchema.safeParse(req.body)
+  if (!parsed.success) { res.status(400).json({ data: null, error: 'errors.validation.invalid_value', meta: {} }); return }
+  const values = { ...parsed.data, updatedAt: new Date() }
+  await db.insert(dashboardNavPrefs)
+    .values({ userId, ...values })
+    .onConflictDoUpdate({ target: dashboardNavPrefs.userId, set: values })
+  res.json({ data: parsed.data, error: null, meta: {} })
 })
 
 // v1.416.0: the dashboard routes live in ./dashboards/, one module per

@@ -1,3 +1,4 @@
+import { Gauge, Activity, Briefcase, HeartPulse, MonitorPlay, Package, DollarSign, Building2, Server, ShieldCheck, History, type LucideIcon } from 'lucide-react'
 import { hasPermission, type CurrentUser } from '../hooks/useCurrentUser.js'
 
 // The leader dashboards and their groups, shared by the Dashboard page's
@@ -31,6 +32,8 @@ export interface DashboardTabGroup {
   // optgroup (React icons can't render inside native select markup, so a
   // glyph is the best portable approximation).
   glyph: string
+  // v1.527.0: the category's icon on the Dashboard home and side rail.
+  icon: LucideIcon
   tabs: { key: DashboardTab; labelKey: string }[]
 }
 
@@ -38,6 +41,7 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
   {
     groupKey: 'leader.group.capacity',
     glyph: '⚡',
+    icon: Gauge,
     tabs: [
       { key: 'heatmap', labelKey: 'leader.heatmap.title' },
       { key: 'thisWeek', labelKey: 'leader.this_week.title' },
@@ -47,6 +51,7 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
   {
     groupKey: 'leader.group.activity',
     glyph: '📊',
+    icon: Activity,
     tabs: [
       { key: 'breakdown', labelKey: 'leader.breakdown.title' },
       { key: 'subtypeBreakdown', labelKey: 'leader.subtype_breakdown.title' },
@@ -59,6 +64,7 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
   {
     groupKey: 'leader.group.accounts',
     glyph: '💼',
+    icon: Briefcase,
     tabs: [
       { key: 'burn', labelKey: 'leader.burn.title' },
       { key: 'concentration', labelKey: 'leader.concentration.title' },
@@ -68,6 +74,7 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
   {
     groupKey: 'leader.group.health',
     glyph: '❤',
+    icon: HeartPulse,
     tabs: [
       { key: 'compliance', labelKey: 'leader.compliance.title' },
       { key: 'lag', labelKey: 'leader.lag.title' },
@@ -79,6 +86,7 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
   {
     groupKey: 'leader.group.demos',
     glyph: '🖥',
+    icon: MonitorPlay,
     tabs: [
       { key: 'demos', labelKey: 'leader.demos_dashboard.title' },
     ],
@@ -86,6 +94,7 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
   {
     groupKey: 'leader.group.products',
     glyph: '📦',
+    icon: Package,
     tabs: [
       { key: 'productsBreakdown', labelKey: 'leader.products_breakdown.title' },
     ],
@@ -93,6 +102,7 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
   {
     groupKey: 'leader.group.revenue',
     glyph: '💰',
+    icon: DollarSign,
     tabs: [
       { key: 'oppRoi', labelKey: 'leader.opp_roi.title' },
       { key: 'costPerAcv', labelKey: 'leader.cost_per_acv.title' },
@@ -101,6 +111,7 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
   {
     groupKey: 'leader.group.manager',
     glyph: '🏢',
+    icon: Building2,
     tabs: [
       { key: 'managerRollup', labelKey: 'leader.manager_rollup.title' },
       { key: 'sales_team_breakdown', labelKey: 'leader.sales_team_breakdown.title' },
@@ -113,6 +124,7 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
   {
     groupKey: 'leader.group.infrastructure',
     glyph: '🏗',
+    icon: Server,
     tabs: [
       { key: 'projectCosting', labelKey: 'leader.project_costing.title' },
     ],
@@ -120,6 +132,7 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
   {
     groupKey: 'leader.group.coverage',
     glyph: '🔗',
+    icon: ShieldCheck,
     tabs: [
       { key: 'attachRate', labelKey: 'leader.attach_rate.title' },
     ],
@@ -130,6 +143,7 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
   {
     groupKey: 'leader.group.history',
     glyph: '🕰',
+    icon: History,
     tabs: [
       { key: 'historyOverview', labelKey: 'leader.history.title' },
     ],
@@ -162,4 +176,13 @@ export function visibleDashboardGroups(user: CurrentUser | null, projectsOn: boo
 
 export function dashboardHref(tab: DashboardTab): string {
   return `/dashboard?tab=${tab}`
+}
+
+// v1.527.0: the group a dashboard belongs to (undefined for an unknown key).
+export function dashboardGroupOf(tab: string): DashboardTabGroup | undefined {
+  return DASHBOARD_GROUPS.find((g) => g.tabs.some((tt) => tt.key === tab))
+}
+
+export function dashboardLabelKey(tab: string): string | undefined {
+  return DASHBOARD_GROUPS.flatMap((g) => g.tabs).find((tt) => tt.key === tab)?.labelKey
 }

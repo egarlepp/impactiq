@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.527.0',
+    date: '2026-12-04',
+    highlights: [
+      { category: 'feature', text: 'Dashboard opens on a home page: search every dashboard, see your Favorites and Recent ones, and browse a card per category.' },
+      { category: 'feature', text: 'An open dashboard has a side rail like Admin: category icons, categories collapsed, one button to expand or collapse them all, Favorites and search.' },
+      { category: 'feature', text: 'Pin up to five dashboards as small tabs at the top of the page. With nothing pinned, the tab row is hidden.' },
+      { category: 'improvement', text: 'Your pins, Favorites and Recent dashboards are saved to your account, so they follow you to any browser.' },
+    ],
+  },
+  {
     version: '1.526.0',
     date: '2026-12-04',
     highlights: [
