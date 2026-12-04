@@ -282,50 +282,56 @@ export default function Scheduling() {
             <button type="button" onClick={() => setView('calendar')} title={t('scheduling.view_calendar_hint', 'Outlook calendar only')} className={cn('flex items-center gap-1 rounded px-1.5 py-0.5', view === 'calendar' ? 'bg-blue-600 font-medium text-white' : 'text-gray-600 dark:text-gray-300')}><CalendarDays className="h-3 w-3" />{t('scheduling.view_calendar', 'Calendar')}</button>
             <button type="button" onClick={() => setView('logged')} title={t('scheduling.view_logged_hint', 'Logged activities only')} className={cn('flex items-center gap-1 rounded px-1.5 py-0.5', view === 'logged' ? 'bg-blue-600 font-medium text-white' : 'text-gray-600 dark:text-gray-300')}><ClipboardCheck className="h-3 w-3" />{t('scheduling.view_logged', 'Logged')}</button>
           </div>
-          {/* Weekend toggle — v1.236.0: collapsed from a 2-button segmented
-              control into a single icon-swapping button, matching the
-              Activities page's Outlook Calendar panel. "Show weekends"
-              (CalendarDays) is the default selected icon. */}
-          <button
-            type="button"
-            onClick={() => setShowWeekends(!showWeekends)}
-            title={showWeekends ? t('calendar.weekend_mode.show', 'Show weekends') : t('calendar.weekend_mode.hide', 'Weekdays only')}
-            aria-label={showWeekends ? t('calendar.weekend_mode.show', 'Show weekends') : t('calendar.weekend_mode.hide', 'Weekdays only')}
-            className="flex h-7 w-8 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-          >
-            {showWeekends ? <CalendarDays className="h-3.5 w-3.5" /> : <Briefcase className="h-3.5 w-3.5" />}
-          </button>
-          {/* v1.236.0: this page's own Sun-first/Mon-first week display —
-              same toggle/icons as the Activities page. Default
-              Sunday-first (calendar-check-2). */}
-          <button
-            type="button"
-            onClick={() => setWeekStartsMonday(!weekStartsMonday)}
-            title={weekStartsMonday ? t('calendar.week_start_mode.monday') : t('calendar.week_start_mode.sunday')}
-            aria-label={weekStartsMonday ? t('calendar.week_start_mode.monday') : t('calendar.week_start_mode.sunday')}
-            className="flex h-7 w-8 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-          >
-            {weekStartsMonday ? <CalendarArrowDown className="h-3.5 w-3.5" /> : <CalendarCheck2 className="h-3.5 w-3.5" />}
-          </button>
-          {/* v1.163.0: 24-hour vs work-hours grid (icon-only toggle). */}
-          <button
-            type="button"
-            onClick={() => setHoursMode((m) => (m === 'all' ? 'work' : 'all'))}
-            title={hoursMode === 'all' ? t('scheduling.hours_show_work', 'Showing 24 hours — click to show work hours only') : t('scheduling.hours_show_all', 'Showing work hours — click to show all 24 hours')}
-            aria-label={hoursMode === 'all' ? t('scheduling.hours_show_work', 'Showing 24 hours — click to show work hours only') : t('scheduling.hours_show_all', 'Showing work hours — click to show all 24 hours')}
-            className="flex h-7 w-8 items-center justify-center rounded border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-          >
-            {hoursMode === 'all' ? <Clock className="h-3.5 w-3.5" /> : <Sunrise className="h-3.5 w-3.5" />}
-          </button>
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={refreshing}
-            title={t('scheduling.refresh', 'Refresh from Outlook')}
-            className="flex h-7 items-center gap-1 rounded border border-gray-200 bg-white px-2 text-xs text-gray-600 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-          </button>
+          {/* v1.525.1: the four display toggles are one compact icon-only
+              group (hover text in title/aria-label), styled like the
+              view toggle beside it. */}
+          <div className="flex items-center gap-0.5 rounded-md border border-gray-200 bg-white p-0.5 dark:border-gray-700 dark:bg-gray-900">
+            {/* Weekend toggle — v1.236.0: collapsed from a 2-button segmented
+                control into a single icon-swapping button, matching the
+                Activities page's Outlook Calendar panel. "Show weekends"
+                (CalendarDays) is the default selected icon. */}
+            <button
+              type="button"
+              onClick={() => setShowWeekends(!showWeekends)}
+              title={showWeekends ? t('calendar.weekend_mode.show', 'Show weekends') : t('calendar.weekend_mode.hide', 'Weekdays only')}
+              aria-label={showWeekends ? t('calendar.weekend_mode.show', 'Show weekends') : t('calendar.weekend_mode.hide', 'Weekdays only')}
+              className="flex h-6 w-6 items-center justify-center rounded text-gray-600 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-800"
+            >
+              {showWeekends ? <CalendarDays className="h-3.5 w-3.5" /> : <Briefcase className="h-3.5 w-3.5" />}
+            </button>
+            {/* v1.236.0: this page's own Sun-first/Mon-first week display —
+                same toggle/icons as the Activities page. Default
+                Sunday-first (calendar-check-2). */}
+            <button
+              type="button"
+              onClick={() => setWeekStartsMonday(!weekStartsMonday)}
+              title={weekStartsMonday ? t('calendar.week_start_mode.monday') : t('calendar.week_start_mode.sunday')}
+              aria-label={weekStartsMonday ? t('calendar.week_start_mode.monday') : t('calendar.week_start_mode.sunday')}
+              className="flex h-6 w-6 items-center justify-center rounded text-gray-600 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-800"
+            >
+              {weekStartsMonday ? <CalendarArrowDown className="h-3.5 w-3.5" /> : <CalendarCheck2 className="h-3.5 w-3.5" />}
+            </button>
+            {/* v1.163.0: 24-hour vs work-hours grid (icon-only toggle). */}
+            <button
+              type="button"
+              onClick={() => setHoursMode((m) => (m === 'all' ? 'work' : 'all'))}
+              title={hoursMode === 'all' ? t('scheduling.hours_show_work', 'Showing 24 hours — click to show work hours only') : t('scheduling.hours_show_all', 'Showing work hours — click to show all 24 hours')}
+              aria-label={hoursMode === 'all' ? t('scheduling.hours_show_work', 'Showing 24 hours — click to show work hours only') : t('scheduling.hours_show_all', 'Showing work hours — click to show all 24 hours')}
+              className="flex h-6 w-6 items-center justify-center rounded text-gray-600 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-800"
+            >
+              {hoursMode === 'all' ? <Clock className="h-3.5 w-3.5" /> : <Sunrise className="h-3.5 w-3.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={refresh}
+              disabled={refreshing}
+              title={t('scheduling.refresh', 'Refresh from Outlook')}
+              aria-label={t('scheduling.refresh', 'Refresh from Outlook')}
+              className="flex h-6 w-6 items-center justify-center rounded text-gray-600 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-800"
+            >
+              <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} />
+            </button>
+          </div>
         </div>
       </div>
 
