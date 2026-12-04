@@ -68,10 +68,11 @@ export function KpiCard({
   )
 }
 
-// Grid for a row of KPI cards: three across, six on very wide screens so
-// currency values are never cut off.
+// Grid for a row of KPI cards. v1.528.0: the cards stretch to fill the row at
+// any width (auto-fit), wrapping to a new row only below ~12rem a card, so
+// currency values are never cut off and no empty column is left on wide screens.
 export function KpiGrid({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6', className)}>{children}</div>
+  return <div className={cn('grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3', className)}>{children}</div>
 }
 
 // ─── Titled cards ────────────────────────────────────────────────────

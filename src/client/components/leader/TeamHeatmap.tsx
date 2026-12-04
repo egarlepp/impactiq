@@ -144,7 +144,7 @@ export function TeamHeatmap({ teamId, weeksBack = 8, productIds = [], userId, me
 
   return (
     <div className="flex flex-col gap-4">
-      <KpiGrid className="xl:grid-cols-5">
+      <KpiGrid>
         <KpiCard label={t('leader.kpi.total_hours')} value={`${currentTotal.toFixed(1)}h`} Icon={Clock} color="indigo">
           {compareMode !== 'off' && priorTotal !== null && <TrendChip current={currentTotal} prior={priorTotal} mode={compareMode} />}
         </KpiCard>

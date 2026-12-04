@@ -102,16 +102,23 @@ dashboardsRouter.delete('/presets/:id', async (req, res) => {
 
 // ─── Dashboard navigation (v1.527.0) ──────────────────────────────────
 // The caller's own pinned tabs, favorites and recently opened dashboards.
+// Pins last for one sign-in (v1.528.0); Favorites and Recent are kept.
 // Only ever reads or writes the caller's row; the client drops keys the
 // caller can't open, so a stale key here never widens access.
 dashboardsRouter.get('/nav-prefs', async (req, res) => {
   const userId = req.user?.id
   if (!userId) { res.status(401).json({ data: null, error: 'errors.unauthorized', meta: {} }); return }
   const [row] = await db
-    .select({ pinned: dashboardNavPrefs.pinned, favorites: dashboardNavPrefs.favorites, recent: dashboardNavPrefs.recent })
+    .select({
+      pinned: dashboardNavPrefs.pinned, favorites: dashboardNavPrefs.favorites, recent: dashboardNavPrefs.recent,
+      pinnedSessionId: dashboardNavPrefs.pinnedSessionId,
+    })
     .from(dashboardNavPrefs)
     .where(eq(dashboardNavPrefs.userId, userId))
-  res.json({ data: row ?? EMPTY_DASHBOARD_NAV_PREFS, error: null, meta: {} })
+  if (!row) { res.json({ data: EMPTY_DASHBOARD_NAV_PREFS, error: null, meta: {} }); return }
+  // v1.528.0: pins belong to the sign-in that set them; Favorites and Recent last.
+  const pinned = req.sessionId && row.pinnedSessionId === req.sessionId ? row.pinned : []
+  res.json({ data: { pinned, favorites: row.favorites, recent: row.recent }, error: null, meta: {} })
 })
 
 dashboardsRouter.put('/nav-prefs', async (req, res) => {
@@ -119,7 +126,7 @@ dashboardsRouter.put('/nav-prefs', async (req, res) => {
   if (!userId) { res.status(401).json({ data: null, error: 'errors.unauthorized', meta: {} }); return }
   const parsed = dashboardNavPrefsSchema.safeParse(req.body)
   if (!parsed.success) { res.status(400).json({ data: null, error: 'errors.validation.invalid_value', meta: {} }); return }
-  const values = { ...parsed.data, updatedAt: new Date() }
+  const values = { ...parsed.data, pinnedSessionId: req.sessionId ?? null, updatedAt: new Date() }
   await db.insert(dashboardNavPrefs)
     .values({ userId, ...values })
     .onConflictDoUpdate({ target: dashboardNavPrefs.userId, set: values })

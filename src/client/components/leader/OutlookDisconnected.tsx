@@ -77,7 +77,7 @@ export function OutlookDisconnected({ teamId, memberIds = [] }: Props) {
 
       {rows && rows.length > 0 && (
         <>
-        <KpiGrid className="xl:grid-cols-4">
+        <KpiGrid>
           <KpiCard label={t('leader.kpi.pending_decisions')} value={String(rows.length)} Icon={MailX} color="orange" />
           <KpiCard label={t('leader.kpi.hours_affected')} value={`${rows.reduce((s, r) => s + Number(r.effortHours), 0).toFixed(1)}h`} Icon={Clock} color="indigo" />
           <KpiCard label={t('leader.kpi.people_affected')} value={String(new Set(rows.map((r) => r.ownerId)).size)} Icon={Users} color="sky" />

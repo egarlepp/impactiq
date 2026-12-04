@@ -88,7 +88,7 @@ export function ThisWeekCapacity({ teamId, productIds = [], userId, memberIds, c
 
   return (
     <div className="flex flex-col gap-4">
-      <KpiGrid className="xl:grid-cols-5">
+      <KpiGrid>
         <KpiCard label={t('leader.kpi.logged_hours')} value={`${currentTotal.toFixed(1)}h`} sub={t('leader.this_week.week_starting', { date: new Date(data.weekStart).toLocaleDateString() })} Icon={Clock} color="indigo">
           {priorTotal !== null && <TrendChip current={currentTotal} prior={priorTotal} mode={compareMode} />}
         </KpiCard>

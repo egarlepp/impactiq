@@ -58,7 +58,7 @@ export function LoggingCompliance({ teamId, weeksBack, productIds = [], userId, 
 
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-      <KpiGrid className="md:col-span-2 xl:grid-cols-4">
+      <KpiGrid className="md:col-span-2">
         <KpiCard label={t('leader.kpi.avg_compliance')} value={`${currentAvgPct.toFixed(0)}%`} Icon={CheckCircle2} color="emerald">
           {compareMode !== 'off' && priorAvgPct !== null && <TrendChip current={currentAvgPct} prior={priorAvgPct} mode={compareMode} />}
         </KpiCard>

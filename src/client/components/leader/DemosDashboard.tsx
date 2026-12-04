@@ -88,7 +88,7 @@ export function DemosDashboard({ teamId, weeksBack, productIds = [], memberIds =
     <div className="space-y-4">
       {description}
 
-      <KpiGrid className="xl:grid-cols-5">
+      <KpiGrid>
         <KpiCard label={t('leader.demos_dashboard.kpi_demos')} value={totals.demos} sub={t('leader.demos_dashboard.kpi_demos_hint', { held: totals.held })} Icon={Presentation} color="indigo" />
         <KpiCard label={t('leader.demos_dashboard.kpi_needs_review')} value={totals.needsReview} sub={t('leader.demos_dashboard.kpi_needs_review_hint', { upcoming: totals.upcoming })} Icon={ClipboardList} color="amber" />
         <KpiCard label={t('leader.demos_dashboard.kpi_landed')} value={totals.reviewed === 0 ? '—' : `${pct(landed, totals.reviewed)}%`} sub={t('leader.demos_dashboard.kpi_landed_hint', { landed, reviewed: totals.reviewed })} Icon={ThumbsUp} color="emerald" />

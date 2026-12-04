@@ -166,7 +166,7 @@ export function WonWithoutPoc({ teamId, weeksBack, productIds = [], memberIds, s
 
       {!isAllTeams && !loading && configured && sfConnected && !sfError && !criteriaiqError && subteams && subteams.length > 0 && (
         <>
-        <KpiGrid className="xl:grid-cols-4">
+        <KpiGrid>
           <KpiCard label={t('leader.kpi.opportunities')} value={kpiOpps} Icon={Trophy} color="emerald" />
           <KpiCard label={t('leader.kpi.total_acv')} value={kpiAcv > 0 ? fmtCurrency(kpiAcv) : '—'} Icon={DollarSign} color="indigo" />
           <KpiCard label={t('leader.kpi.activities')} value={kpiActivities} Icon={Activity} color="sky" />

@@ -176,7 +176,7 @@ export function ActivitySubtypeBreakdown({ teamId, weeksBack = 4, productIds = [
       <p className="text-sm text-gray-600 dark:text-gray-400">
         {t('leader.subtype_breakdown.description', 'Activity Type Breakdown broken down one level further, by Subtype. Each bar keeps its parent Activity Type’s color and icon.')}
       </p>
-      <KpiGrid className="xl:grid-cols-4">
+      <KpiGrid>
         <KpiCard label={t('leader.kpi.subtype_hours')} value={`${totalHours.toFixed(1)}h`} Icon={Clock} color="indigo">
           {compareMode !== 'off' && <TrendChip current={totalHours} prior={priorTotal} mode={compareMode} />}
         </KpiCard>

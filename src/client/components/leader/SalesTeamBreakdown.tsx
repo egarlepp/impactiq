@@ -177,7 +177,7 @@ export function SalesTeamBreakdown({ teamId, weeksBack, productIds, userId = '',
         </div>
       </div>
 
-      <KpiGrid className="xl:grid-cols-4">
+      <KpiGrid>
         <KpiCard label={t('leader.kpi.total_hours')} value={(meta?.totalHours ?? 0).toFixed(1)} Icon={Clock} color="indigo" />
         <KpiCard label={t(`leader.sales_team_breakdown.col.${nameColKey}`)} value={rows.length} Icon={Users} color="sky" />
         <KpiCard label={t('leader.kpi.activities')} value={totalActivities} sub={t('leader.kpi.of_opportunities', { count: totalOpps })} Icon={Activity} color="emerald" />

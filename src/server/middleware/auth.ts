@@ -25,6 +25,9 @@ declare global {
       // v1.145.0: populated ONLY when the request auth'd via API key. Absent
       // for session-cookie requests (which are implicitly full-scope).
       apiKey?: AuthenticatedApiKey
+      // v1.528.0: the signed-in session's id, set for session-cookie requests
+      // only (dashboard pins last for one session).
+      sessionId?: string
     }
   }
 }
@@ -110,5 +113,6 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     }
   }
   req.user = { id: row.id, oktaId: row.oktaId, email: row.email, displayName: row.displayName }
+  req.sessionId = session.sessionId
   next()
 }

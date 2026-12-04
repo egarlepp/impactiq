@@ -80,7 +80,7 @@ export function OpportunityRoiScatter({ teamId, weeksBack, userId, memberIds, ac
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-600 dark:text-gray-400">{t('leader.opp_roi.description')}</p>
-      <KpiGrid className="xl:grid-cols-4">
+      <KpiGrid>
         <KpiCard label={t('leader.kpi.opportunities')} value={String(points.length)} Icon={Briefcase} color="indigo" />
         <KpiCard label={t('leader.kpi.total_acv')} value={fmtCurrency(totalAcv)} Icon={TrendingUp} color="emerald" />
         <KpiCard label={t('leader.kpi.acv_per_hour')} value={totalHours > 0 ? fmtCurrency(totalAcv / totalHours) : '—'} sub={t('leader.kpi.cost_sub', { cost: fmtCurrency(totalCost) })} Icon={DollarSign} color="sky" />

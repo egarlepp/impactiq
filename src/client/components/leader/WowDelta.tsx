@@ -61,7 +61,7 @@ export function WowDelta({ teamId, weeksBack, productIds = [], userId, memberIds
 
   return (
     <div className="flex flex-col gap-4">
-      <KpiGrid className="xl:grid-cols-4">
+      <KpiGrid>
         <KpiCard label={t('leader.kpi.current_hours')} value={`${data.currentTotal.toFixed(1)}h`} sub={t('leader.wow.headline', { weeks: weeksBack })} Icon={Clock} color="indigo">
           {compareMode !== 'off' && priorPeriodTotal !== null && <TrendChip current={data.currentTotal} prior={priorPeriodTotal} mode={compareMode} />}
         </KpiCard>

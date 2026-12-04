@@ -56,7 +56,7 @@ export function PlanVsActual({ teamId, weeksBack, productIds = [], userId, membe
 
   return (
     <div className="flex flex-col gap-4">
-      <KpiGrid className="xl:grid-cols-4">
+      <KpiGrid>
         <KpiCard label={t('leader.kpi.logged_hours')} value={`${currentTotal.toFixed(1)}h`} Icon={Clock} color="indigo">
           {compareMode !== 'off' && priorTotal !== null && <TrendChip current={currentTotal} prior={priorTotal} mode={compareMode} />}
         </KpiCard>

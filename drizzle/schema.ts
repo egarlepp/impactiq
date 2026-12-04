@@ -1728,6 +1728,9 @@ export const dashboardNavPrefs = pgTable('dashboard_nav_prefs', {
   pinned: text('pinned').array().notNull().default([]),
   favorites: text('favorites').array().notNull().default([]),
   recent: text('recent').array().notNull().default([]),
+  // v1.528.0: pins last for one sign-in. They are shown only to the session
+  // that set them, so signing out (or the session expiring) clears them.
+  pinnedSessionId: uuid('pinned_session_id'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
 

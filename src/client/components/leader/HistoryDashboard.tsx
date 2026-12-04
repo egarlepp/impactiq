@@ -217,7 +217,7 @@ export function HistoryDashboard({ teamId }: { teamId: string }) {
         )}
       </div>
 
-      <KpiGrid className="xl:grid-cols-5">
+      <KpiGrid>
         <KpiCard Icon={ListChecks} color="indigo" label={t('leader.history.kpi_activities')} value={totals.activities} />
         <KpiCard
           Icon={Clock}

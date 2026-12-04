@@ -229,7 +229,7 @@ export function TeamActivityDeepDive({ teamId, weeksBack, productIds = [], subte
       {!isAllTeams && !loading && activeRows && activeRows.length === 0 && <DashboardEmptyState />}
       {!isAllTeams && !loading && activeRows && activeRows.length > 0 && (
         <>
-        <KpiGrid className="xl:grid-cols-4">
+        <KpiGrid>
           <KpiCard label={t('leader.kpi.activities')} value={kpiCount} Icon={Activity} color="indigo" />
           <KpiCard label={t('leader.kpi.total_hours')} value={kpiHours.toFixed(1)} Icon={Clock} color="sky" />
           <KpiCard label={t('leader.kpi.avg_per_week')} value={kpiWeek.toFixed(1)} Icon={CalendarDays} color="emerald" />

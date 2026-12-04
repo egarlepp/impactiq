@@ -131,7 +131,7 @@ export function UserLeaderboard({ weeksBack, stages = [], forecast = [], acv = [
         {t('leader.user_leaderboard.description', 'Per-user totals. Efficiency Ratio = closed-won ACV ÷ total cost.')}
       </p>
 
-      <KpiGrid className="xl:grid-cols-5">
+      <KpiGrid>
         <KpiCard label={t('leader.kpi.total_acv')} value={fmtCurrency(sumAcv)} Icon={TrendingUp} color="emerald" />
         <KpiCard label={t('leader.kpi.closed_acv')} value={fmtCurrency(sumClosed)} Icon={Trophy} color="amber" />
         <KpiCard label={t('leader.kpi.total_cost')} value={fmtCurrency(sumCost)} Icon={DollarSign} color="rose" />
