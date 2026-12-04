@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.532.0',
+    date: '2026-12-04',
+    highlights: [
+      { category: 'feature', text: 'Plan Demo on a suggested meeting now shows that meeting on the left (type, owner, who is invited) and its suggested Opportunity in the deal bar, with Stage, Forecast, Amount and Close.' },
+      { category: 'improvement', text: 'Plan a Demo: one icon expands or collapses every step, each phase has its own icon, and card icons follow your theme color.' },
+    ],
+  },
+  {
     version: '1.531.0',
     date: '2026-12-04',
     highlights: [
