@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.526.0',
+    date: '2026-12-04',
+    highlights: [
+      { category: 'improvement', text: 'Dashboards share one look: every dashboard opens with a row of colored metric cards, and every card title has an icon in your theme\'s color.' },
+      { category: 'improvement', text: 'Dashboard tables have grey column headers in Title Case, and every column can be sorted by clicking its header (ascending, descending, then the original order).' },
+      { category: 'feature', text: 'Opportunity ROI now has a sortable table of its Opportunities under the chart.' },
+      { category: 'improvement', text: 'Presets belong to the dashboard they were saved on: the Presets button lists only the current dashboard\'s presets and shows how many there are.' },
+    ],
+  },
+  {
     version: '1.525.1',
     date: '2026-12-04',
     highlights: [

@@ -1293,14 +1293,16 @@
       "total": "Totale: {{hours}}h",
       "meeting_load_legend": "Carico riunioni",
       "meeting_load_hint": "Tempo di riunione reale e accettato da Outlook — esclude riunioni rifiutate, annullate e contrassegnate come Libero. Questo misura il carico di riunioni, non la disponibilità: un calendario vuoto non è tempo libero.",
-      "meeting_load_hours": "{{hours}} h di carico riunioni"
+      "meeting_load_hours": "{{hours}} h di carico riunioni",
+      "by_person": "Questa settimana per persona"
     },
     "capacity_trend": {
       "title": "Tendenza capacità del team",
       "logged": "Ore registrate",
       "capacity": "Capacità del team ({{hours}}h/sett)",
       "capacity_net": "Capacità {{hours}} h (−{{excluded}} h ferie/festività)",
-      "capacity_net_note": "L'indicatore di capacità cala nelle settimane con ferie/festività del team"
+      "capacity_net_note": "L'indicatore di capacità cala nelle settimane con ferie/festività del team",
+      "by_week": "Ore registrate vs capacità per settimana"
     },
     "plan_vs_actual": {
       "title": "Stimato vs Registrato",
@@ -1310,7 +1312,8 @@
       "total": "Totale: {{hours}} h",
       "actual_tooltip": "Effettivo: {{hours}} h",
       "estimated_tooltip": "Stimato: {{hours}} h",
-      "no_duration_tooltip": "Nessuna durata tipica impostata"
+      "no_duration_tooltip": "Nessuna durata tipica impostata",
+      "by_type": "Stimato vs registrato per tipo di attività"
     },
     "compliance": {
       "title": "Conformità di registrazione",
@@ -1324,10 +1327,12 @@
     "lag": {
       "title": "Ritardo di registrazione",
       "hint": "Giorni medi tra la fine di un'attività e la sua registrazione. Più basso significa dati più freschi.",
-      "days": "giorni"
+      "days": "giorni",
+      "by_person": "Ritardo di registrazione per persona"
     },
     "mix": {
-      "title": "Mix di attività per collaboratore"
+      "title": "Mix di attività per collaboratore",
+      "by_contributor": "Mix di attività per collaboratore"
     },
     "concentration": {
       "title": "Concentrazione Account / Opportunity",
@@ -1335,7 +1340,8 @@
       "rest": "+{{count}} altri",
       "accounts": "account",
       "unnamed_account": "Account senza nome",
-      "breakdown_of": "Compone {{name}}"
+      "breakdown_of": "Compone {{name}}",
+      "card_title": "Concentrazione degli account per collaboratore"
     },
     "wow": {
       "title": "Variazione settimana su settimana",
@@ -1355,7 +1361,9 @@
       "holiday_short": "Fes",
       "pto_tip": "Capacità ridotta di {{hours}} h (ferie)",
       "holiday_tip": "Capacità ridotta di {{hours}} h (festività)",
-      "hours": "Ore"
+      "hours": "Ore",
+      "card_title": "Ore per collaboratore e settimana",
+      "total": "Totale"
     },
     "breakdown": {
       "title": "Ripartizione per tipo di attività",
@@ -1379,7 +1387,8 @@
       "activity_count_one": "{{count}} attività",
       "activity_count_other": "{{count}} attività",
       "activity_count_short_one": "{{count}} att.",
-      "activity_count_short_other": "{{count}} att."
+      "activity_count_short_other": "{{count}} att.",
+      "card_title": "Ore per account / opportunità"
     },
     "date_range": {
       "last_4_weeks": "Ultime 4 settimane",
@@ -1432,7 +1441,12 @@
       "tooltip_activities": "Attività",
       "tooltip_acv": "ACV",
       "tooltip_cost": "Costo",
-      "tooltip_hours": "Ore"
+      "tooltip_hours": "Ore",
+      "chart_title": "ACV vs ore investite",
+      "table_title": "Opportunità",
+      "col_opportunity": "Opportunità",
+      "col_acv_per_hour": "ACV per ora",
+      "col_last_activity": "Ultima attività"
     },
     "cost_per_acv": {
       "title": "Costo totale dell'engagement (TCE)",
@@ -1456,7 +1470,9 @@
       "col_direct_costs": "Costi diretti",
       "b_direct": "Diretto",
       "currency_label": "Mostra costi in",
-      "no_rate": "nessun tasso"
+      "no_rate": "nessun tasso",
+      "table_title_opp": "Costo per ACV per opportunità",
+      "table_title_account": "Costo per account"
     },
     "manager_rollup": {
       "title": "Riepilogo team di team",
@@ -1478,7 +1494,8 @@
       "total_activities": "Attività",
       "total_acv": "ACV totale",
       "total_cost": "Costo totale",
-      "total_hours": "Ore totali"
+      "total_hours": "Ore totali",
+      "table_title": "Team"
     },
     "presets": {
       "title": "Preset",
@@ -1486,7 +1503,9 @@
       "save": "Salva",
       "delete": "Elimina",
       "empty": "Nessun preset salvato.",
-      "name_placeholder": "Nome del preset"
+      "name_placeholder": "Nome del preset",
+      "for_dashboard": "Preset per {{dashboard}}",
+      "empty_dashboard": "Nessun preset salvato per questa dashboard."
     },
     "anomaly": {
       "under": "Sotto il 50% per 2 settimane",
@@ -1526,7 +1545,8 @@
       "opp_prefix": "Opportunità:",
       "show_manager": "Mostra Manager",
       "scope_rollup": "Include opp.",
-      "scope_rollup_hint": "Include attività registrate su questo cliente e su ogni opportunità collegata."
+      "scope_rollup_hint": "Include attività registrate su questo cliente e su ogni opportunità collegata.",
+      "card_title": "Ore per team di vendita"
     },
     "range_all": "Tutte",
     "range_all_hint": "Tutte le attività registrate",
@@ -1565,7 +1585,8 @@
       "scope_account": "Account",
       "scope_opp": "Opportunità",
       "scope_campaign": "Campagne",
-      "scope_lead": "Lead"
+      "scope_lead": "Lead",
+      "table_title": "{{scope}} più costosi"
     },
     "user_leaderboard": {
       "title": "Classifica utenti",
@@ -1581,7 +1602,8 @@
       "col_margin": "Margine netto",
       "col_efficiency": "Rapporto di efficienza",
       "col_activities": "Attività",
-      "col_opps": "Opportunità"
+      "col_opps": "Opportunità",
+      "table_title": "Tutti gli utenti"
     },
     "team_activity_deep_dive": {
       "title": "Analisi approfondita dell'attività del team",
@@ -1606,7 +1628,8 @@
       "col_subteam": "Sottoteam",
       "description_by_subteam": "Volume di attività, durata e copertura ACV per questo team, suddivisi per Sottoteam → Membro del team → Tipo di attività.",
       "view_by_activity_type": "Visualizza per tipo di attività",
-      "view_by_subteam": "Visualizza per sottoteam"
+      "view_by_subteam": "Visualizza per sottoteam",
+      "card_title": "Analisi dettagliata delle attività"
     },
     "won_without_poc": {
       "title": "Vinto senza {{evalTerm}}",
@@ -1619,7 +1642,8 @@
       "col_activity_count": "Conteggio attività",
       "description_criteriaiq": "Opportunità vinte con attività ImpactIQ registrata, ma senza un progetto CriteriaIQ collegato a un'attività o che indichi l'Opportunità.",
       "not_configured_criteriaiq": "Questo team non ha ancora un tipo di attività con selettore progetto. Aggiungine uno in Admin → Tipi di attività → {{crm}} Extras per usare questo report.",
-      "criteriaiq_failed": "Impossibile leggere CriteriaIQ: {{error}}"
+      "criteriaiq_failed": "Impossibile leggere CriteriaIQ: {{error}}",
+      "card_title": "Vinte senza POC"
     },
     "coming_soon_costs": "Prossimamente: i calcoli dei costi includeranno CloudLAB compute e spese di viaggio oltre alla tariffa oraria.",
     "filter_sales_stage": "Fase di vendita",
@@ -1959,6 +1983,80 @@
       "score_hint": "Media del punteggio complessivo del responsabile. Demo valutate: {{count}}",
       "minutes": "{{minutes}} min",
       "hours_minutes": "{{hours}} h {{minutes}} min"
+    },
+    "kpi": {
+      "avg_lag": "Ritardo medio",
+      "fastest_logger": "Registrazione più rapida",
+      "slowest_logger": "Registrazione più lenta",
+      "activities": "Attività",
+      "logged_hours": "Ore registrate",
+      "estimated_hours": "Ore stimate",
+      "variance": "Scostamento",
+      "current_hours": "Ore attuali",
+      "prior_hours": "Ore precedenti",
+      "change": "Variazione",
+      "biggest_mover": "Variazione maggiore",
+      "total_hours": "Ore totali",
+      "contributors": "Collaboratori",
+      "activity_types": "Tipi di attività",
+      "top_activity_type": "Tipo di attività principale",
+      "avg_per_week": "Media settimanale",
+      "capacity_used": "Capacità utilizzata",
+      "of_hours": "su {{hours}} h",
+      "weeks_over_capacity": "Settimane oltre la capacità",
+      "of_weeks": "su {{count}} settimane",
+      "team_target": "Obiettivo del team",
+      "over_target": "Oltre l'obiettivo",
+      "of_people": "su {{count}} persone",
+      "nothing_logged": "Nulla registrato",
+      "avg_per_person_week": "Media per persona a settimana",
+      "weeks_over_120": "Settimane oltre il 120%",
+      "weeks_under_50": "Settimane sotto il 50%",
+      "subtype_hours": "Ore per sottotipo",
+      "subtypes": "Sottotipi",
+      "top_subtype": "Sottotipo principale",
+      "records": "Record",
+      "top_record": "Record principale",
+      "over_30_share": "Quota oltre il 30%",
+      "accounts": "Account",
+      "concentrated_people": "Persone concentrate",
+      "concentrated_people_sub": "L'account principale è il 50%+ delle loro ore",
+      "total_cost": "Costo totale",
+      "top_n_scope": "Top {{count}} {{scope}}",
+      "most_expensive": "Più costoso",
+      "avg_cost": "Costo medio",
+      "opportunities": "Opportunità",
+      "total_acv": "ACV totale",
+      "acv_per_hour": "ACV per ora",
+      "cost_sub": "Costo {{cost}}",
+      "over_invested": "Sovrainvestito",
+      "cost_pct_of_acv": "Il costo è il {{pct}}% dell'ACV",
+      "over_cost_threshold": "Costo oltre il {{pct}}% dell'ACV",
+      "of_opportunities": "su {{count}} opportunità",
+      "products": "Prodotti",
+      "top_product": "Prodotto principale",
+      "no_product": "Nessun prodotto",
+      "avg_compliance": "Conformità media",
+      "logged_this_week": "Registrato questa settimana",
+      "not_logged_this_week": "Non registrato questa settimana",
+      "full_weeks": "Settimane al 100%",
+      "pending_decisions": "Decisioni in sospeso",
+      "hours_affected": "Ore interessate",
+      "people_affected": "Persone interessate",
+      "oldest_flag": "Segnalazione più vecchia",
+      "days_ago": "{{count}} giorni fa",
+      "activities_affected": "Attività interessate",
+      "broken_links": "Collegamenti interrotti",
+      "records_gone": "Record eliminati",
+      "opportunities_to_review": "Opportunità da rivedere",
+      "amount": "Importo",
+      "linked_activities": "Attività collegate",
+      "closed_acv": "ACV chiuso",
+      "net_deal_margin": "Margine netto dell'affare",
+      "most_efficient": "Più efficiente",
+      "top_subteam": "Sottoteam principale",
+      "activities_count": "{{count}} attività",
+      "top_person": "Persona principale"
     }
   },
   "admin": {

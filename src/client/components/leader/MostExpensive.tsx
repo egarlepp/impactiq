@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Building2, Briefcase, Megaphone, UserPlus } from 'lucide-react'
+import { Building2, Briefcase, Megaphone, UserPlus, DollarSign, ListChecks, Trophy, Users, BarChart3, Table2 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { dashDateParams } from '../../lib/dashboard-fetch.js'
 import { Spinner } from '../ui/spinner.js'
@@ -8,6 +8,7 @@ import { cn } from '../../lib/utils.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
 import { useDisplayCurrency } from '../../lib/displayCurrency.js'
 import { useCrmFeatures } from '../../store/crmFeatures.js'
+import { KpiCard, KpiGrid, DashCard, DASH_TABLE_WRAP, DASH_TABLE, DASH_THEAD, DASH_TR, SortTh, useSort } from './dashboardUi.js'
 
 type Scope = 'account' | 'opp' | 'campaign' | 'lead'
 
@@ -51,6 +52,17 @@ export function MostExpensive({ weeksBack, stages = [], forecast = [], acv = [],
   ]
 
   const maxCost = rows && rows.length > 0 ? Math.max(...rows.map((r) => r.cost), 1) : 1
+  const ranked = (rows ?? []).map((r, i) => ({ ...r, rank: i + 1 }))
+  const sort = useSort(ranked, {
+    rank: (r) => r.rank,
+    name: (r) => r.name ?? r.id,
+    cost: (r) => r.cost,
+    activities: (r) => r.activityCount,
+    contributors: (r) => r.uniqueContributors,
+  })
+  const totalCost = ranked.reduce((s, r) => s + r.cost, 0)
+  const totalActivities = ranked.reduce((s, r) => s + r.activityCount, 0)
+  const scopeLabel = options.find((o) => o.key === scope)?.label ?? ''
 
   return (
     <div className="space-y-4">
@@ -89,10 +101,13 @@ export function MostExpensive({ weeksBack, stages = [], forecast = [], acv = [],
 
       {rows && rows.length > 0 && (
         <>
-          <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-              {t('leader.most_expensive.chart_title', 'Top 10 by cost')}
-            </p>
+          <KpiGrid className="xl:grid-cols-4">
+            <KpiCard label={t('leader.kpi.total_cost')} value={fmtCurrency(totalCost)} sub={t('leader.kpi.top_n_scope', { count: ranked.length, scope: scopeLabel })} Icon={DollarSign} color="rose" />
+            <KpiCard label={t('leader.kpi.most_expensive')} value={fmtCurrency(ranked[0]!.cost)} sub={ranked[0]!.name ?? ranked[0]!.id} Icon={Trophy} color="amber" />
+            <KpiCard label={t('leader.kpi.activities')} value={String(totalActivities)} Icon={ListChecks} color="sky" />
+            <KpiCard label={t('leader.kpi.avg_cost')} value={fmtCurrency(totalCost / ranked.length)} Icon={Users} color="violet" />
+          </KpiGrid>
+          <DashCard title={t('leader.most_expensive.chart_title', 'Top 10 by cost')} icon={BarChart3}>
             <div className="space-y-1.5">
               {rows.slice(0, 10).map((r) => {
                 const pct = (r.cost / maxCost) * 100
@@ -109,23 +124,24 @@ export function MostExpensive({ weeksBack, stages = [], forecast = [], acv = [],
                 )
               })}
             </div>
-          </div>
+          </DashCard>
 
-          <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950">
-            <table className="w-full text-sm">
-              <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
+          <DashCard title={t('leader.most_expensive.table_title', { scope: scopeLabel })} icon={Table2}>
+          <div className={DASH_TABLE_WRAP}>
+            <table className={DASH_TABLE}>
+              <thead className={DASH_THEAD}>
                 <tr>
-                  <th className="px-3 py-2 text-left">#</th>
-                  <th className="px-3 py-2 text-left">{t('leader.most_expensive.col_name', 'Name')}</th>
-                  <th className="px-3 py-2 text-center">{t('leader.most_expensive.col_cost', 'Cost')}</th>
-                  <th className="px-3 py-2 text-center">{t('leader.most_expensive.col_activities', 'Activities')}</th>
-                  <th className="px-3 py-2 text-center">{t('leader.most_expensive.col_contributors', 'Contributors')}</th>
+                  <SortTh label="#" colKey="rank" sort={sort} />
+                  <SortTh label={t('leader.most_expensive.col_name', 'Name')} colKey="name" sort={sort} />
+                  <SortTh label={t('leader.most_expensive.col_cost', 'Cost')} colKey="cost" sort={sort} align="center" />
+                  <SortTh label={t('leader.most_expensive.col_activities', 'Activities')} colKey="activities" sort={sort} align="center" />
+                  <SortTh label={t('leader.most_expensive.col_contributors', 'Contributors')} colKey="contributors" sort={sort} align="center" />
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r, i) => (
-                  <tr key={r.id} className="border-b border-gray-100 dark:border-gray-900 last:border-b-0">
-                    <td className="px-3 py-2 tabular-nums text-gray-500 dark:text-gray-400">{i + 1}</td>
+                {sort.sorted.map((r) => (
+                  <tr key={r.id} className={DASH_TR}>
+                    <td className="px-3 py-2 tabular-nums text-gray-500 dark:text-gray-400">{r.rank}</td>
                     <td className="px-3 py-2 font-medium text-gray-800 dark:text-gray-100">{r.name ?? r.id}</td>
                     <td className="px-3 py-2 text-center tabular-nums">{fmtCurrency(r.cost)}</td>
                     <td className="px-3 py-2 text-center tabular-nums">{r.activityCount}</td>
@@ -135,6 +151,7 @@ export function MostExpensive({ weeksBack, stages = [], forecast = [], acv = [],
               </tbody>
             </table>
           </div>
+          </DashCard>
         </>
       )}
     </div>

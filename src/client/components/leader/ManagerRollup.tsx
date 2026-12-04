@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, ChevronRight, Clock, DollarSign, TrendingUp, Activity, Building2, Award } from 'lucide-react'
+import { ChevronDown, ChevronRight, Clock, DollarSign, TrendingUp, Activity, Building2, Award, Network } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { dashDateParams } from '../../lib/dashboard-fetch.js'
 import { Spinner } from '../ui/spinner.js'
@@ -10,6 +10,7 @@ import { SortableTh, TablePagination } from '../ui/table-controls.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
 import { useDisplayCurrency } from '../../lib/displayCurrency.js'
 import { useCrmFeatures } from '../../store/crmFeatures.js'
+import { KpiCard as ColorStatCard, DashCard, DASH_TABLE_WRAP, DASH_THEAD } from './dashboardUi.js'
 
 interface RollupRow {
   teamId: string
@@ -196,9 +197,10 @@ function ManagerRollupTable({ rows, subteamsByTeam, totals, maxHours, mostExpens
           color="violet"
         />
       </div>
-      <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950">
+      <DashCard title={t('leader.manager_rollup.table_title')} icon={Network}>
+      <div className={DASH_TABLE_WRAP}>
         <table className="w-full text-sm">
-          <thead className="border-b border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          <thead className={DASH_THEAD}>
             <tr>
               <SortableTh label={t('leader.manager_rollup.col_team')} colKey="team" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} filterValue={view.filters['team']} onFilter={(v) => view.setFilter('team', v)} filterPlaceholder={t('common.search_placeholder')} align="left" />
               <SortableTh label={t('leader.manager_rollup.col_hours')} colKey="hours" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} align="center" />
@@ -310,55 +312,8 @@ function ManagerRollupTable({ rows, subteamsByTeam, totals, maxHours, mostExpens
         </table>
         <TablePagination page={view.page} totalPages={view.totalPages} onPageChange={view.setPage} />
       </div>
+      </DashCard>
       <p className="text-xs text-gray-500 dark:text-gray-400">{t('leader.manager_rollup.footnote')}</p>
-    </div>
-  )
-}
-
-// v1.133.0: colorful KPI card with background icon, tinted panel, and
-// bold value. Colors map to a Tailwind palette + a subtle background
-// icon in the top-right corner (like the attached mockup). `sub` is
-// an optional second line (used for Most-expensive-account name and
-// Biggest-impact user name).
-type StatColor = 'indigo' | 'rose' | 'emerald' | 'sky' | 'amber' | 'violet'
-
-const COLOR_MAP: Record<StatColor, { bg: string; text: string; iconBg: string; iconFg: string; watermark: string }> = {
-  indigo:  { bg: 'bg-indigo-50 dark:bg-indigo-950/40',   text: 'text-indigo-900 dark:text-indigo-100',   iconBg: 'bg-indigo-100 dark:bg-indigo-900/60',   iconFg: 'text-indigo-600 dark:text-indigo-300',   watermark: 'text-indigo-200 dark:text-indigo-800/50'   },
-  rose:    { bg: 'bg-rose-50 dark:bg-rose-950/40',       text: 'text-rose-900 dark:text-rose-100',       iconBg: 'bg-rose-100 dark:bg-rose-900/60',       iconFg: 'text-rose-600 dark:text-rose-300',       watermark: 'text-rose-200 dark:text-rose-800/50'       },
-  emerald: { bg: 'bg-emerald-50 dark:bg-emerald-950/40', text: 'text-emerald-900 dark:text-emerald-100', iconBg: 'bg-emerald-100 dark:bg-emerald-900/60', iconFg: 'text-emerald-600 dark:text-emerald-300', watermark: 'text-emerald-200 dark:text-emerald-800/50' },
-  sky:     { bg: 'bg-sky-50 dark:bg-sky-950/40',         text: 'text-sky-900 dark:text-sky-100',         iconBg: 'bg-sky-100 dark:bg-sky-900/60',         iconFg: 'text-sky-600 dark:text-sky-300',         watermark: 'text-sky-200 dark:text-sky-800/50'         },
-  amber:   { bg: 'bg-amber-50 dark:bg-amber-950/40',     text: 'text-amber-900 dark:text-amber-100',     iconBg: 'bg-amber-100 dark:bg-amber-900/60',     iconFg: 'text-amber-600 dark:text-amber-300',     watermark: 'text-amber-200 dark:text-amber-800/50'     },
-  violet:  { bg: 'bg-violet-50 dark:bg-violet-950/40',   text: 'text-violet-900 dark:text-violet-100',   iconBg: 'bg-violet-100 dark:bg-violet-900/60',   iconFg: 'text-violet-600 dark:text-violet-300',   watermark: 'text-violet-200 dark:text-violet-800/50'   },
-}
-
-function ColorStatCard({
-  label,
-  value,
-  sub,
-  Icon,
-  color,
-}: {
-  label: string
-  value: string
-  sub?: string
-  Icon: React.ComponentType<{ className?: string }>
-  color: StatColor
-}) {
-  const c = COLOR_MAP[color]
-  return (
-    <div className={cn('relative flex items-start gap-3 overflow-hidden rounded-xl border border-transparent p-4', c.bg)}>
-      <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', c.iconBg)}>
-        <Icon className={cn('h-5 w-5', c.iconFg)} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className={cn('text-xs font-semibold uppercase tracking-wide', c.text)}>{label}</p>
-        <p className={cn('mt-1 text-xl font-bold leading-tight', c.text)}>{value}</p>
-        {sub && (
-          <p className="mt-0.5 truncate text-xs text-gray-600 dark:text-gray-300" title={sub}>{sub}</p>
-        )}
-      </div>
-      {/* Decorative watermark icon in the top-right. */}
-      <Icon className={cn('pointer-events-none absolute -right-2 -top-2 h-16 w-16 opacity-30', c.watermark)} />
     </div>
   )
 }

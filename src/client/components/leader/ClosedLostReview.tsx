@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Briefcase, ExternalLink, EyeOff, Eye, X, Undo2 } from 'lucide-react'
+import { Briefcase, ExternalLink, EyeOff, Eye, X, Undo2, DollarSign, ListChecks, Building2, SearchX } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { Spinner } from '../ui/spinner.js'
@@ -9,6 +9,7 @@ import { useDisplayCurrency } from '../../lib/displayCurrency.js'
 import { SfActivitiesModal } from '../salesforce/SfActivitiesModal.js'
 import { format } from 'date-fns'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
+import { KpiCard, KpiGrid, DashCard, DASH_TABLE_WRAP, DASH_TABLE, DASH_THEAD, DASH_TR, SortTh, useSort } from './dashboardUi.js'
 
 interface Row {
   oppId: string
@@ -48,6 +49,16 @@ export function ClosedLostReview({ teamId, weeksBack, productIds = [], memberIds
   const [drillOpp, setDrillOpp] = useState<{ id: string; name: string } | null>(null)
 
   const isAllTeams = !teamId || teamId === 'all'
+  const sort = useSort(rows ?? [], {
+    opp: (r) => r.oppName,
+    account: (r) => r.accountName ?? '',
+    stage: (r) => r.salesStage ?? '',
+    close: (r) => r.closeDate ?? '',
+    amount: (r) => (r.amount != null ? Number(r.amount) : null),
+    owner: (r) => r.ownerName ?? '',
+    activities: (r) => r.activityCount,
+    last: (r) => r.lastActivityAt,
+  })
 
   function load() {
     if (isAllTeams) { setRows(null); setLoading(false); return }
@@ -109,24 +120,32 @@ export function ClosedLostReview({ teamId, weeksBack, productIds = [], memberIds
       )}
 
       {rows && rows.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
-          <table className="w-full text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
+        <>
+        <KpiGrid className="xl:grid-cols-4">
+          <KpiCard label={t('leader.kpi.opportunities_to_review')} value={String(rows.filter((r) => !r.dismissed).length)} Icon={SearchX} color="rose" />
+          <KpiCard label={t('leader.kpi.amount')} value={fmtCurrency(rows.reduce((s, r) => s + Number(r.amount ?? 0), 0))} Icon={DollarSign} color="emerald" />
+          <KpiCard label={t('leader.kpi.linked_activities')} value={String(rows.reduce((s, r) => s + r.activityCount, 0))} Icon={ListChecks} color="sky" />
+          <KpiCard label={t('leader.kpi.accounts')} value={String(new Set(rows.map((r) => r.accountName ?? '')).size)} Icon={Building2} color="violet" />
+        </KpiGrid>
+        <DashCard title={t('leader.closed_lost_review.title', { context: crmCtx })} icon={SearchX}>
+        <div className={DASH_TABLE_WRAP}>
+          <table className={DASH_TABLE}>
+            <thead className={DASH_THEAD}>
               <tr>
-                <th className="px-3 py-2 text-left">{t('leader.closed_lost_review.col_opp_name', { defaultValue: 'Opportunity', context: crmCtx })}</th>
-                <th className="px-3 py-2 text-left">{t('leader.closed_lost_review.col_account', { defaultValue: 'Account', context: crmCtx })}</th>
-                <th className="px-3 py-2 text-left">{t('leader.closed_lost_review.col_stage', 'Stage')}</th>
-                <th className="px-3 py-2 text-left">{t('leader.closed_lost_review.col_close_date', 'Close Date')}</th>
-                <th className="px-3 py-2 text-right">{t('leader.closed_lost_review.col_amount', 'Amount')}</th>
-                <th className="px-3 py-2 text-left">{t('leader.closed_lost_review.col_owner', 'Owner')}</th>
-                <th className="px-3 py-2 text-center">{t('leader.closed_lost_review.col_activity_count', 'Activities')}</th>
-                <th className="px-3 py-2 text-left">{t('leader.closed_lost_review.col_last_activity', 'Last Activity')}</th>
+                <SortTh colKey="opp" sort={sort} label={t('leader.closed_lost_review.col_opp_name', { defaultValue: 'Opportunity', context: crmCtx })} />
+                <SortTh colKey="account" sort={sort} label={t('leader.closed_lost_review.col_account', { defaultValue: 'Account', context: crmCtx })} />
+                <SortTh colKey="stage" sort={sort} label={t('leader.closed_lost_review.col_stage', 'Stage')} />
+                <SortTh colKey="close" sort={sort} label={t('leader.closed_lost_review.col_close_date', 'Close Date')} />
+                <SortTh colKey="amount" sort={sort} align="right" label={t('leader.closed_lost_review.col_amount', 'Amount')} />
+                <SortTh colKey="owner" sort={sort} label={t('leader.closed_lost_review.col_owner', 'Owner')} />
+                <SortTh colKey="activities" sort={sort} align="center" label={t('leader.closed_lost_review.col_activity_count', 'Activities')} />
+                <SortTh colKey="last" sort={sort} label={t('leader.closed_lost_review.col_last_activity', 'Last Activity')} />
                 <th className="px-3 py-2 text-right" />
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
-                <tr key={r.oppId} className={`border-b border-gray-100 dark:border-gray-900 last:border-b-0 ${r.dismissed ? 'opacity-50' : ''}`}>
+              {sort.sorted.map((r) => (
+                <tr key={r.oppId} className={`${DASH_TR} ${r.dismissed ? 'opacity-50' : ''}`}>
                   <td className="px-3 py-2">
                     <button
                       type="button"
@@ -173,6 +192,8 @@ export function ClosedLostReview({ teamId, weeksBack, productIds = [], memberIds
             </tbody>
           </table>
         </div>
+        </DashCard>
+        </>
       )}
 
       {/* The Relink action lives inside this same, unmodified modal — see

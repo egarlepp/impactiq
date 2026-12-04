@@ -1,6 +1,6 @@
-import { useEffect, useState, type ComponentType } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link2, PlugZap, Settings2, RefreshCw, Users, CalendarClock, CalendarPlus, CalendarCheck2, CircleDot, SearchX, DollarSign, UserCheck, Building2, Star, GitBranch, AlertTriangle, Hash, X, ExternalLink, ChevronDown, ChevronRight } from 'lucide-react'
+import { Link2, PlugZap, Settings2, RefreshCw, Users, CalendarClock, CalendarPlus, CalendarCheck2, CircleDot, SearchX, DollarSign, UserCheck, Building2, Star, GitBranch, AlertTriangle, Hash, X, ExternalLink, ChevronDown, ChevronRight, TrendingUp } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { api } from '../../lib/api.js'
 import { Spinner } from '../ui/spinner.js'
@@ -9,6 +9,7 @@ import { TrendChip } from '../ui/trend-chip.js'
 import type { CompareMode } from '../../lib/period.js'
 import { weekShiftFor, dashDateParams } from '../../lib/dashboard-fetch.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
+import { KpiCard, KpiGrid, THEME_ICON_CLASS, DASH_TABLE_WRAP, DASH_THEAD, SortTh, useTreeSort } from './dashboardUi.js'
 
 type DateBasis = 'created' | 'close' | 'open'
 interface BreakdownUser { userId: string; displayName: string; oppsAttached: number; acv: number; matched: boolean }
@@ -45,31 +46,6 @@ interface BreakdownResp { seCredit: SeCreditRow[]; repOwned: RepRow[] }
 
 const fmtAcv = (n: number) => '$' + Math.round(n).toLocaleString()
 const rateColor = (p: number) => p >= 80 ? 'bg-green-500' : p >= 50 ? 'bg-yellow-500' : 'bg-red-500'
-
-type StatColor = 'indigo' | 'emerald' | 'sky' | 'amber' | 'violet' | 'rose'
-const STAT_STYLES: Record<StatColor, string> = {
-  indigo: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300',
-  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
-  sky: 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300',
-  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
-  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300',
-  rose: 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300',
-}
-function StatTile({ label, value, sub, Icon, color, children }: { label: string; value: string; sub?: string; Icon: ComponentType<{ className?: string }>; color: StatColor; children?: React.ReactNode }) {
-  return (
-    <div className={`relative overflow-hidden rounded-lg px-4 py-3 ${STAT_STYLES[color]}`}>
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide opacity-80">
-        <Icon className="h-4 w-4" /> {label}
-      </div>
-      <div className="mt-1 flex items-baseline gap-2">
-        <span className="text-2xl font-bold text-gray-900 dark:text-gray-100">{value}</span>
-        {children}
-      </div>
-      {sub && <div className="mt-0.5 text-xs opacity-70">{sub}</div>}
-      <Icon className="pointer-events-none absolute -bottom-3 -right-3 h-16 w-16 opacity-10" />
-    </div>
-  )
-}
 
 // Left slide-in drawer listing every opportunity missing an Assigned SE
 // (attached only via an activity or evaluation field), each linking out to
@@ -336,22 +312,22 @@ export function AttachRate(props: Props) {
       {cohortNote}
 
       {/* Decorative KPI tiles. */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <StatTile label={t('leader.attach_rate.headline')} value={`${d.pct.toFixed(1)}%`} sub={t('leader.attach_rate.attached_of_total', { attached: d.attached, total: d.total })} Icon={Link2} color="indigo">
+      <KpiGrid>
+        <KpiCard label={t('leader.attach_rate.headline')} value={`${d.pct.toFixed(1)}%`} sub={t('leader.attach_rate.attached_of_total', { attached: d.attached, total: d.total })} Icon={Link2} color="indigo">
           {showCompare && <TrendChip current={d.pct} prior={priorPct!} mode={compareMode} />}
-        </StatTile>
-        <StatTile label={t('leader.attach_rate.headline_acv')} value={`${d.pctAcv.toFixed(1)}%`} sub={t('leader.attach_rate.acv_of_total', { attached: fmtAcv(d.attachedAcv), total: fmtAcv(d.totalAcv) })} Icon={DollarSign} color="emerald" />
-        <StatTile label={t('leader.attach_rate.kpi_attached')} value={String(d.attached)} sub={t('leader.attach_rate.of_n_opps', { total: d.total })} Icon={Hash} color="sky" />
-        <StatTile label={t('leader.attach_rate.kpi_attached_acv')} value={fmtAcv(d.attachedAcv)} Icon={DollarSign} color="violet" />
-        <StatTile label={t('leader.attach_rate.kpi_primary')} value={String(d.primaryCount)} sub={`${pctOf(d.primaryCount, d.total)}% · ${fmtAcv(d.primaryAcv)}`} Icon={Star} color="amber" />
-        <StatTile label={t('leader.attach_rate.kpi_secondary')} value={String(d.secondaryCount)} sub={`${pctOf(d.secondaryCount, d.total)}% · ${fmtAcv(d.secondaryAcv)}`} Icon={GitBranch} color="rose" />
-      </div>
+        </KpiCard>
+        <KpiCard label={t('leader.attach_rate.headline_acv')} value={`${d.pctAcv.toFixed(1)}%`} sub={t('leader.attach_rate.acv_of_total', { attached: fmtAcv(d.attachedAcv), total: fmtAcv(d.totalAcv) })} Icon={DollarSign} color="emerald" />
+        <KpiCard label={t('leader.attach_rate.kpi_attached')} value={String(d.attached)} sub={t('leader.attach_rate.of_n_opps', { total: d.total })} Icon={Hash} color="sky" />
+        <KpiCard label={t('leader.attach_rate.kpi_attached_acv')} value={fmtAcv(d.attachedAcv)} Icon={DollarSign} color="violet" />
+        <KpiCard label={t('leader.attach_rate.kpi_primary')} value={String(d.primaryCount)} sub={`${pctOf(d.primaryCount, d.total)}% · ${fmtAcv(d.primaryAcv)}`} Icon={Star} color="amber" />
+        <KpiCard label={t('leader.attach_rate.kpi_secondary')} value={String(d.secondaryCount)} sub={`${pctOf(d.secondaryCount, d.total)}% · ${fmtAcv(d.secondaryAcv)}`} Icon={GitBranch} color="rose" />
+      </KpiGrid>
 
       {/* Attached-by-SE (top 5s) and Attached-by-role. */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
           <p className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
-            <Users className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            <Users className={`h-4 w-4 ${THEME_ICON_CLASS}`} />
             {t('leader.attach_rate.by_se')}
           </p>
           {d.breakdown.length === 0 ? (
@@ -359,7 +335,7 @@ export function AttachRate(props: Props) {
           ) : (
             <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-400">{t('leader.attach_rate.top_by_count')}</p>
+                <p className="mb-1 text-xs font-semibold text-gray-500 dark:text-gray-400">{t('leader.attach_rate.top_by_count')}</p>
                 <ul className="flex flex-col gap-1">
                   {byCount.map((b) => (
                     <li key={b.userId} className="flex items-center justify-between gap-2 text-sm">
@@ -375,7 +351,7 @@ export function AttachRate(props: Props) {
                 </ul>
               </div>
               <div>
-                <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-400">{t('leader.attach_rate.top_by_acv')}</p>
+                <p className="mb-1 text-xs font-semibold text-gray-500 dark:text-gray-400">{t('leader.attach_rate.top_by_acv')}</p>
                 <ul className="flex flex-col gap-1">
                   {byAcv.map((b) => (
                     <li key={b.userId} className="flex items-center justify-between gap-2 text-sm">
@@ -396,7 +372,7 @@ export function AttachRate(props: Props) {
 
         <div className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
           <p className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
-            <UserCheck className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            <UserCheck className={`h-4 w-4 ${THEME_ICON_CLASS}`} />
             {t('leader.attach_rate.by_role')}
           </p>
           {d.roles.length === 0 ? (
@@ -469,7 +445,10 @@ export function AttachRate(props: Props) {
 
       {d.weekly.length > 0 && (
         <div className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-          <p className="mb-3 text-sm font-semibold text-gray-700 dark:text-gray-200">{t('leader.attach_rate.trend')}</p>
+          <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
+            <TrendingUp className={`h-4 w-4 ${THEME_ICON_CLASS}`} />
+            {t('leader.attach_rate.trend')}
+          </p>
           <div className="grid grid-cols-[110px_1fr_90px] items-center gap-2">
             {d.weekly.map((w) => (
               <div key={w.weekStart} className="contents">
@@ -497,7 +476,7 @@ export function AttachRate(props: Props) {
   )
 }
 
-const indent = (lvl: number) => (lvl === 0 ? 'pl-0 font-semibold' : lvl === 1 ? 'pl-4' : 'pl-8 text-gray-600 dark:text-gray-400')
+const indent = (lvl: number) => (lvl === 0 ? 'pl-3 font-semibold' : lvl === 1 ? 'pl-7' : 'pl-11 text-gray-600 dark:text-gray-400')
 
 // Team -> Sub-team -> User breakdown rows arrive as a flat, pre-ordered list
 // (each parent immediately followed by its children — see groupBreakdown()
@@ -540,42 +519,50 @@ function RepCoverageTable({ rows }: { rows: RepRow[] }) {
     if (next.has(key)) next.delete(key); else next.add(key)
     return next
   })
-  const visible = collapsibleRows(rows, collapsed)
+  const sort = useTreeSort(rows, {
+    name: (r) => r.name,
+    owned: (r) => r.owned,
+    primary: (r) => r.primary,
+    secondary: (r) => r.secondary,
+  })
+  const visible = collapsibleRows(sort.sorted, collapsed)
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
       <p className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
-        <Building2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+        <Building2 className={`h-4 w-4 ${THEME_ICON_CLASS}`} />
         {t('leader.attach_rate.breakdown_rep')}
       </p>
       <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">{t('leader.attach_rate.breakdown_rep_sub')}</p>
       {rows.length === 0 ? (
         <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">{t('leader.attach_rate.breakdown_rep_empty')}</p>
       ) : (
-        <table className="mt-3 w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs text-gray-500 dark:text-gray-400">
-              <th className="py-1 font-medium">{t('leader.attach_rate.col_group')}</th>
-              <th className="py-1 text-right font-medium">{t('leader.attach_rate.col_owned')}</th>
-              <th className="py-1 text-right font-medium">{t('leader.attach_rate.col_primary')}</th>
-              <th className="py-1 text-right font-medium">{t('leader.attach_rate.col_secondary')}</th>
+        <div className={`mt-3 ${DASH_TABLE_WRAP}`}>
+        <table className="w-full text-sm">
+          <thead className={DASH_THEAD}>
+            <tr>
+              <SortTh label={t('leader.attach_rate.col_group')} colKey="name" sort={sort} />
+              <SortTh label={t('leader.attach_rate.col_owned')} colKey="owned" sort={sort} align="right" />
+              <SortTh label={t('leader.attach_rate.col_primary')} colKey="primary" sort={sort} align="right" />
+              <SortTh label={t('leader.attach_rate.col_secondary')} colKey="secondary" sort={sort} align="right" />
             </tr>
           </thead>
           <tbody>
             {visible.map((r) => (
-              <tr key={r.key} className="border-t border-gray-100 dark:border-gray-800">
-                <td className={`py-1 ${indent(r.level)} text-gray-800 dark:text-gray-200`}>
+              <tr key={r.key} className="border-t border-gray-100 first:border-t-0 dark:border-gray-800">
+                <td className={`px-3 py-1.5 ${indent(r.level)} text-gray-800 dark:text-gray-200`}>
                   <span className="flex items-center">
                     <CollapseToggle level={r.level} collapsedHere={collapsed.has(r.key)} onToggle={() => toggle(r.key)} />
                     {r.name}
                   </span>
                 </td>
-                <td className="py-1 text-right tabular-nums text-gray-700 dark:text-gray-300">{r.owned}</td>
-                <td className="py-1 text-right tabular-nums text-gray-900 dark:text-gray-100">{r.primary} <span className="text-gray-400">({r.primaryPct}%)</span></td>
-                <td className="py-1 text-right tabular-nums text-gray-900 dark:text-gray-100">{r.secondary} <span className="text-gray-400">({r.secondaryPct}%)</span></td>
+                <td className="px-3 py-1.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{r.owned}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums text-gray-900 dark:text-gray-100">{r.primary} <span className="text-gray-400">({r.primaryPct}%)</span></td>
+                <td className="px-3 py-1.5 text-right tabular-nums text-gray-900 dark:text-gray-100">{r.secondary} <span className="text-gray-400">({r.secondaryPct}%)</span></td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   )
@@ -589,44 +576,53 @@ function SeCreditTable({ rows }: { rows: SeCreditRow[] }) {
     if (next.has(key)) next.delete(key); else next.add(key)
     return next
   })
-  const visible = collapsibleRows(rows, collapsed)
+  const sort = useTreeSort(rows, {
+    name: (r) => r.name,
+    opps: (r) => r.opps,
+    share: (r) => r.oppsPct,
+    acv: (r) => r.acv,
+    acvShare: (r) => r.acvPct,
+  })
+  const visible = collapsibleRows(sort.sorted, collapsed)
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
       <p className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
-        <Building2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+        <UserCheck className={`h-4 w-4 ${THEME_ICON_CLASS}`} />
         {t('leader.attach_rate.breakdown_se')}
       </p>
       <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">{t('leader.attach_rate.breakdown_se_sub')}</p>
       {rows.length === 0 ? (
         <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">{t('leader.attach_rate.no_se_matched_impactiq', 'No opportunities are credited to an ImpactIQ user in this range — the credited people may not have ImpactIQ accounts. See "Attached by SE" above for everyone credited, including outside ImpactIQ.')}</p>
       ) : (
-        <table className="mt-3 w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs text-gray-500 dark:text-gray-400">
-              <th className="py-1 font-medium">{t('leader.attach_rate.col_group')}</th>
-              <th className="py-1 text-right font-medium">{t('leader.attach_rate.col_opps')}</th>
-              <th className="py-1 text-right font-medium">{t('leader.attach_rate.col_share')}</th>
-              <th className="py-1 text-right font-medium">{t('leader.attach_rate.col_acv')}</th>
-              <th className="py-1 text-right font-medium">{t('leader.attach_rate.col_acv_share')}</th>
+        <div className={`mt-3 ${DASH_TABLE_WRAP}`}>
+        <table className="w-full text-sm">
+          <thead className={DASH_THEAD}>
+            <tr>
+              <SortTh label={t('leader.attach_rate.col_group')} colKey="name" sort={sort} />
+              <SortTh label={t('leader.attach_rate.col_opps')} colKey="opps" sort={sort} align="right" />
+              <SortTh label={t('leader.attach_rate.col_share')} colKey="share" sort={sort} align="right" />
+              <SortTh label={t('leader.attach_rate.col_acv')} colKey="acv" sort={sort} align="right" />
+              <SortTh label={t('leader.attach_rate.col_acv_share')} colKey="acvShare" sort={sort} align="right" />
             </tr>
           </thead>
           <tbody>
             {visible.map((r) => (
-              <tr key={r.key} className="border-t border-gray-100 dark:border-gray-800">
-                <td className={`py-1 ${indent(r.level)} text-gray-800 dark:text-gray-200`}>
+              <tr key={r.key} className="border-t border-gray-100 first:border-t-0 dark:border-gray-800">
+                <td className={`px-3 py-1.5 ${indent(r.level)} text-gray-800 dark:text-gray-200`}>
                   <span className="flex items-center">
                     <CollapseToggle level={r.level} collapsedHere={collapsed.has(r.key)} onToggle={() => toggle(r.key)} />
                     {r.name}
                   </span>
                 </td>
-                <td className="py-1 text-right tabular-nums text-gray-700 dark:text-gray-300">{r.opps}</td>
-                <td className="py-1 text-right tabular-nums font-medium text-gray-900 dark:text-gray-100">{r.oppsPct}%</td>
-                <td className="py-1 text-right tabular-nums text-gray-500 dark:text-gray-400">{fmtAcv(r.acv)}</td>
-                <td className="py-1 text-right tabular-nums font-medium text-gray-900 dark:text-gray-100">{r.acvPct}%</td>
+                <td className="px-3 py-1.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{r.opps}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums font-medium text-gray-900 dark:text-gray-100">{r.oppsPct}%</td>
+                <td className="px-3 py-1.5 text-right tabular-nums text-gray-500 dark:text-gray-400">{fmtAcv(r.acv)}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums font-medium text-gray-900 dark:text-gray-100">{r.acvPct}%</td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   )

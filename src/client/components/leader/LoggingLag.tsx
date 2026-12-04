@@ -6,6 +6,8 @@ import { TrendChip } from '../ui/trend-chip.js'
 import type { CompareMode } from '../../lib/period.js'
 import { weekShiftFor, buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
+import { Timer, Zap, Turtle, ListChecks, Hourglass } from 'lucide-react'
+import { KpiCard, KpiGrid, DashCard } from './dashboardUi.js'
 
 interface Row { userId: string; displayName: string; avgLagDays: number; activityCount: number }
 
@@ -51,14 +53,22 @@ export function LoggingLag({ teamId, weeksBack, productIds = [], userId, memberI
 
   const currentAvg = data.length === 0 ? 0 : data.reduce((s, r) => s + r.avgLagDays, 0) / data.length
 
+  const totalActivities = data.reduce((s, r) => s + r.activityCount, 0)
+  const fastest = data.reduce((a, b) => (b.avgLagDays < a.avgLagDays ? b : a), data[0]!)
+  const slowest = data.reduce((a, b) => (b.avgLagDays > a.avgLagDays ? b : a), data[0]!)
+  const fmtDays = (d: number) => `${d.toFixed(1)} ${t('leader.lag.days')}`
+
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-3">
-        <p className="text-xs text-gray-500 dark:text-gray-400">{t('leader.lag.hint')}</p>
-        {compareMode !== 'off' && priorAvg !== null && (
-          <span className="ml-auto flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300"><span>avg {currentAvg.toFixed(1)}d</span><TrendChip current={currentAvg} prior={priorAvg} mode={compareMode} invertColors /></span>
-        )}
-      </div>
+    <div className="flex flex-col gap-4">
+      <KpiGrid className="xl:grid-cols-4">
+        <KpiCard label={t('leader.kpi.avg_lag')} value={fmtDays(currentAvg)} Icon={Hourglass} color="indigo">
+          {compareMode !== 'off' && priorAvg !== null && <TrendChip current={currentAvg} prior={priorAvg} mode={compareMode} invertColors />}
+        </KpiCard>
+        <KpiCard label={t('leader.kpi.fastest_logger')} value={fmtDays(fastest.avgLagDays)} sub={fastest.displayName} Icon={Zap} color="emerald" />
+        <KpiCard label={t('leader.kpi.slowest_logger')} value={fmtDays(slowest.avgLagDays)} sub={slowest.displayName} Icon={Turtle} color="rose" />
+        <KpiCard label={t('leader.kpi.activities')} value={String(totalActivities)} Icon={ListChecks} color="sky" />
+      </KpiGrid>
+      <DashCard title={t('leader.lag.by_person')} icon={Timer} sub={t('leader.lag.hint')}>
       <div className="grid grid-cols-[180px_1fr_120px] items-center gap-2">
         {data.map((r) => {
           const pct = (r.avgLagDays / max) * 100
@@ -75,6 +85,7 @@ export function LoggingLag({ teamId, weeksBack, productIds = [], userId, memberI
           )
         })}
       </div>
+      </DashCard>
     </div>
   )
 }

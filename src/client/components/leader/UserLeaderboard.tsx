@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowDownWideNarrow } from 'lucide-react'
+import { ArrowDownWideNarrow, TrendingUp, Trophy, DollarSign, Scale, Award, BarChart3, Table2 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
 import { dashDateParams } from '../../lib/dashboard-fetch.js'
 import { Spinner } from '../ui/spinner.js'
-import { SortableTh } from '../ui/table-controls.js'
+import { SortableTh, TablePagination } from '../ui/table-controls.js'
 import { SingleSelect } from '../ui/single-select.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
 import { useTableView } from '../../lib/tableView.js'
 import { useDisplayCurrency } from '../../lib/displayCurrency.js'
+import { KpiCard, KpiGrid, DashCard, DashCardTitle, DASH_TABLE_WRAP, DASH_TABLE, DASH_THEAD, DASH_TR } from './dashboardUi.js'
 
 // v1.257.0: which metric the "Top 10" bar chart ranks by. PRD roadmap ask —
 // previously hardcoded to Total ACV; the table below already sorts by any
@@ -118,17 +119,29 @@ export function UserLeaderboard({ weeksBack, stages = [], forecast = [], acv = [
   const maxMetric = Math.max(...top10.map((r) => Math.abs(getMetric(r) ?? 0)), 1)
   const fmtMetric = (v: number | null) => v === null ? '—' : chartMetric === 'efficiency' ? v.toFixed(2) : fmtCurrency(v)
 
+  const sumAcv = rows.reduce((s, r) => s + r.totalAcv, 0)
+  const sumClosed = rows.reduce((s, r) => s + r.closedAcv, 0)
+  const sumCost = rows.reduce((s, r) => s + r.totalCost, 0)
+  const sumMargin = rows.reduce((s, r) => s + r.netDealMargin, 0)
+  const best = [...rows].filter((r) => r.efficiencyRatio !== null).sort((a, b) => (b.efficiencyRatio ?? 0) - (a.efficiencyRatio ?? 0))[0]
+
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-600 dark:text-gray-400">
         {t('leader.user_leaderboard.description', 'Per-user totals. Efficiency Ratio = closed-won ACV ÷ total cost.')}
       </p>
 
-      <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-            {t('leader.user_leaderboard.chart_title', 'Top 10 by {{metric}}', { metric: metricLabels[chartMetric] })}
-          </p>
+      <KpiGrid className="xl:grid-cols-5">
+        <KpiCard label={t('leader.kpi.total_acv')} value={fmtCurrency(sumAcv)} Icon={TrendingUp} color="emerald" />
+        <KpiCard label={t('leader.kpi.closed_acv')} value={fmtCurrency(sumClosed)} Icon={Trophy} color="amber" />
+        <KpiCard label={t('leader.kpi.total_cost')} value={fmtCurrency(sumCost)} Icon={DollarSign} color="rose" />
+        <KpiCard label={t('leader.kpi.net_deal_margin')} value={fmtCurrency(sumMargin)} Icon={Scale} color="indigo" />
+        <KpiCard label={t('leader.kpi.most_efficient')} value={best?.efficiencyRatio != null ? best.efficiencyRatio.toFixed(2) : '—'} sub={best?.displayName} Icon={Award} color="violet" />
+      </KpiGrid>
+
+      <div className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <DashCardTitle icon={BarChart3}>{t('leader.user_leaderboard.chart_title', 'Top 10 by {{metric}}', { metric: metricLabels[chartMetric] })}</DashCardTitle>
           <SingleSelect
             label={t('leader.user_leaderboard.chart_metric_label', 'Rank By')}
             labelIcon={ArrowDownWideNarrow}
@@ -154,9 +167,10 @@ export function UserLeaderboard({ weeksBack, stages = [], forecast = [], acv = [
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
-        <table className="w-full text-sm">
-          <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
+      <DashCard title={t('leader.user_leaderboard.table_title')} icon={Table2}>
+      <div className={DASH_TABLE_WRAP}>
+        <table className={DASH_TABLE}>
+          <thead className={DASH_THEAD}>
             <tr>
               <SortableTh label={t('leader.user_leaderboard.col_user', 'User')} colKey="user" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} align="left" />
               <SortableTh label={t('leader.user_leaderboard.col_team', 'Team')} colKey="team" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} align="left" />
@@ -172,7 +186,7 @@ export function UserLeaderboard({ weeksBack, stages = [], forecast = [], acv = [
           </thead>
           <tbody>
             {view.visible.map((r) => (
-              <tr key={r.userId} className="border-b border-gray-100 dark:border-gray-900 last:border-b-0">
+              <tr key={r.userId} className={DASH_TR}>
                 <td className="px-3 py-2 font-medium text-gray-800 dark:text-gray-100">{r.displayName}</td>
                 <td className="px-3 py-2 text-gray-600 dark:text-gray-300">{r.teamName || '—'}</td>
                 <td className="px-3 py-2 text-gray-600 dark:text-gray-300">{r.subteamName || '—'}</td>
@@ -187,7 +201,9 @@ export function UserLeaderboard({ weeksBack, stages = [], forecast = [], acv = [
             ))}
           </tbody>
         </table>
+        <TablePagination page={view.page} totalPages={view.totalPages} onPageChange={view.setPage} />
       </div>
+      </DashCard>
     </div>
   )
 }

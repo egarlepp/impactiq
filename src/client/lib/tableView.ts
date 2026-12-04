@@ -52,7 +52,12 @@ export function useTableView<T>(
     copy.sort((a, b) => {
       const av = getter(a)
       const bv = getter(b)
-      const cmp = av.localeCompare(bv, undefined, { numeric: true, sensitivity: 'base' })
+      // Numbers (including decimals and negatives) compare as numbers;
+      // everything else as text with embedded digit runs in order.
+      const an = Number(av), bn = Number(bv)
+      const cmp = av !== '' && bv !== '' && Number.isFinite(an) && Number.isFinite(bn)
+        ? an - bn
+        : av.localeCompare(bv, undefined, { numeric: true, sensitivity: 'base' })
       return sortDir === 'asc' ? cmp : -cmp
     })
     return copy

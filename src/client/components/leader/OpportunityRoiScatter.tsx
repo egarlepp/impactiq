@@ -5,6 +5,8 @@ import { Spinner } from '../ui/spinner.js'
 import { buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
 import { useDisplayCurrency } from '../../lib/displayCurrency.js'
+import { Briefcase, TrendingUp, DollarSign, AlertTriangle, ScatterChart, Table2 } from 'lucide-react'
+import { KpiCard, KpiGrid, DashCard, DASH_TABLE_WRAP, DASH_TABLE, DASH_THEAD, DASH_TR, SortTh, useSort } from './dashboardUi.js'
 
 interface Row {
   oppId: string
@@ -32,6 +34,16 @@ export function OpportunityRoiScatter({ teamId, weeksBack, userId, memberIds, ac
   const [data, setData] = useState<Row[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [hover, setHover] = useState<{ x: number; y: number; row: Row } | null>(null)
+  const tablePoints = (data ?? []).filter((r) => Number(r.hours) > 0)
+  const sort = useSort(tablePoints, {
+    name: (r) => r.oppName ?? '',
+    hours: (r) => Number(r.hours),
+    cost: (r) => Number(r.costDollars),
+    acv: (r) => Number(r.acv ?? 0),
+    acvPerHour: (r) => (Number(r.hours) > 0 ? Number(r.acv ?? 0) / Number(r.hours) : 0),
+    activities: (r) => r.activityCount,
+    last: (r) => r.lastActivityAt ?? '',
+  }, { key: 'hours', dir: 'desc' })
 
   useEffect(() => {
     void (async () => {
@@ -60,10 +72,22 @@ export function OpportunityRoiScatter({ teamId, weeksBack, userId, memberIds, ac
   const xScale = (h: number) => PAD_LEFT + (h / maxHours) * plotW
   const yScale = (a: number) => PAD_TOP + plotH - (a / maxAcv) * plotH
 
+  const totalAcv = acvArr.reduce((s, v) => s + v, 0)
+  const totalHours = hoursArr.reduce((s, v) => s + v, 0)
+  const totalCost = points.reduce((s, r) => s + Number(r.costDollars), 0)
+  const overInvested = points.filter((r) => Number(r.hours) > medHours && Number(r.acv ?? 0) < medAcv).length
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <p className="text-sm text-gray-600 dark:text-gray-400">{t('leader.opp_roi.description')}</p>
-      <div className="relative rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 p-4">
+      <KpiGrid className="xl:grid-cols-4">
+        <KpiCard label={t('leader.kpi.opportunities')} value={String(points.length)} Icon={Briefcase} color="indigo" />
+        <KpiCard label={t('leader.kpi.total_acv')} value={fmtCurrency(totalAcv)} Icon={TrendingUp} color="emerald" />
+        <KpiCard label={t('leader.kpi.acv_per_hour')} value={totalHours > 0 ? fmtCurrency(totalAcv / totalHours) : '—'} sub={t('leader.kpi.cost_sub', { cost: fmtCurrency(totalCost) })} Icon={DollarSign} color="sky" />
+        <KpiCard label={t('leader.kpi.over_invested')} value={String(overInvested)} sub={t('leader.opp_roi.overinvest_legend')} Icon={AlertTriangle} color="rose" />
+      </KpiGrid>
+      <DashCard title={t('leader.opp_roi.chart_title')} icon={ScatterChart}>
+      <div className="relative">
         <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full h-auto" role="img">
           {/* Over-investment quadrant background: x > medHours, y < medAcv */}
           <rect
@@ -137,10 +161,46 @@ export function OpportunityRoiScatter({ teamId, weeksBack, userId, memberIds, ac
           </div>
         )}
       </div>
-      <div className="flex items-center gap-3 text-xs text-gray-600 dark:text-gray-400">
+      <div className="mt-2 flex items-center gap-3 text-xs text-gray-600 dark:text-gray-400">
         <span className="inline-block h-3 w-3 rounded-sm bg-red-200" aria-hidden />
         <span>{t('leader.opp_roi.overinvest_legend')}</span>
       </div>
+      </DashCard>
+      <DashCard title={t('leader.opp_roi.table_title')} icon={Table2}>
+        <div className={DASH_TABLE_WRAP}>
+          <table className={DASH_TABLE}>
+            <thead className={DASH_THEAD}>
+              <tr>
+                <SortTh label={t('leader.opp_roi.col_opportunity')} colKey="name" sort={sort} />
+                <SortTh label={t('leader.opp_roi.tooltip_hours')} colKey="hours" sort={sort} align="right" />
+                <SortTh label={t('leader.opp_roi.tooltip_cost')} colKey="cost" sort={sort} align="right" />
+                <SortTh label={t('leader.opp_roi.tooltip_acv')} colKey="acv" sort={sort} align="right" />
+                <SortTh label={t('leader.opp_roi.col_acv_per_hour')} colKey="acvPerHour" sort={sort} align="right" />
+                <SortTh label={t('leader.opp_roi.tooltip_activities')} colKey="activities" sort={sort} align="right" />
+                <SortTh label={t('leader.opp_roi.col_last_activity')} colKey="last" sort={sort} align="right" />
+              </tr>
+            </thead>
+            <tbody>
+              {sort.sorted.map((r) => {
+                const h = Number(r.hours)
+                const a = Number(r.acv ?? 0)
+                const over = h > medHours && a < medAcv
+                return (
+                  <tr key={r.oppId} className={`${DASH_TR} ${over ? 'bg-red-50/60 dark:bg-red-950/20' : ''}`}>
+                    <td className="px-3 py-2 font-medium text-gray-800 dark:text-gray-100">{r.oppName ?? '—'}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{h.toFixed(1)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{fmtCurrency(Number(r.costDollars))}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{fmtCurrency(a)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{h > 0 ? fmtCurrency(a / h) : '—'}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{r.activityCount}</td>
+                    <td className="px-3 py-2 text-right tabular-nums text-gray-500 dark:text-gray-400">{r.lastActivityAt ? new Date(r.lastActivityAt).toLocaleDateString() : '—'}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </DashCard>
     </div>
   )
 }

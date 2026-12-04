@@ -8,6 +8,8 @@ import { cn } from '../../lib/utils.js'
 import type { CompareMode } from '../../lib/period.js'
 import { weekShiftFor, buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
+import { Clock, Building2, Users, AlertTriangle, PieChart } from 'lucide-react'
+import { KpiCard, KpiGrid, DashCard } from './dashboardUi.js'
 
 interface BreakdownItem { type: 'Opportunity' | 'Lead' | 'Account'; id: string; name: string | null; hours: number }
 interface Row { userId: string; displayName: string; accountId: string; accountName: string | null; totalHours: string; breakdown: BreakdownItem[] }
@@ -61,15 +63,24 @@ export function AccountConcentration({ teamId, weeksBack, productIds = [], userI
   }
 
   const currentTotal = data.reduce((s, r) => s + Number(r.totalHours), 0)
+  const distinctAccounts = new Set(data.map((r) => r.accountId)).size
+  const users = Object.values(byUser)
+  const concentrated = users.filter((u) => {
+    const total = u.accounts.reduce((a, b) => a + b.hours, 0)
+    return total > 0 && (u.accounts[0]?.hours ?? 0) / total >= 0.5
+  }).length
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-3">
-        <p className="text-xs text-gray-500 dark:text-gray-400">{t('leader.concentration.hint', 'Hours per Account — rolls up direct Account activity plus everything logged against its Opportunities and converted Leads. Click a bar to see what makes it up.')}</p>
-        {compareMode !== 'off' && priorTotal !== null && (
-          <span className="ml-auto flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300"><span>Total: {currentTotal.toFixed(1)}h</span><TrendChip current={currentTotal} prior={priorTotal} mode={compareMode} /></span>
-        )}
-      </div>
+      <KpiGrid className="xl:grid-cols-4">
+        <KpiCard label={t('leader.kpi.total_hours')} value={`${currentTotal.toFixed(1)}h`} Icon={Clock} color="indigo">
+          {compareMode !== 'off' && priorTotal !== null && <TrendChip current={currentTotal} prior={priorTotal} mode={compareMode} />}
+        </KpiCard>
+        <KpiCard label={t('leader.kpi.accounts')} value={String(distinctAccounts)} Icon={Building2} color="sky" />
+        <KpiCard label={t('leader.kpi.contributors')} value={String(users.length)} Icon={Users} color="violet" />
+        <KpiCard label={t('leader.kpi.concentrated_people')} value={String(concentrated)} sub={t('leader.kpi.concentrated_people_sub')} Icon={AlertTriangle} color="rose" />
+      </KpiGrid>
+      <DashCard title={t('leader.concentration.card_title')} icon={PieChart} sub={t('leader.concentration.hint', 'Hours per Account — rolls up direct Account activity plus everything logged against its Opportunities and converted Leads. Click a bar to see what makes it up.')}>
       <div className="grid grid-cols-[180px_1fr] items-start gap-2">
         {Object.entries(byUser).map(([rowUserId, u]) => {
           const total = u.accounts.reduce((a, b) => a + b.hours, 0)
@@ -127,7 +138,7 @@ export function AccountConcentration({ teamId, weeksBack, productIds = [], userI
                   if (!expanded.has(key) || s.breakdown.length === 0) return null
                   return (
                     <div key={`bd-${i}`} className="mt-1 flex flex-col gap-1 rounded border border-gray-200 bg-gray-50 p-2 dark:border-gray-700 dark:bg-gray-800/50">
-                      <span className="text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      <span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400">
                         {t('leader.concentration.breakdown_of', 'Makes up {{name}}', { name: s.label })}
                       </span>
                       {s.breakdown.map((b) => {
@@ -151,6 +162,7 @@ export function AccountConcentration({ teamId, weeksBack, productIds = [], userI
           )
         })}
       </div>
+      </DashCard>
     </div>
   )
 }

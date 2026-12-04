@@ -8,6 +8,8 @@ import { weekShiftFor, buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { AllTimeNotApplicable } from './AllTimeNotApplicable.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
 import { MeetingLoadInfo } from './MeetingLoadInfo.js'
+import { Clock, CalendarDays, Gauge, AlertTriangle, TrendingUp } from 'lucide-react'
+import { KpiCard, KpiGrid, DashCard } from './dashboardUi.js'
 
 interface Row { weekStart: string; totalHours: number }
 interface Resp {
@@ -88,10 +90,21 @@ export function CapacityTrend({ teamId, weeksBack, productIds = [], userId, memb
   }
 
   const currentTotal = series.reduce((s, x) => s + x.hours, 0)
+  const capTotal = series.reduce((s, x) => s + x.cap, 0)
+  const weeksOver = series.filter((s) => s.hours + s.nonActivity > s.cap).length
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-4 text-xs text-gray-600 dark:text-gray-300">
+      <KpiGrid className="xl:grid-cols-4">
+        <KpiCard label={t('leader.kpi.logged_hours')} value={`${currentTotal.toFixed(1)}h`} Icon={Clock} color="indigo">
+          {compareMode !== 'off' && priorTotal !== null && <TrendChip current={currentTotal} prior={priorTotal} mode={compareMode} />}
+        </KpiCard>
+        <KpiCard label={t('leader.kpi.avg_per_week')} value={`${(series.length > 0 ? currentTotal / series.length : 0).toFixed(1)}h`} Icon={CalendarDays} color="sky" />
+        <KpiCard label={t('leader.kpi.capacity_used')} value={capTotal > 0 ? `${((currentTotal / capTotal) * 100).toFixed(0)}%` : '—'} sub={t('leader.kpi.of_hours', { hours: capTotal.toFixed(0) })} Icon={Gauge} color="emerald" />
+        <KpiCard label={t('leader.kpi.weeks_over_capacity')} value={String(weeksOver)} sub={t('leader.kpi.of_weeks', { count: series.length })} Icon={AlertTriangle} color="rose" />
+      </KpiGrid>
+      <DashCard title={t('leader.capacity_trend.by_week')} icon={TrendingUp}>
+      <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-gray-600 dark:text-gray-300">
         <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-blue-500" />{t('leader.capacity_trend.logged')}</span>
         {anyNonActivity && (
           <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm" style={{ backgroundColor: NON_ACTIVITY_COLOR }} />{t('leader.non_activities.legend')}</span>
@@ -106,9 +119,6 @@ export function CapacityTrend({ teamId, weeksBack, productIds = [], userId, memb
         {/* Always rendered, unlike the swatch above — a leader whose team
             hasn't opted in still needs a way to discover why. */}
         <MeetingLoadInfo enabled={data.meetingLoadEnabled} />
-        {compareMode !== 'off' && priorTotal !== null && (
-          <span className="ml-auto flex items-center gap-2"><span>Total: {currentTotal.toFixed(1)}h</span><TrendChip current={currentTotal} prior={priorTotal} mode={compareMode} /></span>
-        )}
       </div>
       <div className="grid grid-cols-[120px_1fr_60px] items-center gap-2">
         {series.map((s) => {
@@ -156,6 +166,7 @@ export function CapacityTrend({ teamId, weeksBack, productIds = [], userId, memb
           )
         })}
       </div>
+      </DashCard>
     </div>
   )
 }

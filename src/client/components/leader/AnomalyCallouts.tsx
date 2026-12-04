@@ -6,6 +6,7 @@ import {
   Info, Radar, Tag, UserRound, Users, XCircle,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
+import { THEME_ICON_CLASS } from './dashboardUi.js'
 import { cn } from '../../lib/utils.js'
 import { InfoPopover } from '../ui/info-popover.js'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
@@ -106,7 +107,7 @@ export function AnomalyCallouts({
           {collapsed
             ? <ChevronRight className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" />
             : <ChevronDown className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" />}
-          <Radar className="h-4 w-4 shrink-0 text-gray-400" />
+          <Radar className={cn('h-4 w-4 shrink-0', THEME_ICON_CLASS)} />
           <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">
             {t('leader.anomalies.title')}
           </span>
@@ -201,7 +202,7 @@ function AnomalyHelp() {
   return (
     <InfoPopover ariaLabel={t('leader.anomalies.help.title')}>
       <p className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
-        <Radar className="h-4 w-4 shrink-0 text-gray-400" />
+        <Radar className={cn('h-4 w-4 shrink-0', THEME_ICON_CLASS)} />
         {t('leader.anomalies.help.title')}
       </p>
       <p className="mb-2 text-gray-600 dark:text-gray-400">{t('leader.anomalies.help.intro')}</p>

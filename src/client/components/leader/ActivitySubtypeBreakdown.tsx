@@ -6,6 +6,8 @@ import { TrendChip } from '../ui/trend-chip.js'
 import { DynamicIcon } from '../ui/icon-picker.js'
 import type { CompareMode } from '../../lib/period.js'
 import { weekShiftFor, buildDashboardUrl } from '../../lib/dashboard-fetch.js'
+import { Clock, ListChecks, Tags, Trophy, BarChart3, User } from 'lucide-react'
+import { KpiCard, KpiGrid, DashCard, THEME_ICON_CLASS } from './dashboardUi.js'
 
 interface BreakdownRow {
   userId: string
@@ -167,11 +169,27 @@ export function ActivitySubtypeBreakdown({ teamId, weeksBack = 4, productIds = [
     return `${count}/${hours.toFixed(1)}h (${pctOfParent}%)/${parentTotal.toFixed(1)}h — ${pctOfWhole}%`
   }
 
+  const topSubtype = subtypeRows[0]
+
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-gray-600 dark:text-gray-400">
         {t('leader.subtype_breakdown.description', 'Activity Type Breakdown broken down one level further, by Subtype. Each bar keeps its parent Activity Type’s color and icon.')}
       </p>
+      <KpiGrid className="xl:grid-cols-4">
+        <KpiCard label={t('leader.kpi.subtype_hours')} value={`${totalHours.toFixed(1)}h`} Icon={Clock} color="indigo">
+          {compareMode !== 'off' && <TrendChip current={totalHours} prior={priorTotal} mode={compareMode} />}
+        </KpiCard>
+        <KpiCard label={t('leader.kpi.activities')} value={String(totalCount)} Icon={ListChecks} color="sky" />
+        <KpiCard label={t('leader.kpi.subtypes')} value={String(subtypeRows.length)} Icon={Tags} color="violet" />
+        <KpiCard
+          label={t('leader.kpi.top_subtype')}
+          value={topSubtype && totalHours > 0 ? `${Math.round((topSubtype[1].hours / totalHours) * 100)}%` : '—'}
+          sub={topSubtype?.[1].label}
+          Icon={Trophy}
+          color="amber"
+        />
+      </KpiGrid>
       <div className="flex flex-wrap items-center gap-3 text-xs text-gray-700 dark:text-gray-300">
         {legendTypeNames.map((name) => {
           const color = typeColor.get(name) ?? '#3b82f6'
@@ -186,18 +204,11 @@ export function ActivitySubtypeBreakdown({ teamId, weeksBack = 4, productIds = [
       </div>
       <div className="flex flex-col gap-6">
         {/* Team aggregate */}
-        <div>
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-              {t('leader.subtype_breakdown.team_total', 'Team Total')}
-            </p>
-            <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
-              <span>{totalCount}/{totalHours.toFixed(1)}h</span>
-              {compareMode !== 'off' && (
-                <TrendChip current={totalHours} prior={priorTotal} mode={compareMode} />
-              )}
-            </div>
-          </div>
+        <DashCard
+          title={t('leader.subtype_breakdown.team_total', 'Team Total')}
+          icon={BarChart3}
+          actions={<span className="text-xs text-gray-600 dark:text-gray-300">{totalCount}/{totalHours.toFixed(1)}h</span>}
+        >
           <div className="flex flex-col gap-1.5">
             {subtypeRows.map(([key, v]) => {
               const color = typeColor.get(v.typeName) ?? '#3b82f6'
@@ -223,16 +234,16 @@ export function ActivitySubtypeBreakdown({ teamId, weeksBack = 4, productIds = [
               )
             })}
           </div>
-        </div>
+        </DashCard>
 
         {/* Per contributor — 3-column grid, each cell shows the member's own compare chip */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {contributors.map(([uid, { name, bySubtype, typeTotalHours: contribTypeTotalHours, total, totalCount: contribTotalCount }]) => {
             const prior = priorByUser.get(uid) ?? 0
             return (
-              <div key={uid} className="rounded-md border border-gray-200 p-3 dark:border-gray-700">
+              <div key={uid} className="rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <p className="truncate text-xs font-semibold text-gray-800 dark:text-gray-200">{name}</p>
+                  <p className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-gray-800 dark:text-gray-200"><User className={`h-3.5 w-3.5 shrink-0 ${THEME_ICON_CLASS}`} /><span className="truncate">{name}</span></p>
                   <div className="flex shrink-0 items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300">
                     <span>{contribTotalCount}/{total.toFixed(1)}h</span>
                     {compareMode !== 'off' && (

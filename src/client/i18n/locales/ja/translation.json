@@ -1273,14 +1273,16 @@
       "total": "合計：{{hours}}h",
       "meeting_load_legend": "会議負荷",
       "meeting_load_hint": "Outlook 上の実際の（承諾済みの）会議時間です — 辞退・キャンセル・空き時間としてマークされた予定は含みません。これは会議の負荷を測るものであり、空き状況を示すものではありません。カレンダーが空でも自由な時間とは限りません。",
-      "meeting_load_hours": "会議負荷 {{hours}} 時間"
+      "meeting_load_hours": "会議負荷 {{hours}} 時間",
+      "by_person": "今週の担当者別"
     },
     "capacity_trend": {
       "title": "チームキャパシティの推移",
       "logged": "記録時間",
       "capacity": "チームキャパシティ ({{hours}}時間/週)",
       "capacity_net": "キャパシティ {{hours}}時間（−{{excluded}}時間 休暇/祝日）",
-      "capacity_net_note": "チームの休暇・祝日がある週はキャパシティ線が下がります"
+      "capacity_net_note": "チームの休暇・祝日がある週はキャパシティ線が下がります",
+      "by_week": "週別の記録時間とキャパシティ"
     },
     "plan_vs_actual": {
       "title": "見込み vs 実績",
@@ -1290,7 +1292,8 @@
       "total": "合計: {{hours}}時間",
       "actual_tooltip": "実績: {{hours}}時間",
       "estimated_tooltip": "見積り: {{hours}}時間",
-      "no_duration_tooltip": "標準所要時間が未設定です"
+      "no_duration_tooltip": "標準所要時間が未設定です",
+      "by_type": "アクティビティタイプ別の見積と記録"
     },
     "compliance": {
       "title": "記録コンプライアンス",
@@ -1304,10 +1307,12 @@
     "lag": {
       "title": "記録のラグ",
       "hint": "アクティビティの終了時刻から記録までの平均日数。低いほど鮮度の高いデータです。",
-      "days": "日"
+      "days": "日",
+      "by_person": "担当者別の記録遅延"
     },
     "mix": {
-      "title": "コントリビューターのアクティビティ構成"
+      "title": "コントリビューターのアクティビティ構成",
+      "by_contributor": "担当者別のアクティビティ構成"
     },
     "concentration": {
       "title": "アカウント / Opportunity の集中度",
@@ -1315,7 +1320,8 @@
       "rest": "他 {{count}} 件",
       "accounts": "アカウント",
       "unnamed_account": "名前なしアカウント",
-      "breakdown_of": "{{name}} の内訳"
+      "breakdown_of": "{{name}} の内訳",
+      "card_title": "担当者別のアカウント集中度"
     },
     "wow": {
       "title": "週次変化(Week-over-Week)",
@@ -1335,7 +1341,9 @@
       "holiday_short": "祝",
       "pto_tip": "キャパシティが{{hours}}時間減少（休暇）",
       "holiday_tip": "キャパシティが{{hours}}時間減少（祝日）",
-      "hours": "時間"
+      "hours": "時間",
+      "card_title": "担当者別・週別の時間",
+      "total": "合計"
     },
     "breakdown": {
       "title": "アクティビティタイプの内訳",
@@ -1359,7 +1367,8 @@
       "activity_count_one": "{{count}} 件の活動",
       "activity_count_other": "{{count}} 件の活動",
       "activity_count_short_one": "{{count}} 件",
-      "activity_count_short_other": "{{count}} 件"
+      "activity_count_short_other": "{{count}} 件",
+      "card_title": "アカウント / 商談別の時間"
     },
     "date_range": {
       "last_4_weeks": "直近 4 週間",
@@ -1412,7 +1421,12 @@
       "tooltip_activities": "アクティビティ",
       "tooltip_acv": "ACV",
       "tooltip_cost": "コスト",
-      "tooltip_hours": "時間"
+      "tooltip_hours": "時間",
+      "chart_title": "ACVと投資時間",
+      "table_title": "商談",
+      "col_opportunity": "商談",
+      "col_acv_per_hour": "時間あたりACV",
+      "col_last_activity": "最終アクティビティ"
     },
     "cost_per_acv": {
       "title": "エンゲージメント総コスト (TCE)",
@@ -1436,7 +1450,9 @@
       "no_rate": "レートなし",
       "col_direct_costs": "直接費",
       "b_direct": "直接",
-      "currency_label": "コスト表示通貨"
+      "currency_label": "コスト表示通貨",
+      "table_title_opp": "商談別のACVあたりコスト",
+      "table_title_account": "アカウント別のコスト"
     },
     "manager_rollup": {
       "title": "チーム・オブ・チームズ ロールアップ",
@@ -1458,7 +1474,8 @@
       "col_leads": "リード",
       "col_campaigns": "キャンペーン",
       "most_expensive_account": "最高ACVのアカウント",
-      "biggest_impact": "最大の影響"
+      "biggest_impact": "最大の影響",
+      "table_title": "チーム"
     },
     "presets": {
       "title": "プリセット",
@@ -1466,7 +1483,9 @@
       "save": "保存",
       "delete": "削除",
       "empty": "保存されたプリセットはありません。",
-      "name_placeholder": "プリセット名"
+      "name_placeholder": "プリセット名",
+      "for_dashboard": "{{dashboard}}のプリセット",
+      "empty_dashboard": "このダッシュボードの保存済みプリセットはまだありません。"
     },
     "anomaly": {
       "under": "2週連続で50%未満",
@@ -1506,7 +1525,8 @@
       "opp_prefix": "案件:",
       "show_manager": "マネージャーを表示",
       "scope_rollup": "商談を含む",
-      "scope_rollup_hint": "このアカウントおよび配下のすべての商談に記録されたアクティビティを含みます。"
+      "scope_rollup_hint": "このアカウントおよび配下のすべての商談に記録されたアクティビティを含みます。",
+      "card_title": "営業チーム別の時間"
     },
     "range_all": "すべて",
     "range_all_hint": "記録済みのすべてのアクティビティ",
@@ -1545,7 +1565,8 @@
       "scope_account": "アカウント",
       "scope_opp": "商談",
       "scope_campaign": "キャンペーン",
-      "scope_lead": "リード"
+      "scope_lead": "リード",
+      "table_title": "最も高コストの{{scope}}"
     },
     "user_leaderboard": {
       "title": "ユーザー ランキング",
@@ -1561,7 +1582,8 @@
       "col_margin": "純利益",
       "col_efficiency": "効率比",
       "col_activities": "活動",
-      "col_opps": "商談"
+      "col_opps": "商談",
+      "table_title": "すべてのユーザー"
     },
     "team_activity_deep_dive": {
       "title": "チーム活動ディープダイブ",
@@ -1586,7 +1608,8 @@
       "col_subteam": "サブチーム",
       "description_by_subteam": "このチームの活動量、期間、ACVリーチを、サブチーム→チームメンバー→活動タイプで分類して表示します。",
       "view_by_activity_type": "活動タイプ別に表示",
-      "view_by_subteam": "サブチーム別に表示"
+      "view_by_subteam": "サブチーム別に表示",
+      "card_title": "アクティビティ詳細分析"
     },
     "won_without_poc": {
       "title": "{{evalTerm}}なしの成約",
@@ -1599,7 +1622,8 @@
       "col_activity_count": "活動件数",
       "description_criteriaiq": "ImpactIQ の活動が記録されているものの、活動にリンクされた CriteriaIQ プロジェクトも、その商談を指定する CriteriaIQ プロジェクトもない成約済み商談です。",
       "not_configured_criteriaiq": "このチームにはプロジェクト選択のある活動タイプがまだありません。このレポートを使うには、管理 → 活動タイプ → {{crm}} Extras で追加してください。",
-      "criteriaiq_failed": "CriteriaIQ を読み取れませんでした: {{error}}"
+      "criteriaiq_failed": "CriteriaIQ を読み取れませんでした: {{error}}",
+      "card_title": "POCなしで受注"
     },
     "coming_soon_costs": "近日公開：コスト計算に労働費に加えて CloudLAB コンピュートと出張費が含まれます。",
     "filter_sales_stage": "販売ステージ",
@@ -1939,6 +1963,80 @@
       "score_hint": "リーダーによる総合スコアの平均。スコア付きのデモ: {{count}}",
       "minutes": "{{minutes}} 分",
       "hours_minutes": "{{hours}} 時間 {{minutes}} 分"
+    },
+    "kpi": {
+      "avg_lag": "平均遅延",
+      "fastest_logger": "最速の記録者",
+      "slowest_logger": "最も遅い記録者",
+      "activities": "アクティビティ",
+      "logged_hours": "記録時間",
+      "estimated_hours": "見積時間",
+      "variance": "差異",
+      "current_hours": "今期の時間",
+      "prior_hours": "前期の時間",
+      "change": "変化",
+      "biggest_mover": "最大の変動",
+      "total_hours": "合計時間",
+      "contributors": "担当者",
+      "activity_types": "アクティビティタイプ",
+      "top_activity_type": "最多のアクティビティタイプ",
+      "avg_per_week": "週平均",
+      "capacity_used": "使用キャパシティ",
+      "of_hours": "{{hours}}時間中",
+      "weeks_over_capacity": "キャパシティ超過の週",
+      "of_weeks": "{{count}}週中",
+      "team_target": "チーム目標",
+      "over_target": "目標超過",
+      "of_people": "{{count}}人中",
+      "nothing_logged": "記録なし",
+      "avg_per_person_week": "1人あたりの週平均",
+      "weeks_over_120": "120%超の週",
+      "weeks_under_50": "50%未満の週",
+      "subtype_hours": "サブタイプの時間",
+      "subtypes": "サブタイプ",
+      "top_subtype": "最多のサブタイプ",
+      "records": "レコード",
+      "top_record": "上位のレコード",
+      "over_30_share": "シェア30%超",
+      "accounts": "アカウント",
+      "concentrated_people": "集中している担当者",
+      "concentrated_people_sub": "上位アカウントが時間の50%以上",
+      "total_cost": "総コスト",
+      "top_n_scope": "上位{{count}}件の{{scope}}",
+      "most_expensive": "最も高コスト",
+      "avg_cost": "平均コスト",
+      "opportunities": "商談",
+      "total_acv": "ACV合計",
+      "acv_per_hour": "時間あたりACV",
+      "cost_sub": "コスト {{cost}}",
+      "over_invested": "過剰投資",
+      "cost_pct_of_acv": "コストはACVの{{pct}}%",
+      "over_cost_threshold": "コストがACVの{{pct}}%超",
+      "of_opportunities": "{{count}}件の商談中",
+      "products": "製品",
+      "top_product": "上位の製品",
+      "no_product": "製品なし",
+      "avg_compliance": "平均遵守率",
+      "logged_this_week": "今週記録済み",
+      "not_logged_this_week": "今週未記録",
+      "full_weeks": "100%の週",
+      "pending_decisions": "未決定",
+      "hours_affected": "影響を受けた時間",
+      "people_affected": "影響を受けた担当者",
+      "oldest_flag": "最も古いフラグ",
+      "days_ago": "{{count}}日前",
+      "activities_affected": "影響を受けたアクティビティ",
+      "broken_links": "切れたリンク",
+      "records_gone": "削除されたレコード",
+      "opportunities_to_review": "確認が必要な商談",
+      "amount": "金額",
+      "linked_activities": "リンクされたアクティビティ",
+      "closed_acv": "成約ACV",
+      "net_deal_margin": "純取引マージン",
+      "most_efficient": "最も効率的",
+      "top_subteam": "上位のサブチーム",
+      "activities_count": "{{count}}件のアクティビティ",
+      "top_person": "上位の担当者"
     }
   },
   "admin": {

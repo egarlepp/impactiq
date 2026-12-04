@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link2Off, ExternalLink, ArrowUpRight } from 'lucide-react'
+import { Link2Off, ExternalLink, ArrowUpRight, Unlink, Users, Briefcase } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { Spinner } from '../ui/spinner.js'
@@ -9,6 +9,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser.js'
 import { useCrmLabelContext, useCrmProvider, useCrmRecordLinkBase } from '../../store/crmProvider.js'
 import { HUBSPOT_OBJECT_TYPE_IDS, isHubspotProjectObject } from '../../../shared/hubspot.js'
 import { format } from 'date-fns'
+import { KpiCard, KpiGrid, DashCard, DASH_TABLE_WRAP, DASH_TABLE, DASH_THEAD, DASH_TR, SortTh, useSort } from './dashboardUi.js'
 
 interface BrokenLink {
   linkType: 'What' | 'Who' | 'Related'
@@ -55,6 +56,13 @@ export function SfDisconnected({ teamId, memberIds = [] }: Props) {
       .then((res) => setRows(res.data ?? null))
       .finally(() => setLoading(false))
   }, [teamId, memberIds.join(',')])
+  const sort = useSort(rows ?? [], {
+    activity: (r) => r.title,
+    owner: (r) => r.ownerName,
+    team: (r) => r.teamName,
+    date: (r) => r.startDatetime,
+    links: (r) => r.brokenLinks.length,
+  })
 
   // HubSpot record pages are keyed by object type id (Deal 0-3, Company 0-2…).
   function hubspotObjectTypeId(objectType: string): string | null {
@@ -107,22 +115,30 @@ export function SfDisconnected({ teamId, memberIds = [] }: Props) {
       )}
 
       {rows && rows.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
-          <table className="w-full text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
+        <>
+        <KpiGrid className="xl:grid-cols-4">
+          <KpiCard label={t('leader.kpi.activities_affected')} value={String(rows.length)} Icon={Unlink} color="rose" />
+          <KpiCard label={t('leader.kpi.broken_links')} value={String(rows.reduce((s, r) => s + r.brokenLinks.length, 0))} Icon={Link2Off} color="orange" />
+          <KpiCard label={t('leader.kpi.people_affected')} value={String(new Set(rows.map((r) => r.ownerId)).size)} Icon={Users} color="sky" />
+          <KpiCard label={t('leader.kpi.records_gone')} value={String(new Set(rows.flatMap((r) => r.brokenLinks.map((b) => b.lastKnownId ?? b.lastKnownName ?? ''))).size)} Icon={Briefcase} color="violet" />
+        </KpiGrid>
+        <DashCard title={t('leader.sf_disconnected.title', { context: crmCtx })} icon={Unlink}>
+        <div className={DASH_TABLE_WRAP}>
+          <table className={DASH_TABLE}>
+            <thead className={DASH_THEAD}>
               <tr>
-                <th className="px-3 py-2 text-left">{t('leader.sf_disconnected.col_activity', 'Activity')}</th>
-                <th className="px-3 py-2 text-left">{t('leader.sf_disconnected.col_owner', 'Owner')}</th>
-                <th className="px-3 py-2 text-left">{t('leader.sf_disconnected.col_team', 'Team')}</th>
-                <th className="px-3 py-2 text-left">{t('leader.sf_disconnected.col_date', 'Date')}</th>
-                <th className="px-3 py-2 text-left">{t('leader.sf_disconnected.col_broken_links', 'Broken Link(s)')}</th>
+                <SortTh colKey="activity" sort={sort} label={t('leader.sf_disconnected.col_activity', 'Activity')} />
+                <SortTh colKey="owner" sort={sort} label={t('leader.sf_disconnected.col_owner', 'Owner')} />
+                <SortTh colKey="team" sort={sort} label={t('leader.sf_disconnected.col_team', 'Team')} />
+                <SortTh colKey="date" sort={sort} label={t('leader.sf_disconnected.col_date', 'Date')} />
+                <SortTh colKey="links" sort={sort} label={t('leader.sf_disconnected.col_broken_links', 'Broken Link(s)')} />
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
+              {sort.sorted.map((r) => {
                 const dayKey = format(new Date(r.startDatetime), 'yyyy-MM-dd')
                 return (
-                  <tr key={r.id} className="border-b border-gray-100 align-top dark:border-gray-900 last:border-b-0">
+                  <tr key={r.id} className={`${DASH_TR} align-top`}>
                     <td className="px-3 py-2">
                       <a
                         href={`/activities?openActivityId=${r.id}&startDate=${dayKey}`}
@@ -169,6 +185,8 @@ export function SfDisconnected({ teamId, memberIds = [] }: Props) {
             </tbody>
           </table>
         </div>
+        </DashCard>
+        </>
       )}
     </div>
   )

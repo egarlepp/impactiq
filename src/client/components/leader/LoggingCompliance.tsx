@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { addDays, startOfWeek, startOfMonth, endOfMonth, addMonths, format, isSameMonth } from 'date-fns'
-import { ChevronLeft, ChevronRight, CalendarRange } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CalendarRange, CheckCircle2, Users, UserX, CalendarCheck, BarChart3 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Spinner } from '../ui/spinner.js'
 import { TrendChip } from '../ui/trend-chip.js'
@@ -11,6 +11,7 @@ import { weekShiftFor, buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { getDateFnsLocale } from '../../lib/dateFnsLocale.js'
 import { AllTimeNotApplicable } from './AllTimeNotApplicable.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
+import { KpiCard, KpiGrid, DashCard, DashCardTitle } from './dashboardUi.js'
 
 interface WeekRow { weekStart: string; pct: number; loggedCount: number; totalMembers: number }
 interface Slacker { userId: string; displayName: string }
@@ -52,16 +53,20 @@ export function LoggingCompliance({ teamId, weeksBack, productIds = [], userId, 
 
   const currentAvgPct = data.weekly.length === 0 ? 0 : data.weekly.reduce((s, r) => s + r.pct, 0) / data.weekly.length
 
+  const latest = data.weekly[data.weekly.length - 1]
+  const fullWeeks = data.weekly.filter((w) => w.pct >= 100).length
+
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-      <div>
-        <div className="mb-2 flex items-center gap-2">
-          <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">{t('leader.compliance.weekly_pct')}</p>
-          <span className="text-xs text-gray-500 dark:text-gray-400">avg {currentAvgPct.toFixed(0)}%</span>
-          {compareMode !== 'off' && priorAvgPct !== null && (
-            <TrendChip current={currentAvgPct} prior={priorAvgPct} mode={compareMode} />
-          )}
-        </div>
+      <KpiGrid className="md:col-span-2 xl:grid-cols-4">
+        <KpiCard label={t('leader.kpi.avg_compliance')} value={`${currentAvgPct.toFixed(0)}%`} Icon={CheckCircle2} color="emerald">
+          {compareMode !== 'off' && priorAvgPct !== null && <TrendChip current={currentAvgPct} prior={priorAvgPct} mode={compareMode} />}
+        </KpiCard>
+        <KpiCard label={t('leader.kpi.logged_this_week')} value={latest ? `${latest.loggedCount}/${latest.totalMembers}` : '—'} Icon={Users} color="sky" />
+        <KpiCard label={t('leader.kpi.not_logged_this_week')} value={String(data.slackers.length)} Icon={UserX} color="rose" />
+        <KpiCard label={t('leader.kpi.full_weeks')} value={String(fullWeeks)} sub={t('leader.kpi.of_weeks', { count: data.weekly.length })} Icon={CalendarCheck} color="violet" />
+      </KpiGrid>
+      <DashCard title={t('leader.compliance.weekly_pct')} icon={BarChart3}>
         <div className="grid grid-cols-[100px_1fr_60px] items-center gap-2">
           {data.weekly.map((w) => (
             <div key={w.weekStart} className="contents">
@@ -73,10 +78,9 @@ export function LoggingCompliance({ teamId, weeksBack, productIds = [], userId, 
             </div>
           ))}
         </div>
-      </div>
+      </DashCard>
 
-      <div>
-        <p className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-200">{t('leader.compliance.this_week_missing')}</p>
+      <DashCard title={t('leader.compliance.this_week_missing')} icon={UserX}>
         {data.slackers.length === 0 ? (
           <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700 dark:border-green-800 dark:bg-green-950/40 dark:text-green-300">{t('leader.compliance.all_logged')}</p>
         ) : (
@@ -88,7 +92,7 @@ export function LoggingCompliance({ teamId, weeksBack, productIds = [], userId, 
             ))}
           </ul>
         )}
-      </div>
+      </DashCard>
 
       <div className="md:col-span-2">
         <EntryHeatmap teamId={teamId} productIds={productIds} userId={userId} memberIds={memberIds} />
@@ -164,11 +168,8 @@ function EntryHeatmap({ teamId, productIds, userId, memberIds }: { teamId: strin
   const todayKey = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`
 
   return (
-    <div className="rounded-md border border-gray-200 p-4 dark:border-gray-700">
-      <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
-        <CalendarRange className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-        {t('leader.compliance.entry_heatmap_title', 'When activities are entered')}
-      </p>
+    <div className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
+      <DashCardTitle icon={CalendarRange} className="mb-3">{t('leader.compliance.entry_heatmap_title', 'When activities are entered')}</DashCardTitle>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100">{format(monthStart, 'MMMM yyyy', { locale: dateFnsLocale })}</h3>
         <div className="flex items-center gap-1">

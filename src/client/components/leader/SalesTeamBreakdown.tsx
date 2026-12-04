@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, ChevronRight, Users, UserRound, Contact } from 'lucide-react'
+import { ChevronDown, ChevronRight, Users, UserRound, Contact, Clock, Activity, Trophy, Network } from 'lucide-react'
+import { KpiCard, KpiGrid, DashCard, DASH_THEAD } from './dashboardUi.js'
 import { api } from '../../lib/api.js'
 import { Spinner } from '../ui/spinner.js'
 import { Chip } from '../ui/chip.js'
@@ -130,6 +131,9 @@ export function SalesTeamBreakdown({ teamId, weeksBack, productIds, userId = '',
   const showMembersCol = pivot !== 'member'
   const nameColKey =
     pivot === 'manager' ? 'manager' : pivot === 'owner' ? 'owner' : 'member'
+  const totalActivities = rows.reduce((s, r) => s + r.activityCount, 0)
+  const totalOpps = rows.reduce((s, r) => s + r.oppCount, 0)
+  const top = rows.reduce<AnyRow | null>((best, r) => (best === null || r.hours > best.hours ? r : best), null)
 
   return (
     <div className="space-y-3">
@@ -173,9 +177,16 @@ export function SalesTeamBreakdown({ teamId, weeksBack, productIds, userId = '',
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950">
+      <KpiGrid className="xl:grid-cols-4">
+        <KpiCard label={t('leader.kpi.total_hours')} value={(meta?.totalHours ?? 0).toFixed(1)} Icon={Clock} color="indigo" />
+        <KpiCard label={t(`leader.sales_team_breakdown.col.${nameColKey}`)} value={rows.length} Icon={Users} color="sky" />
+        <KpiCard label={t('leader.kpi.activities')} value={totalActivities} sub={t('leader.kpi.of_opportunities', { count: totalOpps })} Icon={Activity} color="emerald" />
+        <KpiCard label={t('leader.kpi.top_record')} value={top ? top.hours.toFixed(1) : '—'} sub={top?.name} Icon={Trophy} color="amber" />
+      </KpiGrid>
+
+      <DashCard title={t('leader.sales_team_breakdown.card_title')} icon={Network} bodyClassName="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
         <table className="w-full text-sm">
-          <thead className="border-b border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-left text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          <thead className={`${DASH_THEAD} text-left`}>
             <tr>
               <SortableTh
                 label={t(`leader.sales_team_breakdown.col.${nameColKey}`)}
@@ -213,7 +224,7 @@ export function SalesTeamBreakdown({ teamId, weeksBack, productIds, userId = '',
           </tbody>
         </table>
         <TablePagination page={view.page} totalPages={view.totalPages} onPageChange={view.setPage} />
-      </div>
+      </DashCard>
       <p className="text-xs text-gray-500 dark:text-gray-400">
         {t('leader.sales_team_breakdown.footnote', { total: (meta?.totalHours ?? 0).toFixed(1) })}
       </p>

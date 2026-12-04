@@ -1,6 +1,6 @@
 import { useEffect, useState, Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Info, Briefcase, Building2, Flame, ThermometerSun } from 'lucide-react'
+import { Info, Briefcase, Building2, Flame, ThermometerSun, DollarSign, TrendingUp, Percent, Clock, Table2 } from 'lucide-react'
 import { Chip } from '../ui/chip.js'
 import { api } from '../../lib/api.js'
 import { Spinner } from '../ui/spinner.js'
@@ -8,6 +8,7 @@ import { buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { cn } from '../../lib/utils.js'
 import { useDisplayCurrency } from '../../lib/displayCurrency.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
+import { KpiCard, KpiGrid, DashCard, DASH_TABLE_WRAP, DASH_TABLE, DASH_THEAD, DASH_TR, SortTh, useSort } from './dashboardUi.js'
 
 interface UserBreakdown {
   userId: string
@@ -65,10 +66,8 @@ function fmtCurrency(n: number, currency: string): string {
   }
 }
 
-// TODO(table-controls): sort/search would need to interleave with the
-// Fragment-based expandable FX breakdown rows AND the heat-rank precompute
-// that iterates the full dataset — both are load-bearing and would push
-// this component >50 LOC of shim code. Deferred.
+// v1.526.0: every column sorts; an open FX breakdown stays under its row and
+// the heat rank is computed over the whole dataset before sorting.
 export function CostPerAcv({ teamId, weeksBack, userId, memberIds, acv = [], stages = [], forecast = [], productIds = [] }: Props) {
   const { t } = useTranslation()
   const [groupBy, setGroupBy] = useState<GroupBy>('opp')
@@ -78,6 +77,15 @@ export function CostPerAcv({ teamId, weeksBack, userId, memberIds, acv = [], sta
   // selector in the dashboard header (seeded from My Settings).
   const { currency: displayCurrency, toDisplay, missing } = useDisplayCurrency()
   const [expandedRow, setExpandedRow] = useState<string | null>(null)
+  const totalCostUsd = (r: Row) => Number(r.costDollars) + Number(r.directCostsUsd)
+  const sort = useSort<Row>(data ?? [], {
+    name: (r) => r.name ?? '',
+    second: (r) => (groupBy === 'opp' ? Number(r.acv ?? 0) : r.numOpportunities ?? 0),
+    hours: (r) => Number(r.hours),
+    direct: (r) => Number(r.directCostsUsd),
+    cost: (r) => totalCostUsd(r),
+    last: (r) => (groupBy === 'opp' ? r.costPerAcvPct : r.avgCostPerOpp),
+  })
 
   useEffect(() => {
     void (async () => {
@@ -150,37 +158,49 @@ export function CostPerAcv({ teamId, weeksBack, userId, memberIds, acv = [], sta
       ) : data.length === 0 ? (
         <p className="py-12 text-center text-sm text-gray-400 dark:text-gray-500">{t('leader.empty')}</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950">
-          <table className="w-full text-sm">
-            <thead className="border-b border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-left text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+        <>
+        {(() => {
+          const costSum = data.reduce((s, r) => s + totalCostUsd(r), 0)
+          const acvSum = groupBy === 'opp' ? data.reduce((s, r) => s + Number(r.acv ?? 0), 0) : null
+          const hoursSum = data.reduce((s, r) => s + Number(r.hours), 0)
+          const flagged = data.filter((r) => r.costPerAcvPct !== null && r.costPerAcvPct > HIGH_COST_PCT).length
+          return (
+            <KpiGrid className="xl:grid-cols-4">
+              <KpiCard label={t('leader.kpi.total_cost')} value={fmtCurrency(toDisplay(costSum), displayCurrency)} Icon={DollarSign} color="rose" />
+              {acvSum !== null
+                ? <KpiCard label={t('leader.kpi.total_acv')} value={fmtCurrency(toDisplay(acvSum), displayCurrency)} sub={acvSum > 0 ? t('leader.kpi.cost_pct_of_acv', { pct: ((costSum / acvSum) * 100).toFixed(1) }) : undefined} Icon={TrendingUp} color="emerald" />
+                : <KpiCard label={t('leader.kpi.accounts')} value={String(data.length)} Icon={Building2} color="emerald" />}
+              <KpiCard label={t('leader.kpi.total_hours')} value={`${hoursSum.toFixed(1)}h`} Icon={Clock} color="indigo" />
+              {groupBy === 'opp'
+                ? <KpiCard label={t('leader.kpi.over_cost_threshold', { pct: HIGH_COST_PCT })} value={String(flagged)} sub={t('leader.kpi.of_opportunities', { count: data.length })} Icon={Percent} color="amber" />
+                : <KpiCard label={t('leader.kpi.opportunities')} value={String(data.reduce((s, r) => s + (r.numOpportunities ?? 0), 0))} Icon={Briefcase} color="amber" />}
+            </KpiGrid>
+          )
+        })()}
+        <DashCard title={groupBy === 'opp' ? t('leader.cost_per_acv.table_title_opp') : t('leader.cost_per_acv.table_title_account')} icon={Table2}>
+        <div className={DASH_TABLE_WRAP}>
+          <table className={DASH_TABLE}>
+            <thead className={DASH_THEAD}>
               <tr>
-                <th className="px-3 py-2">
-                  {groupBy === 'opp'
+                <SortTh
+                  colKey="name"
+                  sort={sort}
+                  label={groupBy === 'opp'
                     ? t('leader.cost_per_acv.col_opp_name', 'Opportunity Name')
                     : t('leader.cost_per_acv.col_account_name', 'Account Name')}
-                </th>
-                {groupBy === 'opp' ? (
-                  <th className="px-3 py-2 text-right">{t('leader.cost_per_acv.col_acv')}</th>
-                ) : (
-                  <th className="px-3 py-2 text-right">{t('leader.cost_per_acv.col_num_opps', '# of Opportunities')}</th>
-                )}
-                <th className="px-3 py-2 text-right">{t('leader.cost_per_acv.col_hours')}</th>
-                <th className="px-3 py-2 text-right">
-                  {t('leader.cost_per_acv.col_direct_costs', 'Direct Costs')}
-                  <span className="ml-1 font-normal normal-case text-gray-400">({displayCurrency})</span>
-                </th>
-                <th className="px-3 py-2 text-right">
-                  {t('leader.cost_per_acv.col_cost')}
-                  <span className="ml-1 font-normal normal-case text-gray-400">({displayCurrency})</span>
-                </th>
-                {groupBy === 'opp' ? (
-                  <th className="px-3 py-2 text-right">{t('leader.cost_per_acv.col_pct')}</th>
-                ) : (
-                  <th className="px-3 py-2 text-right">
-                    {t('leader.cost_per_acv.col_avg_cost_per_opp', 'Avg Cost / Opp')}
-                    <span className="ml-1 font-normal normal-case text-gray-400">({displayCurrency})</span>
-                  </th>
-                )}
+                />
+                <SortTh colKey="second" sort={sort} align="right" label={groupBy === 'opp' ? t('leader.cost_per_acv.col_acv') : t('leader.cost_per_acv.col_num_opps', '# of Opportunities')} />
+                <SortTh colKey="hours" sort={sort} align="right" label={t('leader.cost_per_acv.col_hours')} />
+                <SortTh colKey="direct" sort={sort} align="right" label={<>{t('leader.cost_per_acv.col_direct_costs', 'Direct Costs')}<span className="ml-1 font-normal text-gray-400">({displayCurrency})</span></>} />
+                <SortTh colKey="cost" sort={sort} align="right" label={<>{t('leader.cost_per_acv.col_cost')}<span className="ml-1 font-normal text-gray-400">({displayCurrency})</span></>} />
+                <SortTh
+                  colKey="last"
+                  sort={sort}
+                  align="right"
+                  label={groupBy === 'opp'
+                    ? t('leader.cost_per_acv.col_pct')
+                    : <>{t('leader.cost_per_acv.col_avg_cost_per_opp', 'Avg Cost / Opp')}<span className="ml-1 font-normal text-gray-400">({displayCurrency})</span></>}
+                />
               </tr>
             </thead>
             <tbody>
@@ -203,7 +223,7 @@ export function CostPerAcv({ teamId, weeksBack, userId, memberIds, acv = [], sta
                     else rankByRowId.set(row.id, null)
                   })
                 }
-                return data.map((r) => {
+                return sort.sorted.map((r) => {
                 const pct = r.costPerAcvPct
                 const flag = pct !== null && pct > HIGH_COST_PCT
                 const directUsd = Number(r.directCostsUsd)
@@ -215,7 +235,7 @@ export function CostPerAcv({ teamId, weeksBack, userId, memberIds, acv = [], sta
                   <Fragment key={r.id}>
                     <tr
                       className={cn(
-                        'border-b border-gray-100 dark:border-gray-900 last:border-b-0',
+                        DASH_TR,
                         flag && 'bg-amber-50 dark:bg-amber-950/30',
                       )}
                     >
@@ -282,47 +302,7 @@ export function CostPerAcv({ teamId, weeksBack, userId, memberIds, acv = [], sta
                           <p className="mb-1 text-xs font-semibold text-gray-700 dark:text-gray-300">
                             {t('leader.cost_per_acv.breakdown_title', 'FX + rate breakdown by contributor')}
                           </p>
-                          <table className="w-full text-xs">
-                            <thead className="text-gray-500 dark:text-gray-400">
-                              <tr>
-                                <th className="px-2 py-1 text-left">{t('leader.cost_per_acv.b_user', 'User')}</th>
-                                <th className="px-2 py-1 text-right">{t('leader.cost_per_acv.b_hours', 'Hours')}</th>
-                                <th className="px-2 py-1 text-right">{t('leader.cost_per_acv.b_currency', 'Currency')}</th>
-                                <th className="px-2 py-1 text-right">{t('leader.cost_per_acv.b_rate', 'Rate / hr')}</th>
-                                <th className="px-2 py-1 text-right">{t('leader.cost_per_acv.b_local', 'Local cost')}</th>
-                                <th className="px-2 py-1 text-right">{t('leader.cost_per_acv.b_fx', 'FX (per USD)')}</th>
-                                <th className="px-2 py-1 text-right">{t('leader.cost_per_acv.b_direct', 'Direct')}</th>
-                                <th className="px-2 py-1 text-right">USD</th>
-                                <th className="px-2 py-1 text-right">{displayCurrency}</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {r.breakdown.map((b) => (
-                                <tr key={b.userId} className="border-t border-gray-100 dark:border-gray-800">
-                                  <td className="px-2 py-1">{b.userName}</td>
-                                  <td className="px-2 py-1 text-right tabular-nums">{b.hours.toFixed(1)}</td>
-                                  <td className="px-2 py-1 text-right font-mono">{b.currency ?? '—'}</td>
-                                  <td className="px-2 py-1 text-right tabular-nums">{b.ratePerHour != null && b.currency ? fmtCurrency(b.ratePerHour, b.currency) : '—'}</td>
-                                  <td className="px-2 py-1 text-right tabular-nums">{b.currency ? fmtCurrency(b.localCost, b.currency) : '—'}</td>
-                                  <td className="px-2 py-1 text-right tabular-nums" title={b.fxAsOf ? t('leader.cost_per_acv.fx_as_of', 'Rate as of {{d}}', { d: b.fxAsOf }) : undefined}>
-                                    {b.currency === 'USD'
-                                      ? '1.0000'
-                                      : (b.fxRatePerUsd != null
-                                          ? b.fxRatePerUsd.toFixed(4)
-                                          : (b.fxMissing ? t('leader.cost_per_acv.fx_missing_short', 'missing') : '—'))}
-                                  </td>
-                                  <td className="px-2 py-1 text-right tabular-nums">{b.directCostsUsd > 0 ? fmtCurrency(toDisplay(b.directCostsUsd), displayCurrency) : '—'}</td>
-                                  <td className="px-2 py-1 text-right tabular-nums">{fmtCurrency(b.costUsd + b.directCostsUsd, 'USD')}</td>
-                                  <td className="px-2 py-1 text-right tabular-nums font-medium">{fmtCurrency(toDisplay(b.costUsd + b.directCostsUsd), displayCurrency)}</td>
-                                </tr>
-                              ))}
-                              <tr className="border-t border-gray-200 dark:border-gray-700 font-semibold">
-                                <td className="px-2 py-1" colSpan={7}>{t('leader.cost_per_acv.b_total', 'Total')}</td>
-                                <td className="px-2 py-1 text-right tabular-nums">{fmtCurrency(usdCost, 'USD')}</td>
-                                <td className="px-2 py-1 text-right tabular-nums">{fmtCurrency(displayCost, displayCurrency)}</td>
-                              </tr>
-                            </tbody>
-                          </table>
+                          <FxBreakdownTable rows={r.breakdown} displayCurrency={displayCurrency} toDisplay={toDisplay} usdCost={usdCost} displayCost={displayCost} />
                         </td>
                       </tr>
                     )}
@@ -333,7 +313,69 @@ export function CostPerAcv({ teamId, weeksBack, userId, memberIds, acv = [], sta
             </tbody>
           </table>
         </div>
+        </DashCard>
+        </>
       )}
+    </div>
+  )
+}
+
+function FxBreakdownTable({ rows, displayCurrency, toDisplay, usdCost, displayCost }: { rows: UserBreakdown[]; displayCurrency: string; toDisplay: (usd: number) => number; usdCost: number; displayCost: number }) {
+  const { t } = useTranslation()
+  const sort = useSort(rows, {
+    user: (b) => b.userName,
+    hours: (b) => b.hours,
+    currency: (b) => b.currency ?? '',
+    rate: (b) => b.ratePerHour,
+    local: (b) => b.localCost,
+    fx: (b) => (b.currency === 'USD' ? 1 : b.fxRatePerUsd),
+    direct: (b) => b.directCostsUsd,
+    usd: (b) => b.costUsd + b.directCostsUsd,
+    display: (b) => b.costUsd + b.directCostsUsd,
+  })
+  return (
+    <div className={DASH_TABLE_WRAP}>
+    <table className="w-full text-xs">
+      <thead className={DASH_THEAD}>
+        <tr>
+          <SortTh colKey="user" sort={sort} className="px-2 py-1" label={t('leader.cost_per_acv.b_user', 'User')} />
+          <SortTh colKey="hours" sort={sort} className="px-2 py-1" align="right" label={t('leader.cost_per_acv.b_hours', 'Hours')} />
+          <SortTh colKey="currency" sort={sort} className="px-2 py-1" align="right" label={t('leader.cost_per_acv.b_currency', 'Currency')} />
+          <SortTh colKey="rate" sort={sort} className="px-2 py-1" align="right" label={t('leader.cost_per_acv.b_rate', 'Rate / hr')} />
+          <SortTh colKey="local" sort={sort} className="px-2 py-1" align="right" label={t('leader.cost_per_acv.b_local', 'Local cost')} />
+          <SortTh colKey="fx" sort={sort} className="px-2 py-1" align="right" label={t('leader.cost_per_acv.b_fx', 'FX (per USD)')} />
+          <SortTh colKey="direct" sort={sort} className="px-2 py-1" align="right" label={t('leader.cost_per_acv.b_direct', 'Direct')} />
+          <SortTh colKey="usd" sort={sort} className="px-2 py-1" align="right" label="USD" />
+          <SortTh colKey="display" sort={sort} className="px-2 py-1" align="right" label={displayCurrency} />
+        </tr>
+      </thead>
+      <tbody>
+        {sort.sorted.map((b) => (
+          <tr key={b.userId} className="border-t border-gray-100 dark:border-gray-800">
+            <td className="px-2 py-1">{b.userName}</td>
+            <td className="px-2 py-1 text-right tabular-nums">{b.hours.toFixed(1)}</td>
+            <td className="px-2 py-1 text-right font-mono">{b.currency ?? '—'}</td>
+            <td className="px-2 py-1 text-right tabular-nums">{b.ratePerHour != null && b.currency ? fmtCurrency(b.ratePerHour, b.currency) : '—'}</td>
+            <td className="px-2 py-1 text-right tabular-nums">{b.currency ? fmtCurrency(b.localCost, b.currency) : '—'}</td>
+            <td className="px-2 py-1 text-right tabular-nums" title={b.fxAsOf ? t('leader.cost_per_acv.fx_as_of', 'Rate as of {{d}}', { d: b.fxAsOf }) : undefined}>
+              {b.currency === 'USD'
+                ? '1.0000'
+                : (b.fxRatePerUsd != null
+                    ? b.fxRatePerUsd.toFixed(4)
+                    : (b.fxMissing ? t('leader.cost_per_acv.fx_missing_short', 'missing') : '—'))}
+            </td>
+            <td className="px-2 py-1 text-right tabular-nums">{b.directCostsUsd > 0 ? fmtCurrency(toDisplay(b.directCostsUsd), displayCurrency) : '—'}</td>
+            <td className="px-2 py-1 text-right tabular-nums">{fmtCurrency(b.costUsd + b.directCostsUsd, 'USD')}</td>
+            <td className="px-2 py-1 text-right tabular-nums font-medium">{fmtCurrency(toDisplay(b.costUsd + b.directCostsUsd), displayCurrency)}</td>
+          </tr>
+        ))}
+        <tr className="border-t border-gray-200 dark:border-gray-700 font-semibold">
+          <td className="px-2 py-1" colSpan={7}>{t('leader.cost_per_acv.b_total', 'Total')}</td>
+          <td className="px-2 py-1 text-right tabular-nums">{fmtCurrency(usdCost, 'USD')}</td>
+          <td className="px-2 py-1 text-right tabular-nums">{fmtCurrency(displayCost, displayCurrency)}</td>
+        </tr>
+      </tbody>
+    </table>
     </div>
   )
 }
