@@ -6599,6 +6599,9 @@
       "user_disabled": "Account disabled",
       "ai_budget_reached": "AI budget reached",
       "anomaly_found": "Anomaly found",
+      "demo_planned": "Demo planned",
+      "demo_started": "Demo started",
+      "demo_reviewed": "Demo reviewed",
       "test": "Test"
     },
     "event_hints": {
@@ -6610,7 +6613,10 @@
       "auth_suspicious_sign_in": "Someone signs in from an IP address not seen for them in the last 90 days (their first sign-in counts too).",
       "user_disabled": "An App Admin disables an account in User Management.",
       "ai_budget_reached": "AI requests reach this month's budget, so AI features stop until next month. Sent once a month.",
-      "anomaly_found": "The \"What changed\" panel finds something unusual in a team's last completed week. One event per team per week."
+      "anomaly_found": "The \"What changed\" panel finds something unusual in a team's last completed week. One event per team per week.",
+      "demo_planned": "A presenter plans a demo on the Demos page.",
+      "demo_started": "A presenter starts running a demo. A second click on Start sends nothing.",
+      "demo_reviewed": "A presenter saves or changes a demo's outcome on its Review tab. Notes and the review's text are never sent."
     },
     "cols": {
       "when": "When",

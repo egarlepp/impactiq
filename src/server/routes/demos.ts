@@ -35,6 +35,7 @@ import {
 import { DEMO_MEETING_ID_MAX, demoMeetingWindow, meetingMinutesBetween, type DemoCalendarResult } from '../../shared/demoMeeting.js'
 import { demoSubtypeFor, demoSubtypesForTeam } from '../services/demos/subtypes.js'
 import { rateLimit } from '../middleware/rate-limit.js'
+import { emitDemoEvent } from '../services/webhooks/events.js'
 import { GongError } from '../services/gong/client.js'
 import { buildDemoAssessmentView, runDemoAssessment, setDemoLeaderScore } from '../services/demos/assessment.js'
 import {
@@ -500,6 +501,7 @@ demosRouter.post('/', async (req, res) => {
       }
     }
   }
+  await emitDemoEvent('demo.planned', row.id)
   const [summary] = await summarize([row], req.user!.id)
   res.status(201).json({ data: summary, error: null, meta: calendar ? { calendar } : {} })
 })
@@ -626,6 +628,8 @@ demosRouter.patch('/:id/review', async (req, res) => {
     followUps: body.followUps === undefined ? undefined : cleanFollowUps(body.followUps),
   })
   const [updated] = await db.update(demos).set({ ...changes, ...outcomeChange, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()
+  // Raised when an outcome is saved or changed, not when only the notes are edited.
+  if ('outcome' in outcomeChange && outcomeChange.outcome !== null) await emitDemoEvent('demo.reviewed', row.id)
   const [summary] = await summarize([updated!], req.user!.id)
   res.json({ data: summary, error: null, meta: {} })
 })

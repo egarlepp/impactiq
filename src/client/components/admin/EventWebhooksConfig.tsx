@@ -30,7 +30,8 @@ import { Input } from '../ui/input.js'
 import { Label } from '../ui/label.js'
 import { SingleSelect } from '../ui/single-select.js'
 import { Spinner } from '../ui/spinner.js'
-import { EVENT_TYPES, TEST_EVENT_TYPE, type EventType } from '../../../shared/eventWebhooks.js'
+import { useDemosEnabled } from '../../store/demos.js'
+import { DEMO_EVENT_TYPES, EVENT_TYPES, TEST_EVENT_TYPE, type EventType } from '../../../shared/eventWebhooks.js'
 
 // Admin → Integrations → Event Webhooks (docs/event-webhooks.md). Each webhook
 // gets a signed POST when one of its events happens; deliveries retry on their
@@ -118,6 +119,7 @@ function toggle<T>(list: T[], item: T): T[] {
 
 export function EventWebhooksConfig() {
   const { t } = useTranslation()
+  const demosOn = useDemosEnabled()
   const [state, setState] = useState<State | null>(null)
   const [teams, setTeams] = useState<{ id: string; name: string }[]>([])
   const [people, setPeople] = useState<PersonOption[]>([])
@@ -304,7 +306,7 @@ export function EventWebhooksConfig() {
 
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1 text-sm font-medium text-gray-900 dark:text-gray-100">{t('event_webhooks.fields.events')}</legend>
-              {EVENT_TYPES.map((type) => (
+              {EVENT_TYPES.filter((type) => demosOn || !DEMO_EVENT_TYPES.includes(type) || form.events.includes(type)).map((type) => (
                 <label key={type} className="flex items-start gap-2 text-sm text-gray-800 dark:text-gray-200">
                   <input type="checkbox" className="mt-0.5" checked={form.events.includes(type)} onChange={() => setForm({ ...form, events: toggle(form.events, type) })} />
                   <span>

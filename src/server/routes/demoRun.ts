@@ -7,6 +7,7 @@ import { canSeeDemo, demosAccess } from '../services/demos/access.js'
 import { docsAvailable, searchDocs } from '../services/docSources/search.js'
 import { askRescue, canAskRescue } from '../services/demos/rescueAsk.js'
 import { rateLimit } from '../middleware/rate-limit.js'
+import { emitDemoEvent } from '../services/webhooks/events.js'
 import { DOC_SEARCH_QUERY_MAX } from '../../shared/docSources.js'
 import {
   cleanRunState, DEMO_RUN_ASK_QUESTION_MAX, DEMO_RUN_DOC_HITS, DEMO_RUN_ID_MAX, DEMO_RUN_KEYS_MAX, DEMO_RUN_STEP_NOTE_MAX, DEMO_RUN_STEP_SECONDS_MAX,
@@ -145,6 +146,7 @@ demoRunRouter.post('/start', async (req, res) => {
   const [updated] = await db.update(demos).set({
     status: 'in_progress', runStartedAt: now, runEndedAt: null, runPausedAt: null, runPausedSeconds: 0, runPauseCount: 0, runState: {}, updatedAt: now,
   }).where(eq(demos.id, row.id)).returning()
+  await emitDemoEvent('demo.started', row.id)
   send(res, updated!, req.user!.id)
 })
 

@@ -6599,6 +6599,9 @@
       "user_disabled": "Account disattivato",
       "ai_budget_reached": "Budget IA raggiunto",
       "anomaly_found": "Anomalia rilevata",
+      "demo_planned": "Demo pianificata",
+      "demo_started": "Demo avviata",
+      "demo_reviewed": "Demo rivista",
       "test": "Test"
     },
     "event_hints": {
@@ -6610,7 +6613,10 @@
       "auth_suspicious_sign_in": "Qualcuno accede da un indirizzo IP mai visto per quella persona negli ultimi 90 giorni (conta anche il primo accesso).",
       "user_disabled": "Un amministratore dell'app disattiva un account in Gestione utenti.",
       "ai_budget_reached": "Le richieste IA raggiungono il budget del mese e le funzioni IA si fermano fino al mese successivo. Inviato una volta al mese.",
-      "anomaly_found": "Il pannello \"Cosa è cambiato\" trova qualcosa di insolito nell'ultima settimana completata di un team. Un evento per team a settimana."
+      "anomaly_found": "Il pannello \"Cosa è cambiato\" trova qualcosa di insolito nell'ultima settimana completata di un team. Un evento per team a settimana.",
+      "demo_planned": "Un presentatore pianifica una demo nella pagina Demo.",
+      "demo_started": "Un presentatore avvia una demo. Un secondo clic su Avvia non invia nulla.",
+      "demo_reviewed": "Un presentatore salva o modifica l'esito di una demo nella scheda Revisione. Le note e il testo della revisione non vengono mai inviati."
     },
     "cols": {
       "when": "Quando",

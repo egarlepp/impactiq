@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.529.0',
+    date: '2026-12-04',
+    highlights: [
+      { category: 'feature', text: 'Event Webhooks: three demo events. Demo planned, Demo started and Demo reviewed can be sent to n8n or another tool, filtered by team and person like the other events.' },
+      { category: 'security', text: 'A demo event carries the demo, its presenter, team and products only. Notes, the review\'s text, the people on the call and scores are never sent, and the title is left out when the demo\'s meeting is private.' },
+      { category: 'improvement', text: 'Demo Library: the System, My Templates and Team Templates buttons above the list are plain icons with no border. An icon in the theme color is shown, a grey one is hidden.' },
+    ],
+  },
+  {
     version: '1.528.0',
     date: '2026-12-04',
     highlights: [

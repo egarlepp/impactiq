@@ -13,8 +13,16 @@ export const EVENT_TYPES = [
   'user.disabled',
   'ai.budget_reached',
   'anomaly.found',
+  // v1.529.0: Demos (docs/demos.md). Raised only while Demos is on.
+  'demo.planned',
+  'demo.started',
+  'demo.reviewed',
 ] as const
 export type EventType = typeof EVENT_TYPES[number]
+
+// Events raised by Demos. The webhook form offers them only while Demos is on
+// (or when the webhook already has one ticked).
+export const DEMO_EVENT_TYPES: readonly EventType[] = ['demo.planned', 'demo.started', 'demo.reviewed']
 
 // Sent only by the admin page's Send test button; nobody subscribes to it.
 export const TEST_EVENT_TYPE = 'webhook.test'
