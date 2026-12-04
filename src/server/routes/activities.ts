@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { db } from '../db/index.js'
+import { keepAddedFlags } from '../../shared/demoPlanPage.js'
 import { activities, activitySyncAudit, teamActivityTypes, teamMembers, users, activityProducts, products, activityNotes, activityCrmTickets, crmLeadAccountLink, activityGongCalls, demos } from '../../../drizzle/schema.js'
 import { isDemosEnabled } from '../services/demos/settings.js'
 import { demoNeedsReview } from '../../shared/demoBoard.js'
@@ -1243,7 +1244,7 @@ activitiesRouter.post('/', async (req, res) => {
         locationMode: data.locationMode ?? existing.locationMode,
         meetingOwner: data.meetingOwner ?? existing.meetingOwner,
         meetingOwnerEmail: data.meetingOwnerEmail ?? existing.meetingOwnerEmail,
-        attendees: data.attendees ?? existing.attendees,
+        attendees: data.attendees ? keepAddedFlags(data.attendees, existing.attendees) : existing.attendees,
         acv: data.acv != null ? String(data.acv) : existing.acv,
         costTransportation: data.costTransportation != null ? String(data.costTransportation) : existing.costTransportation,
         costLodging: data.costLodging != null ? String(data.costLodging) : existing.costLodging,
@@ -1457,7 +1458,8 @@ activitiesRouter.patch('/:id', async (req, res) => {
       ...(data.locationMode !== undefined && { locationMode: data.locationMode }),
       ...(data.meetingOwner !== undefined && { meetingOwner: data.meetingOwner }),
       ...(data.meetingOwnerEmail !== undefined && { meetingOwnerEmail: data.meetingOwnerEmail }),
-      ...(data.attendees !== undefined && { attendees: data.attendees }),
+      // People added on Plan a Demo keep their flag, which keeps them off the Outlook meeting.
+      ...(data.attendees !== undefined && { attendees: keepAddedFlags(data.attendees, existing.attendees) }),
       ...(data.acv !== undefined && { acv: data.acv != null ? String(data.acv) : null }),
       ...(data.costTransportation !== undefined && { costTransportation: data.costTransportation != null ? String(data.costTransportation) : null }),
       ...(data.costLodging !== undefined && { costLodging: data.costLodging != null ? String(data.costLodging) : null }),

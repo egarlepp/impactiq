@@ -1,69 +1,118 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, CalendarCheck, CalendarPlus, CheckCircle2, Clock, Flame, ListChecks, MonitorPlay, Package, Plus, Save, Scissors, Target, Trash2, Users, X, BadgeCheck, Building2 } from 'lucide-react'
+import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Flame, MessageCircleQuestion, NotebookPen, Package, Save, Target, Users, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Button, buttonVariants } from '../ui/button.js'
-import { Input } from '../ui/input.js'
-import { Select } from '../ui/select.js'
 import { Spinner } from '../ui/spinner.js'
-import { Textarea } from '../ui/textarea.js'
-import { FieldLabel, FormSaveBar } from '../admin/FormSection.js'
 import { cn } from '../../lib/utils.js'
-import { buildDemoPlan, MAX_DEMO_PRODUCTS, MAX_MEETING_MINUTES, MEETING_LENGTH_PRESETS, MIN_MEETING_MINUTES } from '../../../shared/demoPlan.js'
+import { buildDemoPlan, MAX_DEMO_PRODUCTS, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../../shared/demoPlan.js'
 import { groupDemoRoles, painsForProducts } from '../../../shared/demoContent.js'
 import {
-  DEMO_NOTES_MAX, DEMO_OUTCOME_OTHER_MAX, DEMO_TITLE_MAX, EXPECTED_OUTCOME_KEYS, groupDemoSubtypes,
+  DEMO_TITLE_MAX,
   type DemoActivityLink, type DemoNoteRef, type DemoPlanningOptions, type DemoSummary, type ExpectedOutcomeKey,
 } from '../../../shared/demoRecord.js'
-import { DemoNotePicker } from './DemoNotePicker.js'
 import {
-  DEMO_CUSTOMER_PEOPLE_MAX, DEMO_INTERNAL_PEOPLE_MAX, DEMO_PERSON_NAME_MAX, DEMO_PERSON_ROLE_MAX, demoCustomerSide, parsePersonNames, type DemoPerson,
-} from '../../../shared/demoPeople.js'
+  demoCompanyName, isDemoCrmType, peopleWithoutRole, planPeopleBody, planPeopleRows,
+  type DemoCrmLink, type DemoPlanSectionKey, type PlanPersonRow,
+} from '../../../shared/demoPlanPage.js'
 import { DemoTemplateBar } from './DemoTemplateBar.js'
 import { demoTemplateChoices, type DemoTemplate } from '../../../shared/demoTemplate.js'
-import { groupMeetingsByDay, meetingMinutesBetween, type DemoCalendarResult, type DemoMeetingChoice, type DemoMeetingMeta, type DemoMeetingPrefill } from '../../../shared/demoMeeting.js'
-import { CARD, ERROR_BOX, INFO_PILL, MUTED_PILL, OK_PILL, ProductIcon, WARN_PILL, fromLocalInput, localDay, toLocalInput } from './demoUi.js'
+import { meetingMinutesBetween, type DemoCalendarResult, type DemoMeetingChoice, type DemoMeetingMeta, type DemoMeetingPrefill } from '../../../shared/demoMeeting.js'
+import type { SfSelection } from '../salesforce/SfSearch.js'
+import { CARD, ERROR_BOX, OK_PILL, fromLocalInput, toLocalInput } from './demoUi.js'
+import { PlanCard, PlanPhase, PlanToolbar, usePlanOpen, type PlanStepState } from './plan/planUi.js'
+import { PLAN_PHASES, PLAN_STEP_ORDER, PlanStepper, phaseOf } from './plan/PlanStepper.js'
+import { PlanDealBar, type PlanDealInfo } from './plan/PlanDealBar.js'
+import { PlanActivityPanel } from './plan/PlanActivityPanel.js'
+import { PlanTimeline } from './plan/PlanTimeline.js'
+import { PlanFocus, PlanReady } from './plan/PlanFocus.js'
+import { PlanDiscovery } from './plan/PlanDiscovery.js'
+import { PlanPeople } from './plan/PlanPeople.js'
+import { PlanGoal, PlanNotes, PlanProducts } from './plan/PlanFields.js'
+import { PlanMeetingFields } from './plan/PlanMeetingFields.js'
 
-// Plan a Demo, and the same form to change a planned demo. The products, the
-// meeting length, who is on the call, the pain and the expected outcome. The
-// box on the right shows what fits the meeting as the choices change; it uses
-// the same builder the server uses when the demo is opened. A demo not planned
-// from an activity can be put on one of the presenter's own Outlook meetings
-// (its time and length become the demo's) or ask for its own calendar block.
+// Plan a Demo, and the same form to change a planned demo (v1.531.0, option
+// D2). A deal bar on top, then the steps grouped in three phases; under them
+// three columns: the activity the demo is planned from, the phases with their
+// step cards (all collapsed until opened), and what the discovery answers mean
+// plus whether the plan can be saved. The run timeline at the bottom uses the
+// same builder the server uses when the demo is opened, and lights up the part
+// of the run the card open last shapes.
 
-const CHECK = 'h-4 w-4 rounded border-gray-300 dark:border-gray-600'
-const SECTION_TITLE = 'mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100'
-const HINT = 'text-xs text-gray-500 dark:text-gray-400'
+const STEP_ICON = { meeting: Target, products: Package, people: Users, discovery: MessageCircleQuestion, pain: Flame, notes: NotebookPen } as const
+const REQUIRED_STEPS: ReadonlySet<DemoPlanSectionKey> = new Set(['meeting', 'products', 'people'])
 
-export function DemoPlanForm({ teamId, demo, activity, fromMeeting, templateId }: {
+function selectionFromLink(link: DemoCrmLink | null): SfSelection | null {
+  if (!link) return null
+  return { id: link.id, name: link.name, type: link.type, extra: { amount: link.amount, closeDate: link.closeDate, stageName: link.salesStage, forecastCategoryName: link.forecastCategory, ownerName: link.ownerName, accountName: link.accountName } }
+}
+
+function linkFromSelection(s: SfSelection | null): DemoCrmLink | null {
+  if (!s || !isDemoCrmType(s.type)) return null
+  const x = s.extra ?? {}
+  const text = (v: string | null | undefined) => (v?.trim() ? v.trim().slice(0, 255) : null)
+  const close = x.closeDate?.slice(0, 10) ?? null
+  const isOpp = s.type === 'Opportunity'
+  return {
+    type: s.type, id: s.id, name: s.name.slice(0, 255), accountName: text(x.accountName),
+    salesStage: isOpp ? text(x.stageName) : null, forecastCategory: isOpp ? text(x.forecastCategoryName) : null,
+    amount: isOpp && typeof x.amount === 'number' && Number.isFinite(x.amount) && x.amount >= 0 ? x.amount : null,
+    closeDate: isOpp && close && /^\d{4}-\d{2}-\d{2}$/.test(close) ? close : null,
+    ownerName: text(x.ownerName),
+  }
+}
+
+export function DemoPlanForm({ teamId, demo, activity: activityProp, fromMeeting, templateId }: {
   /** The team the demo is planned for (the demo's own team when editing). */
   teamId: string
   /** The demo being changed, or undefined to plan a new one. */
   demo?: DemoSummary & { attachedNotes?: DemoNoteRef[] }
-  /** The activity a new demo is planned from: it gives the name, time and length to start with. */
+  /** The activity a new demo is planned from: it gives the name, time, length, products and people to start with. */
   activity?: DemoActivityLink
   /** The suggested meeting a new demo is planned on: the form opens with it picked. */
   fromMeeting?: DemoMeetingPrefill
   /** A new demo opened from the Demo Library (?template=): that template is applied once the form has loaded. */
   templateId?: string | null
 }) {
-  const { t, i18n } = useTranslation()
+  // A demo being changed that was planned from an activity shows that activity too.
+  const [loaded, setLoaded] = useState<{ link: DemoActivityLink | null } | null>(demo?.activityId && !activityProp ? null : { link: activityProp ?? null })
+  useEffect(() => {
+    if (loaded || !demo?.activityId) return
+    let cancelled = false
+    void api.get<DemoActivityLink>(`/api/demos/activity/${encodeURIComponent(demo.activityId)}`).then((res) => {
+      // An activity that can't be read leaves the form without the left column.
+      if (!cancelled) setLoaded({ link: res.data ?? null })
+    })
+    return () => { cancelled = true }
+  }, [loaded, demo?.activityId])
+  if (!loaded) return <div className="flex justify-center p-10"><Spinner /></div>
+  return <PlanForm teamId={teamId} demo={demo} activity={loaded.link} isNew={!demo} fromMeeting={fromMeeting} templateId={templateId ?? null} />
+}
+
+function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
+  teamId: string
+  demo: (DemoSummary & { attachedNotes?: DemoNoteRef[] }) | undefined
+  activity: DemoActivityLink | null
+  isNew: boolean
+  fromMeeting: DemoMeetingPrefill | undefined
+  templateId: string | null
+}) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
+  const details = activity?.details ?? null
+  const fromActivity = !!activity || !!demo?.activityId
   const [options, setOptions] = useState<DemoPlanningOptions | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [title, setTitle] = useState(demo?.title ?? activity?.title ?? fromMeeting?.title?.slice(0, DEMO_TITLE_MAX) ?? '')
-  const [when, setWhen] = useState(toLocalInput(demo?.scheduledStart ?? activity?.scheduledStart ?? fromMeeting?.start ?? null))
+  const [title, setTitle] = useState(demo?.title ?? (activity ? (details?.companyName ?? activity.title).slice(0, DEMO_TITLE_MAX) : fromMeeting?.title?.slice(0, DEMO_TITLE_MAX) ?? ''))
+  const [crmPick, setCrmPick] = useState<SfSelection | null>(selectionFromLink(demo?.crmLink ?? null))
+  const [when, setWhen] = useState(toLocalInput(demo?.scheduledStart ?? (isNew ? activity?.scheduledStart : null) ?? fromMeeting?.start ?? null))
   const [minutes, setMinutes] = useState<number | null>(demo ? demo.meetingMinutes : activity?.meetingMinutes ?? (fromMeeting ? meetingMinutesBetween(fromMeeting.start, fromMeeting.end) : 60))
   const [productIds, setProductIds] = useState<string[]>(demo?.products.map((p) => p.id) ?? [])
-  const [roles, setRoles] = useState<string[]>(demo?.roles ?? [])
-  // Names typed for a role, keyed by the role in lower case: one comma-separated field per role.
-  const [roleNames, setRoleNames] = useState<Record<string, string>>(() => Object.fromEntries(
-    demoCustomerSide(demo?.roles ?? [], demo?.customerPeople ?? []).filter((r) => r.names.length > 0).map((r) => [r.role.toLowerCase(), r.names.join(', ')]),
-  ))
-  const [internalPeople, setInternalPeople] = useState<DemoPerson[]>(demo?.internalPeople ?? [])
+  const [people, setPeople] = useState<PlanPersonRow[]>(() => planPeopleRows({ customer: demo?.customerPeople ?? [], internal: demo?.internalPeople ?? [] }, details?.invitees ?? []))
+  const [keptRoles, setKeptRoles] = useState<string[]>(() => (demo?.roles ?? []).filter((r) => !(demo?.customerPeople ?? []).some((p) => p.role.toLowerCase() === r.toLowerCase())))
+  const [answers, setAnswers] = useState<Record<string, string>>(demo?.discoveryAnswers ?? {})
   const [painId, setPainId] = useState<string | null>(demo?.painId ?? null)
-  // The Subtype of the demo: a new demo planned from an activity starts with that activity's.
   const [subtypeId, setSubtypeId] = useState<string | null>(demo ? demo.subtypeId : activity?.subtypeId ?? null)
   const [outcomes, setOutcomes] = useState<ExpectedOutcomeKey[]>(demo?.expectedOutcomes ?? [])
   const [outcomeOther, setOutcomeOther] = useState(demo?.expectedOutcomeOther ?? '')
@@ -73,24 +122,21 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting, templateId }
   const [formError, setFormError] = useState<string | null>(null)
   const [template, setTemplate] = useState<DemoTemplate | null>(null)
   const [templateSkipped, setTemplateSkipped] = useState<string[]>([])
-  // Whether a template was picked or cleared on this visit; an untouched edit keeps the demo's own.
   const [templateTouched, setTemplateTouched] = useState(false)
-  // The caller's own Outlook meetings; null until they load. Not asked for when the demo comes from an activity.
-  const fromActivity = !!activity || !!demo?.activityId
   const [meetings, setMeetings] = useState<DemoMeetingChoice[] | null>(null)
   const [calendar, setCalendar] = useState<DemoMeetingMeta>({ connected: false, canWrite: false })
   const [meetingId, setMeetingId] = useState<string | null>(demo?.meeting?.id ?? fromMeeting?.id ?? null)
   const [block, setBlock] = useState(!!demo?.meeting?.block)
-  // Set when the demo saved but its calendar block did not: the form gives way to that message.
   const [savedWith, setSavedWith] = useState<{ id: string; calendar: DemoCalendarResult } | null>(null)
+  const open = usePlanOpen()
+  // The card opened last: ringed in the stepper and lighting up the timeline.
+  const [focus, setFocus] = useState<DemoPlanSectionKey | null>(null)
 
   useEffect(() => {
     if (fromActivity) return
     let cancelled = false
     void api.get<DemoMeetingChoice[]>('/api/demos/meetings').then((res) => {
-      if (cancelled) return
-      // A calendar that can't be read leaves the form as it was: the time and length are typed in.
-      if (!res.data) return
+      if (cancelled || !res.data) return
       setMeetings(res.data)
       const meta = res.meta as Partial<DemoMeetingMeta> | undefined
       setCalendar({ connected: !!meta?.connected, canWrite: !!meta?.canWrite })
@@ -102,22 +148,26 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting, templateId }
     let cancelled = false
     void api.get<DemoPlanningOptions>(`/api/demos/options?teamId=${encodeURIComponent(teamId)}`).then((res) => {
       if (cancelled) return
-      if (res.data) setOptions(res.data)
-      else setLoadError(res.error ?? 'errors.network')
+      if (!res.data) { setLoadError(res.error ?? 'errors.network'); return }
+      setOptions(res.data)
+      // A new demo from an activity starts with the activity's products that can be demoed.
+      if (isNew && details) {
+        const offered = new Set(res.data.products.map((p) => p.id))
+        setProductIds((ids) => (ids.length > 0 ? ids : details.products.map((p) => p.id).filter((id) => offered.has(id)).slice(0, MAX_DEMO_PRODUCTS)))
+      }
     })
     return () => { cancelled = true }
-  }, [teamId])
+  }, [teamId, isNew, details])
 
-  // The template asked for in the URL, read from the caller's own list (so only one they may read), then applied once.
   const [startTemplate, setStartTemplate] = useState<DemoTemplate | null>(null)
   useEffect(() => {
-    if (!templateId || demo) return
+    if (!templateId || !isNew) return
     let cancelled = false
     void api.get<DemoTemplate[]>(`/api/demos/templates?teamId=${encodeURIComponent(teamId)}`).then((res) => {
       if (!cancelled) setStartTemplate(res.data?.find((x) => x.id === templateId) ?? null)
     })
     return () => { cancelled = true }
-  }, [templateId, teamId, demo])
+  }, [templateId, teamId, isNew])
   useEffect(() => {
     if (!startTemplate || !options) return
     applyTemplate(startTemplate)
@@ -126,32 +176,19 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting, templateId }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startTemplate, options])
 
-  // A product already on the demo stays listed after it is retired, so it can be kept or dropped.
-  const retired = useMemo(
-    () => (demo?.products ?? []).filter((p) => options && !options.products.some((o) => o.id === p.id)),
-    [demo, options],
-  )
-  const plan = useMemo(
-    () => buildDemoPlan(productIds, (options?.products ?? []).flatMap((p) => p.steps), minutes),
-    [productIds, options, minutes],
-  )
+  const retired = useMemo(() => (demo?.products ?? []).filter((p) => options && !options.products.some((o) => o.id === p.id)), [demo, options])
+  const plan = useMemo(() => buildDemoPlan(productIds, (options?.products ?? []).flatMap((p) => p.steps), minutes), [productIds, options, minutes])
+  const productNames = useMemo(() => new Map([...(options?.products ?? []), ...retired].map((p) => [p.id, p.name])), [options, retired])
   const pains = useMemo(() => painsForProducts(options?.pains ?? [], productIds), [options, productIds])
-  const roleGroups = useMemo(() => groupDemoRoles(options?.roles ?? []), [options])
-  // A role or pain picked earlier and since renamed or deleted is still shown, so saving doesn't drop it.
-  const extraRoles = roles.filter((r) => !(options?.roles ?? []).some((o) => o.label.toLowerCase() === r.toLowerCase()))
+  const roleGroups = useMemo(() => groupDemoRoles(options?.roles ?? []).map((g) => ({ group: g.group, labels: g.roles.map((r) => r.label) })), [options])
+  const questions = useMemo(() => {
+    const order = new Map(productIds.map((id, i) => [id, i]))
+    return (options?.discovery ?? []).filter((q) => order.has(q.productId)).sort((a, b) => order.get(a.productId)! - order.get(b.productId)! || a.position - b.position)
+  }, [options, productIds])
   const painGone = !!demo?.painLabel && painId === demo.painId && !pains.some((p) => p.id === painId)
-  // Meetings another demo is on, and the block made for this one, are not offered.
-  const meetingDays = useMemo(
-    () => groupMeetingsByDay((meetings ?? []).filter((m) => m.demoId === null || (m.demoId === demo?.id && m.id === demo.meeting?.id)), localDay),
-    [meetings, demo],
-  )
-  const meeting = meetingId ? (meetings ?? []).find((m) => m.id === meetingId) ?? null : null
   const subtypes = options?.subtypes ?? []
-  const subtypeGroups = useMemo(() => groupDemoSubtypes(options?.subtypes ?? []), [options])
   const subtype = subtypeId ? subtypes.find((s) => s.id === subtypeId) ?? null : null
-  // A Subtype picked earlier and since deleted, or one the team no longer offers, keeps its name until another is picked.
   const subtypeKept = !!demo?.subtypeName && subtypeId === demo.subtypeId && !subtype
-  // A demo of an activity that has a Subtype shows that one; it is changed on the activity.
   const subtypeLocked = demo ? demo.subtypeFromActivity : !!activity?.subtypeId && !!subtype
 
   if (loadError) return <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(loadError, { defaultValue: loadError })}</span></div>
@@ -167,12 +204,11 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting, templateId }
   }
 
   const toggleProduct = (id: string) => setProductIds((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]))
-  const toggleRole = (label: string) => setRoles((list) => (list.includes(label) ? list.filter((x) => x !== label) : [...list, label]))
   const toggleOutcome = (key: ExpectedOutcomeKey) => setOutcomes((list) => (list.includes(key) ? list.filter((x) => x !== key) : [...list, key]))
+  const peopleBody = planPeopleBody(people, keptRoles)
 
-  // Starting from a template replaces the form's choices. A demo planned from
-  // a meeting keeps the meeting's own length; the name, time and attached
-  // notes are never a template's.
+  // Starting from a template replaces the form's choices. Roles the template
+  // names wait beside the people until someone is given them.
   function applyTemplate(next: DemoTemplate | null) {
     setTemplate(next)
     setTemplateTouched(true)
@@ -182,16 +218,14 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting, templateId }
     setProductIds(c.productIds)
     setMinutes(c.meetingMinutes)
     setPainId(c.painId)
-    setRoles(c.roles)
+    setKeptRoles(c.roles.filter((r) => !people.some((p) => p.side === 'customer' && p.role.toLowerCase() === r.toLowerCase())))
     setOutcomes(c.expectedOutcomes)
     setOutcomeOther(c.expectedOutcomeOther)
     setNotes(c.notes)
-    // A template that names no Subtype, or one this team does not have, leaves the form's own.
     if (c.subtypeId) setSubtypeId(c.subtypeId)
     setTemplateSkipped(c.skippedProducts)
   }
 
-  // Picking a meeting takes its time and length, and its name when the demo has none yet.
   function pickMeeting(id: string) {
     const picked = (meetings ?? []).find((m) => m.id === id) ?? null
     setMeetingId(picked ? picked.id : id || null)
@@ -201,24 +235,74 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting, templateId }
     setBlock(false)
     if (!title.trim() && picked.subject) setTitle(picked.subject.slice(0, DEMO_TITLE_MAX))
   }
-  const meetingLabel = (m: DemoMeetingChoice) => [
-    new Date(m.start).toLocaleTimeString(i18n.language, { timeStyle: 'short' }),
-    m.subject ?? t('demos.meeting.private'),
-    t('demos.minutes', { count: m.minutes }),
-  ].join(' · ')
-  const canBlock = !!when && minutes !== null
+
+  // Picking a CRM record names the demo after its company.
+  function pickCrm(s: SfSelection | null) {
+    setCrmPick(s)
+    const company = demoCompanyName(linkFromSelection(s))
+    if (company) setTitle(company.slice(0, DEMO_TITLE_MAX))
+  }
 
   const minutesValid = minutes === null || (Number.isInteger(minutes) && minutes >= MIN_MEETING_MINUTES && minutes <= MAX_MEETING_MINUTES)
+  const subtypeMissing = !(subtypes.length === 0 || subtype || subtypeKept || subtypeLocked)
+  const noRole = peopleWithoutRole(people)
+  const answered = questions.filter((q) => answers[q.id]).length
   const missing = [
-    ...(title.trim() ? [] : [t('demos.form.field_title')]),
-    ...(productIds.length > 0 ? [] : [t('demos.form.field_products')]),
+    ...(title.trim() ? [] : [t('demos.plan_page.who_label')]),
+    ...(subtypeMissing ? [t('demos.form.field_subtype')] : []),
     ...(minutesValid ? [] : [t('demos.form.field_length')]),
-    // Required wherever the team offers Subtypes for its demo types, the same as on Log Activity.
-    ...(subtypes.length === 0 || subtype || subtypeKept || subtypeLocked ? [] : [t('demos.form.field_subtype')]),
+    ...(productIds.length > 0 ? [] : [t('demos.form.field_products')]),
+    ...noRole.map((r) => t('demos.plan_page.ready_no_role', { name: r.name })),
   ]
-  const timeCut = plan.cut.filter((c) => c.reason === 'time')
-  const noSteps = productIds.length > 0 && plan.steps.length === 0 && plan.cut.length === 0
+  const states: Record<DemoPlanSectionKey, PlanStepState> = {
+    meeting: title.trim() && !subtypeMissing && minutesValid ? 'done' : title.trim() ? 'partial' : 'todo',
+    products: productIds.length > 0 ? 'done' : 'todo',
+    people: people.length === 0 && keptRoles.length === 0 ? 'todo' : noRole.length > 0 ? 'partial' : 'done',
+    discovery: questions.length > 0 && answered === questions.length ? 'done' : answered > 0 ? 'partial' : 'todo',
+    pain: painId || outcomes.length > 0 ? 'done' : 'todo',
+    notes: notes.trim() || noteIds.length > 0 ? 'done' : 'todo',
+  }
+  const done = [
+    ...(title.trim() && !subtypeMissing ? [t('demos.plan_page.ready_who', { name: title.trim() })] : []),
+    ...(productIds.length > 0 ? [t('demos.plan_page.ready_products', { count: productIds.length, steps: plan.steps.length })] : []),
+    ...(people.length > 0 && noRole.length === 0 ? [t('demos.plan_page.ready_people', { count: people.length })] : []),
+    ...(answered > 0 ? [t('demos.plan_page.focus_count', { answered, total: questions.length })] : []),
+  ]
   const backTo = demo ? `/demos/${demo.id}` : '/demos'
+  const selectedPain = pains.find((p) => p.id === painId)?.label ?? (painGone ? demo?.painLabel ?? null : null)
+  const minutesText = minutes === null ? t('demos.form.length_none') : t('demos.minutes', { count: minutes })
+  const productText = productIds.map((id) => productNames.get(id) ?? '').filter(Boolean).join(', ')
+  const summaries: Record<DemoPlanSectionKey, string> = {
+    meeting: [title.trim() || t('demos.plan_page.summary_no_name'), minutesText, subtype?.name ?? (subtypeKept ? demo?.subtypeName : null)].filter(Boolean).join(' · '),
+    products: productIds.length === 0 ? t('demos.plan_page.summary_no_products') : `${productText} · ${t('demos.plan_page.summary_steps_fit', { count: plan.steps.length })}`,
+    people: people.length === 0 ? t('demos.plan_page.summary_no_people') : noRole.length > 0 ? t('demos.plan_page.summary_people_missing', { count: people.length, missing: noRole.length }) : t('demos.plan_page.summary_people', { count: people.length }),
+    discovery: questions.length === 0 ? t('demos.plan_page.discovery_empty_short') : t('demos.plan_page.focus_count', { answered, total: questions.length }),
+    pain: [selectedPain, ...outcomes.map((k) => t(`demos.outcome.${k}`))].filter(Boolean).join(' · ') || t('demos.plan_page.summary_nothing'),
+    notes: notes.trim() ? notes.trim().slice(0, 80) : noteIds.length > 0 ? t('demos.plan_page.summary_notes_attached', { count: noteIds.length }) : t('demos.plan_page.summary_nothing'),
+  }
+  const phaseSummary = { setup: `${summaries.meeting} · ${productText || t('demos.plan_page.summary_no_products')}`, audience: `${summaries.people} · ${summaries.discovery}`, shape: summaries.pain }
+
+  function pickStep(step: DemoPlanSectionKey) {
+    open.open([`phase:${phaseOf(step)}`, `step:${step}`])
+    setFocus(step)
+    requestAnimationFrame(() => document.getElementById(`demo-plan-${step}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+  function toggleStep(step: DemoPlanSectionKey) {
+    const wasOpen = open.isOpen(`step:${step}`)
+    open.toggle(`step:${step}`)
+    setFocus(wasOpen ? (focus === step ? null : focus) : step)
+  }
+  const allKeys = [...PLAN_PHASES.map((p) => `phase:${p.key}`), ...PLAN_STEP_ORDER.map((s) => `step:${s}`)]
+
+  const crmLink = fromActivity ? null : linkFromSelection(crmPick)
+  const actCrm = details?.crm ?? null
+  const deal: PlanDealInfo | null = actCrm
+    ? { companyName: details?.companyName ?? null, recordType: actCrm.type, recordName: actCrm.name, salesStage: actCrm.salesStage, forecastCategory: actCrm.forecastCategory, amount: actCrm.amount, closeDate: actCrm.closeDate, source: 'activity' }
+    : crmLink
+      ? { companyName: demoCompanyName(crmLink), recordType: crmLink.type, recordName: crmLink.name, salesStage: crmLink.salesStage, forecastCategory: crmLink.forecastCategory, amount: crmLink.amount, closeDate: crmLink.closeDate, source: 'demo' }
+      : !details && demo?.crm?.whatName
+        ? { companyName: demo.crm.accountName, recordType: demo.crm.whatType, recordName: demo.crm.whatName, salesStage: demo.crm.salesStage, forecastCategory: demo.crm.forecastCategory, amount: demo.crm.amount, closeDate: demo.crm.closeDate, source: demo.crm.source }
+        : null
 
   async function save() {
     if (missing.length > 0) return
@@ -229,19 +313,20 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting, templateId }
       productIds,
       meetingMinutes: minutes,
       scheduledStart: fromLocalInput(when),
-      // An unchanged pain is not sent, so a label kept from a deleted pain survives the save.
       ...(painGone ? {} : { painId }),
-      roles,
-      customerPeople: roles.flatMap((role) => parsePersonNames(roleNames[role.toLowerCase()] ?? '').map((name) => ({ name: name.slice(0, DEMO_PERSON_NAME_MAX), role }))).slice(0, DEMO_CUSTOMER_PEOPLE_MAX),
-      internalPeople: internalPeople.map((p) => ({ name: p.name.trim(), role: p.role.trim() })).filter((p) => p.name),
+      roles: peopleBody.roles,
+      customerPeople: peopleBody.customerPeople,
+      internalPeople: peopleBody.internalPeople,
       expectedOutcomes: outcomes,
       expectedOutcomeOther: outcomes.includes('other') ? outcomeOther.trim() : '',
       notes,
       noteIds,
+      // Only answers to questions of the products still picked.
+      discoveryAnswers: Object.fromEntries(questions.filter((q) => answers[q.id]).map((q) => [q.id, answers[q.id]!])),
+      ...(fromActivity ? {} : { crmLink }),
       ...(demo && !templateTouched ? {} : { templateId: template?.id ?? null }),
-      // A kept Subtype is not sent, so its name survives the save; an id the team does not offer is never sent.
       ...(subtypeKept || demo?.subtypeFromActivity ? {} : { subtypeId: subtype?.id ?? null }),
-      ...(fromActivity ? {} : { outlookEventId: meetingId, calendarBlock: !meetingId && block && canBlock }),
+      ...(fromActivity ? {} : { outlookEventId: meetingId, calendarBlock: !meetingId && block && !!when && minutes !== null }),
     }
     const res = demo
       ? await api.patch<DemoSummary>(`/api/demos/${demo.id}`, body)
@@ -253,14 +338,59 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting, templateId }
     navigate(`/demos/${res.data.id}`)
   }
 
-  return (
-    <div className="mx-auto w-full max-w-5xl">
-      <Link to={backTo} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'mb-3')}>
-        <ArrowLeft className="h-3.5 w-3.5" />{t('common.back')}
-      </Link>
+  function cardBody(step: DemoPlanSectionKey) {
+    switch (step) {
+      case 'meeting':
+        return (
+          <PlanMeetingFields
+            teamId={teamId} title={title} onTitle={setTitle}
+            activityMeeting={fromActivity ? { subject: details?.meetingSubject ?? null, isPrivate: !!details?.isPrivateMeeting } : null}
+            activityHasCrm={fromActivity} crmPick={crmPick} onCrmPick={pickCrm}
+            subtypes={subtypes} subtypeValue={subtypeKept ? '__kept' : subtype?.id ?? ''} subtypeRequired={subtypes.length > 0 && !subtypeLocked}
+            subtypeLocked={subtypeLocked} keptSubtypeName={subtypeKept ? demo?.subtypeName ?? null : null} showSubtype={subtypes.length > 0 || subtypeKept || subtypeLocked}
+            onSubtype={(v) => setSubtypeId(v === '__kept' ? demo?.subtypeId ?? null : v || null)}
+            meetings={meetings} calendar={calendar} meetingId={meetingId} meetingKnown={!!meetingId && (meetings ?? []).some((m) => m.id === meetingId)}
+            ownDemoId={demo?.id ?? null} ownMeetingId={demo?.meeting?.id ?? null} onMeeting={pickMeeting}
+            when={when} onWhen={setWhen} minutes={minutes} onMinutes={setMinutes} block={block} onBlock={setBlock}
+          />
+        )
+      case 'products':
+        return <PlanProducts products={[...options!.products, ...retired.map((p) => ({ ...p, tagline: '', steps: [] as DemoPlanningOptions['products'][number]['steps'], gone: true }))]} picked={productIds} onToggle={toggleProduct} />
+      case 'people':
+        return <PlanPeople rows={people} onChange={setPeople} roleGroups={roleGroups} keptRoles={keptRoles} onDropKeptRole={(r) => setKeptRoles((list) => list.filter((x) => x !== r))} fromActivity={fromActivity} />
+      case 'discovery':
+        return <PlanDiscovery questions={questions} answers={answers} productNames={productNames} onAnswer={(id, label) => setAnswers((a) => (label ? { ...a, [id]: label } : Object.fromEntries(Object.entries(a).filter(([k]) => k !== id))))} />
+      case 'pain':
+        return <PlanGoal pains={pains} painId={painId} keptPainLabel={painGone ? demo?.painLabel ?? null : null} onPain={setPainId} outcomes={outcomes} onToggleOutcome={toggleOutcome} outcomeOther={outcomeOther} onOutcomeOther={setOutcomeOther} />
+      case 'notes':
+        return <PlanNotes notes={notes} onNotes={setNotes} noteIds={noteIds} onNoteIds={setNoteIds} attached={demo?.attachedNotes ?? []} />
+    }
+  }
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="flex flex-col gap-4 lg:col-span-2">
+  // Back sits in the deal bar (or beside the stepper when there is no deal), not on a row of its own.
+  const backLink = (
+    <Link to={backTo} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+      <ArrowLeft className="h-3.5 w-3.5" />{t('common.back')}
+    </Link>
+  )
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      {deal ? (
+        <>
+          <PlanDealBar deal={deal} leading={backLink} />
+          <PlanStepper states={states} focus={focus} onPick={pickStep} />
+        </>
+      ) : (
+        <div className="flex items-start gap-2">
+          {backLink}
+          <div className="min-w-0 flex-1"><PlanStepper states={states} focus={focus} onPick={pickStep} /></div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)_minmax(15rem,1fr)]">
+        <div className="flex min-w-0 flex-col gap-3">
+          {details && activity && <PlanActivityPanel title={activity.title} details={details} />}
           <DemoTemplateBar
             teamId={teamId}
             applied={template}
@@ -268,283 +398,50 @@ export function DemoPlanForm({ teamId, demo, activity, fromMeeting, templateId }
             keptLength={!template ? null : activity ? 'activity' : meetingId ? 'meeting' : null}
             onApply={applyTemplate}
             current={() => ({
-              productIds, meetingMinutes: minutesValid ? minutes : null, painId: painGone ? null : painId, roles,
+              productIds, meetingMinutes: minutesValid ? minutes : null, painId: painGone ? null : painId, roles: peopleBody.roles,
               expectedOutcomes: outcomes, expectedOutcomeOther: outcomes.includes('other') ? outcomeOther.trim() : '', notes,
               subtypeName: subtype?.name ?? (subtypeKept ? demo?.subtypeName ?? null : null),
             })}
           />
-          <section className={CARD}>
-            <h2 className={SECTION_TITLE}><Target className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.form.section_meeting')}</h2>
-            <div className="flex flex-col gap-3">
-              {activity && (
-                <p className={cn(INFO_PILL, 'self-start')}><CalendarCheck className="h-3 w-3" />{t('demos.form.from_activity')}</p>
-              )}
-              <div>
-                <FieldLabel required htmlFor="demo-title">{t('demos.form.field_title')}</FieldLabel>
-                <Input id="demo-title" className="mt-1" value={title} maxLength={DEMO_TITLE_MAX} placeholder={t('demos.form.field_title_placeholder')} onChange={(e) => setTitle(e.target.value)} />
-              </div>
-              {(subtypes.length > 0 || subtypeKept || subtypeLocked) && (
-                <div>
-                  <FieldLabel required={subtypes.length > 0 && !subtypeLocked} htmlFor="demo-subtype"><span className="inline-flex items-center gap-1.5"><MonitorPlay className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />{t('demos.form.field_subtype')}</span></FieldLabel>
-                  <Select id="demo-subtype" className="mt-1 max-w-md" disabled={subtypeLocked} value={subtypeKept ? '__kept' : subtype?.id ?? ''} onChange={(e) => setSubtypeId(e.target.value === '__kept' ? demo?.subtypeId ?? null : e.target.value || null)}>
-                    <option value="">{t('demos.form.subtype_none')}</option>
-                    {subtypeKept && <option value="__kept">{subtypeLocked ? demo?.subtypeName : t('demos.form.subtype_kept', { name: demo?.subtypeName ?? '' })}</option>}
-                    {subtypeGroups.length === 1
-                      ? subtypeGroups[0]!.subtypes.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)
-                      : subtypeGroups.map((g) => (
-                        <optgroup key={g.typeId} label={g.typeName}>
-                          {g.subtypes.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                        </optgroup>
-                      ))}
-                  </Select>
-                  <p className={cn(HINT, 'mt-1')}>{t(subtypeLocked ? 'demos.form.subtype_from_activity' : 'demos.form.field_subtype_hint')}</p>
-                </div>
-              )}
-              {!fromActivity && meetings !== null && (
-                <div>
-                  <FieldLabel optional htmlFor="demo-meeting">{t('demos.meeting.field')}</FieldLabel>
-                  {calendar.connected ? (
-                    <>
-                      <Select id="demo-meeting" className="mt-1 max-w-md" value={meetingId ?? ''} onChange={(e) => pickMeeting(e.target.value)}>
-                        <option value="">{t('demos.meeting.none')}</option>
-                        {meetingId && !meeting && <option value={meetingId}>{t('demos.meeting.current')}</option>}
-                        {meetingDays.map((g) => (
-                          <optgroup key={g.day} label={new Date(`${g.day}T12:00:00`).toLocaleDateString(i18n.language, { weekday: 'long', month: 'short', day: 'numeric' })}>
-                            {g.meetings.map((m) => <option key={m.id} value={m.id}>{meetingLabel(m)}</option>)}
-                          </optgroup>
-                        ))}
-                      </Select>
-                      <p className={cn(HINT, 'mt-1')}>{meetingDays.length === 0 && !meetingId ? t('demos.meeting.empty') : t('demos.meeting.hint')}</p>
-                    </>
-                  ) : (
-                    <p className={cn(HINT, 'mt-1')}>{t('demos.meeting.not_connected')} <Link to="/settings" className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">{t('demos.meeting.open_settings')}</Link></p>
-                  )}
-                </div>
-              )}
-              <div>
-                <FieldLabel optional htmlFor="demo-when">{t('demos.form.field_when')}</FieldLabel>
-                <Input id="demo-when" type="datetime-local" className="mt-1 max-w-xs" value={when} disabled={!!meetingId} onChange={(e) => setWhen(e.target.value)} />
-                <p className={cn(HINT, 'mt-1')}>{meetingId ? t('demos.meeting.locked') : t('demos.form.field_when_hint')}</p>
-              </div>
-              <div>
-                <FieldLabel>{t('demos.form.field_length')}</FieldLabel>
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  {MEETING_LENGTH_PRESETS.map((m) => (
-                    <Button key={m} type="button" size="sm" variant={minutes === m ? 'default' : 'outline'} aria-pressed={minutes === m} disabled={!!meetingId} onClick={() => setMinutes(m)}>
-                      <Clock className="h-3.5 w-3.5" />{t('demos.minutes', { count: m })}
-                    </Button>
-                  ))}
-                  <Button type="button" size="sm" variant={minutes === null ? 'default' : 'outline'} aria-pressed={minutes === null} disabled={!!meetingId} onClick={() => setMinutes(null)}>
-                    <X className="h-3.5 w-3.5" />{t('demos.form.length_none')}
-                  </Button>
-                  <Input
-                    type="number" className="w-24" aria-label={t('demos.form.length_custom')} placeholder={t('demos.form.length_custom')}
-                    min={MIN_MEETING_MINUTES} max={MAX_MEETING_MINUTES} value={minutes ?? ''} disabled={!!meetingId}
-                    onChange={(e) => setMinutes(e.target.value === '' ? null : Number(e.target.value))}
-                  />
-                </div>
-                <p className={cn(HINT, 'mt-1')}>{t('demos.form.field_length_hint', { min: MIN_MEETING_MINUTES, max: MAX_MEETING_MINUTES })}</p>
-              </div>
-              {!fromActivity && meetings !== null && !meetingId && calendar.connected && (
-                <div>
-                  <label className={cn('flex items-start gap-2 text-sm text-gray-800 dark:text-gray-200', (!canBlock || (!calendar.canWrite && !block)) && 'opacity-60')}>
-                    <input type="checkbox" className={cn(CHECK, 'mt-0.5')} checked={block && canBlock} disabled={!canBlock || (!calendar.canWrite && !block)} onChange={(e) => setBlock(e.target.checked)} />
-                    <span className="flex items-center gap-1.5"><CalendarPlus className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />{t('demos.meeting.block')}</span>
-                  </label>
-                  <p className={cn(HINT, 'mt-1')}>
-                    {!calendar.canWrite && !block
-                      ? <>{t('demos.meeting.block_off')} <Link to="/settings" className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">{t('demos.meeting.open_settings')}</Link></>
-                      : canBlock ? t('demos.meeting.block_hint') : t('demos.meeting.block_needs_time')}
-                  </p>
-                </div>
-              )}
-            </div>
-          </section>
-
-          <section className={CARD}>
-            <h2 className={SECTION_TITLE}><Package className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.form.field_products')}<span className="font-bold text-red-600 dark:text-red-400" aria-hidden="true">*</span></h2>
-            <p className={cn(HINT, 'mb-2')}>{t('demos.form.field_products_hint', { max: MAX_DEMO_PRODUCTS })}</p>
-            {options.products.length === 0 && retired.length === 0 && (
-              <div className={WARN_PILL}><AlertTriangle className="h-3 w-3" />{t('demos.form.no_products')}</div>
-            )}
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {[...options.products, ...retired.map((p) => ({ ...p, tagline: '', steps: [] as DemoPlanningOptions['products'][number]['steps'], gone: true }))].map((p) => {
-                const order = productIds.indexOf(p.id)
-                const picked = order >= 0
-                const full = !picked && productIds.length >= MAX_DEMO_PRODUCTS
-                const total = p.steps.reduce((n, s) => n + s.durationMinutes, 0)
-                return (
-                  <label
-                    key={p.id}
-                    className={cn(
-                      'flex cursor-pointer items-start gap-2 rounded-md border p-2 text-sm',
-                      picked ? 'border-indigo-300 bg-indigo-50 dark:border-indigo-700 dark:bg-indigo-950/30' : 'border-gray-200 dark:border-gray-700',
-                      full && 'cursor-not-allowed opacity-50',
-                    )}
-                  >
-                    <input type="checkbox" className={cn(CHECK, 'mt-0.5')} checked={picked} disabled={full} onChange={() => toggleProduct(p.id)} />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5 font-medium text-gray-900 dark:text-gray-100">
-                        <ProductIcon product={p} className="h-4 w-4 shrink-0" />
-                        <span className="break-words">{p.name}</span>
-                        {picked && productIds.length > 1 && <span className={MUTED_PILL}>{order + 1}</span>}
-                      </span>
-                      {p.tagline && <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{p.tagline}</span>}
-                      <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
-                        {'gone' in p ? t('demos.form.product_retired') : t('demos.form.product_steps', { count: p.steps.length, minutes: total })}
-                      </span>
-                    </span>
-                  </label>
-                )
-              })}
-            </div>
-          </section>
-
-          <section className={CARD}>
-            <h2 className={SECTION_TITLE}><Users className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.form.field_roles')}</h2>
-            <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"><Building2 className="h-3.5 w-3.5" />{t('demos.people.customer')}</p>
-            <p className={cn(HINT, 'mb-2')}>{t('demos.people.customer_hint')}</p>
-            {roleGroups.length === 0 && extraRoles.length === 0 && <p className={HINT}>{t('demos.form.no_roles')}</p>}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {[...roleGroups.map((g) => ({ group: g.group, labels: g.roles.map((r) => r.label) })), ...(extraRoles.length > 0 ? [{ group: t('demos.form.roles_earlier'), labels: extraRoles }] : [])].map((g) => (
-                <fieldset key={g.group || '-'}>
-                  <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{g.group || t('demos.form.roles_other')}</legend>
-                  <div className="flex flex-col gap-1">
-                    {g.labels.map((label) => {
-                      const checked = roles.some((r) => r.toLowerCase() === label.toLowerCase())
-                      return (
-                        <div key={label} className="flex flex-col gap-1">
-                          <label className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-                            <input type="checkbox" className={CHECK} checked={checked} onChange={() => toggleRole(roles.find((r) => r.toLowerCase() === label.toLowerCase()) ?? label)} />
-                            {label}
-                          </label>
-                          {checked && (
-                            <Input
-                              className="ml-6 h-7 w-auto text-xs"
-                              value={roleNames[label.toLowerCase()] ?? ''}
-                              onChange={(e) => setRoleNames((m) => ({ ...m, [label.toLowerCase()]: e.target.value }))}
-                              placeholder={t('demos.people.names_placeholder')}
-                              aria-label={t('demos.people.names_label', { role: label })}
-                            />
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                </fieldset>
-              ))}
-            </div>
-
-            <div className="mt-4 border-t border-gray-200 pt-3 dark:border-gray-700">
-              <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"><BadgeCheck className="h-3.5 w-3.5" />{t('demos.people.internal')}</p>
-              <p className={cn(HINT, 'mb-2')}>{t('demos.people.internal_hint')}</p>
-              <div className="flex flex-col gap-1.5">
-                {internalPeople.map((p, i) => (
-                  <div key={i} className="flex flex-wrap items-center gap-1.5">
-                    <Input
-                      className="h-8 min-w-0 flex-1 text-sm" value={p.name} maxLength={DEMO_PERSON_NAME_MAX}
-                      onChange={(e) => setInternalPeople((list) => list.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
-                      placeholder={t('demos.people.person_name')} aria-label={t('demos.people.person_name')}
-                    />
-                    <Input
-                      className="h-8 min-w-0 flex-1 text-sm" value={p.role} maxLength={DEMO_PERSON_ROLE_MAX}
-                      onChange={(e) => setInternalPeople((list) => list.map((x, j) => (j === i ? { ...x, role: e.target.value } : x)))}
-                      placeholder={t('demos.people.person_role')} aria-label={t('demos.people.person_role')}
-                    />
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setInternalPeople((list) => list.filter((_, j) => j !== i))} title={t('common.remove')} aria-label={t('common.remove')}>
-                      <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-              <Button type="button" size="sm" variant="outline" className="mt-2" disabled={internalPeople.length >= DEMO_INTERNAL_PEOPLE_MAX} onClick={() => setInternalPeople((list) => [...list, { name: '', role: '' }])}>
-                <Plus className="h-3.5 w-3.5" />{t('demos.people.add_person')}
-              </Button>
-            </div>
-          </section>
-
-          <section className={CARD}>
-            <h2 className={SECTION_TITLE}><Flame className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.form.section_goal')}</h2>
-            <div className="flex flex-col gap-3">
-              <div>
-                <FieldLabel optional htmlFor="demo-pain">{t('demos.form.field_pain')}</FieldLabel>
-                <Select id="demo-pain" className="mt-1 max-w-md" value={painId ?? ''} onChange={(e) => setPainId(e.target.value || null)}>
-                  <option value="">{t('demos.form.pain_none')}</option>
-                  {painGone && <option value={painId ?? ''}>{demo?.painLabel}</option>}
-                  {pains.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-                </Select>
-                <p className={cn(HINT, 'mt-1')}>{t('demos.form.field_pain_hint')}</p>
-              </div>
-              <fieldset>
-                <legend className="mb-1"><FieldLabel optional>{t('demos.form.field_outcomes')}</FieldLabel></legend>
-                <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                  {EXPECTED_OUTCOME_KEYS.map((key) => (
-                    <label key={key} className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-                      <input type="checkbox" className={CHECK} checked={outcomes.includes(key)} onChange={() => toggleOutcome(key)} />
-                      {t(`demos.outcome.${key}`)}
-                    </label>
-                  ))}
-                </div>
-                {outcomes.includes('other') && (
-                  <Input className="mt-2 max-w-md" value={outcomeOther} maxLength={DEMO_OUTCOME_OTHER_MAX} aria-label={t('demos.form.outcome_other')} placeholder={t('demos.form.outcome_other')} onChange={(e) => setOutcomeOther(e.target.value)} />
-                )}
-              </fieldset>
-              <div>
-                <FieldLabel optional htmlFor="demo-notes">{t('demos.form.field_notes')}</FieldLabel>
-                <Textarea id="demo-notes" className="mt-1" rows={3} value={notes} maxLength={DEMO_NOTES_MAX} placeholder={t('demos.form.field_notes_placeholder')} onChange={(e) => setNotes(e.target.value)} />
-              </div>
-              <div>
-                <FieldLabel optional>{t('demos.notes.field')}</FieldLabel>
-                <p className={cn(HINT, 'mb-1.5')}>{t('demos.notes.field_hint')}</p>
-                <DemoNotePicker value={noteIds} onChange={setNoteIds} attached={demo?.attachedNotes ?? []} />
-              </div>
-            </div>
-          </section>
         </div>
 
-        <aside className="lg:sticky lg:top-0 lg:self-start">
-          <section className={CARD}>
-            <h2 className={SECTION_TITLE}><ListChecks className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.form.plan_title')}</h2>
-            {productIds.length === 0 && <p className={HINT}>{t('demos.form.plan_empty')}</p>}
-            {noSteps && <div className={WARN_PILL}><AlertTriangle className="h-3 w-3" />{t('demos.form.plan_no_steps')}</div>}
-            {plan.steps.length > 0 && (
-              <>
-                <div className="mb-2 flex flex-wrap gap-1">
-                  <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.plan.steps_minutes', { count: plan.steps.length, minutes: plan.plannedMinutes })}</span>
-                  {plan.meetingMinutes !== null && <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('demos.plan.reserve', { minutes: plan.reserveMinutes })}</span>}
-                  {timeCut.length > 0 && <span className={WARN_PILL}><Scissors className="h-3 w-3" />{t('demos.plan.cut_count', { count: timeCut.length })}</span>}
-                </div>
-                <ol className="flex flex-col gap-1 text-sm text-gray-800 dark:text-gray-200">
-                  {plan.steps.map((s, i) => (
-                    <li key={s.id} className="flex items-baseline justify-between gap-2">
-                      <span className="min-w-0 break-words">{i + 1}. {s.title}</span>
-                      <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{t('demos.minutes', { count: s.durationMinutes })}</span>
-                    </li>
-                  ))}
-                </ol>
-                {timeCut.length > 0 && (
-                  <div className="mt-3 border-t border-gray-200 pt-2 dark:border-gray-700">
-                    <p className="mb-1 text-xs font-semibold text-gray-600 dark:text-gray-300">{t('demos.plan.cut_title')}</p>
-                    <ul className="flex flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
-                      {timeCut.map((c) => <li key={c.step.id} className="flex justify-between gap-2"><span className="min-w-0 break-words">{c.step.title}</span><span className="shrink-0">{t('demos.minutes', { count: c.step.durationMinutes })}</span></li>)}
-                    </ul>
-                  </div>
-                )}
-              </>
-            )}
-          </section>
+        <div className="flex min-w-0 flex-col gap-2">
+          <PlanToolbar onExpand={() => open.setAll(allKeys, true)} onCollapse={() => { open.setAll(allKeys, false); setFocus(null) }} />
+          {PLAN_PHASES.map((phase, p) => {
+            const doneN = phase.steps.filter((s) => states[s] === 'done').length
+            const reqLeft = phase.steps.some((s) => REQUIRED_STEPS.has(s) && states[s] !== 'done' && (s !== 'people' || noRole.length > 0))
+            return (
+              <PlanPhase
+                key={phase.key} id={phase.key} n={p + 1} title={t(`demos.plan_page.phase_${phase.key}`)} summary={phaseSummary[phase.key]}
+                status={reqLeft ? { kind: 'missing', label: t('demos.plan_page.phase_required_missing') } : { kind: doneN === phase.steps.length ? 'done' : 'muted', label: t('demos.plan_page.phase_count', { done: doneN, total: phase.steps.length }) }}
+                open={open.isOpen(`phase:${phase.key}`)} onToggle={() => open.toggle(`phase:${phase.key}`)}
+              >
+                {phase.steps.map((step) => (
+                  <PlanCard
+                    key={step} id={step} n={PLAN_STEP_ORDER.indexOf(step) + 1} icon={STEP_ICON[step]} title={t(`demos.plan_page.step_${step}`)}
+                    required={step === 'meeting' || step === 'products'} summary={summaries[step]} state={states[step]}
+                    open={open.isOpen(`step:${step}`)} onToggle={() => toggleStep(step)}
+                  >
+                    {cardBody(step)}
+                  </PlanCard>
+                ))}
+              </PlanPhase>
+            )
+          })}
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-0 lg:self-start">
+          <PlanFocus questions={questions} answers={answers} onAsk={() => pickStep('discovery')} />
+          <PlanReady done={done} missing={missing} error={formError}>
+            <Link to={backTo} className={buttonVariants({ variant: 'outline', size: 'sm' })}><X className="h-3.5 w-3.5" />{t('common.cancel')}</Link>
+            <Button size="sm" onClick={() => void save()} disabled={saving || missing.length > 0}>
+              {saving ? <Spinner className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}{demo ? t('demos.form.save_changes') : t('demos.form.save_new')}
+            </Button>
+          </PlanReady>
         </aside>
       </div>
 
-      <div className="mt-4">
-        {formError && <div className={cn(ERROR_BOX, 'mb-3')}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(formError, { defaultValue: formError })}</span></div>}
-        <FormSaveBar missing={missing}>
-          <Link to={backTo} className={buttonVariants({ variant: 'outline', size: 'sm' })}><X className="h-3.5 w-3.5" />{t('common.cancel')}</Link>
-          <Button size="sm" onClick={() => void save()} disabled={saving || missing.length > 0}>
-            <Save className="h-3.5 w-3.5" />{demo ? t('demos.form.save_changes') : t('demos.form.save_new')}
-          </Button>
-        </FormSaveBar>
-      </div>
+      <PlanTimeline plan={plan} productIds={productIds} productNames={productNames} focus={focus} />
     </div>
   )
 }

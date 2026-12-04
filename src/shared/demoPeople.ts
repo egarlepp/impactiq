@@ -16,7 +16,11 @@ export interface DemoPerson {
   name: string
   /** Customer side: one of the demo's roles. Internal: free text, may be empty. */
   role: string
+  /** v1.531.0: the person's email, when known (from the meeting invite or typed on Plan a Demo). */
+  email?: string
 }
+
+export const DEMO_PERSON_EMAIL_MAX = 254
 
 /** A person on our side of the call. `kind` says where the row came from. */
 export interface DemoInternalPerson {
@@ -31,10 +35,11 @@ function people(raw: unknown): DemoPerson[] {
   const out: DemoPerson[] = []
   for (const item of raw) {
     if (!item || typeof item !== 'object') continue
-    const { name, role } = item as { name?: unknown; role?: unknown }
+    const { name, role, email } = item as { name?: unknown; role?: unknown; email?: unknown }
     if (typeof name !== 'string') continue
     const n = name.trim().slice(0, DEMO_PERSON_NAME_MAX)
-    if (n) out.push({ name: n, role: typeof role === 'string' ? role.trim().slice(0, DEMO_PERSON_ROLE_MAX) : '' })
+    const e = typeof email === 'string' ? email.trim().slice(0, DEMO_PERSON_EMAIL_MAX) : ''
+    if (n) out.push({ name: n, role: typeof role === 'string' ? role.trim().slice(0, DEMO_PERSON_ROLE_MAX) : '', ...(e.includes('@') ? { email: e } : {}) })
   }
   return out
 }
@@ -53,7 +58,7 @@ export function cleanCustomerPeople(raw: unknown, roles: readonly string[]): Dem
     const key = `${p.role.toLowerCase()}\n${p.name.toLowerCase()}`
     if (role === undefined || seen.has(key)) continue
     seen.add(key)
-    out.push({ name: p.name, role })
+    out.push({ name: p.name, role, ...(p.email ? { email: p.email } : {}) })
     if (out.length >= DEMO_CUSTOMER_PEOPLE_MAX) break
   }
   return out

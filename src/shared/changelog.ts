@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.531.0',
+    date: '2026-12-04',
+    highlights: [
+      { category: 'feature', text: 'Plan a Demo, redesigned: numbered steps in three phases across the top (each turns into a tick once its required fields are filled; click one to jump to it), collapsible cards, the activity you clicked on the left, and a run timeline at the bottom that lights up the part of the demo the open card shapes.' },
+      { category: 'feature', text: 'Plan a Demo shows the Opportunity or Deal\'s Sales Stage and Forecast Category from your CRM, fills in who the demo is for from the activity (or a CRM search like Log Activity), and shows the Outlook meeting by name.' },
+      { category: 'feature', text: 'Who is on the call lists everyone on the meeting invite, customer side and ours; give each customer a role, or Other to type one. Quick discovery questions are asked on the form, and Demo focus shows what each answer means for the demo.' },
+      { category: 'security', text: 'People you add on Plan a Demo go on the activity only: they are never added to the Outlook meeting and nobody gets an email.' },
+    ],
+  },
+  {
     version: '1.530.0',
     date: '2026-12-04',
     highlights: [

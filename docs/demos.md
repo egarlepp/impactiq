@@ -885,6 +885,40 @@ decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API t
 - **Limit**: it covers ImpactIQ's own windows, not the rest of the screen, and says so in How to Use.
 - **Not built**: phone companion, offline queue.
 
+## Plan a Demo redesign (v1.531.0)
+
+Eric's option D2 (design canvas in the project's Demos thread). The form (`components/demos/DemoPlanForm.tsx`) is built
+from `components/demos/plan/`:
+
+- **Layout.** A deal bar (`PlanDealBar`) on top, the numbered steps (`PlanStepper`) in three phases (Set up: Meeting,
+  Products; Audience: Who is on the call, Quick discovery; Shape the demo: Pain and outcome, Notes), then three columns:
+  the activity the demo is planned from (`PlanActivityPanel`) with the template bar, the phases with their step cards,
+  and Demo focus plus Ready to save (`PlanFocus`, `PlanReady`). The run timeline (`PlanTimeline`) is at the bottom.
+- **Collapse and expand** follow `admin/FormSection.tsx` (chevron, summary while closed, status pill, dashed line);
+  `planUi.tsx` holds `PlanPhase`, `PlanCard`, `StepDot`, the Expand all / Collapse all toolbar and `usePlanOpen()`, which
+  starts everything closed and remembers what is open in the browser (`impactiq.demoPlan.open`), never on the server.
+- **A step's tick** means its required fields are filled: Meeting (who it is for, the Subtype where the team has them,
+  a valid length), Products (at least one), Who is on the call (every customer person has a role). Clicking a number
+  opens its phase and card and scrolls there.
+- **The timeline** is `buildDemoPlan()` on the client: the minutes kept for discovery, every step as wide as its
+  minutes, steps cut for time striped. The card opened last lights up the part it shapes (`timelinePartsFor()`,
+  `src/shared/demoPlanPage.ts`); nothing links answers to single steps.
+- **Deal bar.** From an activity, `GET /api/demos/activity/:id` sends `details.crm` with the activity's
+  `sales_stage` / `forecast_category` / amount / close date (refreshed nightly for either CRM). A demo with no activity
+  can pick a record with the same `SfSearch` as Log Activity; the pick is kept on the demo as a snapshot
+  (`demos.crm_*`, migration 0213), not refreshed, and its id is sent to the owner only (`DemoSummary.crmLink`).
+  `DemoSummary.crm` carries `source: 'activity' | 'demo'`. A demo of an activity never keeps a record of its own.
+- **Who is on the call** starts from the demo's people, then everyone else on the activity's invite
+  (`planPeopleRows()`), split by the Outlook internal domains (or the caller's own domain when none are set). A customer
+  gets one of the team's roles or a typed one (Other). Saved people may carry an email (`DemoPerson.email`).
+- **People added on the form** go on the linked activity's `attendees` with `addedInImpactIQ: true`
+  (`withAddedAttendees()`). Outlook write-back skips them (`buildEventInput()`), and an activity edit keeps the flag
+  (`keepAddedFlags()`), so they are never invited and never emailed. The CRM write-back still sees them like any
+  attendee.
+- **Quick discovery** is DemoIQ's: the picked products' questions (`GET /api/demos/options` sends `discovery`), one open
+  at a time, an answer showing "So:" and opening the next. Answers are `demos.discovery_answers` (question id → option
+  label, `cleanDiscoveryAnswers()`); only answers to the picked products' questions are saved. No AI call.
+
 ## Phases still to build
 5. **Phase 5:** done with the Website documentation source in v1.522.0 (a site's `llms.txt` / `llms-full.txt`, copied on a schedule into the same search; never a live call during a demo). Not planned unless asked for: Context7, DeepWiki, file upload.
 6. **Call Transcripts:** done. The provider switch and Granola shipped in v1.517.0, Microsoft Teams in v1.519.0 and Kaia in v1.521.0 (see the three "Call Transcripts" sections above). Left out on purpose: Kaia exports sent to an SFTP server.
