@@ -19,6 +19,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-04',
     highlights: [
       { category: 'improvement', text: 'Scheduling: the weekend, week start, hours and refresh buttons are now one compact group of icon-only buttons, with their names on hover.' },
+      { category: 'improvement', text: 'Activities: the five icon buttons beside Weekly capacity sit closer together in the same compact group.' },
     ],
   },
   {
