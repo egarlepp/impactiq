@@ -4,7 +4,7 @@ import type { CutReason, PlanStepInput } from '../../../../shared/demoPlan.js'
 import { timelinePartsFor, type DemoPlanSectionKey, type DemoTimelinePart } from '../../../../shared/demoPlanPage.js'
 import { cn } from '../../../lib/utils.js'
 import { CARD } from '../demoUi.js'
-import { HINT, THEME_BORDER } from './planUi.js'
+import { HINT, THEME_BORDER, THEME_TEXT } from './planUi.js'
 
 // The run timeline under Plan a Demo: the minutes kept for discovery and
 // questions, then every step in run order, each as wide as its minutes, and
@@ -48,7 +48,7 @@ export function PlanTimeline({ plan, productIds, productNames, focus }: {
     <section className={CARD}>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-          <Timer className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+          <Timer className={cn('h-4 w-4 shrink-0', THEME_TEXT)} />
           {plan.meetingMinutes !== null
             ? t('demos.plan_page.timeline_title_of', { used, total: plan.meetingMinutes })
             : t('demos.plan_page.timeline_title', { used })}

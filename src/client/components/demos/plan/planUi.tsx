@@ -93,9 +93,10 @@ export function StatusPill({ kind, label }: { kind: 'done' | 'missing' | 'muted'
 }
 
 /** A phase: its heading opens and closes the two step cards in it. */
-export function PlanPhase({ id, n, title, summary, status, open, onToggle, children }: {
+export function PlanPhase({ id, n, icon: Icon, title, summary, status, open, onToggle, children }: {
   id: string
   n: number
+  icon: LucideIcon
   title: string
   summary: string
   status: { kind: 'done' | 'missing' | 'muted'; label: string }
@@ -114,7 +115,7 @@ export function PlanPhase({ id, n, title, summary, status, open, onToggle, child
         className="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50"
       >
         <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-bold', THEME_SOFT, THEME_TEXT)}>{n}</span>
-        <span className="shrink-0 text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</span>
+        <span className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100"><Icon className={cn('h-4 w-4 shrink-0', THEME_TEXT)} />{title}</span>
         <span className={cn('min-w-0 flex-1 truncate text-xs text-gray-500 dark:text-gray-400', open && 'invisible')}>{summary}</span>
         <StatusPill kind={status.kind} label={status.label} />
         <ChevronRight className={cn('h-4 w-4 shrink-0 text-gray-400 transition-transform dark:text-gray-500', open && 'rotate-90')} />
@@ -175,10 +176,11 @@ export function PlanCard({ id, n, icon: Icon, title, required, summary, state, o
   )
 }
 
-/** Expand all / Collapse all, with the required legend, above the phases. */
-export function PlanToolbar({ onExpand, onCollapse }: { onExpand: () => void; onCollapse: () => void }) {
+/** The steps' heading, the required legend and one icon that expands or collapses every phase and card. */
+export function PlanToolbar({ allOpen, onToggleAll }: { allOpen: boolean; onToggleAll: () => void }) {
   const { t } = useTranslation()
-  const btn = 'inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-[11px] text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800'
+  const label = t(allOpen ? 'admin.form_sections.collapse_all' : 'admin.form_sections.expand_all')
+  const Icon = allOpen ? ChevronsDownUp : ChevronsUpDown
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">{t('demos.plan_page.steps_title')}</p>
@@ -186,8 +188,15 @@ export function PlanToolbar({ onExpand, onCollapse }: { onExpand: () => void; on
         <span className="text-[11px] text-gray-500 dark:text-gray-400">
           <span className="font-bold text-red-600 dark:text-red-400" aria-hidden="true">*</span> {t('admin.form_sections.required_legend')}
         </span>
-        <button type="button" onClick={onExpand} className={btn}><ChevronsUpDown className="h-3 w-3" />{t('admin.form_sections.expand_all')}</button>
-        <button type="button" onClick={onCollapse} className={btn}><ChevronsDownUp className="h-3 w-3" />{t('admin.form_sections.collapse_all')}</button>
+        <button
+          type="button"
+          onClick={onToggleAll}
+          title={label}
+          aria-label={label}
+          className={cn('rounded p-1 transition-colors hover:bg-gray-200/60 dark:hover:bg-gray-700/60', THEME_TEXT)}
+        >
+          <Icon className="h-4 w-4" />
+        </button>
       </div>
     </div>
   )

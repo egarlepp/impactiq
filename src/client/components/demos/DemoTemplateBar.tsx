@@ -10,6 +10,7 @@ import { cn } from '../../lib/utils.js'
 import type { ExpectedOutcomeKey } from '../../../shared/demoRecord.js'
 import { DEMO_TEMPLATE_NAME_MAX, sortDemoTemplates, type DemoTemplate, type DemoTemplateScope } from '../../../shared/demoTemplate.js'
 import { CARD, ERROR_BOX, INFO_PILL, MUTED_PILL, OK_PILL, WARN_PILL } from './demoUi.js'
+import { THEME_TEXT } from './plan/planUi.js'
 
 // Demo Templates on the Plan a Demo form: start from a template, keep the
 // form's choices as one, and rename or delete the ones the person may manage.
@@ -127,7 +128,7 @@ export function DemoTemplateBar({ teamId, current, onApply, applied, skipped, ke
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1 basis-64">
           <FieldLabel optional htmlFor="demo-template">
-            <span className="inline-flex items-center gap-1.5"><LayoutTemplate className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.templates.pick_label')}</span>
+            <span className="inline-flex items-center gap-1.5"><LayoutTemplate className={cn('h-4 w-4 shrink-0', THEME_TEXT)} />{t('demos.templates.pick_label')}</span>
           </FieldLabel>
           <Select
             id="demo-template" className="mt-1" value={applied?.id ?? ''} disabled={!templates || templates.length === 0}

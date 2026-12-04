@@ -38,6 +38,51 @@ export interface DemoMeetingPrefill {
   title: string | null
   start: string
   end: string
+  /** What the suggested card showed about the meeting, for the form's left column and deal bar. */
+  context?: DemoMeetingContext
+}
+
+/** A suggested meeting's card, as Plan a Demo shows it in its left column. */
+export interface DemoMeetingContext {
+  typeName: string | null
+  typeColor: string | null
+  meetingOwner: string | null
+  attendees: { name: string; email: string | null }[]
+  /** The Opportunity or Account the card suggested (or the person chose there). */
+  crm: { type: 'Opportunity' | 'Account'; id: string; name: string; accountName: string | null } | null
+}
+
+const MEETING_CONTEXT_ATTENDEES_MAX = 200
+
+/** A meeting context handed over in router state, kept only where every field has the right shape. */
+export function readMeetingContext(v: unknown): DemoMeetingContext | null {
+  if (typeof v !== 'object' || v === null) return null
+  const m = v as Record<string, unknown>
+  const text = (x: unknown, max = 255): string | null => (typeof x === 'string' && x.trim() ? x.trim().slice(0, max) : null)
+  const attendees = Array.isArray(m['attendees'])
+    ? m['attendees'].slice(0, MEETING_CONTEXT_ATTENDEES_MAX).flatMap((a): { name: string; email: string | null }[] => {
+      if (typeof a !== 'object' || a === null) return []
+      const r = a as Record<string, unknown>
+      const email = text(r['email'], 320)
+      const name = text(r['name']) ?? email
+      return name ? [{ name, email }] : []
+    })
+    : []
+  let crm: DemoMeetingContext['crm'] = null
+  if (typeof m['crm'] === 'object' && m['crm'] !== null) {
+    const c = m['crm'] as Record<string, unknown>
+    const id = text(c['id'])
+    const name = text(c['name'])
+    if ((c['type'] === 'Opportunity' || c['type'] === 'Account') && id && name) crm = { type: c['type'], id, name, accountName: text(c['accountName']) }
+  }
+  const color = text(m['typeColor'], 32)
+  return {
+    typeName: text(m['typeName']),
+    typeColor: color && /^#[0-9a-fA-F]{3,8}$/.test(color) ? color : null,
+    meetingOwner: text(m['meetingOwner']),
+    attendees,
+    crm,
+  }
 }
 
 export function isDemoMeetingPrefill(v: unknown): v is DemoMeetingPrefill {

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Building2, CalendarClock, CircleDollarSign, Gauge, RefreshCw, TrendingUp, Target } from 'lucide-react'
 import { useCrmLabelContext } from '../../../store/crmProvider.js'
 import { PILL, formatDemoAcv } from '../demoUi.js'
+import { THEME_TEXT } from './planUi.js'
 
 // Plan a Demo's deal bar (option D2): the company, and when the demo is for an
 // Opportunity (or Deal) its Sales Stage and Forecast Category as the active
@@ -39,13 +40,13 @@ export function PlanDealBar({ deal, leading }: { deal: PlanDealInfo; leading?: R
       )}
       {deal.companyName && (
         <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
-          <Building2 className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" />
+          <Building2 className={`h-4 w-4 shrink-0 ${THEME_TEXT}`} />
           <span className="truncate">{deal.companyName}</span>
         </span>
       )}
       {deal.recordName && (isOpp || deal.recordName !== deal.companyName) && (
         <span className="flex min-w-0 items-center gap-1.5 text-sm text-gray-800 dark:text-gray-200">
-          <TrendingUp className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" />
+          <TrendingUp className={`h-4 w-4 shrink-0 ${THEME_TEXT}`} />
           <span className={LABEL}>{isOpp ? t('sf.opportunity', { context: crmCtx }) : deal.recordType === 'Account' ? t('sf.account', { context: crmCtx }) : deal.recordType}</span>
           <span className="truncate font-medium">{deal.recordName}</span>
         </span>
@@ -56,14 +57,14 @@ export function PlanDealBar({ deal, leading }: { deal: PlanDealInfo; leading?: R
           <span className={FORECAST_PILL}><Gauge className="h-3 w-3" />{t('demos.plan_page.deal_forecast', { value: deal.forecastCategory ?? t('demos.plan_page.deal_unknown') })}</span>
           {deal.amount !== null && (
             <span className="flex items-center gap-1.5 text-sm text-gray-800 dark:text-gray-200">
-              <CircleDollarSign className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+              <CircleDollarSign className={`h-4 w-4 shrink-0 ${THEME_TEXT}`} />
               <span className={LABEL}>{t('demos.plan_page.deal_amount')}</span>
               <span className="font-medium">{formatDemoAcv(deal.amount, i18n.language)}</span>
             </span>
           )}
           {close && !Number.isNaN(close.getTime()) && (
             <span className="flex items-center gap-1.5 text-sm text-gray-800 dark:text-gray-200">
-              <CalendarClock className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+              <CalendarClock className={`h-4 w-4 shrink-0 ${THEME_TEXT}`} />
               <span className={LABEL}>{t('demos.plan_page.deal_close')}</span>
               <span className="font-medium">{close.toLocaleDateString(i18n.language, { dateStyle: 'medium' })}</span>
             </span>

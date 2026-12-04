@@ -64,6 +64,16 @@ export interface DemoInvitee {
 }
 
 /** The activity a demo is planned from, as the left column shows it. Owner only. */
+/** What ImpactIQ last stored for a CRM record on an activity the caller may read (GET /api/demos/crm-snapshot). */
+export interface DemoCrmSnapshot {
+  accountName: string | null
+  salesStage: string | null
+  forecastCategory: string | null
+  amount: number | null
+  closeDate: string | null
+  ownerName: string | null
+}
+
 export interface DemoActivityDetails {
   typeName: string | null
   typeColor: string | null

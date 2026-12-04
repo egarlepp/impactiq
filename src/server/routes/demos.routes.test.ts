@@ -8,6 +8,7 @@ import type { TestDb } from '../db/testDb.js'
 import type { DemoLibraryProduct } from '../../shared/demoLibrary.js'
 import type { DocSearchHit } from '../../shared/docSources.js'
 import type { DemoActivityLink, DemoDetail, DemoNoteRef, DemoPlanningOptions, DemoSummary } from '../../shared/demoRecord.js'
+import type { DemoCrmSnapshot } from '../../shared/demoPlanPage.js'
 
 vi.mock('../db/index.js', async () => {
   const actual = await vi.importActual<typeof import('../db/index.js')>('../db/index.js')
@@ -144,6 +145,8 @@ describe('planning options', () => {
     expect(res.json.data.products[1]!.steps.map((s) => s.title)).toEqual(['Vault welcome', 'Vault restore', 'Vault reports', 'Vault close'])
     expect(res.json.data.roles.map((r) => r.label)).toEqual(['CISO'])
     expect(res.json.data.pains.map((p) => p.label)).toEqual(['Slow restores'])
+    // The domains a meeting's invitees are sorted by: never empty for a caller with an email.
+    expect(res.json.data.internalDomains.length).toBeGreaterThan(0)
   })
 
   it('refuses a team the caller is not on', async () => {
@@ -466,6 +469,33 @@ describe('a demo for a CRM record picked on the form', () => {
     expect(account.json.data.crmLink).toMatchObject({ type: 'Account', salesStage: null, forecastCategory: null, amount: null })
     expect((await call<DemoSummary>(ids.rep, 'PATCH', `/${id}`, { crmLink: null })).json.data.crm).toBeNull()
     expect((await call(ids.rep, 'PATCH', `/${id}`, { crmLink: { type: 'Campaign', id: 'C-1', name: 'Spring' } })).status).toBe(400)
+  })
+})
+
+describe('a CRM record snapshot for a demo planned from a meeting', () => {
+  it('reads the stage from activities the caller may read, newest first, and nothing else', async () => {
+    const [type] = await testDb.insert(schema.teamActivityTypes).values({ teamId: ids.team, name: 'Snapshot check', sortOrder: 40 }).returning()
+    const row = (userId: string, status: 'draft' | 'submitted', salesStage: string, updatedAt: string) => ({
+      userId, teamId: ids.team, activityTypeId: type!.id, title: 'Initech', status, salesStage,
+      forecastCategory: 'Commit', oppAmount: '120000', crmOppCloseDate: '2027-03-31', crmOppOwnerName: 'Dana Whitfield',
+      crmWhatType: 'Opportunity' as const, crmWhatId: 'OPP-SNAP', crmWhatName: 'Initech renewal', crmAccountName: 'Initech',
+      startDatetime: new Date('2027-01-20T15:00:00.000Z'), endDatetime: new Date('2027-01-20T16:00:00.000Z'), effortHours: '1',
+      updatedAt: new Date(updatedAt),
+    })
+    await testDb.insert(schema.activities).values([
+      row(ids.peer, 'submitted', 'Proposal', '2026-11-01T00:00:00.000Z'),
+      row(ids.peer, 'draft', 'Peer draft', '2026-11-20T00:00:00.000Z'),
+    ])
+    const rep = await call<DemoCrmSnapshot | null>(ids.rep, 'GET', '/crm-snapshot?type=Opportunity&id=OPP-SNAP')
+    expect(rep.status).toBe(200)
+    // A teammate's draft is not the caller's to read.
+    expect(rep.json.data).toEqual({
+      accountName: 'Initech', salesStage: 'Proposal', forecastCategory: 'Commit', amount: 120000, closeDate: '2027-03-31', ownerName: 'Dana Whitfield',
+    })
+    expect((await call<DemoCrmSnapshot | null>(ids.peer, 'GET', '/crm-snapshot?type=Opportunity&id=OPP-SNAP')).json.data?.salesStage).toBe('Peer draft')
+    expect((await call(ids.rep, 'GET', '/crm-snapshot?type=Opportunity&id=OPP-NONE')).json.data).toBeNull()
+    expect((await call(ids.rep, 'GET', '/crm-snapshot?type=Contact&id=OPP-SNAP')).json.data).toBeNull()
+    expect((await call(ids.rep, 'GET', '/crm-snapshot?type=Campaign&id=OPP-SNAP')).status).toBe(400)
   })
 })
 

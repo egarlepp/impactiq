@@ -1,26 +1,32 @@
 import { useTranslation } from 'react-i18next'
-import { Building2, CalendarDays, CheckCircle2, Clock, Lock, NotebookText, Package, Send, TrendingUp, User, UserCheck, Users } from 'lucide-react'
+import { Building2, CalendarClock, CalendarDays, CheckCircle2, Clock, Lock, NotebookText, Package, Send, TrendingUp, User, UserCheck, Users } from 'lucide-react'
 import type { DemoActivityDetails } from '../../../../shared/demoPlanPage.js'
 import { cn } from '../../../lib/utils.js'
 import { useCrmLabelContext } from '../../../store/crmProvider.js'
 import { CARD, MUTED_PILL, OK_PILL } from '../demoUi.js'
-import { HINT } from './planUi.js'
+import { HINT, THEME_TEXT } from './planUi.js'
 
-// The left column of Plan a Demo when it was opened from an activity: what was
-// clicked, with everything the activity holds. Read only; it is changed on the
-// activity itself.
+// The left column of Plan a Demo when it was opened from an activity, or from
+// a meeting suggested on the Activities page: what was clicked, with
+// everything it holds. Read only; it is changed on the activity or meeting.
 
 function Row({ icon: Icon, label, children }: { icon: typeof User; label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-2 text-xs">
-      <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-gray-500" />
+      <Icon className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', THEME_TEXT)} />
       <span className="shrink-0 text-gray-500 dark:text-gray-400">{label}</span>
       <span className="min-w-0 break-words font-medium text-gray-800 dark:text-gray-200">{children}</span>
     </div>
   )
 }
 
-export function PlanActivityPanel({ title, details }: { title: string; details: DemoActivityDetails }) {
+export function PlanActivityPanel({ title, details, kind = 'activity' }: {
+  title: string
+  details: DemoActivityDetails
+  /** A suggested meeting nobody has logged yet: no status of its own, and it is changed in Outlook. */
+  kind?: 'activity' | 'meeting'
+}) {
+  const meeting = kind === 'meeting'
   const { t, i18n } = useTranslation()
   const crmCtx = useCrmLabelContext()
   const start = new Date(details.start)
@@ -38,7 +44,7 @@ export function PlanActivityPanel({ title, details }: { title: string; details: 
           <span className="mt-1 text-[10px] font-medium text-gray-600 dark:text-gray-300">{t('demos.plan_page.activity_hours', { hours: details.effortHours })}</span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-semibold tracking-wide text-gray-500 dark:text-gray-400">{t('demos.plan_page.activity_heading')}</p>
+          <p className="text-[10px] font-semibold tracking-wide text-gray-500 dark:text-gray-400">{t(meeting ? 'demos.plan_page.meeting_heading' : 'demos.plan_page.activity_heading')}</p>
           <p className="break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</p>
           <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
             <CalendarDays className="h-3 w-3" />{start.toLocaleDateString(i18n.language, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
@@ -51,7 +57,9 @@ export function PlanActivityPanel({ title, details }: { title: string; details: 
               </span>
             )}
             {details.subtypeName && <span className={MUTED_PILL}>{details.subtypeName}</span>}
-            {details.status === 'submitted'
+            {meeting
+              ? <span className={MUTED_PILL}><CalendarClock className="h-3 w-3" />{t('demos.plan_page.meeting_not_logged')}</span>
+              : details.status === 'submitted'
               ? <span className={OK_PILL}><Send className="h-3 w-3" />{t('demos.plan_page.activity_submitted')}</span>
               : <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('demos.plan_page.activity_draft')}</span>}
           </div>
@@ -93,7 +101,7 @@ export function PlanActivityPanel({ title, details }: { title: string; details: 
         </div>
       )}
       {!details.notes.trim() && <div className="mb-1" />}
-      <p className={cn(HINT, 'mx-3 mb-3 -mt-2 flex items-center gap-1')}><CheckCircle2 className="h-3 w-3" />{t('demos.plan_page.activity_hint')}</p>
+      <p className={cn(HINT, 'mx-3 mb-3 -mt-2 flex items-center gap-1')}><CheckCircle2 className="h-3 w-3" />{t(meeting ? 'demos.plan_page.meeting_hint' : 'demos.plan_page.activity_hint')}</p>
     </section>
   )
 }
