@@ -23,6 +23,7 @@ export type DashboardTab =
   | 'sfDisconnected'
   | 'outlookDisconnected'
   | 'aiAssessments'
+  | 'demos'
 
 export interface DashboardTabGroup {
   groupKey: string
@@ -72,6 +73,14 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
       { key: 'lag', labelKey: 'leader.lag.title' },
       { key: 'wow', labelKey: 'leader.wow.title' },
       { key: 'aiAssessments', labelKey: 'leader.ai_assessments.title' },
+    ],
+  },
+  // v1.525.0: Demos (docs/demos.md), hidden while Demos is off.
+  {
+    groupKey: 'leader.group.demos',
+    glyph: '🖥',
+    tabs: [
+      { key: 'demos', labelKey: 'leader.demos_dashboard.title' },
     ],
   },
   {
@@ -132,17 +141,22 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
 // then too, so hiding is never the only guard.
 export const PROJECT_TABS = new Set<string>(['wonWithoutPoc', 'projectCosting'])
 
+// v1.525.0: dashboards built on Demos, hidden while Demos is off (Admin →
+// Integrations → Demo Settings). Their routes answer 409 then too.
+export const DEMO_TABS = new Set<string>(['demos'])
+
 export function isDashboardTab(value: string | null | undefined): value is DashboardTab {
   return !!value && DASHBOARD_GROUPS.some((g) => g.tabs.some((tt) => tt.key === value))
 }
 
 // The groups and dashboards this user can open: each dashboard's own grant,
-// and the Projects switch for the Projects dashboards. Callers outside the
+// the Projects switch for the Projects dashboards and the Demos switch for
+// the Demos one. Callers outside the
 // Dashboard page also check the page's own `dashboard` key.
-export function visibleDashboardGroups(user: CurrentUser | null, projectsOn: boolean): DashboardTabGroup[] {
+export function visibleDashboardGroups(user: CurrentUser | null, projectsOn: boolean, demosOn: boolean): DashboardTabGroup[] {
   return DASHBOARD_GROUPS.map((g) => ({
     ...g,
-    tabs: g.tabs.filter((tt) => hasPermission(user, `dashboard.${tt.key}`) && (projectsOn || !PROJECT_TABS.has(tt.key))),
+    tabs: g.tabs.filter((tt) => hasPermission(user, `dashboard.${tt.key}`) && (projectsOn || !PROJECT_TABS.has(tt.key)) && (demosOn || !DEMO_TABS.has(tt.key))),
   })).filter((g) => g.tabs.length > 0)
 }
 

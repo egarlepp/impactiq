@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.525.0',
+    date: '2026-12-03',
+    highlights: [
+      { category: 'feature', text: 'Dashboard: a new Demos dashboard. For the date range it shows how many demos were held, how many still need their review, the outcomes, the average time presented, and the split by week, product and Subtype.' },
+      { category: 'feature', text: 'Demos dashboard: leaders of the team also get a table by person with the average of the leader\'s overall score. The score on your own demos is never shown to you.' },
+      { category: 'improvement', text: 'Role Management has a row for the Demos dashboard (leaders and team admins by default). It is hidden while Demos is off and makes no AI request.' },
+    ],
+  },
+  {
     version: '1.524.0',
     date: '2026-12-03',
     highlights: [

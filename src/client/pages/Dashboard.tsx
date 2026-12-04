@@ -36,6 +36,7 @@ import { HistoryDashboard } from '../components/leader/HistoryDashboard.js'
 import { SfDisconnected } from '../components/leader/SfDisconnected.js'
 import { OutlookDisconnected } from '../components/leader/OutlookDisconnected.js'
 import { AiAssessmentScores } from '../components/leader/AiAssessmentScores.js'
+import { DemosDashboard } from '../components/leader/DemosDashboard.js'
 import { Spinner } from '../components/ui/spinner.js'
 import { PageHeader } from '../components/ui/page-header.js'
 import { MultiSelect } from '../components/ui/multi-select.js'
@@ -49,6 +50,7 @@ import type { CompareMode } from '../lib/period.js'
 import { setDashDateParams, type DashDateBasis } from '../lib/dashboard-fetch.js'
 import { DisplayCurrencyProvider, DisplayCurrencyControls, useDisplayCurrency, CURRENCY_SYMBOL } from '../lib/displayCurrency.js'
 import { useProjectsEnabled } from '../store/evaluationSource.js'
+import { useDemosEnabled } from '../store/demos.js'
 import { useCrmLabelContext } from '../store/crmProvider.js'
 import { DASHBOARD_GROUPS as GROUPS, isDashboardTab, visibleDashboardGroups, type DashboardTab } from '../lib/dashboardTabs.js'
 
@@ -114,7 +116,7 @@ const NO_COMPARE_TABS = new Set<Tab>([
   'oppRoi', 'costPerAcv', 'mostExpensive', 'managerRollup',
   'sales_team_breakdown', 'userLeaderboard', 'projectCosting',
   'teamActivityDeepDive', 'wonWithoutPoc', 'historyOverview',
-  'sfDisconnected', 'closedLostReview', 'outlookDisconnected', 'aiAssessments',
+  'sfDisconnected', 'closedLostReview', 'outlookDisconnected', 'aiAssessments', 'demos',
 ])
 
 // v1.214.0: tabs where the Subteam / Team-member / Products chips don't
@@ -168,6 +170,7 @@ function buildFyFqOptions(cfg: { startMonth: number; yearNaming: 'same' | 'next'
 export default function Dashboard() {
   const { t } = useTranslation()
   const projectsOn = useProjectsEnabled()
+  const demosOn = useDemosEnabled()
   const { activeTeam, active, loading: teamLoading } = useTeam()
   const { user } = useCurrentUser()
   // The open dashboard is in the URL (?tab=), so search results and links can
@@ -394,7 +397,7 @@ export default function Dashboard() {
     setPresetName('')
   }
 
-  const visibleGroups = visibleDashboardGroups(user, projectsOn)
+  const visibleGroups = visibleDashboardGroups(user, projectsOn, demosOn)
 
   useEffect(() => {
     // If the current tab is not permitted, jump to the first visible one.
@@ -817,6 +820,7 @@ export default function Dashboard() {
         {tab === 'sfDisconnected' && <SfDisconnected teamId={scopeTeamId} memberIds={effectiveMemberIds} />}
         {tab === 'outlookDisconnected' && <OutlookDisconnected teamId={scopeTeamId} memberIds={effectiveMemberIds} />}
         {tab === 'aiAssessments' && <AiAssessmentScores teamId={scopeTeamId} weeksBack={effectiveWeeksBack} productIds={productIds} memberIds={effectiveMemberIds} />}
+        {tab === 'demos' && <DemosDashboard teamId={scopeTeamId} weeksBack={effectiveWeeksBack} productIds={productIds} memberIds={effectiveMemberIds} />}
         {tab === 'attachRate' && <AttachRate teamId={scopeTeamId} weeksBack={effectiveWeeksBack} memberIds={effectiveMemberIds.length > 0 ? effectiveMemberIds : undefined} stages={stageFilter} forecast={forecastFilter} acv={acvFilter} productIds={productIds} compareMode={compareMode} />}
       </div>
     </div>
