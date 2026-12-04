@@ -1,6 +1,6 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Building2, CalendarClock, CircleDollarSign, Gauge, RefreshCw, TrendingUp, Target } from 'lucide-react'
-import { cn } from '../../../lib/utils.js'
 import { useCrmLabelContext } from '../../../store/crmProvider.js'
 import { PILL, formatDemoAcv } from '../demoUi.js'
 
@@ -24,13 +24,19 @@ const STAGE_PILL = `${PILL} border-sky-200 bg-sky-50 text-sky-800 dark:border-sk
 const FORECAST_PILL = `${PILL} border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300`
 const LABEL = 'text-[11px] font-medium text-gray-500 dark:text-gray-400'
 
-export function PlanDealBar({ deal }: { deal: PlanDealInfo }) {
+// `leading` (the page's Back link) sits first, before the company, so the page
+// spends no row of its own on it.
+export function PlanDealBar({ deal, leading }: { deal: PlanDealInfo; leading?: ReactNode }) {
   const { t, i18n } = useTranslation()
   const crmCtx = useCrmLabelContext()
   const isOpp = deal.recordType === 'Opportunity'
+  const sourceText = t(deal.source === 'activity' ? 'demos.plan_page.deal_source_activity' : 'demos.plan_page.deal_source_demo')
   const close = deal.closeDate ? new Date(`${deal.closeDate}T12:00:00`) : null
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+      {leading && (
+        <span className="-ml-2 flex items-center border-r border-gray-200 pr-3 dark:border-gray-700">{leading}</span>
+      )}
       {deal.companyName && (
         <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
           <Building2 className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" />
@@ -64,9 +70,14 @@ export function PlanDealBar({ deal }: { deal: PlanDealInfo }) {
           )}
         </>
       )}
-      <span className={cn('ml-auto flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400')}>
-        <RefreshCw className="h-3 w-3" />
-        {t(deal.source === 'activity' ? 'demos.plan_page.deal_source_activity' : 'demos.plan_page.deal_source_demo')}
+      {/* Icon only, so the bar stays one row; the source line is the tooltip. */}
+      <span
+        className="ml-auto flex items-center text-gray-400 dark:text-gray-500"
+        title={sourceText}
+        aria-label={sourceText}
+        role="img"
+      >
+        <RefreshCw className="h-3.5 w-3.5" />
       </span>
     </div>
   )

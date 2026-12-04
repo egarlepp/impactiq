@@ -367,13 +367,26 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
     }
   }
 
+  // Back sits in the deal bar (or beside the stepper when there is no deal), not on a row of its own.
+  const backLink = (
+    <Link to={backTo} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+      <ArrowLeft className="h-3.5 w-3.5" />{t('common.back')}
+    </Link>
+  )
+
   return (
     <div className="flex w-full flex-col gap-3">
-      <Link to={backTo} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'self-start')}>
-        <ArrowLeft className="h-3.5 w-3.5" />{t('common.back')}
-      </Link>
-      {deal && <PlanDealBar deal={deal} />}
-      <PlanStepper states={states} focus={focus} onPick={pickStep} />
+      {deal ? (
+        <>
+          <PlanDealBar deal={deal} leading={backLink} />
+          <PlanStepper states={states} focus={focus} onPick={pickStep} />
+        </>
+      ) : (
+        <div className="flex items-start gap-2">
+          {backLink}
+          <div className="min-w-0 flex-1"><PlanStepper states={states} focus={focus} onPick={pickStep} /></div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)_minmax(15rem,1fr)]">
         <div className="flex min-w-0 flex-col gap-3">
