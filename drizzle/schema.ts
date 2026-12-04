@@ -2078,6 +2078,20 @@ export const demos = pgTable('demos', {
   // Sent only to the demo's owner.
   prepBrief: jsonb('prep_brief').$type<Record<string, unknown>>(),
   prepBriefAt: timestamp('prep_brief_at', { withTimezone: true }),
+  // Quick discovery on Plan a Demo (v1.530.0, src/shared/demoPlanPage.ts): question id → answer picked.
+  discoveryAnswers: jsonb('discovery_answers').$type<Record<string, string>>().notNull().default({}),
+  // The CRM record a demo with no activity is for (v1.530.0), picked with Log
+  // Activity's search, as the search gave it. A demo planned from an activity
+  // reads the activity's instead, so these stay empty there.
+  crmWhatType: text('crm_what_type'),
+  crmWhatId: text('crm_what_id'),
+  crmWhatName: text('crm_what_name'),
+  crmAccountName: text('crm_account_name'),
+  crmSalesStage: text('crm_sales_stage'),
+  crmForecastCategory: text('crm_forecast_category'),
+  crmAmount: decimal('crm_amount', { precision: 14, scale: 2 }),
+  crmCloseDate: date('crm_close_date'),
+  crmOwnerName: text('crm_owner_name'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })

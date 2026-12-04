@@ -8,6 +8,7 @@ import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoPain
 import type { DemoStep } from './demoSteps.js'
 import type { DemoFollowUp, DemoOutcomeKey } from './demoReview.js'
 import type { DemoPerson } from './demoPeople.js'
+import type { DemoActivityDetails, DemoCrmLink } from './demoPlanPage.js'
 
 export const DEMO_STATUSES = ['planned', 'in_progress', 'completed', 'abandoned'] as const
 export type DemoStatus = (typeof DEMO_STATUSES)[number]
@@ -102,8 +103,12 @@ export interface DemoSummary {
   subtypeFromActivity: boolean
   /** The linked activity's logged effort, when the demo was planned from one. */
   effortHours: number | null
-  /** The Opportunity (or other record) and Account on the linked activity. */
+  /** The Opportunity (or other record) and Account on the linked activity, or the record picked on the form. */
   crm: DemoCrmContext | null
+  /** The CRM record picked on Plan a Demo for a demo with no activity, with its id. Owner only; null otherwise. */
+  crmLink: DemoCrmLink | null
+  /** Quick discovery: question id → the answer picked (src/shared/demoPlanPage.ts). */
+  discoveryAnswers: Record<string, string>
   /** The ACV of the Opportunity on the linked activity; null when there is none. */
   pipeline: DemoPipeline | null
   /** When the presenter started running the demo and when they ended it (src/shared/demoRun.ts). */
@@ -122,6 +127,14 @@ export interface DemoCrmContext {
   accountName: string | null
   /** The Rep: the owner of the Opportunity (or Deal), as the CRM last gave it. */
   repName: string | null
+  /** The Opportunity's (or Deal's) stage and forecast category, as the CRM last gave them. Null for other records. */
+  salesStage: string | null
+  forecastCategory: string | null
+  amount: number | null
+  /** yyyy-MM-dd */
+  closeDate: string | null
+  /** Where these came from: the linked activity (refreshed nightly) or the record picked on the form. */
+  source: 'activity' | 'demo'
 }
 
 /** Pipeline a demo influenced: the linked activity's Opportunity ACV. */
@@ -231,6 +244,8 @@ export interface DemoActivityLink {
   subtypeId: string | null
   /** The demo already planned from this activity, if any. */
   demoId: string | null
+  /** Everything the left column of Plan a Demo shows about the activity. */
+  details: DemoActivityDetails
 }
 
 /**
@@ -292,6 +307,8 @@ export interface DemoPlanningOptions {
   pains: DemoPain[]
   /** Subtypes of the team's demo types; empty when the team has none or has Subtypes turned off. */
   subtypes: DemoSubtypeOption[]
+  /** Quick discovery: the published products' questions, in product then position order. */
+  discovery: DemoDiscoveryQuestion[]
 }
 
 /** One demo with its plan and the content a presenter prepares from (the run sheet). */

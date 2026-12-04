@@ -32,8 +32,10 @@ function isInternalEmail(email: string, internalDomains: string[]): boolean {
   return !!domain && internalDomains.includes(domain)
 }
 
-function buildEventInput(row: typeof activities.$inferSelect, timeZone: string, internalDomains: string[]): WritebackEventInput {
-  const attendees = Array.isArray(row.attendees) ? (row.attendees as Array<{ name?: string; email?: string }>) : []
+export function buildEventInput(row: typeof activities.$inferSelect, timeZone: string, internalDomains: string[]): WritebackEventInput {
+  // People added on Plan a Demo (addedInImpactIQ) are on the activity only: never invited, never in the event's text.
+  const attendees = (Array.isArray(row.attendees) ? (row.attendees as Array<{ name?: string; email?: string; addedInImpactIQ?: boolean }>) : [])
+    .filter((a) => !a?.addedInImpactIQ)
 
   // Split: internal → real Required attendees (invited); the rest → body text.
   const internal: Array<{ name?: string; email: string }> = []

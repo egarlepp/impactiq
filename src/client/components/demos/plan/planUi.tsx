@@ -1,0 +1,194 @@
+import { useCallback, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { AlertCircle, Check, CheckCircle2, ChevronRight, ChevronsDownUp, ChevronsUpDown, type LucideIcon } from 'lucide-react'
+import { cn } from '../../../lib/utils.js'
+
+// Plan a Demo (v1.530.0): the phases and step cards collapse and expand the
+// same way as the edit forms' sections (components/admin/FormSection.tsx):
+// a chevron that turns down when open, a one-line summary while closed, a
+// status pill and a dashed line above the open body. What is open is kept
+// per person in this browser.
+
+export const THEME_TEXT = 'text-[var(--color-primary-light,#2563eb)] dark:text-[var(--color-primary-dark,#3b82f6)]'
+export const THEME_FILL = 'bg-[var(--color-primary-light,#2563eb)] text-[var(--color-primary-fg-light,#ffffff)] dark:bg-[var(--color-primary-dark,#3b82f6)] dark:text-[var(--color-primary-fg-dark,#ffffff)]'
+export const THEME_BORDER = 'border-[var(--color-primary-light,#2563eb)] dark:border-[var(--color-primary-dark,#3b82f6)]'
+export const THEME_SOFT = 'bg-[color-mix(in_srgb,var(--color-primary-light,#2563eb)_10%,transparent)] dark:bg-[color-mix(in_srgb,var(--color-primary-dark,#3b82f6)_18%,transparent)]'
+export const HINT = 'text-xs text-gray-500 dark:text-gray-400'
+
+/** Where a step stands: every required field filled (done), some (partial), none yet (todo). */
+export type PlanStepState = 'done' | 'partial' | 'todo'
+
+const STORAGE_KEY = 'impactiq.demoPlan.open'
+
+function readStored(): Record<string, boolean> {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY)
+    const parsed: unknown = raw ? JSON.parse(raw) : null
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    return Object.fromEntries(Object.entries(parsed as Record<string, unknown>).filter((e): e is [string, boolean] => typeof e[1] === 'boolean'))
+  } catch {
+    return {}
+  }
+}
+
+export interface PlanOpenState {
+  isOpen: (key: string) => boolean
+  toggle: (key: string) => void
+  /** Opens every key given, leaving the rest as they are. */
+  open: (keys: readonly string[]) => void
+  setAll: (keys: readonly string[], open: boolean) => void
+}
+
+/** Which phases and cards are open. Everything starts closed; the choice is remembered in this browser. */
+export function usePlanOpen(): PlanOpenState {
+  const [state, setState] = useState<Record<string, boolean>>(readStored)
+  const update = useCallback((fn: (prev: Record<string, boolean>) => Record<string, boolean>) => {
+    setState((prev) => {
+      const next = fn(prev)
+      try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)) } catch { /* storage blocked: not remembered */ }
+      return next
+    })
+  }, [])
+  return {
+    isOpen: (key) => state[key] ?? false,
+    toggle: (key) => update((prev) => ({ ...prev, [key]: !(prev[key] ?? false) })),
+    open: (keys) => update((prev) => ({ ...prev, ...Object.fromEntries(keys.map((k) => [k, true])) })),
+    setAll: (keys, open) => update((prev) => ({ ...prev, ...Object.fromEntries(keys.map((k) => [k, open])) })),
+  }
+}
+
+/** The number in a step's circle: a tick once it is done. */
+export function StepDot({ n, state, size = 'md' }: { n: number; state: PlanStepState; size?: 'sm' | 'md' }) {
+  const { t } = useTranslation()
+  const box = size === 'sm' ? 'h-6 w-6 text-[11px]' : 'h-7 w-7 text-xs'
+  return (
+    <span
+      className={cn(
+        'flex shrink-0 items-center justify-center rounded-full font-bold',
+        box,
+        state === 'done' && THEME_FILL,
+        state === 'partial' && cn('border-2 bg-white dark:bg-gray-900', THEME_BORDER, THEME_TEXT),
+        state === 'todo' && 'border-2 border-gray-300 bg-white text-gray-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-400',
+      )}
+    >
+      {state === 'done' ? <Check className="h-3.5 w-3.5" aria-label={t('demos.plan_page.step_done')} /> : n}
+    </span>
+  )
+}
+
+export function StatusPill({ kind, label }: { kind: 'done' | 'missing' | 'muted'; label: string }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium',
+        kind === 'done' && 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300',
+        kind === 'missing' && 'border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300',
+        kind === 'muted' && 'border-gray-200 bg-gray-50 text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300',
+      )}
+    >
+      {kind === 'missing' ? <AlertCircle className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
+      {label}
+    </span>
+  )
+}
+
+/** A phase: its heading opens and closes the two step cards in it. */
+export function PlanPhase({ id, n, title, summary, status, open, onToggle, children }: {
+  id: string
+  n: number
+  title: string
+  summary: string
+  status: { kind: 'done' | 'missing' | 'muted'; label: string }
+  open: boolean
+  onToggle: () => void
+  children: ReactNode
+}) {
+  const bodyId = `demo-plan-phase-${id}`
+  return (
+    <section className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={bodyId}
+        className="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50"
+      >
+        <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-bold', THEME_SOFT, THEME_TEXT)}>{n}</span>
+        <span className="shrink-0 text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</span>
+        <span className={cn('min-w-0 flex-1 truncate text-xs text-gray-500 dark:text-gray-400', open && 'invisible')}>{summary}</span>
+        <StatusPill kind={status.kind} label={status.label} />
+        <ChevronRight className={cn('h-4 w-4 shrink-0 text-gray-400 transition-transform dark:text-gray-500', open && 'rotate-90')} />
+      </button>
+      {open && (
+        <div id={bodyId} className="flex flex-col gap-2 border-t border-dashed border-gray-200 bg-gray-50/60 p-2 dark:border-gray-700 dark:bg-gray-900/30">
+          {children}
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** One step's card inside a phase. */
+export function PlanCard({ id, n, icon: Icon, title, required, summary, state, open, onToggle, children }: {
+  id: string
+  n: number
+  icon: LucideIcon
+  title: string
+  required?: boolean
+  summary: string
+  state: PlanStepState
+  open: boolean
+  onToggle: () => void
+  children: ReactNode
+}) {
+  const { t } = useTranslation()
+  const bodyId = `demo-plan-step-${id}`
+  return (
+    <section id={`demo-plan-${id}`} className={cn('scroll-mt-4 overflow-hidden rounded-lg border bg-white dark:bg-gray-800', open ? THEME_BORDER : 'border-gray-200 dark:border-gray-700')}>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={bodyId}
+        className="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50"
+      >
+        <StepDot n={n} state={state} size="sm" />
+        <span className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
+          <Icon className={cn('h-4 w-4', THEME_TEXT)} />
+          {title}
+          {required && (
+            <>
+              <span className="font-bold text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+              <span className="sr-only">{t('admin.form_sections.required_sr')}</span>
+            </>
+          )}
+        </span>
+        <span className={cn('min-w-0 flex-1 truncate text-xs text-gray-500 dark:text-gray-400', open && 'invisible')}>{summary}</span>
+        <ChevronRight className={cn('h-4 w-4 shrink-0 text-gray-400 transition-transform dark:text-gray-500', open && 'rotate-90')} />
+      </button>
+      {open && (
+        <div id={bodyId} className="border-t border-dashed border-gray-200 px-3 pb-3 pt-3 dark:border-gray-700">
+          {children}
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** Expand all / Collapse all, with the required legend, above the phases. */
+export function PlanToolbar({ onExpand, onCollapse }: { onExpand: () => void; onCollapse: () => void }) {
+  const { t } = useTranslation()
+  const btn = 'inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-[11px] text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800'
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">{t('demos.plan_page.steps_title')}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-[11px] text-gray-500 dark:text-gray-400">
+          <span className="font-bold text-red-600 dark:text-red-400" aria-hidden="true">*</span> {t('admin.form_sections.required_legend')}
+        </span>
+        <button type="button" onClick={onExpand} className={btn}><ChevronsUpDown className="h-3 w-3" />{t('admin.form_sections.expand_all')}</button>
+        <button type="button" onClick={onCollapse} className={btn}><ChevronsDownUp className="h-3 w-3" />{t('admin.form_sections.collapse_all')}</button>
+      </div>
+    </div>
+  )
+}

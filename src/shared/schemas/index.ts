@@ -17,6 +17,8 @@ export const LocationModeSchema = z.enum(['remote', 'onsite'])
 export const AttendeeSchema = z.object({
   name: z.string().optional(),
   email: z.string().optional(),
+  // v1.530.0: added on Plan a Demo; never written to Outlook (src/shared/demoPlanPage.ts).
+  addedInImpactIQ: z.boolean().optional(),
 })
 
 export const CreateActivitySchema = z.object({

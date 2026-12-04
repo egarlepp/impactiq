@@ -365,6 +365,8 @@ describe('a demo planned from an activity', () => {
       userId: ids.rep, teamId: ids.team, activityTypeId: type!.id, title: 'Globex walkthrough', status: 'submitted',
       startDatetime: new Date('2027-02-03T15:00:00.000Z'), endDatetime: new Date('2027-02-03T15:45:00.000Z'), effortHours: '0.75',
       crmWhatId: 'OPP-9', crmWhatType: 'Opportunity', crmWhatName: 'Globex renewal', crmAccountName: 'Globex', crmOppOwnerName: 'Jordan Reyes',
+      salesStage: 'Evaluation', forecastCategory: 'Best Case',
+      attendees: [{ name: 'Priya Raman', email: 'priya@globex.example' }, { name: 'Sam Ortiz', email: 'sam@example.com' }],
     }).returning()
     activityId = activity!.id
   })
@@ -372,8 +374,18 @@ describe('a demo planned from an activity', () => {
   it('offers the activity\'s name, time and length to its owner only', async () => {
     const res = await call<DemoActivityLink>(ids.rep, 'GET', `/activity/${activityId}`)
     expect(res.status).toBe(200)
-    expect(res.json.data).toEqual({
+    expect(res.json.data).toMatchObject({
       activityId, teamId: ids.team, title: 'Globex walkthrough', scheduledStart: '2027-02-03T15:00:00.000Z', meetingMinutes: 45, subtypeId: null, demoId: null,
+    })
+    // Everything the left column shows: the company, the deal's stage and forecast, and who is on the invite,
+    // split by the caller's own email domain while no internal domains are set.
+    expect(res.json.data.details).toMatchObject({
+      typeName: 'Demo', status: 'submitted', effortHours: 0.75, companyName: 'Globex', isPrivateMeeting: false,
+      crm: { type: 'Opportunity', id: 'OPP-9', name: 'Globex renewal', accountName: 'Globex', salesStage: 'Evaluation', forecastCategory: 'Best Case', ownerName: 'Jordan Reyes' },
+      invitees: [
+        { name: 'Priya Raman', email: 'priya@globex.example', internal: false, addedInImpactIQ: false },
+        { name: 'Sam Ortiz', email: 'sam@example.com', internal: true, addedInImpactIQ: false },
+      ],
     })
     expect((await call(ids.leader, 'GET', `/activity/${activityId}`)).status).toBe(404)
     expect((await call(ids.rep, 'GET', '/activity/not-an-id')).status).toBe(404)
@@ -392,9 +404,37 @@ describe('a demo planned from an activity', () => {
     demoId = res.json.data.id
     expect((await call<DemoActivityLink>(ids.rep, 'GET', `/activity/${activityId}`)).json.data.demoId).toBe(demoId)
     // The record the demo is for and the Rep (the Opportunity's owner) come from the linked activity.
-    expect(res.json.data.crm).toEqual({ whatType: 'Opportunity', whatName: 'Globex renewal', accountName: 'Globex', repName: 'Jordan Reyes' })
+    expect(res.json.data.crm).toEqual({
+      whatType: 'Opportunity', whatName: 'Globex renewal', accountName: 'Globex', repName: 'Jordan Reyes',
+      salesStage: 'Evaluation', forecastCategory: 'Best Case', amount: null, closeDate: null, source: 'activity',
+    })
+    // A demo of an activity never keeps a picked CRM record of its own.
+    expect(res.json.data.crmLink).toBeNull()
     const again = await call(ids.rep, 'POST', '/', { teamId: ids.team, title: 'Globex again', productIds: [ids.shield], activityId })
     expect([again.status, again.json.error, again.json.meta['demoId']]).toEqual([409, 'errors.demos.activity_has_demo', demoId])
+  })
+
+  it('adds people picked on the form to the activity only, flagged so Outlook never sees them', async () => {
+    const answerId = crypto.randomUUID()
+    const res = await call<DemoSummary>(ids.rep, 'PATCH', `/${demoId}`, {
+      roles: ['Champion'],
+      customerPeople: [{ name: 'Priya Raman', role: 'Champion', email: 'priya@globex.example' }, { name: 'Lee Chen', role: 'Champion', email: 'lee@globex.example' }],
+      discoveryAnswers: { [answerId]: '  Spreadsheets  ' },
+      // Ignored: a demo of an activity takes its record from the activity.
+      crmLink: { type: 'Account', id: 'ACC-1', name: 'Someone else' },
+    })
+    expect(res.status).toBe(200)
+    expect(res.json.data.discoveryAnswers).toEqual({ [answerId]: 'Spreadsheets' })
+    expect(res.json.data.customerPeople).toContainEqual({ name: 'Lee Chen', role: 'Champion', email: 'lee@globex.example' })
+    expect(res.json.data.crm?.whatName).toBe('Globex renewal')
+    const [row] = await testDb.select({ attendees: schema.activities.attendees }).from(schema.activities).where(eq(schema.activities.id, activityId))
+    expect(row!.attendees).toEqual([
+      { name: 'Priya Raman', email: 'priya@globex.example' },
+      { name: 'Sam Ortiz', email: 'sam@example.com' },
+      { name: 'Lee Chen', email: 'lee@globex.example', addedInImpactIQ: true },
+    ])
+    const link = (await call<DemoActivityLink>(ids.rep, 'GET', `/activity/${activityId}`)).json.data
+    expect(link.details.invitees.at(-1)).toEqual({ name: 'Lee Chen', email: 'lee@globex.example', internal: false, addedInImpactIQ: true })
   })
 
   it('keeps the demo, without its link, when the activity is deleted', async () => {
@@ -402,6 +442,30 @@ describe('a demo planned from an activity', () => {
     const res = await call<DemoDetail>(ids.rep, 'GET', `/${demoId}`)
     expect(res.status).toBe(200)
     expect(res.json.data.activityId).toBeNull()
+  })
+})
+
+describe('a demo for a CRM record picked on the form', () => {
+  it('keeps the record as picked, with its stage and forecast, and sends the id to the owner only', async () => {
+    const crmLink = {
+      type: 'Opportunity', id: 'OPP-77', name: 'Initech platform', accountName: 'Initech',
+      salesStage: 'Evaluation', forecastCategory: 'Best Case', amount: 84000, closeDate: '2027-01-30', ownerName: 'Dana Whitfield',
+    }
+    const res = await call<DemoSummary>(ids.rep, 'POST', '/', { teamId: ids.team, title: 'Initech', productIds: [ids.shield], crmLink })
+    expect(res.status).toBe(201)
+    expect(res.json.data.crmLink).toEqual(crmLink)
+    expect(res.json.data.crm).toEqual({
+      whatType: 'Opportunity', whatName: 'Initech platform', accountName: 'Initech', repName: 'Dana Whitfield',
+      salesStage: 'Evaluation', forecastCategory: 'Best Case', amount: 84000, closeDate: '2027-01-30', source: 'demo',
+    })
+    const id = res.json.data.id
+    const peer = await call<DemoDetail>(ids.peer, 'GET', `/${id}`)
+    if (peer.status === 200) expect(peer.json.data.crmLink).toBeNull()
+    // An Account carries no stage or forecast; clearing the record clears it all.
+    const account = await call<DemoSummary>(ids.rep, 'PATCH', `/${id}`, { crmLink: { type: 'Account', id: 'ACC-5', name: 'Initech', salesStage: 'Ignored' } })
+    expect(account.json.data.crmLink).toMatchObject({ type: 'Account', salesStage: null, forecastCategory: null, amount: null })
+    expect((await call<DemoSummary>(ids.rep, 'PATCH', `/${id}`, { crmLink: null })).json.data.crm).toBeNull()
+    expect((await call(ids.rep, 'PATCH', `/${id}`, { crmLink: { type: 'Campaign', id: 'C-1', name: 'Spring' } })).status).toBe(400)
   })
 })
 
@@ -623,7 +687,10 @@ describe('reviewing a demo and its history', () => {
   it('sends the linked activity\'s hours, CRM names and Project', async () => {
     const d = (await call<DemoDetail>(ids.rep, 'GET', `/${demo.first}`)).json.data
     expect(d.effortHours).toBe(1.5)
-    expect(d.crm).toEqual({ whatType: 'Opportunity', whatName: 'Hooli expansion', accountName: 'Hooli', repName: null })
+    expect(d.crm).toEqual({
+      whatType: 'Opportunity', whatName: 'Hooli expansion', accountName: 'Hooli', repName: null,
+      salesStage: null, forecastCategory: null, amount: null, closeDate: null, source: 'activity',
+    })
     expect(d.project).toMatchObject({ name: 'Hooli POV', status: 'On track' })
     expect(d.activity).toMatchObject({ title: 'Hooli first look', effortHours: 1.5, status: 'submitted' })
     const none = (await call<DemoDetail>(ids.rep, 'GET', `/${demo.unlinked}`)).json.data

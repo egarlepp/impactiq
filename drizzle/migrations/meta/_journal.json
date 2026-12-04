@@ -1492,6 +1492,13 @@
       "when": 1794594800000,
       "tag": "0212_dashboard_pins_per_session",
       "breakpoints": true
+    },
+    {
+      "idx": 213,
+      "version": "7",
+      "when": 1794600000000,
+      "tag": "0213_demo_plan_page",
+      "breakpoints": true
     }
   ]
 }

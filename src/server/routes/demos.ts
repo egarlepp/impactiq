@@ -3,7 +3,7 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import { z } from 'zod'
 import { and, asc, desc, eq, inArray, ne, or, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import { activities, activityNotes, demoCompetitorCards, demoDiscoveryQuestions, demoNotes, demoObjections, demoPainProducts, demoPains, demoProducts, demoRoles, demoSteps, demos, productTeams, products, teamActivityTypes, users } from '../../../drizzle/schema.js'
+import { activities, activityNotes, activityProducts, demoCompetitorCards, demoDiscoveryQuestions, demoNotes, demoObjections, demoPainProducts, demoPains, demoProducts, demoRoles, demoSteps, demos, outlookEvents, productTeams, products, teamActivityTypes, users } from '../../../drizzle/schema.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
 import { requireDemosEnabled } from '../middleware/demos.js'
 import { canSeeDemo, demosAccess, leadsAnyTeam, readableDemoTeams, seesTeamDemos, type DemosAccess } from '../services/demos/access.js'
@@ -23,6 +23,12 @@ import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
 import {
   cleanCustomerPeople, cleanInternalPeople, DEMO_CUSTOMER_PEOPLE_MAX, DEMO_INTERNAL_PEOPLE_MAX, DEMO_PERSON_NAME_MAX, DEMO_PERSON_ROLE_MAX,
 } from '../../shared/demoPeople.js'
+import {
+  cleanDiscoveryAnswers, DEMO_CRM_ID_MAX, DEMO_CRM_TEXT_MAX, DEMO_CRM_TYPES, DEMO_DISCOVERY_ANSWER_MAX, DEMO_DISCOVERY_ANSWERS_MAX,
+  demoCompanyName, isDemoCrmType, isInternalEmail, readAttendees, withAddedAttendees, type DemoActivityDetails, type DemoCrmLink,
+} from '../../shared/demoPlanPage.js'
+import { DEMO_PERSON_EMAIL_MAX } from '../../shared/demoPeople.js'
+import { getOutlookSyncSettings } from '../services/config/integrations.js'
 import { demoTemplatesRouter, readableDemoTemplate } from './demoTemplates.js'
 import { demoLibraryRouter } from './demoLibrary.js'
 import { demoRunRouter } from './demoRun.js'
@@ -76,7 +82,27 @@ const productIds = z.array(uuid).min(1).max(MAX_DEMO_PRODUCTS)
 const meetingMinutes = z.number().int().min(MIN_MEETING_MINUTES).max(MAX_MEETING_MINUTES).nullable()
 const scheduledStart = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v))).nullable()
 const roles = z.array(z.string().max(DEMO_LABEL_MAX)).max(DEMO_ROLES_PER_DEMO_MAX)
-const person = z.object({ name: z.string().max(DEMO_PERSON_NAME_MAX), role: z.string().max(DEMO_PERSON_ROLE_MAX).default('') })
+const person = z.object({
+  name: z.string().max(DEMO_PERSON_NAME_MAX),
+  role: z.string().max(DEMO_PERSON_ROLE_MAX).default(''),
+  email: z.string().trim().max(DEMO_PERSON_EMAIL_MAX).optional(),
+})
+// Quick discovery: question id → the answer picked.
+const discoveryAnswers = z.record(z.string().uuid(), z.string().max(DEMO_DISCOVERY_ANSWER_MAX))
+  .refine((v) => Object.keys(v).length <= DEMO_DISCOVERY_ANSWERS_MAX)
+// The CRM record picked on the form, as the search gave it. Only used on a demo with no activity.
+const crmText = z.string().trim().max(DEMO_CRM_TEXT_MAX).nullable().default(null)
+const crmLink = z.object({
+  type: z.enum(DEMO_CRM_TYPES),
+  id: z.string().trim().min(1).max(DEMO_CRM_ID_MAX),
+  name: z.string().trim().min(1).max(DEMO_CRM_TEXT_MAX),
+  accountName: crmText,
+  salesStage: crmText,
+  forecastCategory: crmText,
+  amount: z.number().finite().min(0).max(1e12).nullable().default(null),
+  closeDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
+  ownerName: crmText,
+}).nullable()
 const customerPeople = z.array(person).max(DEMO_CUSTOMER_PEOPLE_MAX)
 const internalPeople = z.array(person).max(DEMO_INTERNAL_PEOPLE_MAX)
 const expectedOutcomes = z.array(z.enum(EXPECTED_OUTCOME_KEYS)).max(EXPECTED_OUTCOME_KEYS.length)
@@ -110,10 +136,12 @@ const createSchema = z.object({
   outlookEventId: outlookEventId.default(null),
   // With no meeting: put a block for the demo on the caller's own calendar.
   calendarBlock: z.boolean().default(false),
+  discoveryAnswers: discoveryAnswers.default({}),
+  crmLink: crmLink.default(null),
 })
 const patchSchema = z.object({
   title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, customerPeople, internalPeople, expectedOutcomes, expectedOutcomeOther, notes, noteIds, templateId: uuid.nullable(), subtypeId: uuid.nullable(),
-  outlookEventId, calendarBlock: z.boolean(),
+  outlookEventId, calendarBlock: z.boolean(), discoveryAnswers, crmLink,
 }).partial()
 
 // What came of the demo (the Review tab). Every field is optional, so ticking
@@ -191,6 +219,33 @@ function pipelineOf(a: {
   }
 }
 
+/** The demo's columns for a CRM record picked on the form; all empty when none is. */
+function crmColumns(link: DemoCrmLink | null) {
+  return {
+    crmWhatType: link?.type ?? null,
+    crmWhatId: link?.id ?? null,
+    crmWhatName: link?.name ?? null,
+    crmAccountName: link?.accountName ?? null,
+    crmSalesStage: link?.type === 'Opportunity' ? link.salesStage : null,
+    crmForecastCategory: link?.type === 'Opportunity' ? link.forecastCategory : null,
+    crmAmount: link?.type === 'Opportunity' && link.amount !== null ? String(link.amount) : null,
+    crmCloseDate: link?.type === 'Opportunity' ? link.closeDate : null,
+    crmOwnerName: link?.ownerName ?? null,
+  }
+}
+
+/** The CRM record picked on the form for a demo with no activity, read back from its columns. */
+function crmLinkOf(r: DemoRow): DemoCrmLink | null {
+  if (r.activityId || !r.crmWhatId || !r.crmWhatName || !isDemoCrmType(r.crmWhatType)) return null
+  const amount = r.crmAmount === null ? null : Number(r.crmAmount)
+  return {
+    type: r.crmWhatType, id: r.crmWhatId, name: r.crmWhatName, accountName: r.crmAccountName,
+    salesStage: r.crmSalesStage, forecastCategory: r.crmForecastCategory,
+    amount: amount !== null && Number.isFinite(amount) ? amount : null,
+    closeDate: r.crmCloseDate, ownerName: r.crmOwnerName,
+  }
+}
+
 async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary[]> {
   if (rows.length === 0) return []
   const activityIds = rows.flatMap((r) => (r.activityId ? [r.activityId] : []))
@@ -204,6 +259,7 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
       whatId: activities.crmWhatId, acv: activities.acv, repName: activities.crmOppOwnerName,
       isClosed: activities.crmIsClosed, isWon: activities.crmIsWon,
       closeDate: activities.crmOppCloseDate, formCloseDate: activities.oppCloseDate,
+      salesStage: activities.salesStage, forecastCategory: activities.forecastCategory, oppAmount: activities.oppAmount,
     }).from(activities).where(inArray(activities.id, activityIds)),
   ])
   const ownerName = new Map(owners.map((o) => [o.id, o.name]))
@@ -211,6 +267,9 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
   const activity = new Map(linked.filter((a) => a.status === 'submitted' || a.userId === callerId).map((a) => [a.id, a]))
   return rows.map((r) => {
     const a = r.activityId ? activity.get(r.activityId) : undefined
+    const picked = crmLinkOf(r)
+    const onOpp = a?.whatType === 'Opportunity'
+    const amount = a?.oppAmount ? Number(a.oppAmount) : null
     return {
     id: r.id,
     title: r.title,
@@ -244,7 +303,25 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     subtypeName: a?.subtypeName ?? r.subtypeName,
     subtypeFromActivity: !!a?.subtypeName,
     effortHours: a ? Number(a.effortHours) : null,
-    crm: a && (a.whatName || a.accountName) ? { whatType: a.whatType, whatName: a.whatName, accountName: a.accountName, repName: a.whatType === 'Opportunity' ? a.repName : null } : null,
+    crm: a
+      ? (a.whatName || a.accountName
+        ? {
+          whatType: a.whatType, whatName: a.whatName, accountName: a.accountName, repName: onOpp ? a.repName : null,
+          salesStage: onOpp ? a.salesStage : null, forecastCategory: onOpp ? a.forecastCategory : null,
+          amount: onOpp && amount !== null && Number.isFinite(amount) ? amount : null,
+          closeDate: onOpp ? (a.closeDate ?? a.formCloseDate)?.slice(0, 10) ?? null : null,
+          source: 'activity' as const,
+        }
+        : null)
+      : picked
+        ? {
+          whatType: picked.type, whatName: picked.name, accountName: demoCompanyName(picked), repName: picked.type === 'Opportunity' ? picked.ownerName : null,
+          salesStage: picked.salesStage, forecastCategory: picked.forecastCategory, amount: picked.amount, closeDate: picked.closeDate, source: 'demo' as const,
+        }
+        : null,
+    // The record's id goes only to the owner, whose form keeps it.
+    crmLink: r.userId === callerId ? picked : null,
+    discoveryAnswers: cleanDiscoveryAnswers(r.discoveryAnswers),
     pipeline: a ? pipelineOf(a) : null,
     runStartedAt: r.runStartedAt ? r.runStartedAt.toISOString() : null,
     runEndedAt: r.runEndedAt ? r.runEndedAt.toISOString() : null,
@@ -302,7 +379,7 @@ demosRouter.get('/options', async (req, res) => {
     .where(and(eq(productTeams.teamId, teamId.data), eq(products.demoStatus, 'published')))
     .orderBy(asc(products.name))
   const ids = productRows.map((p) => p.id)
-  const [stepRows, roleRows, painRows, painLinks, subtypes] = await Promise.all([
+  const [stepRows, roleRows, painRows, painLinks, subtypes, discoveryRows] = await Promise.all([
     ids.length === 0 ? [] : db.select({
       id: demoSteps.id, productId: demoSteps.productId, position: demoSteps.position, title: demoSteps.title,
       durationMinutes: demoSteps.durationMinutes, optional: demoSteps.optional, role: demoSteps.role,
@@ -311,6 +388,8 @@ demosRouter.get('/options', async (req, res) => {
     db.select().from(demoPains),
     db.select().from(demoPainProducts),
     demoSubtypesForTeam(teamId.data),
+    ids.length === 0 ? [] : db.select().from(demoDiscoveryQuestions).where(inArray(demoDiscoveryQuestions.productId, ids))
+      .orderBy(asc(demoDiscoveryQuestions.position)),
   ])
   const linked = new Map<string, string[]>()
   for (const l of painLinks) linked.set(l.painId, [...(linked.get(l.painId) ?? []), l.productId])
@@ -322,6 +401,7 @@ demosRouter.get('/options', async (req, res) => {
       productIds: p.allProducts ? [] : linked.get(p.id) ?? [], updatedAt: p.updatedAt.toISOString(),
     })),
     subtypes,
+    discovery: discoveryRows.map((q): DemoDiscoveryQuestion => ({ ...q, updatedAt: q.updatedAt.toISOString() })),
   }
   res.json({ data, error: null, meta: {} })
 })
@@ -405,11 +485,60 @@ demosRouter.get('/activity/:activityId', async (req, res) => {
   if (!id.success) { res.status(404).json(notFound); return }
   const [activity] = await db.select({
     id: activities.id, userId: activities.userId, teamId: activities.teamId, title: activities.title,
-    start: activities.startDatetime, end: activities.endDatetime, subtypeId: activities.subtypeId,
-  }).from(activities).where(eq(activities.id, id.data)).limit(1)
+    start: activities.startDatetime, end: activities.endDatetime, subtypeId: activities.subtypeId, subtypeName: activities.subtypeName,
+    status: activities.status, effortHours: activities.effortHours, notes: activities.notes, isPrivateMeeting: activities.isPrivateMeeting,
+    outlookEventId: activities.outlookEventId, meetingOwner: activities.meetingOwner, attendees: activities.attendees,
+    whatType: activities.crmWhatType, whatId: activities.crmWhatId, whatName: activities.crmWhatName, accountName: activities.crmAccountName,
+    salesStage: activities.salesStage, forecastCategory: activities.forecastCategory, oppAmount: activities.oppAmount,
+    closeDate: activities.crmOppCloseDate, formCloseDate: activities.oppCloseDate, repName: activities.crmOppOwnerName,
+    typeName: teamActivityTypes.name, typeColor: teamActivityTypes.color,
+  }).from(activities)
+    .leftJoin(teamActivityTypes, eq(teamActivityTypes.id, activities.activityTypeId))
+    .where(eq(activities.id, id.data)).limit(1)
   // Someone else's activity answers the same as one that does not exist.
   if (!activity || activity.userId !== req.user!.id) { res.status(404).json(notFound); return }
-  const [existing] = await db.select({ id: demos.id }).from(demos).where(eq(demos.activityId, activity.id)).limit(1)
+  const [[existing], productRows, [meeting], internalDomains] = await Promise.all([
+    db.select({ id: demos.id }).from(demos).where(eq(demos.activityId, activity.id)).limit(1),
+    db.select({ id: products.id, name: products.name }).from(activityProducts)
+      .innerJoin(products, eq(products.id, activityProducts.productId))
+      .where(eq(activityProducts.activityId, activity.id)),
+    activity.outlookEventId
+      ? db.select({ subject: outlookEvents.subject }).from(outlookEvents)
+        .where(and(eq(outlookEvents.userId, activity.userId), eq(outlookEvents.id, activity.outlookEventId))).limit(1)
+      : Promise.resolve([] as { subject: string | null }[]),
+    demoInternalDomains(req.user!.email),
+  ])
+  const onOpp = activity.whatType === 'Opportunity'
+  const amount = activity.oppAmount === null ? null : Number(activity.oppAmount)
+  const crm: DemoCrmLink | null = activity.whatId && activity.whatName && isDemoCrmType(activity.whatType)
+    ? {
+      type: activity.whatType, id: activity.whatId, name: activity.whatName, accountName: activity.accountName,
+      salesStage: onOpp ? activity.salesStage : null, forecastCategory: onOpp ? activity.forecastCategory : null,
+      amount: onOpp && amount !== null && Number.isFinite(amount) ? amount : null,
+      closeDate: onOpp ? (activity.closeDate ?? activity.formCloseDate)?.slice(0, 10) ?? null : null,
+      ownerName: onOpp ? activity.repName : null,
+    }
+    : null
+  const privateMeeting = !!activity.isPrivateMeeting
+  const details: DemoActivityDetails = {
+    typeName: activity.typeName, typeColor: activity.typeColor, status: activity.status,
+    subtypeName: activity.subtypeName,
+    start: activity.start.toISOString(), end: activity.end.toISOString(), effortHours: Number(activity.effortHours),
+    // A private meeting's subject is never sent (CLAUDE.md §7).
+    meetingSubject: privateMeeting || !activity.outlookEventId ? null : meeting?.subject ?? activity.title,
+    isPrivateMeeting: privateMeeting,
+    meetingOwner: activity.meetingOwner,
+    crm,
+    companyName: demoCompanyName(crm) ?? activity.accountName,
+    products: productRows,
+    invitees: readAttendees(activity.attendees).map((a) => ({
+      name: a.name ?? a.email ?? '',
+      email: a.email ?? null,
+      internal: isInternalEmail(a.email, internalDomains),
+      addedInImpactIQ: !!a.addedInImpactIQ,
+    })),
+    notes: activity.notes ?? '',
+  }
   const data: DemoActivityLink = {
     activityId: activity.id,
     teamId: activity.teamId,
@@ -418,9 +547,32 @@ demosRouter.get('/activity/:activityId', async (req, res) => {
     meetingMinutes: meetingMinutesBetween(activity.start, activity.end),
     subtypeId: activity.subtypeId,
     demoId: existing?.id ?? null,
+    details,
   }
   res.json({ data, error: null, meta: {} })
 })
+
+/** Email domains counted as ours: Admin's Outlook internal domains, else the caller's own (as Outlook write-back does). */
+async function demoInternalDomains(callerEmail: string | null | undefined): Promise<string[]> {
+  const { internalEmailDomains } = await getOutlookSyncSettings()
+  if (internalEmailDomains.length > 0) return internalEmailDomains
+  const at = (callerEmail ?? '').lastIndexOf('@')
+  return at > 0 ? [callerEmail!.slice(at + 1).toLowerCase()] : []
+}
+
+/**
+ * People added on Plan a Demo go on the demo's activity as attendees marked
+ * addedInImpactIQ: never on the Outlook meeting, and nobody is emailed.
+ */
+async function addPeopleToActivity(activityId: string, people: readonly { name: string; email?: string }[]): Promise<void> {
+  if (people.length === 0) return
+  const [a] = await db.select({ attendees: activities.attendees }).from(activities).where(eq(activities.id, activityId)).limit(1)
+  if (!a) return
+  const before = readAttendees(a.attendees)
+  const next = withAddedAttendees(a.attendees, people)
+  if (next.length === before.length) return
+  await db.update(activities).set({ attendees: next, updatedAt: new Date() }).where(eq(activities.id, activityId))
+}
 
 // POST /api/demos — plan a demo for one of the caller's teams.
 demosRouter.post('/', async (req, res) => {
@@ -483,6 +635,9 @@ demosRouter.post('/', async (req, res) => {
       templateName: template?.name ?? null,
       subtypeId: subtype?.id ?? null,
       subtypeName: subtype?.name ?? null,
+      discoveryAnswers: cleanDiscoveryAnswers(body.discoveryAnswers),
+      // A demo planned from an activity reads the activity's CRM record instead.
+      ...crmColumns(body.activityId ? null : body.crmLink),
     }).returning()
     await tx.insert(demoProducts).values(ids.map((productId, position) => ({ demoId: created!.id, productId, position })))
     if (attach.length > 0) await tx.insert(demoNotes).values(attach.map((noteId, position) => ({ demoId: created!.id, noteId, position })))
@@ -501,6 +656,7 @@ demosRouter.post('/', async (req, res) => {
       }
     }
   }
+  if (body.activityId) await addPeopleToActivity(body.activityId, [...cleanCustomerPeople(body.customerPeople, cleanDemoRoles(body.roles)), ...cleanInternalPeople(body.internalPeople)])
   await emitDemoEvent('demo.planned', row.id)
   const [summary] = await summarize([row], req.user!.id)
   res.status(201).json({ data: summary, error: null, meta: calendar ? { calendar } : {} })
@@ -823,9 +979,12 @@ demosRouter.patch('/:id', async (req, res) => {
     templateName: body.templateId === undefined ? undefined : template?.name ?? null,
     subtypeId: subtype === undefined ? undefined : subtype?.id ?? null,
     subtypeName: subtype === undefined ? undefined : subtype?.name ?? null,
+    discoveryAnswers: body.discoveryAnswers === undefined ? undefined : cleanDiscoveryAnswers(body.discoveryAnswers),
   })
+  // The CRM record picked on the form; a demo planned from an activity keeps reading the activity's.
+  const crmChange = body.crmLink === undefined || row.activityId ? {} : crmColumns(body.crmLink)
   let updated = await db.transaction(async (tx) => {
-    const [next] = await tx.update(demos).set({ ...changes, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()
+    const [next] = await tx.update(demos).set({ ...changes, ...crmChange, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()
     if (nextProducts) {
       await tx.delete(demoProducts).where(eq(demoProducts.demoId, row.id))
       await tx.insert(demoProducts).values(nextProducts.map((productId, position) => ({ demoId: row.id, productId, position })))
@@ -850,6 +1009,9 @@ demosRouter.patch('/:id', async (req, res) => {
         updated = next!
       }
     }
+  }
+  if (row.activityId && (body.customerPeople !== undefined || body.internalPeople !== undefined)) {
+    await addPeopleToActivity(row.activityId, [...cleanCustomerPeople(updated.customerPeople, updated.roles), ...cleanInternalPeople(updated.internalPeople)])
   }
   const [summary] = await summarize([updated], req.user!.id)
   res.json({ data: summary, error: null, meta: calendar ? { calendar } : {} })
