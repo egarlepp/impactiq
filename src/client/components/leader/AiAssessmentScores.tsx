@@ -143,7 +143,7 @@ export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberI
         </div>
       )}
 
-      <KpiGrid className="xl:grid-cols-4">
+      <KpiGrid>
         <KpiCard label={t('leader.ai_assessments.kpi_scored')} value={current.scoredCount} sub={t('leader.ai_assessments.kpi_scored_hint', { count: current.people.length })} Icon={Hash} color="indigo" />
         <KpiCard label={t('leader.ai_assessments.kpi_zeroed')} value={current.avgZeroed === null ? '—' : current.avgZeroed} sub={t('leader.ai_assessments.kpi_zeroed_hint')} Icon={Gauge} color="violet" />
         <KpiCard label={t('leader.ai_assessments.kpi_observed')} value={current.avgObserved === null ? '—' : current.avgObserved} sub={t('leader.ai_assessments.kpi_observed_hint')} Icon={Eye} color="emerald" />

@@ -60,7 +60,7 @@ export function LoggingLag({ teamId, weeksBack, productIds = [], userId, memberI
 
   return (
     <div className="flex flex-col gap-4">
-      <KpiGrid className="xl:grid-cols-4">
+      <KpiGrid>
         <KpiCard label={t('leader.kpi.avg_lag')} value={fmtDays(currentAvg)} Icon={Hourglass} color="indigo">
           {compareMode !== 'off' && priorAvg !== null && <TrendChip current={currentAvg} prior={priorAvg} mode={compareMode} invertColors />}
         </KpiCard>

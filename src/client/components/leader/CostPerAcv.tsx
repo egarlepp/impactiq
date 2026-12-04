@@ -165,7 +165,7 @@ export function CostPerAcv({ teamId, weeksBack, userId, memberIds, acv = [], sta
           const hoursSum = data.reduce((s, r) => s + Number(r.hours), 0)
           const flagged = data.filter((r) => r.costPerAcvPct !== null && r.costPerAcvPct > HIGH_COST_PCT).length
           return (
-            <KpiGrid className="xl:grid-cols-4">
+            <KpiGrid>
               <KpiCard label={t('leader.kpi.total_cost')} value={fmtCurrency(toDisplay(costSum), displayCurrency)} Icon={DollarSign} color="rose" />
               {acvSum !== null
                 ? <KpiCard label={t('leader.kpi.total_acv')} value={fmtCurrency(toDisplay(acvSum), displayCurrency)} sub={acvSum > 0 ? t('leader.kpi.cost_pct_of_acv', { pct: ((costSum / acvSum) * 100).toFixed(1) }) : undefined} Icon={TrendingUp} color="emerald" />

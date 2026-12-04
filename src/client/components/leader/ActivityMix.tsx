@@ -97,7 +97,7 @@ export function ActivityMix({ teamId, weeksBack, productIds = [], userId, member
 
   return (
     <div className="flex flex-col gap-4">
-      <KpiGrid className="xl:grid-cols-4">
+      <KpiGrid>
         <KpiCard label={t('leader.kpi.total_hours')} value={`${grandTotal.toFixed(1)}h`} Icon={Clock} color="indigo">
           {compareMode !== 'off' && priorTotal !== null && <TrendChip current={grandTotal} prior={priorTotal} mode={compareMode} />}
         </KpiCard>

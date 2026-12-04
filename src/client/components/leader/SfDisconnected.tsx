@@ -116,7 +116,7 @@ export function SfDisconnected({ teamId, memberIds = [] }: Props) {
 
       {rows && rows.length > 0 && (
         <>
-        <KpiGrid className="xl:grid-cols-4">
+        <KpiGrid>
           <KpiCard label={t('leader.kpi.activities_affected')} value={String(rows.length)} Icon={Unlink} color="rose" />
           <KpiCard label={t('leader.kpi.broken_links')} value={String(rows.reduce((s, r) => s + r.brokenLinks.length, 0))} Icon={Link2Off} color="orange" />
           <KpiCard label={t('leader.kpi.people_affected')} value={String(new Set(rows.map((r) => r.ownerId)).size)} Icon={Users} color="sky" />

@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.528.0',
+    date: '2026-12-04',
+    highlights: [
+      { category: 'improvement', text: 'Pinned dashboard tabs last until you sign out. Favorites and Recent dashboards stay.' },
+      { category: 'improvement', text: 'Dashboard metric cards stretch to fill the width of the page at any window size.' },
+      { category: 'improvement', text: 'Each category card on the Dashboard home shows its icon large and faint behind it, like the App Health tiles.' },
+    ],
+  },
+  {
     version: '1.527.0',
     date: '2026-12-04',
     highlights: [

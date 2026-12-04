@@ -121,7 +121,7 @@ export function ClosedLostReview({ teamId, weeksBack, productIds = [], memberIds
 
       {rows && rows.length > 0 && (
         <>
-        <KpiGrid className="xl:grid-cols-4">
+        <KpiGrid>
           <KpiCard label={t('leader.kpi.opportunities_to_review')} value={String(rows.filter((r) => !r.dismissed).length)} Icon={SearchX} color="rose" />
           <KpiCard label={t('leader.kpi.amount')} value={fmtCurrency(rows.reduce((s, r) => s + Number(r.amount ?? 0), 0))} Icon={DollarSign} color="emerald" />
           <KpiCard label={t('leader.kpi.linked_activities')} value={String(rows.reduce((s, r) => s + r.activityCount, 0))} Icon={ListChecks} color="sky" />

@@ -168,7 +168,7 @@ export function ActivityBreakdown({ teamId, weeksBack = 4, productIds = [], user
 
   return (
     <div className="flex flex-col gap-4">
-        <KpiGrid className="xl:grid-cols-4">
+        <KpiGrid>
           <KpiCard label={t('leader.kpi.total_hours')} value={`${totalHours.toFixed(1)}h`} Icon={Clock} color="indigo">
             {compareMode !== 'off' && <TrendChip current={totalHours} prior={priorTotal} mode={compareMode} />}
           </KpiCard>

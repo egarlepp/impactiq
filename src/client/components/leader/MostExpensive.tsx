@@ -101,7 +101,7 @@ export function MostExpensive({ weeksBack, stages = [], forecast = [], acv = [],
 
       {rows && rows.length > 0 && (
         <>
-          <KpiGrid className="xl:grid-cols-4">
+          <KpiGrid>
             <KpiCard label={t('leader.kpi.total_cost')} value={fmtCurrency(totalCost)} sub={t('leader.kpi.top_n_scope', { count: ranked.length, scope: scopeLabel })} Icon={DollarSign} color="rose" />
             <KpiCard label={t('leader.kpi.most_expensive')} value={fmtCurrency(ranked[0]!.cost)} sub={ranked[0]!.name ?? ranked[0]!.id} Icon={Trophy} color="amber" />
             <KpiCard label={t('leader.kpi.activities')} value={String(totalActivities)} Icon={ListChecks} color="sky" />

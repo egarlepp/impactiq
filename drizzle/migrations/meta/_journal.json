@@ -1485,6 +1485,13 @@
       "when": 1794508400000,
       "tag": "0211_dashboard_nav_prefs",
       "breakpoints": true
+    },
+    {
+      "idx": 212,
+      "version": "7",
+      "when": 1794594800000,
+      "tag": "0212_dashboard_pins_per_session",
+      "breakpoints": true
     }
   ]
 }
