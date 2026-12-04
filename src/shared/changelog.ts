@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.525.1',
+    date: '2026-12-04',
+    highlights: [
+      { category: 'improvement', text: 'Scheduling: the weekend, week start, hours and refresh buttons are now one compact group of icon-only buttons, with their names on hover.' },
+      { category: 'improvement', text: 'Activities: the five icon buttons beside Weekly capacity sit closer together in the same compact group.' },
+    ],
+  },
+  {
     version: '1.525.0',
     date: '2026-12-03',
     highlights: [

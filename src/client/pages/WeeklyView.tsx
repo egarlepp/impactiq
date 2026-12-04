@@ -977,17 +977,17 @@ export default function WeeklyView() {
                     otherMeetingHours={otherMeetingHours}
                   />
                 </div>
-                {/* Toolbar cluster: six icon-only toggles flush against
-                    each other, ordered so the most-used (Show Non-Activities,
+                {/* Toolbar cluster: five icon-only toggles in one compact
+                    bordered group (v1.525.1, like Scheduling's), ordered so the most-used (Show Non-Activities,
                     the attendee filter, sort) sit leftmost. Each remembers its
                     state across refresh + login/logout via localStorage
                     above. */}
-                <div className="flex shrink-0 items-center gap-0">
+                <div className="flex shrink-0 items-center gap-0.5 rounded-md border border-gray-200 bg-white p-0.5 dark:border-gray-700 dark:bg-gray-900">
                   <Button
                     variant="ghost"
                     size="icon"
                     onClick={() => setShowNonActivities((v) => !v)}
-                    className={showNonActivities ? 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/50 dark:text-blue-200 dark:hover:bg-blue-900/50' : undefined}
+                    className={cn('h-6 w-6 rounded', showNonActivities && 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/50 dark:text-blue-200 dark:hover:bg-blue-900/50')}
                     aria-pressed={showNonActivities}
                     title={t('activity.non_activity.toggle', 'Show Non-Activities')}
                     aria-label={t('activity.non_activity.toggle', 'Show Non-Activities')}
@@ -1012,13 +1012,11 @@ export default function WeeklyView() {
                       ? t('activity.attendee_filter.hint_required', 'Showing meetings where you are Required only (click to show all)')
                       : t('activity.attendee_filter.hint_all', 'Showing all Required/Optional meetings (click to show Optional only)')}
                     aria-label={t('activity.attendee_filter.hint', 'Filter unapproved meetings by whether you are Required or Optional')}
-                    className={
-                      myAttendeeFilter === 'optional'
-                        ? 'text-blue-600 dark:text-blue-400'
-                        : myAttendeeFilter === 'required'
-                        ? 'text-amber-600 dark:text-amber-400'
-                        : undefined
-                    }
+                    className={cn(
+                      'h-6 w-6 rounded',
+                      myAttendeeFilter === 'optional' && 'text-blue-600 dark:text-blue-400',
+                      myAttendeeFilter === 'required' && 'text-amber-600 dark:text-amber-400',
+                    )}
                   >
                     {myAttendeeFilter === 'optional' ? (
                       <UserPlus className="h-3.5 w-3.5" />
@@ -1035,6 +1033,7 @@ export default function WeeklyView() {
                     variant="ghost"
                     size="icon"
                     onClick={() => setDayAsc((v) => !v)}
+                    className="h-6 w-6 rounded"
                     title={dayAsc
                       ? t('activity.sort_ascending_active', 'Sort: latest first (click to switch)')
                       : t('activity.sort_descending_active', 'Sort: earliest first (click to switch)')}
@@ -1049,6 +1048,7 @@ export default function WeeklyView() {
                     variant="ghost"
                     size="icon"
                     onClick={() => (collapsedDays.size === 0 ? collapseAll() : expandAll())}
+                    className="h-6 w-6 rounded"
                     title={collapsedDays.size === 0 ? t('activity.collapse_all') : t('activity.expand_all')}
                     aria-label={collapsedDays.size === 0 ? t('activity.collapse_all') : t('activity.expand_all')}
                   >
@@ -1060,7 +1060,7 @@ export default function WeeklyView() {
                     variant="ghost"
                     size="icon"
                     onClick={() => setCompactApproved((v) => !v)}
-                    className={compactApproved ? 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/50 dark:text-blue-200 dark:hover:bg-blue-900/50' : undefined}
+                    className={cn('h-6 w-6 rounded', compactApproved && 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/50 dark:text-blue-200 dark:hover:bg-blue-900/50')}
                     aria-pressed={compactApproved}
                     title={t('activity.compact_approved_tooltip', 'Compact Approved Activity Cards')}
                     aria-label={t('activity.compact_approved_tooltip', 'Compact Approved Activity Cards')}
