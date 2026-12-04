@@ -2,7 +2,7 @@
 
 This document is the integration contract for external orchestration engines (n8n, Zapier, internal scripts, future automations) and any consumer that talks to ImpactIQ over HTTP.
 
-The endpoint tables at the bottom of this file are **generated**: re-run `node scripts/gen-api-routes.mjs` after every route change and inline the output below the `## Endpoint inventory` heading.
+The endpoint tables at the bottom of this file are **generated**: re-run `node scripts/gen-api-routes.mjs --write` after every route change. It reads every route file under `src/server/routes/`, subfolders included, and rewrites the block under `## Endpoint inventory`.
 
 ---
 
@@ -138,21 +138,29 @@ The API is **unversioned**. Breaking changes will be communicated via the CHANGE
 
 ## Endpoint inventory
 
-> The tables below are auto-generated from `src/server/routes/*.ts`. Re-run `node scripts/gen-api-routes.mjs` after route changes.
+> The tables below are auto-generated from `src/server/routes/` (subfolders included) and `src/server/index.ts`. Re-run `node scripts/gen-api-routes.mjs --write` after route changes. The Auth column names the strongest check in front of a route: `app-admin`, `admin`, `role: …`, `dashboard: …`, `playbooks`, `setup-token`, `api-key`, `signed` (a signed webhook), `session`, or `public`. Finer rules inside a handler (team scope, ownership) are not shown.
 
 <!-- BEGIN AUTOGEN -->
 
-Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
+Total endpoints: **714**. Source: `node scripts/gen-api-routes.mjs --write`.
 
-## `activities.ts` (17 endpoints)
+## `index.ts` (3 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/health` | public |
+| GET | `/public/theme-logo/:themeId/:variant.png` | public |
+| GET | `/ready` | public |
+
+## `routes/activities.ts` (18 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
 | GET | `/api/activities` | session |
 | POST | `/api/activities` | session |
+| DELETE | `/api/activities/:id` | session |
 | GET | `/api/activities/:id` | session |
 | PATCH | `/api/activities/:id` | session |
-| DELETE | `/api/activities/:id` | session |
 | POST | `/api/activities/:id/resync` | session |
 | GET | `/api/activities/:id/sync-audit` | session |
 | GET | `/api/activities/account-drill` | session |
@@ -160,71 +168,221 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | GET | `/api/activities/eval-fields` | session |
 | POST | `/api/activities/import` | session |
 | GET | `/api/activities/month-heatmap` | session |
-| GET | `/api/activities/outlook-deleted` | session |
 | DELETE | `/api/activities/outlook-deleted` | session |
+| GET | `/api/activities/outlook-deleted` | session |
 | POST | `/api/activities/outlook-deleted/keep` | session |
-| POST | `/api/activities/relink-opportunity` | role: 'leader', 'admin' |
+| POST | `/api/activities/relink-opportunity` | role: leader,admin |
+| GET | `/api/activities/search` | session |
 | GET | `/api/activities/sf-extras/:typeId` | session |
 
-## `admin.ts` (261 endpoints)
+## `routes/activityLogApi.ts` (2 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
-| POST | `/api/admin/activities/:id/retry-sync` | app-admin |
-| POST | `/api/admin/activities/import` | session |
-| POST | `/api/admin/activities/retry-sync-batch` | app-admin |
-| GET | `/api/admin/activity-health` | app-admin |
-| PATCH | `/api/admin/activity-health/:id` | app-admin |
+| POST | `/api/v1/activities/log` | api-key |
+| GET | `/api/v1/activities/subtypes` | api-key |
+
+## `routes/admin.ts` (2 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/fiscal-year` | admin |
+| GET | `/api/admin/maintenance-window` | admin |
+
+## `routes/admin/activityTypes.ts` (22 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/activity-types` | app-admin |
+| POST | `/api/admin/activity-types` | app-admin |
+| DELETE | `/api/admin/activity-types/:typeId` | app-admin |
+| PATCH | `/api/admin/activity-types/:typeId` | app-admin |
+| GET | `/api/admin/teams/:teamId/activity-types` | admin |
+| POST | `/api/admin/teams/:teamId/activity-types` | admin |
+| DELETE | `/api/admin/teams/:teamId/activity-types/:typeId` | admin |
+| PATCH | `/api/admin/teams/:teamId/activity-types/:typeId` | admin |
+| GET | `/api/admin/teams/:teamId/activity-types/:typeId/sf-extras` | admin |
+| POST | `/api/admin/teams/:teamId/activity-types/:typeId/sf-extras` | admin |
+| DELETE | `/api/admin/teams/:teamId/activity-types/:typeId/sf-extras/:extraId` | admin |
+| PATCH | `/api/admin/teams/:teamId/activity-types/:typeId/sf-extras/:extraId` | admin |
+| GET | `/api/admin/teams/:teamId/activity-types/:typeId/subtypes` | admin |
+| POST | `/api/admin/teams/:teamId/activity-types/:typeId/subtypes` | admin |
+| DELETE | `/api/admin/teams/:teamId/activity-types/:typeId/subtypes/:subtypeId` | admin |
+| PATCH | `/api/admin/teams/:teamId/activity-types/:typeId/subtypes/:subtypeId` | admin |
+| GET | `/api/admin/teams/:teamId/activity-types/export` | admin |
+| POST | `/api/admin/teams/:teamId/activity-types/import/apply` | admin |
+| POST | `/api/admin/teams/:teamId/activity-types/import/preview` | admin |
+| PATCH | `/api/admin/teams/:teamId/guide-distinctions` | admin |
+| POST | `/api/admin/teams/:teamId/seed-guide-content` | admin |
+| PATCH | `/api/admin/teams/:teamId/subtypes-enabled` | admin |
+
+## `routes/admin/aiAssessments.ts` (6 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| POST | `/api/admin/teams/:teamId/ai-assessment-assignments` | admin |
+| DELETE | `/api/admin/teams/:teamId/ai-assessment-assignments/:assignmentId` | admin |
+| GET | `/api/admin/teams/:teamId/ai-assessments` | admin |
+| POST | `/api/admin/teams/:teamId/ai-assessments` | admin |
+| DELETE | `/api/admin/teams/:teamId/ai-assessments/:assessmentId` | admin |
+| PATCH | `/api/admin/teams/:teamId/ai-assessments/:assessmentId` | admin |
+
+## `routes/admin/aiNotes.ts` (7 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| PUT | `/api/admin/teams/:teamId/ai-note-profile-default` | admin |
+| GET | `/api/admin/teams/:teamId/ai-note-profiles` | admin |
+| POST | `/api/admin/teams/:teamId/ai-note-profiles` | admin |
+| DELETE | `/api/admin/teams/:teamId/ai-note-profiles/:profileId` | admin |
+| PUT | `/api/admin/teams/:teamId/ai-note-profiles/:profileId` | admin |
+| GET | `/api/admin/teams/:teamId/ai-notes` | admin |
+| PUT | `/api/admin/teams/:teamId/ai-notes` | admin |
+
+## `routes/admin/alignment.ts` (5 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/sales-team-alignment/roster` | admin |
+| POST | `/api/admin/salesforce/sync-users` | app-admin |
+| GET | `/api/admin/sf-users` | admin |
+| GET | `/api/admin/users/:userId/sf-alignment` | admin |
+| PUT | `/api/admin/users/:userId/sf-alignment` | admin |
+
+## `routes/admin/calendars.ts` (16 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| DELETE | `/api/admin/demo-data` | app-admin |
+| POST | `/api/admin/demo-data/generate` | app-admin |
+| POST | `/api/admin/demo-data/reseed` | app-admin |
+| GET | `/api/admin/demo-data/status` | app-admin |
+| GET | `/api/admin/holiday-calendars` | app-admin |
+| POST | `/api/admin/holiday-calendars` | app-admin |
+| DELETE | `/api/admin/holiday-calendars/:id` | app-admin |
+| GET | `/api/admin/holiday-calendars/:id/dates` | app-admin |
+| POST | `/api/admin/holiday-calendars/:id/dates` | app-admin |
+| DELETE | `/api/admin/holiday-calendars/:id/dates/:dateId` | app-admin |
+| POST | `/api/admin/holiday-calendars/:id/refresh` | app-admin |
+| GET | `/api/admin/holiday-calendars/assignments` | app-admin |
+| PUT | `/api/admin/holiday-calendars/assignments/:userId` | app-admin |
+| POST | `/api/admin/holiday-calendars/refresh` | app-admin |
+| GET | `/api/admin/teams/:teamId/holiday-calendars` | app-admin |
+| PUT | `/api/admin/teams/:teamId/holiday-calendars` | app-admin |
+
+## `routes/admin/capacityCost.ts` (24 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/capacity-groups` | app-admin |
+| POST | `/api/admin/capacity-groups` | app-admin |
+| DELETE | `/api/admin/capacity-groups/:groupId` | app-admin |
+| PATCH | `/api/admin/capacity-groups/:groupId` | app-admin |
+| DELETE | `/api/admin/capacity-groups/:groupId/teams/:teamId` | app-admin |
+| POST | `/api/admin/capacity-groups/:groupId/teams/:teamId` | app-admin |
+| GET | `/api/admin/capacity-user-overrides` | app-admin |
+| POST | `/api/admin/capacity-user-overrides` | app-admin |
+| DELETE | `/api/admin/capacity-user-overrides/:id` | app-admin |
+| PATCH | `/api/admin/capacity-user-overrides/:id` | app-admin |
+| GET | `/api/admin/capacity/effective` | app-admin |
+| GET | `/api/admin/cost-groups` | app-admin |
+| POST | `/api/admin/cost-groups` | app-admin |
+| DELETE | `/api/admin/cost-groups/:groupId` | app-admin |
+| PATCH | `/api/admin/cost-groups/:groupId` | app-admin |
+| DELETE | `/api/admin/cost-groups/:groupId/teams/:teamId` | app-admin |
+| POST | `/api/admin/cost-groups/:groupId/teams/:teamId` | app-admin |
+| GET | `/api/admin/cost-user-overrides` | app-admin |
+| POST | `/api/admin/cost-user-overrides` | app-admin |
+| DELETE | `/api/admin/cost-user-overrides/:id` | app-admin |
+| PATCH | `/api/admin/cost-user-overrides/:id` | app-admin |
+| GET | `/api/admin/cost/effective` | app-admin |
+| GET | `/api/admin/fx-rates` | app-admin |
+| POST | `/api/admin/fx-rates/refresh` | app-admin |
+
+## `routes/admin/catalog.ts` (10 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
 | GET | `/api/admin/activity-templates` | app-admin |
 | POST | `/api/admin/activity-templates` | app-admin |
 | DELETE | `/api/admin/activity-templates/:id` | app-admin |
 | PATCH | `/api/admin/activity-templates/:id` | app-admin |
 | POST | `/api/admin/activity-templates/:id/clone` | app-admin |
-| GET | `/api/admin/activity-types` | app-admin |
-| POST | `/api/admin/activity-types` | app-admin |
-| PATCH | `/api/admin/activity-types/:typeId` | app-admin |
-| DELETE | `/api/admin/activity-types/:typeId` | app-admin |
-| GET | `/api/admin/audit` | app-admin |
-| GET | `/api/admin/audit/summary` | app-admin |
-| GET | `/api/admin/auth-policy` | app-admin |
-| PUT | `/api/admin/auth-policy` | app-admin |
-| GET | `/api/admin/capacity-groups` | app-admin |
-| POST | `/api/admin/capacity-groups` | app-admin |
-| PATCH | `/api/admin/capacity-groups/:groupId` | app-admin |
-| DELETE | `/api/admin/capacity-groups/:groupId` | app-admin |
-| POST | `/api/admin/capacity-groups/:groupId/teams/:teamId` | app-admin |
-| DELETE | `/api/admin/capacity-groups/:groupId/teams/:teamId` | app-admin |
-| GET | `/api/admin/capacity-user-overrides` | app-admin |
-| POST | `/api/admin/capacity-user-overrides` | app-admin |
-| PATCH | `/api/admin/capacity-user-overrides/:id` | app-admin |
-| DELETE | `/api/admin/capacity-user-overrides/:id` | app-admin |
-| GET | `/api/admin/capacity/effective` | app-admin |
-| GET | `/api/admin/cost-groups` | app-admin |
-| POST | `/api/admin/cost-groups` | app-admin |
-| PATCH | `/api/admin/cost-groups/:groupId` | app-admin |
-| DELETE | `/api/admin/cost-groups/:groupId` | app-admin |
-| POST | `/api/admin/cost-groups/:groupId/teams/:teamId` | app-admin |
-| DELETE | `/api/admin/cost-groups/:groupId/teams/:teamId` | app-admin |
-| GET | `/api/admin/cost-user-overrides` | app-admin |
-| POST | `/api/admin/cost-user-overrides` | app-admin |
-| PATCH | `/api/admin/cost-user-overrides/:id` | app-admin |
-| DELETE | `/api/admin/cost-user-overrides/:id` | app-admin |
-| GET | `/api/admin/cost/effective` | app-admin |
-| GET | `/api/admin/db-health` | app-admin |
-| DELETE | `/api/admin/demo-data` | app-admin |
-| POST | `/api/admin/demo-data/generate` | app-admin |
-| GET | `/api/admin/demo-data/status` | app-admin |
-| GET | `/api/admin/email-rules` | app-admin |
-| PATCH | `/api/admin/email-rules/:key` | app-admin |
-| POST | `/api/admin/email-rules/:key/preview` | app-admin |
-| POST | `/api/admin/email-rules/:key/send-test` | app-admin |
-| GET | `/api/admin/fiscal-year` | session |
 | PATCH | `/api/admin/fiscal-year` | app-admin |
-| GET | `/api/admin/fx-rates` | app-admin |
-| POST | `/api/admin/fx-rates/refresh` | app-admin |
+| GET | `/api/admin/products` | admin |
+| POST | `/api/admin/products` | app-admin |
+| DELETE | `/api/admin/products/:id` | app-admin |
+| PATCH | `/api/admin/products/:id` | app-admin |
+
+## `routes/admin/crmMetadata.ts` (8 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/integrations/status` | app-admin |
+| GET | `/api/admin/sf/departments` | app-admin |
+| GET | `/api/admin/sf/fields` | app-admin |
+| GET | `/api/admin/sf/objects` | app-admin |
+| GET | `/api/admin/sf/picklist-values` | app-admin |
+| GET | `/api/admin/sf/users` | app-admin |
+| GET | `/api/admin/users/:userId/sf-details` | app-admin |
+| GET | `/api/admin/users/by-sf/:crmUserId` | app-admin |
+
+## `routes/admin/demos.ts` (2 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/demos/settings` | app-admin |
+| PUT | `/api/admin/demos/settings` | app-admin |
+
+## `routes/admin/eventWebhooks.ts` (8 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/event-webhooks` | admin |
+| POST | `/api/admin/event-webhooks` | admin |
+| DELETE | `/api/admin/event-webhooks/:id` | admin |
+| PATCH | `/api/admin/event-webhooks/:id` | admin |
+| POST | `/api/admin/event-webhooks/:id/rotate-secret` | admin |
+| POST | `/api/admin/event-webhooks/:id/test` | admin |
+| GET | `/api/admin/event-webhooks/deliveries/:id` | admin |
+| POST | `/api/admin/event-webhooks/retry` | admin |
+
+## `routes/admin/fieldMappings.ts` (10 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/sf-field-mappings` | app-admin |
+| GET | `/api/admin/teams/:teamId/sf-field-mappings` | app-admin |
+| POST | `/api/admin/teams/:teamId/sf-field-mappings` | app-admin |
+| DELETE | `/api/admin/teams/:teamId/sf-field-mappings/:mappingId` | app-admin |
+| PATCH | `/api/admin/teams/:teamId/sf-field-mappings/:mappingId` | app-admin |
+| GET | `/api/admin/teams/:teamId/sf-field-mappings/export` | app-admin |
+| POST | `/api/admin/teams/:teamId/sf-field-mappings/import/apply` | app-admin |
+| POST | `/api/admin/teams/:teamId/sf-field-mappings/import/preview` | app-admin |
+| GET | `/api/admin/teams/:teamId/sf-field-mappings/sample` | app-admin |
+| POST | `/api/admin/teams/:teamId/sf-field-mappings/validate` | app-admin |
+
+## `routes/admin/flightDeck.ts` (9 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/teams/:teamId/flight-deck-items` | admin |
+| POST | `/api/admin/teams/:teamId/flight-deck-items` | admin |
+| DELETE | `/api/admin/teams/:teamId/flight-deck-items/:itemId` | admin |
+| PATCH | `/api/admin/teams/:teamId/flight-deck-items/:itemId` | admin |
+| GET | `/api/admin/teams/:teamId/flight-deck-items/:itemId/translations` | admin |
+| DELETE | `/api/admin/teams/:teamId/flight-deck-items/:itemId/translations/:locale` | admin |
+| PUT | `/api/admin/teams/:teamId/flight-deck-items/:itemId/translations/:locale` | admin |
+| PATCH | `/api/admin/teams/:teamId/flight-deck-items/reorder` | admin |
+| POST | `/api/admin/teams/:teamId/flight-deck-items/seed-defaults` | admin |
+
+## `routes/admin/historicalImport.ts` (12 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
 | POST | `/api/admin/historical-import/exclusions` | app-admin |
-| PATCH | `/api/admin/historical-import/exclusions/:kind/:crmUserId` | app-admin |
 | DELETE | `/api/admin/historical-import/exclusions/:kind/:crmUserId` | app-admin |
+| PATCH | `/api/admin/historical-import/exclusions/:kind/:crmUserId` | app-admin |
 | GET | `/api/admin/historical-import/exclusions/:kind/:crmUserId/preview` | app-admin |
 | POST | `/api/admin/historical-import/exclusions/:kind/:crmUserId/purge` | app-admin |
 | POST | `/api/admin/historical-import/pause` | app-admin |
@@ -234,32 +392,34 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | PUT | `/api/admin/historical-import/settings` | app-admin |
 | POST | `/api/admin/historical-import/start` | app-admin |
 | GET | `/api/admin/historical-import/status` | app-admin |
-| POST | `/api/admin/holiday-calendars` | app-admin |
-| GET | `/api/admin/holiday-calendars` | app-admin |
-| DELETE | `/api/admin/holiday-calendars/:id` | app-admin |
-| GET | `/api/admin/holiday-calendars/:id/dates` | app-admin |
-| POST | `/api/admin/holiday-calendars/:id/dates` | app-admin |
-| DELETE | `/api/admin/holiday-calendars/:id/dates/:dateId` | app-admin |
-| POST | `/api/admin/holiday-calendars/:id/refresh` | app-admin |
-| GET | `/api/admin/holiday-calendars/assignments` | app-admin |
-| PUT | `/api/admin/holiday-calendars/assignments/:userId` | app-admin |
-| POST | `/api/admin/holiday-calendars/refresh` | app-admin |
-| GET | `/api/admin/hubspot/project-objects` | session |
-| GET | `/api/admin/hubspot/properties` | app-admin |
+
+## `routes/admin/integrations.ts` (95 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| POST | `/api/admin/activities/import` | admin |
+| GET | `/api/admin/email-rules` | app-admin |
+| PATCH | `/api/admin/email-rules/:key` | app-admin |
+| POST | `/api/admin/email-rules/:key/preview` | app-admin |
+| POST | `/api/admin/email-rules/:key/send-test` | app-admin |
+| GET | `/api/admin/hubspot/project-objects` | admin |
+| GET | `/api/admin/hubspot/properties` | admin |
 | GET | `/api/admin/integrations/config` | app-admin |
-| PUT | `/api/admin/integrations/config/azure_sso` | app-admin |
 | DELETE | `/api/admin/integrations/config/azure_sso` | app-admin |
-| PUT | `/api/admin/integrations/config/microsoft` | app-admin |
+| PUT | `/api/admin/integrations/config/azure_sso` | app-admin |
 | DELETE | `/api/admin/integrations/config/microsoft` | app-admin |
-| PUT | `/api/admin/integrations/config/okta` | app-admin |
+| PUT | `/api/admin/integrations/config/microsoft` | app-admin |
 | DELETE | `/api/admin/integrations/config/okta` | app-admin |
-| PUT | `/api/admin/integrations/config/salesforce` | app-admin |
+| PUT | `/api/admin/integrations/config/okta` | app-admin |
 | DELETE | `/api/admin/integrations/config/salesforce` | app-admin |
-| PUT | `/api/admin/integrations/config/smtp` | app-admin |
+| PUT | `/api/admin/integrations/config/salesforce` | app-admin |
 | DELETE | `/api/admin/integrations/config/smtp` | app-admin |
+| PUT | `/api/admin/integrations/config/smtp` | app-admin |
+| DELETE | `/api/admin/integrations/criteriaiq` | app-admin |
 | GET | `/api/admin/integrations/criteriaiq` | app-admin |
 | PUT | `/api/admin/integrations/criteriaiq` | app-admin |
-| DELETE | `/api/admin/integrations/criteriaiq` | app-admin |
+| DELETE | `/api/admin/integrations/criteriaiq/live-refresh` | app-admin |
+| POST | `/api/admin/integrations/criteriaiq/live-refresh` | app-admin |
 | GET | `/api/admin/integrations/criteriaiq/lookup` | app-admin |
 | POST | `/api/admin/integrations/criteriaiq/test` | app-admin |
 | GET | `/api/admin/integrations/crm-features` | app-admin |
@@ -269,11 +429,33 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | POST | `/api/admin/integrations/email/send-test` | app-admin |
 | GET | `/api/admin/integrations/evaluation-source` | app-admin |
 | PUT | `/api/admin/integrations/evaluation-source` | app-admin |
+| DELETE | `/api/admin/integrations/gong` | app-admin |
+| GET | `/api/admin/integrations/gong` | app-admin |
+| PUT | `/api/admin/integrations/gong` | app-admin |
+| POST | `/api/admin/integrations/gong/index-calls` | app-admin |
+| PUT | `/api/admin/integrations/gong/linking` | app-admin |
+| POST | `/api/admin/integrations/gong/sync-users` | app-admin |
+| POST | `/api/admin/integrations/gong/test` | app-admin |
+| GET | `/api/admin/integrations/gong/transcript-access` | app-admin |
+| PUT | `/api/admin/integrations/gong/transcript-access/:teamId` | app-admin |
+| PUT | `/api/admin/integrations/gong/user-links/:userId` | app-admin |
+| GET | `/api/admin/integrations/gong/users` | app-admin |
+| GET | `/api/admin/integrations/gong/workspaces` | app-admin |
+| DELETE | `/api/admin/integrations/granola` | app-admin |
+| GET | `/api/admin/integrations/granola` | app-admin |
+| PUT | `/api/admin/integrations/granola` | app-admin |
+| POST | `/api/admin/integrations/granola/test` | app-admin |
+| DELETE | `/api/admin/integrations/hubspot` | app-admin |
 | GET | `/api/admin/integrations/hubspot` | app-admin |
 | PUT | `/api/admin/integrations/hubspot` | app-admin |
-| DELETE | `/api/admin/integrations/hubspot` | app-admin |
+| GET | `/api/admin/integrations/hubspot/deal-edit` | app-admin |
+| PUT | `/api/admin/integrations/hubspot/deal-edit` | app-admin |
 | POST | `/api/admin/integrations/hubspot/sync-owners` | app-admin |
 | POST | `/api/admin/integrations/hubspot/test` | app-admin |
+| DELETE | `/api/admin/integrations/kaia` | app-admin |
+| GET | `/api/admin/integrations/kaia` | app-admin |
+| PUT | `/api/admin/integrations/kaia` | app-admin |
+| POST | `/api/admin/integrations/kaia/test` | app-admin |
 | GET | `/api/admin/integrations/login-logo` | app-admin |
 | PUT | `/api/admin/integrations/login-logo` | app-admin |
 | GET | `/api/admin/integrations/okta-allow-unverified-email` | app-admin |
@@ -286,198 +468,292 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | PUT | `/api/admin/integrations/public-base-url` | app-admin |
 | GET | `/api/admin/integrations/sf-internal-domains` | app-admin |
 | PUT | `/api/admin/integrations/sf-internal-domains` | app-admin |
+| DELETE | `/api/admin/integrations/slack` | app-admin |
 | GET | `/api/admin/integrations/slack` | app-admin |
 | PUT | `/api/admin/integrations/slack` | app-admin |
-| DELETE | `/api/admin/integrations/slack` | app-admin |
 | POST | `/api/admin/integrations/slack/sync-users` | app-admin |
-| GET | `/api/admin/integrations/status` | app-admin |
 | GET | `/api/admin/integrations/support-email` | app-admin |
 | PUT | `/api/admin/integrations/support-email` | app-admin |
+| GET | `/api/admin/integrations/teams-transcripts` | app-admin |
+| PUT | `/api/admin/integrations/teams-transcripts` | app-admin |
 | POST | `/api/admin/integrations/test/admin-salesforce` | app-admin |
 | POST | `/api/admin/integrations/test/microsoft` | app-admin |
 | POST | `/api/admin/integrations/test/okta` | app-admin |
 | POST | `/api/admin/integrations/test/salesforce` | app-admin |
 | POST | `/api/admin/integrations/test/smtp` | app-admin |
-| GET | `/api/admin/login-history` | app-admin |
-| GET | `/api/admin/maintenance-window` | session |
-| PUT | `/api/admin/maintenance-window` | session |
-| DELETE | `/api/admin/maintenance-window` | session |
-| GET | `/api/admin/mcp-activity` | app-admin |
-| GET | `/api/admin/mcp-config` | app-admin |
-| PATCH | `/api/admin/mcp-config` | app-admin |
-| POST | `/api/admin/note-pushes/:id/retry` | app-admin |
-| GET | `/api/admin/nudge-history` | session |
-| GET | `/api/admin/okta-group-mappings` | app-admin |
-| PUT | `/api/admin/okta-group-mappings` | app-admin |
-| GET | `/api/admin/products` | session |
-| POST | `/api/admin/products` | app-admin |
-| PATCH | `/api/admin/products/:id` | app-admin |
-| DELETE | `/api/admin/products/:id` | app-admin |
+| GET | `/api/admin/integrations/transcripts` | app-admin |
+| PUT | `/api/admin/integrations/transcripts` | app-admin |
+| DELETE | `/api/admin/maintenance-window` | app-admin |
+| PUT | `/api/admin/maintenance-window` | app-admin |
 | GET | `/api/admin/rate-limit` | app-admin |
 | PUT | `/api/admin/rate-limit` | app-admin |
-| GET | `/api/admin/role-permissions` | app-admin |
-| PUT | `/api/admin/role-permissions` | app-admin |
-| POST | `/api/admin/run-migrations` | app-admin |
-| GET | `/api/admin/sales-team-alignment/roster` | session |
-| POST | `/api/admin/salesforce/sync-users` | app-admin |
-| GET | `/api/admin/scheduling` | app-admin |
-| PATCH | `/api/admin/scheduling/:jobKey` | app-admin |
-| POST | `/api/admin/scheduling/:jobKey/run-now` | app-admin |
+| POST | `/api/admin/updates/check-now` | app-admin |
+| DELETE | `/api/admin/updates/settings` | app-admin |
+| GET | `/api/admin/updates/settings` | app-admin |
+| PUT | `/api/admin/updates/settings` | app-admin |
+| GET | `/api/admin/updates/status` | app-admin |
+
+## `routes/admin/monitoring.ts` (13 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| POST | `/api/admin/activities/:id/retry-sync` | app-admin |
+| POST | `/api/admin/activities/retry-sync-batch` | app-admin |
+| GET | `/api/admin/activity-health` | app-admin |
+| PATCH | `/api/admin/activity-health/:id` | app-admin |
+| GET | `/api/admin/audit` | app-admin |
+| GET | `/api/admin/audit/summary` | app-admin |
+| GET | `/api/admin/login-history` | app-admin |
+| POST | `/api/admin/note-pushes/:id/retry` | app-admin |
+| GET | `/api/admin/nudge-history` | admin |
 | DELETE | `/api/admin/sessions/:id` | app-admin |
-| GET | `/api/admin/sf-field-mappings` | app-admin |
-| GET | `/api/admin/sf-users` | session |
-| GET | `/api/admin/sf/departments` | app-admin |
-| GET | `/api/admin/sf/fields` | app-admin |
-| GET | `/api/admin/sf/objects` | app-admin |
-| GET | `/api/admin/sf/picklist-values` | app-admin |
-| GET | `/api/admin/sf/users` | app-admin |
 | GET | `/api/admin/sync-history` | app-admin |
 | GET | `/api/admin/sync-issues` | app-admin |
 | POST | `/api/admin/sync-issues/:source/:id/resolve` | app-admin |
-| GET | `/api/admin/teams` | session |
+
+## `routes/admin/productsImport.ts` (3 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/products/criteriaiq-import` | app-admin |
+| POST | `/api/admin/products/criteriaiq-import` | app-admin |
+| GET | `/api/admin/products/criteriaiq-import/status` | app-admin |
+
+## `routes/admin/rules.ts` (18 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/teams/:teamId/attach-rate-fields` | admin |
+| POST | `/api/admin/teams/:teamId/attach-rate-fields` | admin |
+| DELETE | `/api/admin/teams/:teamId/attach-rate-fields/:fieldId` | admin |
+| PATCH | `/api/admin/teams/:teamId/attach-rate-fields/:fieldId` | admin |
+| GET | `/api/admin/teams/:teamId/keyword-rules` | admin |
+| POST | `/api/admin/teams/:teamId/keyword-rules` | admin |
+| DELETE | `/api/admin/teams/:teamId/keyword-rules/:ruleId` | admin |
+| PATCH | `/api/admin/teams/:teamId/keyword-rules/:ruleId` | admin |
+| GET | `/api/admin/teams/:teamId/nudge-dismissals` | admin |
+| DELETE | `/api/admin/teams/:teamId/nudge-dismissals/:userId/:ruleId` | admin |
+| GET | `/api/admin/teams/:teamId/nudge-rules` | admin |
+| POST | `/api/admin/teams/:teamId/nudge-rules` | admin |
+| DELETE | `/api/admin/teams/:teamId/nudge-rules/:ruleId` | admin |
+| PATCH | `/api/admin/teams/:teamId/nudge-rules/:ruleId` | admin |
+| GET | `/api/admin/teams/:teamId/nudge-rules/:ruleId/preview` | admin |
+| GET | `/api/admin/teams/:teamId/nudge-rules/:ruleId/translations` | admin |
+| DELETE | `/api/admin/teams/:teamId/nudge-rules/:ruleId/translations/:locale` | admin |
+| PUT | `/api/admin/teams/:teamId/nudge-rules/:ruleId/translations/:locale` | admin |
+
+## `routes/admin/scheduling.ts` (4 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/scheduling` | app-admin |
+| POST | `/api/admin/scheduling/:jobKey/run-now` | app-admin |
+| PUT | `/api/admin/scheduling/pause` | app-admin |
+| POST | `/api/admin/scheduling/recent-runs/clear` | app-admin |
+
+## `routes/admin/system.ts` (7 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/db-health` | app-admin |
+| GET | `/api/admin/health-overview` | app-admin |
+| GET | `/api/admin/mcp-activity` | app-admin |
+| GET | `/api/admin/mcp-config` | app-admin |
+| PATCH | `/api/admin/mcp-config` | app-admin |
+| POST | `/api/admin/run-migrations` | app-admin |
+| PATCH | `/api/admin/scheduling/:jobKey` | app-admin |
+
+## `routes/admin/teamMembers.ts` (4 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/teams/:teamId/users` | admin |
+| POST | `/api/admin/teams/:teamId/users` | admin |
+| DELETE | `/api/admin/teams/:teamId/users/:userId` | admin |
+| PATCH | `/api/admin/teams/:teamId/users/:userId/role` | admin |
+
+## `routes/admin/teams.ts` (12 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/teams` | admin |
 | POST | `/api/admin/teams` | app-admin |
-| PATCH | `/api/admin/teams/:teamId` | app-admin |
 | DELETE | `/api/admin/teams/:teamId` | app-admin |
-| GET | `/api/admin/teams/:teamId/activity-types` | role: 'admin' |
-| POST | `/api/admin/teams/:teamId/activity-types` | role: 'admin' |
-| PATCH | `/api/admin/teams/:teamId/activity-types/:typeId` | role: 'admin' |
-| DELETE | `/api/admin/teams/:teamId/activity-types/:typeId` | role: 'admin' |
-| GET | `/api/admin/teams/:teamId/activity-types/:typeId/sf-extras` | role: 'admin' |
-| POST | `/api/admin/teams/:teamId/activity-types/:typeId/sf-extras` | role: 'admin' |
-| PATCH | `/api/admin/teams/:teamId/activity-types/:typeId/sf-extras/:extraId` | role: 'admin' |
-| DELETE | `/api/admin/teams/:teamId/activity-types/:typeId/sf-extras/:extraId` | role: 'admin' |
-| GET | `/api/admin/teams/:teamId/activity-types/:typeId/subtypes` | role: 'admin' |
-| POST | `/api/admin/teams/:teamId/activity-types/:typeId/subtypes` | role: 'admin' |
-| PATCH | `/api/admin/teams/:teamId/activity-types/:typeId/subtypes/:subtypeId` | role: 'admin' |
-| DELETE | `/api/admin/teams/:teamId/activity-types/:typeId/subtypes/:subtypeId` | role: 'admin' |
-| GET | `/api/admin/teams/:teamId/activity-types/export` | role: 'admin' |
-| POST | `/api/admin/teams/:teamId/activity-types/import/apply` | role: 'admin' |
-| POST | `/api/admin/teams/:teamId/activity-types/import/preview` | role: 'admin' |
-| GET | `/api/admin/teams/:teamId/attach-rate-fields` | role: 'admin' |
-| POST | `/api/admin/teams/:teamId/attach-rate-fields` | role: 'admin' |
-| PATCH | `/api/admin/teams/:teamId/attach-rate-fields/:fieldId` | role: 'admin' |
-| DELETE | `/api/admin/teams/:teamId/attach-rate-fields/:fieldId` | role: 'admin' |
+| PATCH | `/api/admin/teams/:teamId` | app-admin |
 | POST | `/api/admin/teams/:teamId/clone` | app-admin |
-| GET | `/api/admin/teams/:teamId/flight-deck-items` | role: 'admin' |
-| POST | `/api/admin/teams/:teamId/flight-deck-items` | role: 'admin' |
-| PATCH | `/api/admin/teams/:teamId/flight-deck-items/:itemId` | role: 'admin' |
-| DELETE | `/api/admin/teams/:teamId/flight-deck-items/:itemId` | role: 'admin' |
-| GET | `/api/admin/teams/:teamId/flight-deck-items/:itemId/translations` | role: 'admin' |
-| PUT | `/api/admin/teams/:teamId/flight-deck-items/:itemId/translations/:locale` | role: 'admin' |
-| DELETE | `/api/admin/teams/:teamId/flight-deck-items/:itemId/translations/:locale` | role: 'admin' |
-| PATCH | `/api/admin/teams/:teamId/flight-deck-items/reorder` | role: 'admin' |
-| POST | `/api/admin/teams/:teamId/flight-deck-items/seed-defaults` | role: 'admin' |
-| PATCH | `/api/admin/teams/:teamId/guide-distinctions` | role: 'admin' |
-| GET | `/api/admin/teams/:teamId/holiday-calendars` | app-admin |
-| PUT | `/api/admin/teams/:teamId/holiday-calendars` | app-admin |
-| GET | `/api/admin/teams/:teamId/keyword-rules` | role: 'admin' |
-| POST | `/api/admin/teams/:teamId/keyword-rules` | role: 'admin' |
-| PATCH | `/api/admin/teams/:teamId/keyword-rules/:ruleId` | role: 'admin' |
-| DELETE | `/api/admin/teams/:teamId/keyword-rules/:ruleId` | role: 'admin' |
-| GET | `/api/admin/teams/:teamId/nudge-dismissals` | role: 'admin' |
-| DELETE | `/api/admin/teams/:teamId/nudge-dismissals/:userId/:ruleId` | role: 'admin' |
-| GET | `/api/admin/teams/:teamId/nudge-rules` | role: 'admin' |
-| POST | `/api/admin/teams/:teamId/nudge-rules` | role: 'admin' |
-| PATCH | `/api/admin/teams/:teamId/nudge-rules/:ruleId` | role: 'admin' |
-| DELETE | `/api/admin/teams/:teamId/nudge-rules/:ruleId` | role: 'admin' |
-| GET | `/api/admin/teams/:teamId/nudge-rules/:ruleId/preview` | role: 'admin' |
-| GET | `/api/admin/teams/:teamId/nudge-rules/:ruleId/translations` | role: 'admin' |
-| PUT | `/api/admin/teams/:teamId/nudge-rules/:ruleId/translations/:locale` | role: 'admin' |
-| DELETE | `/api/admin/teams/:teamId/nudge-rules/:ruleId/translations/:locale` | role: 'admin' |
-| POST | `/api/admin/teams/:teamId/seed-guide-content` | role: 'admin' |
-| GET | `/api/admin/teams/:teamId/sf-field-mappings` | app-admin |
-| POST | `/api/admin/teams/:teamId/sf-field-mappings` | app-admin |
-| PATCH | `/api/admin/teams/:teamId/sf-field-mappings/:mappingId` | app-admin |
-| DELETE | `/api/admin/teams/:teamId/sf-field-mappings/:mappingId` | app-admin |
-| GET | `/api/admin/teams/:teamId/sf-field-mappings/export` | app-admin |
-| POST | `/api/admin/teams/:teamId/sf-field-mappings/import/apply` | app-admin |
-| POST | `/api/admin/teams/:teamId/sf-field-mappings/import/preview` | app-admin |
-| GET | `/api/admin/teams/:teamId/sf-field-mappings/sample` | app-admin |
-| POST | `/api/admin/teams/:teamId/sf-field-mappings/validate` | app-admin |
 | GET | `/api/admin/teams/:teamId/subteams` | app-admin |
 | POST | `/api/admin/teams/:teamId/subteams` | app-admin |
-| PATCH | `/api/admin/teams/:teamId/subteams/:subteamId` | app-admin |
 | DELETE | `/api/admin/teams/:teamId/subteams/:subteamId` | app-admin |
-| PATCH | `/api/admin/teams/:teamId/subtypes-enabled` | role: 'admin' |
-| GET | `/api/admin/teams/:teamId/users` | role: 'admin', 'team_admin' |
-| POST | `/api/admin/teams/:teamId/users` | role: 'admin' |
-| DELETE | `/api/admin/teams/:teamId/users/:userId` | role: 'admin' |
-| PATCH | `/api/admin/teams/:teamId/users/:userId/role` | role: 'admin' |
+| PATCH | `/api/admin/teams/:teamId/subteams/:subteamId` | app-admin |
+| GET | `/api/admin/users/:userId/subteam-options` | app-admin |
+| GET | `/api/admin/users/:userId/subteams` | app-admin |
+| PUT | `/api/admin/users/:userId/subteams` | app-admin |
+
+## `routes/admin/terminology.ts` (3 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/terminology` | app-admin |
+| PUT | `/api/admin/terminology` | app-admin |
+| POST | `/api/admin/terminology/preview` | app-admin |
+
+## `routes/admin/themes.ts` (6 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
 | GET | `/api/admin/themes` | app-admin |
 | POST | `/api/admin/themes` | app-admin |
-| PATCH | `/api/admin/themes/:id` | app-admin |
 | DELETE | `/api/admin/themes/:id` | app-admin |
+| PATCH | `/api/admin/themes/:id` | app-admin |
 | POST | `/api/admin/themes/:id/clone` | app-admin |
 | POST | `/api/admin/themes/email-preview` | app-admin |
-| POST | `/api/admin/updates/check-now` | session |
-| GET | `/api/admin/updates/settings` | app-admin |
-| PUT | `/api/admin/updates/settings` | session |
-| DELETE | `/api/admin/updates/settings` | session |
-| GET | `/api/admin/updates/status` | app-admin |
-| GET | `/api/admin/users` | session |
+
+## `routes/admin/users.ts` (16 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/admin/auth-policy` | app-admin |
+| PUT | `/api/admin/auth-policy` | app-admin |
+| GET | `/api/admin/okta-group-mappings` | app-admin |
+| PUT | `/api/admin/okta-group-mappings` | app-admin |
+| GET | `/api/admin/role-permissions` | app-admin |
+| PUT | `/api/admin/role-permissions` | app-admin |
+| GET | `/api/admin/users` | admin |
 | POST | `/api/admin/users` | app-admin |
 | PATCH | `/api/admin/users/:userId` | app-admin |
+| POST | `/api/admin/users/:userId/disable` | app-admin |
+| POST | `/api/admin/users/:userId/enable` | app-admin |
 | GET | `/api/admin/users/:userId/notification-prefs` | app-admin |
 | PUT | `/api/admin/users/:userId/notification-prefs` | app-admin |
 | POST | `/api/admin/users/:userId/reset-mfa` | app-admin |
 | POST | `/api/admin/users/:userId/reset-password` | app-admin |
-| GET | `/api/admin/users/:userId/sf-alignment` | session |
-| PUT | `/api/admin/users/:userId/sf-alignment` | session |
-| GET | `/api/admin/users/:userId/sf-details` | app-admin |
-| GET | `/api/admin/users/:userId/subteams` | app-admin |
-| PUT | `/api/admin/users/:userId/subteams` | app-admin |
-| POST | `/api/admin/users/:userId/verify-connection` | session |
-| GET | `/api/admin/users/by-sf/:crmUserId` | app-admin |
+| POST | `/api/admin/users/:userId/verify-connection` | admin |
+
+## `routes/admin/workWeek.ts` (3 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
 | GET | `/api/admin/work-week-requests` | app-admin |
 | POST | `/api/admin/work-week-requests/:id/approve` | app-admin |
 | POST | `/api/admin/work-week-requests/:id/reject` | app-admin |
 
-## `ai.ts` (4 endpoints)
+## `routes/ai.ts` (5 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
 | POST | `/api/ai/classify` | session |
+| GET | `/api/ai/features` | session |
 | POST | `/api/ai/link-suggestions` | session |
 | POST | `/api/ai/notes-chat` | session |
 | POST | `/api/ai/organize-note` | session |
 
-## `aiAdmin.ts` (8 endpoints)
+## `routes/aiAdmin.ts` (10 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
-| GET | `` | public |
-| POST | `/providers` | public |
-| PATCH | `/providers/:id` | public |
-| DELETE | `/providers/:id` | public |
-| POST | `/providers/:id/default` | public |
-| POST | `/providers/:id/test` | public |
-| PUT | `/routes` | public |
-| PUT | `/settings` | public |
+| GET | `/api/admin/ai` | app-admin |
+| POST | `/api/admin/ai/models` | app-admin |
+| POST | `/api/admin/ai/providers` | app-admin |
+| DELETE | `/api/admin/ai/providers/:id` | app-admin |
+| PATCH | `/api/admin/ai/providers/:id` | app-admin |
+| POST | `/api/admin/ai/providers/:id/default` | app-admin |
+| POST | `/api/admin/ai/providers/:id/test` | app-admin |
+| PUT | `/api/admin/ai/routes` | app-admin |
+| PUT | `/api/admin/ai/settings` | app-admin |
+| GET | `/api/admin/ai/usage` | app-admin |
 
-## `auth.ts` (57 endpoints)
+## `routes/aiAssessments.ts` (2 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/ai-assessments/activities/:id` | session |
+| POST | `/api/ai-assessments/activities/:id/run` | session |
+
+## `routes/aiNotes.ts` (9 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/ai-notes/activities/:id` | session |
+| POST | `/api/ai-notes/activities/:id/generate` | session |
+| POST | `/api/ai-notes/activities/:id/keep-all` | session |
+| DELETE | `/api/ai-notes/items/:itemId` | session |
+| PATCH | `/api/ai-notes/items/:itemId` | session |
+| POST | `/api/ai-notes/items/:itemId/copy-to-notes` | session |
+| GET | `/api/ai-notes/mine` | session |
+| GET | `/api/ai-notes/settings` | session |
+| PUT | `/api/ai-notes/settings` | session |
+
+## `routes/auth.ts` (14 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| POST | `/auth/change-password` | session |
+| POST | `/auth/forgot-password` | public |
+| POST | `/auth/login` | public |
+| POST | `/auth/logout` | public |
+| GET | `/auth/me/logins` | session |
+| POST | `/auth/mfa/enroll` | public |
+| POST | `/auth/mfa/regenerate-backup-codes` | session |
+| POST | `/auth/mfa/verify` | public |
+| POST | `/auth/mfa/verify-enrollment` | public |
+| POST | `/auth/reset-password` | public |
+| POST | `/auth/reset-password/verify` | public |
+| DELETE | `/auth/sessions` | session |
+| GET | `/auth/sessions` | session |
+| DELETE | `/auth/sessions/:id` | session |
+
+## `routes/auth/apiKeys.ts` (3 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
 | GET | `/auth/api-keys` | session |
 | POST | `/auth/api-keys` | session |
 | DELETE | `/auth/api-keys/:id` | session |
-| GET | `/auth/azure` | session |
-| GET | `/auth/azure/callback` | session |
-| GET | `/auth/azure/configured` | session |
-| GET | `/auth/callback` | session |
-| POST | `/auth/change-password` | session |
-| POST | `/auth/forgot-password` | session |
+
+## `routes/auth/azure.ts` (3 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/auth/azure` | public |
+| GET | `/auth/azure/callback` | public |
+| GET | `/auth/azure/configured` | public |
+
+## `routes/auth/gong.ts` (2 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/auth/gong` | app-admin |
+| GET | `/auth/gong/callback` | public |
+
+## `routes/auth/microsoft.ts` (4 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/auth/microsoft` | session |
+| GET | `/auth/microsoft/callback` | public |
+| POST | `/auth/microsoft/disconnect` | session |
+| GET | `/auth/microsoft/status` | session |
+
+## `routes/auth/okta.ts` (3 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/auth/callback` | public |
+| GET | `/auth/okta` | public |
+| GET | `/auth/okta/configured` | public |
+
+## `routes/auth/profile.ts` (24 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
 | GET | `/auth/fx-rates` | session |
 | GET | `/auth/holiday-calendars` | session |
-| POST | `/auth/login` | session |
-| POST | `/auth/logout` | session |
 | GET | `/auth/me` | session |
 | PATCH | `/auth/me/default-subteam` | session |
 | PATCH | `/auth/me/default-team` | session |
 | GET | `/auth/me/holiday-calendars` | session |
 | PUT | `/auth/me/holiday-calendars` | session |
 | GET | `/auth/me/holidays` | session |
-| GET | `/auth/me/logins` | session |
 | GET | `/auth/me/non-activity-keywords` | session |
 | PATCH | `/auth/me/non-activity-keywords` | session |
 | GET | `/auth/me/outlook-working-hours` | session |
@@ -489,54 +765,52 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | POST | `/auth/me/pto` | session |
 | DELETE | `/auth/me/pto/:date` | session |
 | GET | `/auth/me/teams` | session |
+| GET | `/auth/me/timezone` | session |
 | PATCH | `/auth/me/timezone` | session |
 | PATCH | `/auth/me/work-week` | session |
 | GET | `/auth/me/work-week-request` | session |
 | DELETE | `/auth/me/work-week-request/:id` | session |
-| POST | `/auth/mfa/enroll` | session |
-| POST | `/auth/mfa/regenerate-backup-codes` | session |
-| POST | `/auth/mfa/verify` | session |
-| POST | `/auth/mfa/verify-enrollment` | session |
-| GET | `/auth/microsoft` | session |
-| GET | `/auth/microsoft/callback` | session |
-| POST | `/auth/microsoft/disconnect` | session |
-| GET | `/auth/microsoft/status` | session |
-| GET | `/auth/okta` | session |
-| GET | `/auth/okta/configured` | session |
-| POST | `/auth/reset-password` | session |
-| POST | `/auth/reset-password/verify` | session |
+
+## `routes/auth/salesforce.ts` (7 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
 | GET | `/auth/salesforce` | session |
 | GET | `/auth/salesforce-admin` | app-admin |
 | POST | `/auth/salesforce-admin/disconnect` | app-admin |
 | GET | `/auth/salesforce-admin/status` | app-admin |
-| GET | `/auth/salesforce/callback` | session |
+| GET | `/auth/salesforce/callback` | public |
 | POST | `/auth/salesforce/disconnect` | session |
 | GET | `/auth/salesforce/status` | session |
-| GET | `/auth/sessions` | session |
-| DELETE | `/auth/sessions` | session |
-| DELETE | `/auth/sessions/:id` | session |
 
-## `backup.ts` (5 endpoints)
+## `routes/backup.ts` (6 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
-| GET | `/export` | public |
-| POST | `/import` | public |
-| DELETE | `/import/:token` | public |
-| POST | `/import/:token/apply` | public |
-| GET | `/info` | public |
+| GET | `/api/admin/backup/export` | app-admin |
+| POST | `/api/admin/backup/import` | app-admin |
+| DELETE | `/api/admin/backup/import/:token` | app-admin |
+| POST | `/api/admin/backup/import/:token/apply` | app-admin |
+| GET | `/api/admin/backup/info` | app-admin |
+| PUT | `/api/admin/backup/reminder` | app-admin |
 
-## `criteriaiq.ts` (5 endpoints)
+## `routes/criteriaiq.ts` (5 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
+| DELETE | `/api/criteriaiq/evaluation-link` | session |
 | GET | `/api/criteriaiq/evaluation-link` | session |
 | PUT | `/api/criteriaiq/evaluation-link` | session |
-| DELETE | `/api/criteriaiq/evaluation-link` | session |
 | GET | `/api/criteriaiq/projects` | session |
 | GET | `/api/criteriaiq/projects/:id` | session |
 
-## `crm.ts` (26 endpoints)
+## `routes/criteriaiqWebhook.ts` (1 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| POST | `/api/webhooks/criteriaiq` | signed |
+
+## `routes/crm.ts` (28 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
@@ -549,6 +823,8 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | GET | `/api/crm/features` | session |
 | POST | `/api/crm/field-prepend` | session |
 | GET | `/api/crm/field-prepend/meta` | session |
+| GET | `/api/crm/me` | session |
+| GET | `/api/crm/me/tz` | session |
 | GET | `/api/crm/opportunities/:id/assigned-se` | session |
 | PATCH | `/api/crm/opportunities/:id/assigned-se` | session |
 | GET | `/api/crm/opportunities/:id/field` | session |
@@ -567,78 +843,176 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | GET | `/api/crm/tickets/refresh` | session |
 | GET | `/api/crm/tickets/search` | session |
 
-## `dashboards.ts` (41 endpoints)
+## `routes/dashboards.ts` (6 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
-| GET | `/api/dashboards/account-concentration` | session |
-| GET | `/api/dashboards/activity-mix` | session |
-| GET | `/api/dashboards/anomalies` | role: 'leader', 'admin' |
-| GET | `/api/dashboards/attach-rate` | session |
-| GET | `/api/dashboards/attach-rate-breakdown` | session |
-| GET | `/api/dashboards/breakdown` | session |
-| GET | `/api/dashboards/burn` | session |
-| GET | `/api/dashboards/capacity-trend` | session |
-| GET | `/api/dashboards/closed-lost-review` | session |
-| POST | `/api/dashboards/closed-lost-review/dismiss` | role: 'leader', 'admin' |
-| DELETE | `/api/dashboards/closed-lost-review/dismiss` | role: 'leader', 'admin' |
 | GET | `/api/dashboards/fx-status` | session |
-| GET | `/api/dashboards/heatmap` | session |
-| GET | `/api/dashboards/history-accounts` | session |
-| GET | `/api/dashboards/history-coverage` | session |
-| GET | `/api/dashboards/history-overview` | session |
-| GET | `/api/dashboards/logging-compliance` | session |
-| GET | `/api/dashboards/logging-entry-heatmap` | session |
-| GET | `/api/dashboards/logging-lag` | session |
-| GET | `/api/dashboards/manager-rollup` | session |
-| GET | `/api/dashboards/most-expensive` | session |
-| GET | `/api/dashboards/my-acv-impact` | session |
-| GET | `/api/dashboards/outlook-disconnected` | session |
-| GET | `/api/dashboards/plan-vs-actual` | session |
+| GET | `/api/dashboards/nav-prefs` | session |
+| PUT | `/api/dashboards/nav-prefs` | session |
 | GET | `/api/dashboards/presets` | session |
 | POST | `/api/dashboards/presets` | session |
 | DELETE | `/api/dashboards/presets/:id` | session |
-| GET | `/api/dashboards/products-breakdown` | session |
-| GET | `/api/dashboards/project-costing` | session |
+
+## `routes/dashboards/activity.ts` (5 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/dashboards/account-concentration` | dashboard: concentration |
+| GET | `/api/dashboards/activity-mix` | dashboard: mix |
+| GET | `/api/dashboards/burn` | dashboard: burn |
+| GET | `/api/dashboards/products-breakdown` | dashboard: productsBreakdown |
+| GET | `/api/dashboards/wow-delta` | dashboard: wow |
+
+## `routes/dashboards/aiAssessments.ts` (1 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/dashboards/ai-assessments` | dashboard: aiAssessments |
+
+## `routes/dashboards/attachRate.ts` (2 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/dashboards/attach-rate` | dashboard: attachRate |
+| GET | `/api/dashboards/attach-rate-breakdown` | dashboard: attachRate |
+
+## `routes/dashboards/capacity.ts` (5 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/dashboards/breakdown` | dashboard: breakdown |
+| GET | `/api/dashboards/capacity-trend` | dashboard: capacityTrend |
+| GET | `/api/dashboards/heatmap` | dashboard: heatmap |
+| GET | `/api/dashboards/plan-vs-actual` | dashboard: planVsActual |
+| GET | `/api/dashboards/this-week-capacity` | dashboard: thisWeek |
+
+## `routes/dashboards/costs.ts` (3 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/dashboards/most-expensive` | session |
+| GET | `/api/dashboards/project-costing` | dashboard: projectCosting |
+| GET | `/api/dashboards/user-leaderboard` | session |
+
+## `routes/dashboards/demos.ts` (1 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/dashboards/demos` | dashboard: demos |
+
+## `routes/dashboards/health.ts` (5 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/dashboards/logging-compliance` | dashboard: compliance |
+| GET | `/api/dashboards/logging-entry-heatmap` | dashboard: compliance |
+| GET | `/api/dashboards/logging-lag` | dashboard: lag |
+| GET | `/api/dashboards/outlook-disconnected` | dashboard: outlookDisconnected |
+| GET | `/api/dashboards/sf-disconnected` | dashboard: sfDisconnected |
+
+## `routes/dashboards/history.ts` (3 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/dashboards/history-accounts` | session |
+| GET | `/api/dashboards/history-coverage` | session |
+| GET | `/api/dashboards/history-overview` | session |
+
+## `routes/dashboards/manager.ts` (6 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/dashboards/closed-lost-review` | dashboard: closedLostReview |
+| DELETE | `/api/dashboards/closed-lost-review/dismiss` | role: leader,admin |
+| POST | `/api/dashboards/closed-lost-review/dismiss` | role: leader,admin |
+| GET | `/api/dashboards/manager-rollup` | session |
+| GET | `/api/dashboards/team-activity-deep-dive` | dashboard: teamActivityDeepDive |
+| GET | `/api/dashboards/won-without-poc` | dashboard: wonWithoutPoc |
+
+## `routes/dashboards/opportunityData.ts` (5 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/dashboards/anomalies` | role: leader,admin |
+| GET | `/api/dashboards/my-acv-impact` | session |
 | POST | `/api/dashboards/refresh-opp-snapshots` | session |
 | GET | `/api/dashboards/refresh-opp-snapshots/status` | session |
-| GET | `/api/dashboards/revenue/cost-per-acv` | session |
-| GET | `/api/dashboards/revenue/opp-roi` | session |
-| GET | `/api/dashboards/sales-team-breakdown` | session |
-| GET | `/api/dashboards/sf-disconnected` | session |
 | GET | `/api/dashboards/stage-forecast-options` | session |
-| GET | `/api/dashboards/team-activity-deep-dive` | session |
-| GET | `/api/dashboards/this-week-capacity` | session |
-| GET | `/api/dashboards/user-leaderboard` | session |
-| GET | `/api/dashboards/won-without-poc` | session |
-| GET | `/api/dashboards/wow-delta` | session |
 
-> The three Demos files below need a session, the Demos switch on and the `demos` page key (`routes/demos.ts`); who may read or change a demo is in `services/demos/access.ts`. The Admin → Demo Content routes live in `routes/playbooks/` under `/api/playbooks` (v1.504+) and need the `playbooks` page key (`services/playbooks/access.ts`). See `docs/demos.md`.
+## `routes/dashboards/revenue.ts` (2 endpoints)
 
-## `demoLibrary.ts` (1 endpoints)
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/dashboards/revenue/cost-per-acv` | dashboard: costPerAcv |
+| GET | `/api/dashboards/revenue/opp-roi` | dashboard: oppRoi |
+
+## `routes/dashboards/salesTeam.ts` (1 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/dashboards/sales-team-breakdown` | dashboard: sales_team_breakdown |
+
+## `routes/demoBrief.ts` (2 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/demos/:id/brief` | session |
+| POST | `/api/demos/:id/brief` | session |
+
+## `routes/demoLibrary.ts` (2 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
 | GET | `/api/demos/library` | session |
+| GET | `/api/demos/library/docs` | session |
 
-## `demoTemplates.ts` (4 endpoints)
+## `routes/demoProjects.ts` (1 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/demos/:id/projects` | session |
+
+## `routes/demoRun.ts` (9 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/demos/:id/run` | session |
+| PATCH | `/api/demos/:id/run` | session |
+| POST | `/api/demos/:id/run/ask` | session |
+| GET | `/api/demos/:id/run/docs` | session |
+| POST | `/api/demos/:id/run/end` | session |
+| POST | `/api/demos/:id/run/pause` | session |
+| POST | `/api/demos/:id/run/reset` | session |
+| POST | `/api/demos/:id/run/resume` | session |
+| POST | `/api/demos/:id/run/start` | session |
+
+## `routes/demoTemplates.ts` (4 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
 | GET | `/api/demos/templates` | session |
 | POST | `/api/demos/templates` | session |
-| PATCH | `/api/demos/templates/:id` | session |
 | DELETE | `/api/demos/templates/:id` | session |
+| PATCH | `/api/demos/templates/:id` | session |
 
-## `demos.ts` (13 endpoints)
+## `routes/demoWrapup.ts` (3 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/demos/:id/wrapup` | session |
+| POST | `/api/demos/:id/wrapup` | session |
+| POST | `/api/demos/:id/wrapup/fill` | session |
+
+## `routes/demos.ts` (14 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
 | GET | `/api/demos` | session |
 | POST | `/api/demos` | session |
+| DELETE | `/api/demos/:id` | session |
 | GET | `/api/demos/:id` | session |
 | PATCH | `/api/demos/:id` | session |
-| DELETE | `/api/demos/:id` | session |
 | GET | `/api/demos/:id/assessment` | session |
 | PATCH | `/api/demos/:id/assessment/leader` | session |
 | POST | `/api/demos/:id/assessment/run` | session |
@@ -649,7 +1023,23 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | GET | `/api/demos/notes` | session |
 | GET | `/api/demos/options` | session |
 
-## `flightDeck.ts` (3 endpoints)
+## `routes/effortApi.ts` (4 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/v1/effort` | api-key |
+| GET | `/api/v1/effort/activity-types` | api-key |
+| POST | `/api/v1/effort/project-activities` | api-key |
+| POST | `/api/v1/effort/project-counts` | api-key |
+
+## `routes/firstRun.ts` (2 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| POST | `/api/first-run/admin` | setup-token |
+| GET | `/api/first-run/status` | public |
+
+## `routes/flightDeck.ts` (3 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
@@ -657,21 +1047,49 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | PATCH | `/api/flight-deck/items/:itemId/complete` | session |
 | PATCH | `/api/flight-deck/preference` | session |
 
-## `history.ts` (2 endpoints)
+## `routes/gong.ts` (9 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/gong/activities/:id/calls` | session |
+| POST | `/api/gong/activities/:id/calls` | session |
+| DELETE | `/api/gong/activities/:id/calls/:callId` | session |
+| GET | `/api/gong/activities/:id/calls/:callId/transcript` | session |
+| GET | `/api/gong/activities/:id/search` | session |
+| GET | `/api/gong/activities/:id/suggestions` | session |
+| GET | `/api/gong/provider` | session |
+| GET | `/api/gong/status` | session |
+| GET | `/api/gong/week` | session |
+
+## `routes/gongWebhook.ts` (1 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| POST | `/api/webhooks/gong` | signed |
+
+## `routes/history.ts` (2 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
 | GET | `/api/history/by-sf` | session |
 | GET | `/api/history/me` | session |
 
-## `mcp.ts` (2 endpoints)
+## `routes/index.ts` (3 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
-| POST | `/api/mcp` | public |
-| GET | `/api/mcp` | public |
+| GET | `/api/demos/settings` | session |
+| GET | `/api/me` | session |
+| GET | `/api/terminology` | session |
 
-## `non-activities.ts` (3 endpoints)
+## `routes/mcp.ts` (2 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/mcp` | api-key |
+| POST | `/api/mcp` | api-key |
+
+## `routes/non-activities.ts` (3 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
@@ -679,28 +1097,29 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | POST | `/api/non-activities` | session |
 | DELETE | `/api/non-activities/:outlookEventId` | session |
 
-## `notes.ts` (5 endpoints)
+## `routes/notes.ts` (5 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
 | GET | `/api/notes` | session |
 | POST | `/api/notes` | session |
-| PATCH | `/api/notes/:id` | session |
 | DELETE | `/api/notes/:id` | session |
+| PATCH | `/api/notes/:id` | session |
 | POST | `/api/notes/:id/push` | session |
 
-## `notifications.ts` (6 endpoints)
+## `routes/notifications.ts` (7 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
 | GET | `/api/notifications` | session |
 | DELETE | `/api/notifications/:id` | session |
 | PATCH | `/api/notifications/:id/read` | session |
+| POST | `/api/notifications/clear-all` | session |
 | GET | `/api/notifications/prefs` | session |
 | PUT | `/api/notifications/prefs` | session |
 | POST | `/api/notifications/read-all` | session |
 
-## `nudges.ts` (3 endpoints)
+## `routes/nudges.ts` (3 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
@@ -708,7 +1127,7 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | POST | `/api/nudges/dismiss` | session |
 | POST | `/api/nudges/mark-read` | session |
 
-## `outlook.ts` (7 endpoints)
+## `routes/outlook.ts` (7 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
@@ -720,7 +1139,97 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | POST | `/api/outlook/suggestions/:eventId/recompute` | session |
 | GET | `/api/outlook/writeback-config` | session |
 
-## `salesforce.ts` (29 endpoints)
+## `routes/playbooks/demoCompetitors.ts` (6 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/playbooks/demo-competitor-cards` | session |
+| POST | `/api/playbooks/demo-competitor-cards` | session |
+| DELETE | `/api/playbooks/demo-competitor-cards/:id` | session |
+| PATCH | `/api/playbooks/demo-competitor-cards/:id` | session |
+| POST | `/api/playbooks/demo-competitor-cards/reorder` | session |
+| GET | `/api/playbooks/demo-competitor-cards/summary` | session |
+
+## `routes/playbooks/demoDiscovery.ts` (6 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/playbooks/demo-discovery-questions` | session |
+| POST | `/api/playbooks/demo-discovery-questions` | session |
+| DELETE | `/api/playbooks/demo-discovery-questions/:id` | session |
+| PATCH | `/api/playbooks/demo-discovery-questions/:id` | session |
+| POST | `/api/playbooks/demo-discovery-questions/reorder` | session |
+| GET | `/api/playbooks/demo-discovery-questions/summary` | session |
+
+## `routes/playbooks/demoObjections.ts` (6 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/playbooks/demo-objections` | session |
+| POST | `/api/playbooks/demo-objections` | session |
+| DELETE | `/api/playbooks/demo-objections/:id` | session |
+| PATCH | `/api/playbooks/demo-objections/:id` | session |
+| POST | `/api/playbooks/demo-objections/reorder` | session |
+| GET | `/api/playbooks/demo-objections/summary` | session |
+
+## `routes/playbooks/demoPains.ts` (4 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/playbooks/demo-pains` | session |
+| POST | `/api/playbooks/demo-pains` | session |
+| DELETE | `/api/playbooks/demo-pains/:id` | session |
+| PATCH | `/api/playbooks/demo-pains/:id` | session |
+
+## `routes/playbooks/demoRescue.ts` (4 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/playbooks/demo-rescue-answers` | session |
+| POST | `/api/playbooks/demo-rescue-answers` | session |
+| DELETE | `/api/playbooks/demo-rescue-answers/:id` | session |
+| PATCH | `/api/playbooks/demo-rescue-answers/:id` | session |
+
+## `routes/playbooks/demoRoles.ts` (4 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/playbooks/demo-roles` | session |
+| POST | `/api/playbooks/demo-roles` | session |
+| DELETE | `/api/playbooks/demo-roles/:id` | session |
+| PATCH | `/api/playbooks/demo-roles/:id` | session |
+
+## `routes/playbooks/demoSteps.ts` (6 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/playbooks/demo-steps` | session |
+| POST | `/api/playbooks/demo-steps` | session |
+| DELETE | `/api/playbooks/demo-steps/:id` | session |
+| PATCH | `/api/playbooks/demo-steps/:id` | session |
+| POST | `/api/playbooks/demo-steps/reorder` | session |
+| GET | `/api/playbooks/demo-steps/summary` | session |
+
+## `routes/playbooks/docSources.ts` (8 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/playbooks/doc-sources` | session |
+| POST | `/api/playbooks/doc-sources` | session |
+| DELETE | `/api/playbooks/doc-sources/:id` | session |
+| GET | `/api/playbooks/doc-sources/:id` | session |
+| PUT | `/api/playbooks/doc-sources/:id` | session |
+| GET | `/api/playbooks/doc-sources/:id/pages` | session |
+| POST | `/api/playbooks/doc-sources/:id/sync` | session |
+| GET | `/api/playbooks/doc-sources/search` | session |
+
+## `routes/playbooks/index.ts` (1 endpoints)
+
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/api/playbooks/products` | playbooks |
+
+## `routes/salesforce.ts` (29 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
@@ -734,8 +1243,8 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | GET | `/api/salesforce/me/tz` | session |
 | GET | `/api/salesforce/opportunities/:id/assigned-se` | session |
 | PATCH | `/api/salesforce/opportunities/:id/assigned-se` | session |
-| PATCH | `/api/salesforce/opportunities/:id/field` | session |
 | GET | `/api/salesforce/opportunities/:id/field` | session |
+| PATCH | `/api/salesforce/opportunities/:id/field` | session |
 | GET | `/api/salesforce/opportunities/:id/related` | session |
 | POST | `/api/salesforce/opportunities/accounts` | session |
 | GET | `/api/salesforce/picklists/opportunity/assigned-se` | session |
@@ -754,39 +1263,40 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | GET | `/api/salesforce/tickets/search` | session |
 | GET | `/api/salesforce/users` | session |
 
-## `scheduling.ts` (2 endpoints)
+## `routes/scheduling.ts` (2 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
 | POST | `/api/scheduling/refresh` | session |
 | GET | `/api/scheduling/week` | session |
 
-## `setup.ts` (10 endpoints)
+## `routes/setup.ts` (11 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
-| POST | `/api/setup/ai-provider` | public |
-| POST | `/api/setup/create-admin` | public |
-| POST | `/api/setup/crm-provider` | public |
-| GET | `/api/setup/generate-key` | public |
-| POST | `/api/setup/migrate` | public |
+| POST | `/api/setup/ai-provider` | setup-token |
+| POST | `/api/setup/create-admin` | setup-token |
+| POST | `/api/setup/crm-provider` | setup-token |
+| GET | `/api/setup/generate-key` | setup-token |
+| POST | `/api/setup/migrate` | setup-token |
 | GET | `/api/setup/status` | public |
-| POST | `/api/setup/test-ai-provider` | public |
-| POST | `/api/setup/test-db` | public |
-| POST | `/api/setup/test-okta` | public |
-| POST | `/api/setup/test-salesforce` | public |
+| POST | `/api/setup/test-ai-provider` | setup-token |
+| POST | `/api/setup/test-db` | setup-token |
+| POST | `/api/setup/test-okta` | setup-token |
+| POST | `/api/setup/test-salesforce` | setup-token |
+| POST | `/api/setup/verify-token` | setup-token |
 
-## `teams.ts` (14 endpoints)
+## `routes/teams.ts` (14 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
 | GET | `/api/teams` | session |
 | GET | `/api/teams/:teamId/activity-type-subtypes` | session |
 | GET | `/api/teams/:teamId/activity-types` | session |
-| GET | `/api/teams/:teamId/announcements` | role: 'leader', 'admin' |
-| POST | `/api/teams/:teamId/announcements` | role: 'leader', 'admin' |
-| PATCH | `/api/teams/:teamId/announcements/:id` | role: 'leader', 'admin' |
-| DELETE | `/api/teams/:teamId/announcements/:id` | role: 'leader', 'admin' |
+| GET | `/api/teams/:teamId/announcements` | role: leader,admin |
+| POST | `/api/teams/:teamId/announcements` | role: leader,admin |
+| DELETE | `/api/teams/:teamId/announcements/:id` | role: leader,admin |
+| PATCH | `/api/teams/:teamId/announcements/:id` | role: leader,admin |
 | GET | `/api/teams/:teamId/guide-distinctions` | session |
 | GET | `/api/teams/:teamId/members` | session |
 | GET | `/api/teams/:teamId/nudge-rules` | session |
@@ -795,20 +1305,20 @@ Total endpoints: **518**. Source: `node scripts/gen-api-routes.mjs`.
 | GET | `/api/teams/:teamId/subteams` | session |
 | GET | `/api/teams/:teamId/subteams/:subteamId/members` | session |
 
-## `templates.ts` (4 endpoints)
+## `routes/templates.ts` (4 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
 | GET | `/api/templates` | session |
 | POST | `/api/templates` | session |
-| PATCH | `/api/templates/:id` | session |
 | DELETE | `/api/templates/:id` | session |
+| PATCH | `/api/templates/:id` | session |
 
-## `themes.ts` (4 endpoints)
+## `routes/themes.ts` (4 endpoints)
 
 | Method | Path | Auth |
 |--------|------|------|
-| GET | `/api/themes` | public |
+| GET | `/api/themes` | session |
 | GET | `/api/themes/active` | public |
 | GET | `/api/themes/login-logo` | public |
 | GET | `/api/themes/support-email` | public |
