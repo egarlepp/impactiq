@@ -871,8 +871,22 @@ decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API t
   has one ticked. Demo Data's sample demos are inserted directly and raise nothing.
 - **Not built**: `demo.ended`, `demo.deleted`, and an event for a leader's score.
 
+## Phase 8: the privacy key (v1.530.0)
+
+- **What it is** (`demos/DemoRunner.tsx`, `PrivacyScreen`): **H**, **Esc** or the crossed-out eye in the presenter view's
+  header covers the whole window (sidebar, banners and toasts included, `fixed inset-0 z-[100]`) with a blank screen
+  that names nothing about the demo. The floating window shows the same cover, since it is a portal from the same
+  component. **H**, **Esc** or Show brings it back.
+- **Keys**: Esc hides from anywhere, a field being typed in included; H only outside one. The field in focus is
+  blurred on hide, so nothing is typed behind the cover. While hidden, every other key is ignored: nothing changes on a
+  screen the presenter can't see. The shortcuts dialog keeps Esc for itself.
+- **State**: client only, in `sessionStorage` per demo (`impactiq.demoRun.hidden.<id>`), so a reload stays hidden. No
+  route, no column, no migration. The clock and the autosave carry on; this is not Pause.
+- **Limit**: it covers ImpactIQ's own windows, not the rest of the screen, and says so in How to Use.
+- **Not built**: phone companion, offline queue.
+
 ## Phases still to build
 5. **Phase 5:** done with the Website documentation source in v1.522.0 (a site's `llms.txt` / `llms-full.txt`, copied on a schedule into the same search; never a live call during a demo). Not planned unless asked for: Context7, DeepWiki, file upload.
 6. **Call Transcripts:** done. The provider switch and Granola shipped in v1.517.0, Microsoft Teams in v1.519.0 and Kaia in v1.521.0 (see the three "Call Transcripts" sections above). Left out on purpose: Kaia exports sent to an SFTP server.
 7. **Demos dashboard:** done in v1.525.0 (above). Demo event webhooks: done in v1.529.0 (above). Demo MCP tools are handled with the other MCP work.
-8. **Presenter extras:** phone companion, privacy key, offline queue.
+8. **Presenter extras:** the privacy key is done in v1.530.0 (above). Phone companion and offline queue: only if asked for.

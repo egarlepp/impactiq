@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.530.0',
+    date: '2026-12-04',
+    highlights: [
+      { category: 'feature', text: 'Demos: a privacy key in the presenter view. Press H (or Esc, even while typing a note) or the crossed-out eye to cover the presenter view and the floating window with a blank screen at once; press it again to bring them back.' },
+      { category: 'security', text: 'While the presenter view is hidden the clock keeps running, no key changes the demo, and a page reload stays hidden. It covers the ImpactIQ windows only, not the rest of the screen.' },
+    ],
+  },
+  {
     version: '1.529.0',
     date: '2026-12-04',
     highlights: [
