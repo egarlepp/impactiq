@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  AlertCircle, AlertTriangle, AppWindow, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, Clock, ExternalLink, Flag, HelpCircle, Info, Keyboard, LibraryBig, LifeBuoy, Lightbulb,
+  AlertCircle, AlertTriangle, AppWindow, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, Clock, ExternalLink, Eye, EyeOff, Flag, HelpCircle, Info, Keyboard, LibraryBig, LifeBuoy, Lightbulb,
   ListChecks, Maximize2, MessageCircleQuestion, Pause, PictureInPicture2, Play, Presentation, Search, ShieldQuestion, SkipForward, Sparkles, StickyNote, Swords, Target,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
@@ -71,10 +71,35 @@ const SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: ['←', 'K'], label: 'prev' },
   { keys: ['S'], label: 'skip' },
   { keys: ['P'], label: 'pause' },
+  { keys: ['H', 'Esc'], label: 'hide' },
   { keys: ['/'], label: 'rescue' },
   { keys: ['N'], label: 'notes' },
   { keys: ['?'], label: 'help' },
 ]
+
+// The privacy key's state, kept for the tab so a reload doesn't bring the notes back on screen.
+const hiddenKey = (demoId: string) => `impactiq.demoRun.hidden.${demoId}`
+function readHidden(demoId: string): boolean {
+  try { return window.sessionStorage.getItem(hiddenKey(demoId)) === '1' } catch { return false }
+}
+function writeHidden(demoId: string, hidden: boolean): void {
+  try {
+    if (hidden) window.sessionStorage.setItem(hiddenKey(demoId), '1')
+    else window.sessionStorage.removeItem(hiddenKey(demoId))
+  } catch { /* storage is off: the state lasts until a reload */ }
+}
+
+/** What the privacy key puts over the presenter view: nothing about the demo, only the way back. */
+function PrivacyScreen({ onShow, mini = false }: { onShow: () => void; mini?: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <div role="dialog" aria-modal="true" aria-label={t('demos.run.hidden_title')} className={cn('z-[100] flex flex-col items-center justify-center gap-3 bg-gray-100 p-4 text-center dark:bg-gray-950', mini ? 'h-screen' : 'fixed inset-0')}>
+      <EyeOff className={cn('text-gray-400 dark:text-gray-600', mini ? 'h-6 w-6' : 'h-10 w-10')} />
+      <p className="text-sm text-gray-500 dark:text-gray-400">{t('demos.run.hidden_title')}</p>
+      <Button size="sm" variant="outline" autoFocus onClick={onShow} title={t('demos.run.show_hint')}><Eye className="h-3.5 w-3.5" />{t('demos.run.show')}</Button>
+    </div>
+  )
+}
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target instanceof HTMLElement ? target : null
@@ -520,6 +545,14 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
   const [tab, setTab] = useState<ToolTab>('rescue')
   const [openId, setOpenId] = useState<string | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
+  // The privacy key: the presenter view (and the floating window) is covered until it is pressed again.
+  const [hidden, setHiddenState] = useState(() => readHidden(demo.id))
+  const setHidden = useCallback((next: boolean) => {
+    writeHidden(demo.id, next)
+    setHiddenState(next)
+    // Leave the field being typed in, so the next key press is not typed behind the cover.
+    if (next && document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  }, [demo.id])
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const rescueInput = useRef<HTMLInputElement | null>(null)
@@ -623,8 +656,17 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
 
   // The floating window has the step keys only: the help, Rescue Me and the notes are on the page.
   const onKey = useCallback((e: KeyboardEvent, mini: boolean) => {
-    if (helpOpen || (!mini && isTyping(e.target)) || e.altKey || e.ctrlKey || e.metaKey) return
+    if (helpOpen || e.altKey || e.ctrlKey || e.metaKey) return
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
+    // While hidden, only the way back works: nothing changes on a screen the presenter can't see.
+    if (hidden) {
+      if (k === 'h' || k === 'Escape') { e.preventDefault(); setHidden(false) }
+      return
+    }
+    // Esc hides from anywhere, a field being typed in included; H only outside one.
+    if (k === 'Escape') { e.preventDefault(); setHidden(true); return }
+    if (!mini && isTyping(e.target)) return
+    if (k === 'h') { setHidden(true); return }
     if (k === 'p') { void togglePause(); return }
     if (!mini) {
       if (k === '?') { setHelpOpen(true); return }
@@ -635,7 +677,7 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
     if (k === 'ArrowRight' || k === 'j') goTo(index + 1)
     else if (k === 'ArrowLeft' || k === 'k') goTo(index - 1)
     else if (k === 's') goTo(index + 1, true)
-  }, [goTo, helpOpen, index, paused, togglePause])
+  }, [goTo, helpOpen, hidden, index, paused, setHidden, togglePause])
 
   useEffect(() => {
     const onPage = (e: KeyboardEvent) => onKey(e, false)
@@ -691,6 +733,7 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
           >
             <PictureInPicture2 className="h-4 w-4" />
           </Button>
+          <Button size="sm" variant="ghost" onClick={() => setHidden(true)} title={t('demos.run.hide_hint')} aria-label={t('demos.run.hide')}><EyeOff className="h-4 w-4" /></Button>
           <Button size="sm" variant="ghost" onClick={() => setHelpOpen(true)} title={t('demos.run.shortcuts')} aria-label={t('demos.run.shortcuts')}><Keyboard className="h-4 w-4" /></Button>
           <Button size="sm" variant="destructive" disabled={busy} onClick={() => void endDemo()}><Flag className="h-3.5 w-3.5" />{t('demos.run.end')}</Button>
         </div>
@@ -882,8 +925,10 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
         </aside>
       </div>
 
+      {hidden && <PrivacyScreen onShow={() => setHidden(false)} />}
+
       {floatingWin && createPortal(
-        <MiniRunner
+        hidden ? <PrivacyScreen mini onShow={() => setHidden(false)} /> : <MiniRunner
           title={demo.title} step={step} index={index} total={steps.length} nextTitle={isLast ? null : steps[index + 1]!.title}
           elapsed={elapsed} targetMinutes={targetMinutes} stepSeconds={clock.secondsOn(step.id)} paused={paused} busy={busy}
           onPrev={() => goTo(index - 1)} onNext={() => goTo(index + 1)} onSkip={() => goTo(index + 1, true)} onPause={() => void togglePause()}
