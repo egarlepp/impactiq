@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto'
-import { and, eq } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import {
   activities,
+  demoProducts,
+  demos,
   eventWebhookDeliveries,
   eventWebhooks,
   nudgeRules,
+  outlookEvents,
+  products,
   teamActivityTypes,
   teamMembers,
   teams,
@@ -231,4 +235,78 @@ export async function emitAiBudgetReached(input: { month: string; budgetUsd: num
       spentUsd: Math.round(input.spentUsd * 100) / 100,
     },
   }, { teamIds: null, userId: null })
+}
+
+// The demo part of a demo.* event (docs/demos.md, v1.529.0). What a receiver
+// needs to route it: the demo, its presenter, team and products, and the
+// Opportunity or Account of the activity it was planned from, sent only once
+// that activity is submitted. Never sent: notes, the outcome summary, next
+// step and follow-ups, the people on the call, the prep brief, step notes or
+// any score. The title is left out when the demo's meeting is private.
+export async function demoEventData(demoId: string): Promise<{ teamId: string; userId: string; data: Record<string, unknown> } | null> {
+  const [row] = await db
+    .select({ d: demos, teamName: teams.name, userEmail: users.email, userName: users.displayName })
+    .from(demos)
+    .innerJoin(users, eq(users.id, demos.userId))
+    .innerJoin(teams, eq(teams.id, demos.teamId))
+    .where(eq(demos.id, demoId))
+    .limit(1)
+  if (!row) return null
+  const d = row.d
+  const [activity] = d.activityId
+    ? await db.select({
+      status: activities.status, isPrivateMeeting: activities.isPrivateMeeting,
+      whatType: activities.crmWhatType, whatId: activities.crmWhatId, whatName: activities.crmWhatName,
+      accountId: activities.crmAccountId, accountName: activities.crmAccountName,
+    }).from(activities).where(eq(activities.id, d.activityId)).limit(1)
+    : []
+  const [meeting] = d.outlookEventId && !d.outlookBlock
+    ? await db.select({ sensitivity: outlookEvents.sensitivity }).from(outlookEvents)
+      .where(and(eq(outlookEvents.id, d.outlookEventId), eq(outlookEvents.userId, d.userId))).limit(1)
+    : []
+  const isPrivateMeeting = !!activity?.isPrivateMeeting || meeting?.sensitivity === 'private' || meeting?.sensitivity === 'confidential'
+  const demoProductRows = await db.select({ id: products.id, name: products.name }).from(demoProducts)
+    .innerJoin(products, eq(products.id, demoProducts.productId))
+    .where(eq(demoProducts.demoId, d.id))
+    .orderBy(asc(demoProducts.position))
+  const base = await getPublicBaseUrl()
+  return {
+    teamId: d.teamId,
+    userId: d.userId,
+    data: {
+      demo: {
+        id: d.id,
+        title: isPrivateMeeting ? null : d.title,
+        isPrivateMeeting,
+        status: d.status,
+        scheduledStart: d.scheduledStart?.toISOString() ?? null,
+        meetingMinutes: d.meetingMinutes,
+        subtype: d.subtypeName,
+        template: d.templateName,
+        products: demoProductRows,
+        runStartedAt: d.runStartedAt?.toISOString() ?? null,
+        runEndedAt: d.runEndedAt?.toISOString() ?? null,
+        outcome: d.outcome,
+        reviewedAt: d.reviewedAt?.toISOString() ?? null,
+        activityId: d.activityId,
+        url: base ? `${base}/demos/${encodeURIComponent(d.id)}` : null,
+      },
+      user: { id: d.userId, email: row.userEmail, displayName: row.userName },
+      team: { id: d.teamId, name: row.teamName },
+      // The same rule as the Demos page: nothing from a draft activity.
+      crm: activity && activity.status === 'submitted'
+        ? { whatType: activity.whatType, whatId: activity.whatId, whatName: activity.whatName, accountId: activity.accountId, accountName: activity.accountName }
+        : null,
+    },
+  }
+}
+
+export async function emitDemoEvent(type: Extract<EventType, `demo.${string}`>, demoId: string): Promise<void> {
+  try {
+    const built = await demoEventData(demoId)
+    if (!built) return
+    await emitEvent(type, built.data, { teamIds: [built.teamId], userId: built.userId })
+  } catch (err) {
+    console.warn(`[event-webhooks] could not build ${type}:`, err instanceof Error ? err.message : String(err))
+  }
 }

@@ -6599,6 +6599,9 @@
       "user_disabled": "Konto deaktiviert",
       "ai_budget_reached": "KI-Budget erreicht",
       "anomaly_found": "Auffälligkeit gefunden",
+      "demo_planned": "Demo geplant",
+      "demo_started": "Demo gestartet",
+      "demo_reviewed": "Demo überprüft",
       "test": "Test"
     },
     "event_hints": {
@@ -6610,7 +6613,10 @@
       "auth_suspicious_sign_in": "Jemand meldet sich von einer IP-Adresse an, die für diese Person in den letzten 90 Tagen nicht vorkam (auch die erste Anmeldung zählt).",
       "user_disabled": "Ein App-Admin deaktiviert ein Konto in der Benutzerverwaltung.",
       "ai_budget_reached": "KI-Anfragen erreichen das Budget dieses Monats, KI-Funktionen pausieren bis zum nächsten Monat. Einmal pro Monat.",
-      "anomaly_found": "Das Panel „Was hat sich geändert“ findet etwas Ungewöhnliches in der letzten abgeschlossenen Woche eines Teams. Ein Ereignis pro Team und Woche."
+      "anomaly_found": "Das Panel „Was hat sich geändert“ findet etwas Ungewöhnliches in der letzten abgeschlossenen Woche eines Teams. Ein Ereignis pro Team und Woche.",
+      "demo_planned": "Ein Präsentator plant eine Demo auf der Seite Demos.",
+      "demo_started": "Ein Präsentator startet die Durchführung einer Demo. Ein zweiter Klick auf Start sendet nichts.",
+      "demo_reviewed": "Ein Präsentator speichert oder ändert das Ergebnis einer Demo im Tab Überprüfung. Notizen und der Text der Überprüfung werden nie gesendet."
     },
     "cols": {
       "when": "Wann",

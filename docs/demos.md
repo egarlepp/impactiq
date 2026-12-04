@@ -856,8 +856,23 @@ decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API t
   review.
 - **Not built**: a compare period, a drill-in from a row to the demos behind it, and scores by rubric criterion.
 
+## Phase 7: demo event webhooks (v1.529.0)
+
+- **Events** (`src/shared/eventWebhooks.ts`, contract in `docs/event-webhooks.md`): `demo.planned` (`POST /api/demos`),
+  `demo.started` (`POST /:id/run/start`, only when a run really starts) and `demo.reviewed` (`PATCH /:id/review`, only
+  when the outcome is set or changed). Raised with `emitDemoEvent()` (`services/webhooks/events.ts`), which only queues
+  delivery rows and never throws. Scope: the demo's team and its presenter.
+- **Payload** (`demoEventData()`): the demo's id, title, status, times, Subtype, template name, products, outcome and
+  link; presenter; team; and the Opportunity / Account of the linked activity once that activity is submitted. Never
+  notes, review text, follow-ups, people on the call, the prep brief, step notes or scores. The title is `null` when the
+  linked activity is a private meeting or the picked Outlook meeting is Private / Confidential. Keep that list in any
+  change.
+- **Admin form**: the three events are offered only while Demos is on (`DEMO_EVENT_TYPES`), or when a webhook already
+  has one ticked. Demo Data's sample demos are inserted directly and raise nothing.
+- **Not built**: `demo.ended`, `demo.deleted`, and an event for a leader's score.
+
 ## Phases still to build
 5. **Phase 5:** done with the Website documentation source in v1.522.0 (a site's `llms.txt` / `llms-full.txt`, copied on a schedule into the same search; never a live call during a demo). Not planned unless asked for: Context7, DeepWiki, file upload.
 6. **Call Transcripts:** done. The provider switch and Granola shipped in v1.517.0, Microsoft Teams in v1.519.0 and Kaia in v1.521.0 (see the three "Call Transcripts" sections above). Left out on purpose: Kaia exports sent to an SFTP server.
-7. **Demos dashboard:** done in v1.525.0 (above). Still to build: demo event webhooks. Demo MCP tools are handled with the other MCP work.
+7. **Demos dashboard:** done in v1.525.0 (above). Demo event webhooks: done in v1.529.0 (above). Demo MCP tools are handled with the other MCP work.
 8. **Presenter extras:** phone companion, privacy key, offline queue.
