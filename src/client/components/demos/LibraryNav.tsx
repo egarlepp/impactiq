@@ -17,9 +17,9 @@ import { CARD, MUTED_PILL, ProductIcon } from './demoUi.js'
 
 export const LIBRARY_CATEGORY_ICON: Record<DemoLibraryCategory, LucideIcon> = { system: Globe, personal: User, team: Users }
 
-const ICON_BUTTON = 'inline-flex h-7 w-7 items-center justify-center rounded-md border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500'
-const ICON_ON = 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-200'
-const ICON_OFF = 'border-gray-300 bg-white text-gray-400 hover:text-gray-700 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-500 dark:hover:text-gray-200'
+const ICON_BUTTON = 'inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500'
+const ICON_ON = 'text-[var(--color-primary-light,#4f46e5)] hover:bg-gray-100 dark:text-[var(--color-primary-dark,#818cf8)] dark:hover:bg-gray-800'
+const ICON_OFF = 'text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-200'
 const ROW = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors'
 const ROW_ON = 'bg-indigo-50 font-semibold text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200'
 const ROW_OFF = 'text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700'

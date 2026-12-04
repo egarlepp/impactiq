@@ -17,6 +17,12 @@
 // route with none of those is read once more for a check made inside the
 // handler (a session, an API key, a setup token, a signed webhook), and only
 // then listed as public.
+//
+// The "Also checks" column names what else stands in front of the data: a
+// feature switch or CRM on the mount, and the access helpers the handler (or a
+// helper in the same file that it calls) uses: team scope, own records, a
+// `can...()` rule, a page permission. It is read from the source text, so it
+// says a check is there, not that it is complete.
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -34,7 +40,17 @@ function walk(dir) {
   })
 }
 
-const files = [INDEX_FILE, ...walk(ROUTES_DIR)].map((file) => ({ file, src: fs.readFileSync(file, 'utf8') }))
+// `const gate = [requireDemosEnabled, requirePlaybooks]` then `...gate` on a
+// route: write the list out where it is used, so the guards are seen.
+function expandGuardLists(src) {
+  let out = src
+  for (const m of src.matchAll(/\bconst\s+(\w+)\s*=\s*\[([^\]\n]*\brequire\w+[^\]\n]*)\]/g)) {
+    out = out.replace(new RegExp(`\\.\\.\\.${m[1]}\\b`, 'g'), m[2])
+  }
+  return out
+}
+
+const files = [INDEX_FILE, ...walk(ROUTES_DIR)].map((file) => ({ file, src: expandGuardLists(fs.readFileSync(file, 'utf8')) }))
 
 // Every router variable, and the file that declares it.
 const routers = new Map([['app', INDEX_FILE]])
@@ -61,6 +77,35 @@ const BODY_GUARDS = [
   // A session the handler insists on (it answers 401 without one); an optional read doesn't count.
   [/verifySession\([\s\S]*\b401\b/, 'session'],
 ]
+// Switches on a route line, a mount or a router-wide `use()`.
+const SWITCHES = [
+  [/requireDemosEnabled/g, () => 'Demos on'],
+  [/requireCrmProvider\(\s*['"](\w+)['"]/g, (m) => `CRM: ${m[1]}`],
+  [/\b\w*[lL]imiter\b|rateLimit\w*\(/g, () => 'rate limit'],
+]
+// Access rules a handler applies for itself.
+const SCOPES = [
+  [/\b(?:getAccessibleTeamIds|requestTeamId|assertTeamIdAccessible|assertUserInTeams|assessmentScoreTeamIds)\(/g, () => 'team scope'],
+  [/eq\(\s*\w+\.(?:userId|ownerId|createdBy)\s*,\s*(?:req\.user!?\.id|callerId|userId|user\.id)\s*\)/g, () => 'own records'],
+  [/\.(?:userId|ownerId|createdBy)\s*[!=]==\s*(?:req\.user!?\.id|callerId|userId|user\.id)\b/g, () => 'own records'],
+  [/\b(?:req\.user!?\.id|callerId|userId|user\.id)\s*[!=]==\s*\w+(?:\.\w+)*\.(?:userId|ownerId|createdBy)\b/g, () => 'own records'],
+  [/\b\w*(?:Own|Owner|Owned)[A-Z]?\w*\(/g, () => 'own records'],
+  [/\b(can[A-Z]\w*)\(/g, (m) => `${m[1]}()`],
+  [/\bdemosAccess\(/g, () => 'demos access'],
+  [/\bleadsAssessmentTeam\(/g, () => 'leader of the team'],
+  [/\b(?:hasPermission|hasPlaybooksAccess)\(/g, () => 'page permission'],
+  [/\bisAppAdmin\b/g, () => 'app admin rule'],
+  [/\bisDemosEnabled\(/g, () => 'Demos on'],
+]
+const SWITCH_LABEL = /^(?:Demos on|CRM: |rate limit)/
+const CALLER_ID = /\breq\.user!?\.id\b|\bsession\.userId\b/
+function labelsIn(text, list) {
+  const found = []
+  for (const [re, label] of list) for (const m of text.matchAll(re)) found.push(label(m))
+  return found
+}
+const unique = (list) => [...new Set(list)]
+
 function guardIn(text) {
   for (const [re, label] of GUARDS) {
     const m = text.match(re)
@@ -80,16 +125,36 @@ for (const { src } of constantSources) {
 // File-local helpers that check an API key, a session and so on: a handler
 // calling one is guarded the same way.
 const helperGuards = new Map()
+const helperScopes = new Map()
 for (const { file, src } of files) {
   const found = []
+  const helperScope = []
   for (const m of src.matchAll(/\bfunction\s+(\w+)\s*\(/g)) {
     const next = src.slice(m.index + 1).search(/\n(?:export\s+)?(?:async\s+)?function\s|\n\w+\.(?:get|post|put|patch|delete|use)\(/)
     const body = src.slice(m.index, next === -1 ? src.length : m.index + 1 + next)
     const label = bodyGuardIn(body, [])
     if (label) found.push([new RegExp(`\\b${m[1]}\\(`), label])
+    const scopes = unique(labelsIn(body.slice(m[0].length), SCOPES))
+    if (scopes.length) helperScope.push([new RegExp(`\\b${m[1]}\\(`), scopes])
   }
   helperGuards.set(file, found)
+  helperScopes.set(file, helperScope)
 }
+// Exported helpers anywhere on the server that apply an access rule (an owner
+// check, a team scope): a handler calling one gets the same labels. One hop only.
+const sharedScopes = []
+for (const file of walk('src/server')) {
+  if (file.startsWith(ROUTES_DIR)) continue
+  const src = fs.readFileSync(file, 'utf8')
+  for (const m of src.matchAll(/\bexport\s+(?:async\s+)?function\s+(\w{6,})\s*\(/g)) {
+    if (SCOPES.some(([re]) => new RegExp(re.source).test(`${m[1]}(`))) continue
+    const next = src.slice(m.index + 1).search(/\n(?:export\s+)?(?:async\s+)?function\s|\nexport\s/)
+    const body = src.slice(m.index + m[0].length, next === -1 ? src.length : m.index + 1 + next)
+    const scopes = unique(labelsIn(body, SCOPES)).filter((x) => x !== 'app admin rule' && x !== 'Demos on')
+    if (scopes.length) sharedScopes.push([new RegExp(`\\b${m[1]}\\(`), scopes])
+  }
+}
+
 function bodyGuardIn(text, helpers) {
   for (const [re, label] of [...BODY_GUARDS, ...helpers]) if (re.test(text)) return label
   return null
@@ -100,12 +165,22 @@ const mounts = new Map()
 const blanket = new Map()
 // Paths an inline router-wide check lets through (`if (req.path === '/status') next()`).
 const blanketExempt = new Map()
+// Access rules from an inline `router.use('/:teamId', (req, res, next) => ...)`.
+const inlineScopes = new Map()
+// Guards and switches a router puts on one path of its own.
+const pathGuards = new Map()
+// Switches a router applies to all its routes.
+const blanketSwitch = new Map()
 for (const { src } of files) {
   // `router.use((req, res, next) => { ...check... })`: a router-wide check written inline.
-  for (const m of src.matchAll(/\b(\w+)\.use\(\s*(?:async\s*)?\([^)]*\)\s*=>\s*\{/g)) {
+  for (const m of src.matchAll(/\b(\w+)\.use\(\s*(?:['"`]([^'"`]*)['"`]\s*,\s*)?(?:async\s*)?\([^)]*\)\s*=>\s*\{/g)) {
     if (!routers.has(m[1])) continue
     const end = src.indexOf('\n})', m.index)
     const body = src.slice(m.index, end === -1 ? m.index + 600 : end)
+    // Access rules the check applies, for the routes under its path (all of them with no path).
+    const rules = unique(labelsIn(body, SCOPES))
+    if (rules.length) inlineScopes.set(m[1], [...(inlineScopes.get(m[1]) ?? []), { under: m[2] ?? '', rules }])
+    if (m[2]) continue
     const label = bodyGuardIn(body, [])
     if (!label) continue
     blanket.set(m[1], strongest(blanket.get(m[1]), label))
@@ -122,12 +197,16 @@ for (const { src } of files) {
     const prefix = args.match(/^\s*['"`]([^'"`]*)['"`]/)?.[1] ?? (named ? constants.get(named) ?? '' : '')
     const children = [...args.matchAll(/\b(\w+)\b/g)].map((x) => x[1]).filter((name) => name !== parent && routers.has(name))
     const guard = guardIn(args)
+    const switches = labelsIn(args, SWITCHES)
     if (children.length === 0) {
+      // `router.use('/event-webhooks', requireAppAdmin)`: a guard for the routes under one path.
+      if (prefix && (guard || switches.length)) pathGuards.set(parent, [...(pathGuards.get(parent) ?? []), { under: prefix, guard, switches }])
+      if (switches.length && !prefix) blanketSwitch.set(parent, [...(blanketSwitch.get(parent) ?? []), ...switches])
       // `router.use(requireAuth)`: covers every route of that router.
       if (guard && !prefix) blanket.set(parent, strongest(blanket.get(parent), guard))
       continue
     }
-    for (const child of children) mounts.set(child, [...(mounts.get(child) ?? []), { parent, prefix, guard }])
+    for (const child of children) mounts.set(child, [...(mounts.get(child) ?? []), { parent, prefix, guard, switches }])
   }
 }
 
@@ -142,14 +221,16 @@ function strongest(a, b) {
 
 // Every place a router ends up: its full prefix and the guard inherited on the way.
 function placements(name, seen = new Set(), skipOwn = false) {
-  if (name === 'app') return [{ prefix: '', guard: blanket.get('app') ?? null, mounted: true }]
+  if (name === 'app') return [{ prefix: '', guard: blanket.get('app') ?? null, switches: [], mounted: true }]
   if (seen.has(name)) return []
   const own = skipOwn ? null : blanket.get(name) ?? null
   const ups = mounts.get(name)
-  if (!ups) return [{ prefix: '', guard: own, mounted: false }]
+  const ownSwitches = blanketSwitch.get(name) ?? []
+  if (!ups) return [{ prefix: '', guard: own, switches: ownSwitches, mounted: false }]
   return ups.flatMap((up) => placements(up.parent, new Set([...seen, name])).map((p) => ({
     prefix: p.prefix + up.prefix,
     guard: strongest(strongest(p.guard, up.guard), own),
+    switches: [...p.switches, ...up.switches, ...ownSwitches],
     mounted: p.mounted,
   })))
 }
@@ -168,12 +249,27 @@ for (const { file, src } of files) {
     const exempt = (blanketExempt.get(name) ?? []).includes(sub)
     // The guard on the route's own line, or on the lines of a call split over several.
     const lineGuard = guardIn(rest) ?? guardIn(src.slice(m.index, m.index + 300).split(/=>|async\s*\(/)[0])
+    const head = src.slice(m.index, m.index + 300).split(/=>|async\s*\(/)[0]
+    const scopes = labelsIn(body, SCOPES)
+    for (const { under, rules } of inlineScopes.get(name) ?? []) {
+      if (!under || sub === under || sub.startsWith(`${under}/`)) scopes.push(...rules)
+    }
+    for (const [re, labels] of [...(helperScopes.get(file) ?? []), ...sharedScopes]) if (re.test(body)) scopes.push(...labels)
+    const underPath = (pathGuards.get(name) ?? []).filter((g) => sub === g.under || sub.startsWith(`${g.under}/`))
+    const pathGuard = underPath.reduce((best, g) => strongest(best, g.guard), null)
     for (const p of placements(name, new Set(), exempt)) {
-      const guard = strongest(lineGuard, p.guard) ?? bodyGuardIn(body, helperGuards.get(file) ?? [])
+      const guard = strongest(strongest(lineGuard, pathGuard), p.guard) ?? bodyGuardIn(body, helperGuards.get(file) ?? [])
       all.push({
         method: method.toUpperCase(),
         path: join(p.prefix, sub),
         auth: (guard ?? 'public') + (p.mounted ? '' : ' (router not mounted)'),
+        also: (() => {
+          const list = unique([...p.switches, ...underPath.flatMap((g) => g.switches), ...labelsIn(head, SWITCHES), ...scopes])
+            .filter((x) => !(x === 'app admin rule' && guard === 'app-admin'))
+          // Nothing else named, but the handler works from the caller's own id.
+          if (!list.some((x) => !SWITCH_LABEL.test(x)) && CALLER_ID.test(body)) list.push('caller\'s own data')
+          return list.join(', ')
+        })(),
         file: path.relative('src/server', file).replace(/\\/g, '/'),
       })
     }
@@ -189,10 +285,10 @@ out.push('')
 for (const file of Object.keys(byFile).sort()) {
   out.push(`## \`${file}\` (${byFile[file].length} endpoints)`)
   out.push('')
-  out.push('| Method | Path | Auth |')
-  out.push('|--------|------|------|')
+  out.push('| Method | Path | Auth | Also checks |')
+  out.push('|--------|------|------|-------------|')
   for (const r of byFile[file].sort((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method))) {
-    out.push(`| ${r.method} | \`${r.path}\` | ${r.auth} |`)
+    out.push(`| ${r.method} | \`${r.path}\` | ${r.auth} | ${r.also} |`)
   }
   out.push('')
 }
