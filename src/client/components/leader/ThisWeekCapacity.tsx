@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api.js'
 import { dashDateParams } from '../../lib/dashboard-fetch.js'
-import { CalendarClock } from 'lucide-react'
+import { CalendarClock, Clock, Target, Gauge, AlertTriangle, UserX } from 'lucide-react'
 import { Spinner } from '../ui/spinner.js'
 import { TrendChip } from '../ui/trend-chip.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
 import { MeetingLoadInfo } from './MeetingLoadInfo.js'
 import type { CompareMode } from '../../lib/period.js'
+import { KpiCard, KpiGrid, DashCard } from './dashboardUi.js'
 
 interface Row { userId: string; displayName: string; hours: number; target: number; excludedHours?: number; ptoHours?: number; holidayHours?: number; nonActivityHours?: number; meetingLoadHours?: number }
 interface Resp { rows: Row[]; weekStart: string; meetingLoadEnabled?: boolean }
@@ -81,17 +82,23 @@ export function ThisWeekCapacity({ teamId, productIds = [], userId, memberIds, c
   const anyPto = data.rows.some((r) => (r.ptoHours ?? 0) > 0)
   const anyHoliday = data.rows.some((r) => (r.holidayHours ?? 0) > 0)
 
+  const targetTotal = data.rows.reduce((s, r) => s + r.target, 0)
+  const overTarget = data.rows.filter((r) => r.target > 0 && r.hours + (r.nonActivityHours ?? 0) > r.target).length
+  const notLogged = data.rows.filter((r) => r.hours === 0).length
+
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          {t('leader.this_week.week_starting', { date: new Date(data.weekStart).toLocaleDateString() })}
-        </p>
-        <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
-          {t('leader.this_week.total', { hours: currentTotal.toFixed(1) })}
-        </span>
-        {priorTotal !== null && <TrendChip current={currentTotal} prior={priorTotal} mode={compareMode} />}
-        <span className="ml-auto flex items-center gap-3">
+    <div className="flex flex-col gap-4">
+      <KpiGrid className="xl:grid-cols-5">
+        <KpiCard label={t('leader.kpi.logged_hours')} value={`${currentTotal.toFixed(1)}h`} sub={t('leader.this_week.week_starting', { date: new Date(data.weekStart).toLocaleDateString() })} Icon={Clock} color="indigo">
+          {priorTotal !== null && <TrendChip current={currentTotal} prior={priorTotal} mode={compareMode} />}
+        </KpiCard>
+        <KpiCard label={t('leader.kpi.team_target')} value={`${targetTotal.toFixed(1)}h`} Icon={Target} color="sky" />
+        <KpiCard label={t('leader.kpi.capacity_used')} value={targetTotal > 0 ? `${((currentTotal / targetTotal) * 100).toFixed(0)}%` : '—'} Icon={Gauge} color="emerald" />
+        <KpiCard label={t('leader.kpi.over_target')} value={String(overTarget)} sub={t('leader.kpi.of_people', { count: data.rows.length })} Icon={AlertTriangle} color="orange" />
+        <KpiCard label={t('leader.kpi.nothing_logged')} value={String(notLogged)} sub={t('leader.kpi.of_people', { count: data.rows.length })} Icon={UserX} color="rose" />
+      </KpiGrid>
+      <DashCard title={t('leader.this_week.by_person')} icon={Gauge} actions={
+        <span className="flex flex-wrap items-center gap-3">
           {anyPto && (
             <span className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
               <span className="inline-block h-2 w-3 rounded-sm" style={{ backgroundColor: PTO_COLOR }} />
@@ -123,7 +130,7 @@ export function ThisWeekCapacity({ teamId, productIds = [], userId, memberIds, c
               team hasn't opted in still needs a way to discover why. */}
           <MeetingLoadInfo enabled={data.meetingLoadEnabled} />
         </span>
-      </div>
+        }>
       <div className="grid grid-cols-[160px_1fr_80px] items-center gap-2">
         {data.rows.map((r) => {
           const nonActivity = r.nonActivityHours ?? 0
@@ -169,6 +176,7 @@ export function ThisWeekCapacity({ teamId, productIds = [], userId, memberIds, c
           )
         })}
       </div>
+      </DashCard>
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowUpRight, ClipboardCheck, EyeOff, Gauge, History, ListChecks, Trash2, Users } from 'lucide-react'
+import { ArrowUpRight, ClipboardCheck, EyeOff, Gauge, History, ListChecks, Trash2, Users, Hash, Eye } from 'lucide-react'
+import { KpiCard, KpiGrid, DashCard, DASH_TABLE_WRAP, DASH_THEAD, SortTh, useSort, THEME_ICON_CLASS } from './dashboardUi.js'
 import { format } from 'date-fns'
 import { api, localizeError } from '../../lib/api.js'
 import { buildDashboardUrl } from '../../lib/dashboard-fetch.js'
@@ -33,16 +34,6 @@ function ScorePill({ score, title }: { score: number | null; title?: string }) {
   )
 }
 
-function Kpi({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: string }) {
-  return (
-    <div className={`rounded-lg border p-3 ${tone ?? 'border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950'}`}>
-      <div className="text-xs font-medium uppercase tracking-wide opacity-80">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
-      {hint && <div className="mt-0.5 text-xs opacity-75">{hint}</div>}
-    </div>
-  )
-}
-
 export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberIds = [] }: Props) {
   const { t } = useTranslation()
   const [data, setData] = useState<AiAssessmentDashboardAssessment[] | null>(null)
@@ -72,6 +63,28 @@ export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberI
     if (!data || data.length === 0) return null
     return data.find((a) => keyOf(a) === selected) ?? data[0]!
   }, [data, selected])
+
+  const peopleSort = useSort(current?.people ?? [], {
+    name: (p) => p.name,
+    scored: (p) => p.scoredCount,
+    zeroed: (p) => p.avgZeroed,
+    observed: (p) => p.avgObserved,
+    notObserved: (p) => p.avgNotObserved,
+  })
+  const criteriaSort = useSort(current?.criteria ?? [], {
+    name: (c) => c.name,
+    weight: (c) => c.weight,
+    level: (c) => c.avgLevel,
+    rate: (c) => (c.scoredCount === 0 ? 0 : c.observedCount / c.scoredCount),
+  })
+  const activitySort = useSort(current?.activities ?? [], {
+    title: (a) => a.title,
+    owner: (a) => a.ownerName,
+    date: (a) => a.startDatetime,
+    zeroed: (a) => a.zeroed,
+    observed: (a) => a.observed,
+    notObserved: (a) => a.notObservedCount,
+  })
 
   const description = (
     <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -107,7 +120,7 @@ export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberI
         )}
         {data.length === 1 && (
           <span className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-800 dark:text-gray-100">
-            <ClipboardCheck className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+            <ClipboardCheck className={`h-4 w-4 ${THEME_ICON_CLASS}`} />
             {current.name}
           </span>
         )}
@@ -130,32 +143,28 @@ export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberI
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label={t('leader.ai_assessments.kpi_scored')} value={String(current.scoredCount)} hint={t('leader.ai_assessments.kpi_scored_hint', { count: current.people.length })} />
-        <Kpi label={t('leader.ai_assessments.kpi_zeroed')} value={current.avgZeroed === null ? '—' : String(current.avgZeroed)} hint={t('leader.ai_assessments.kpi_zeroed_hint')} tone={scoreTone(current.avgZeroed)} />
-        <Kpi label={t('leader.ai_assessments.kpi_observed')} value={current.avgObserved === null ? '—' : String(current.avgObserved)} hint={t('leader.ai_assessments.kpi_observed_hint')} tone={scoreTone(current.avgObserved)} />
-        <Kpi label={t('leader.ai_assessments.kpi_not_observed')} value={String(current.avgNotObserved)} hint={t('leader.ai_assessments.kpi_not_observed_hint', { count: criteriaCount })} />
-      </div>
+      <KpiGrid className="xl:grid-cols-4">
+        <KpiCard label={t('leader.ai_assessments.kpi_scored')} value={current.scoredCount} sub={t('leader.ai_assessments.kpi_scored_hint', { count: current.people.length })} Icon={Hash} color="indigo" />
+        <KpiCard label={t('leader.ai_assessments.kpi_zeroed')} value={current.avgZeroed === null ? '—' : current.avgZeroed} sub={t('leader.ai_assessments.kpi_zeroed_hint')} Icon={Gauge} color="violet" />
+        <KpiCard label={t('leader.ai_assessments.kpi_observed')} value={current.avgObserved === null ? '—' : current.avgObserved} sub={t('leader.ai_assessments.kpi_observed_hint')} Icon={Eye} color="emerald" />
+        <KpiCard label={t('leader.ai_assessments.kpi_not_observed')} value={current.avgNotObserved} sub={t('leader.ai_assessments.kpi_not_observed_hint', { count: criteriaCount })} Icon={EyeOff} color="amber" />
+      </KpiGrid>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
-          <div className="flex items-center gap-1.5 border-b border-gray-200 px-3 py-2 text-sm font-medium text-gray-800 dark:border-gray-800 dark:text-gray-100">
-            <Users className="h-4 w-4" />
-            {t('leader.ai_assessments.people_title')}
-          </div>
+        <DashCard title={t('leader.ai_assessments.people_title')} icon={Users} bodyClassName={DASH_TABLE_WRAP}>
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-900 dark:text-gray-400">
+            <thead className={DASH_THEAD}>
               <tr>
-                <th className="px-3 py-2 text-left">{t('leader.ai_assessments.col_person')}</th>
-                <th className="px-3 py-2 text-right">{t('leader.ai_assessments.col_scored')}</th>
-                <th className="px-3 py-2 text-left">{t('leader.ai_assessments.col_zeroed')}</th>
-                <th className="px-3 py-2 text-left">{t('leader.ai_assessments.col_observed')}</th>
-                <th className="px-3 py-2 text-right">{t('leader.ai_assessments.col_not_observed')}</th>
+                <SortTh label={t('leader.ai_assessments.col_person')} colKey="name" sort={peopleSort} />
+                <SortTh label={t('leader.ai_assessments.col_scored')} colKey="scored" sort={peopleSort} align="right" />
+                <SortTh label={t('leader.ai_assessments.col_zeroed')} colKey="zeroed" sort={peopleSort} />
+                <SortTh label={t('leader.ai_assessments.col_observed')} colKey="observed" sort={peopleSort} />
+                <SortTh label={t('leader.ai_assessments.col_not_observed')} colKey="notObserved" sort={peopleSort} align="right" />
               </tr>
             </thead>
             <tbody>
-              {current.people.map((p) => (
-                <tr key={p.userId} className="border-t border-gray-100 dark:border-gray-900">
+              {peopleSort.sorted.map((p) => (
+                <tr key={p.userId} className="border-t border-gray-100 first:border-t-0 dark:border-gray-800">
                   <td className="px-3 py-2 text-gray-800 dark:text-gray-100">{p.name}</td>
                   <td className="px-3 py-2 text-right tabular-nums text-gray-600 dark:text-gray-300">{p.scoredCount}</td>
                   <td className="px-3 py-2"><ScorePill score={p.avgZeroed} title={t('leader.ai_assessments.kpi_zeroed_hint')} /></td>
@@ -165,24 +174,20 @@ export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberI
               ))}
             </tbody>
           </table>
-        </div>
+        </DashCard>
 
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
-          <div className="flex items-center gap-1.5 border-b border-gray-200 px-3 py-2 text-sm font-medium text-gray-800 dark:border-gray-800 dark:text-gray-100">
-            <ListChecks className="h-4 w-4" />
-            {t('leader.ai_assessments.criteria_title')}
-          </div>
+        <DashCard title={t('leader.ai_assessments.criteria_title')} icon={ListChecks} bodyClassName={DASH_TABLE_WRAP}>
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-900 dark:text-gray-400">
+            <thead className={DASH_THEAD}>
               <tr>
-                <th className="px-3 py-2 text-left">{t('leader.ai_assessments.col_criterion')}</th>
-                <th className="px-3 py-2 text-right">{t('leader.ai_assessments.col_weight')}</th>
-                <th className="px-3 py-2 text-left">{t('leader.ai_assessments.col_avg_level')}</th>
-                <th className="px-3 py-2 text-right">{t('leader.ai_assessments.col_observed_rate')}</th>
+                <SortTh label={t('leader.ai_assessments.col_criterion')} colKey="name" sort={criteriaSort} />
+                <SortTh label={t('leader.ai_assessments.col_weight')} colKey="weight" sort={criteriaSort} align="right" />
+                <SortTh label={t('leader.ai_assessments.col_avg_level')} colKey="level" sort={criteriaSort} />
+                <SortTh label={t('leader.ai_assessments.col_observed_rate')} colKey="rate" sort={criteriaSort} align="right" />
               </tr>
             </thead>
             <tbody>
-              {current.criteria.map((c) => {
+              {criteriaSort.sorted.map((c) => {
                 const pct = c.avgLevel === null ? 0 : Math.round((c.avgLevel / AI_ASSESSMENT_MAX_LEVEL) * 100)
                 const observedPct = c.scoredCount === 0 ? 0 : Math.round((c.observedCount / c.scoredCount) * 100)
                 return (
@@ -212,34 +217,32 @@ export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberI
               })}
             </tbody>
           </table>
-        </div>
+        </DashCard>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
-        <div className="flex items-center justify-between gap-2 border-b border-gray-200 px-3 py-2 text-sm font-medium text-gray-800 dark:border-gray-800 dark:text-gray-100">
-          <span className="inline-flex items-center gap-1.5">
-            <ClipboardCheck className="h-4 w-4" />
-            {t('leader.ai_assessments.activities_title')}
+      <DashCard
+        title={t('leader.ai_assessments.activities_title')}
+        icon={ClipboardCheck}
+        actions={current.activities.length < current.scoredCount ? (
+          <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
+            {t('leader.ai_assessments.activities_more', { shown: current.activities.length, total: current.scoredCount })}
           </span>
-          {current.activities.length < current.scoredCount && (
-            <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
-              {t('leader.ai_assessments.activities_more', { shown: current.activities.length, total: current.scoredCount })}
-            </span>
-          )}
-        </div>
+        ) : undefined}
+        bodyClassName={DASH_TABLE_WRAP}
+      >
         <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-900 dark:text-gray-400">
+          <thead className={DASH_THEAD}>
             <tr>
-              <th className="px-3 py-2 text-left">{t('leader.ai_assessments.col_activity')}</th>
-              <th className="px-3 py-2 text-left">{t('leader.ai_assessments.col_owner')}</th>
-              <th className="px-3 py-2 text-left">{t('leader.ai_assessments.col_date')}</th>
-              <th className="px-3 py-2 text-left">{t('leader.ai_assessments.col_zeroed')}</th>
-              <th className="px-3 py-2 text-left">{t('leader.ai_assessments.col_observed')}</th>
-              <th className="px-3 py-2 text-right">{t('leader.ai_assessments.col_not_observed')}</th>
+              <SortTh label={t('leader.ai_assessments.col_activity')} colKey="title" sort={activitySort} />
+              <SortTh label={t('leader.ai_assessments.col_owner')} colKey="owner" sort={activitySort} />
+              <SortTh label={t('leader.ai_assessments.col_date')} colKey="date" sort={activitySort} />
+              <SortTh label={t('leader.ai_assessments.col_zeroed')} colKey="zeroed" sort={activitySort} />
+              <SortTh label={t('leader.ai_assessments.col_observed')} colKey="observed" sort={activitySort} />
+              <SortTh label={t('leader.ai_assessments.col_not_observed')} colKey="notObserved" sort={activitySort} align="right" />
             </tr>
           </thead>
           <tbody>
-            {current.activities.map((a) => {
+            {activitySort.sorted.map((a) => {
               const dayKey = format(new Date(a.startDatetime), 'yyyy-MM-dd')
               const older = current.currentVersion !== null && a.assessmentVersion < current.currentVersion
               return (
@@ -271,7 +274,7 @@ export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberI
             })}
           </tbody>
         </table>
-      </div>
+      </DashCard>
     </div>
   )
 }

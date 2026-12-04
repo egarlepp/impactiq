@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowUp, ArrowDown, Minus } from 'lucide-react'
+import { ArrowUp, ArrowDown, Minus, Clock, History, TrendingUp, Shuffle, Layers } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Spinner } from '../ui/spinner.js'
 import { TrendChip } from '../ui/trend-chip.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
+import { KpiCard, KpiGrid, DashCard, DASH_TABLE_WRAP, DASH_TABLE, DASH_THEAD, DASH_TR, SortTh, useSort } from './dashboardUi.js'
 import type { CompareMode } from '../../lib/period.js'
 import { weekShiftFor, buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 
@@ -27,6 +28,12 @@ export function WowDelta({ teamId, weeksBack, productIds = [], userId, memberIds
   const [data, setData] = useState<Resp | null>(null)
   const [loading, setLoading] = useState(true)
   const [priorPeriodTotal, setPriorPeriodTotal] = useState<number | null>(null)
+  const sort = useSort<PerType>(data?.perType ?? [], {
+    type: (r) => r.activityTypeName,
+    current: (r) => r.current,
+    prior: (r) => r.prior,
+    delta: (r) => r.delta,
+  })
 
   useEffect(() => {
     void (async () => {
@@ -48,43 +55,48 @@ export function WowDelta({ teamId, weeksBack, productIds = [], userId, memberIds
   if (!data) return <DashboardEmptyState />
 
   const TotalIcon = trendIcon(data.delta)
+  const mover = data.perType.length > 0
+    ? data.perType.reduce((a, b) => (Math.abs(b.delta) > Math.abs(a.delta) ? b : a), data.perType[0]!)
+    : null
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-        <p className="text-xs text-gray-500 dark:text-gray-400">{t('leader.wow.headline', { weeks: weeksBack })}</p>
-        <div className="mt-2 flex items-baseline gap-4">
-          <span className="text-3xl font-semibold text-gray-900 dark:text-gray-100">{data.currentTotal.toFixed(1)}h</span>
-          <span className={`flex items-center gap-1 text-lg font-medium ${trendColor(data.delta)}`}>
-            <TotalIcon className="h-5 w-5" />
-            {data.delta > 0 ? '+' : ''}{data.delta.toFixed(1)}h
-            {data.pctDelta != null && <span className="text-sm">({data.pctDelta > 0 ? '+' : ''}{data.pctDelta.toFixed(0)}%)</span>}
-          </span>
-        </div>
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('leader.wow.vs_prior', { hours: data.priorTotal.toFixed(1) })}</p>
-        {compareMode !== 'off' && priorPeriodTotal !== null && (
-          <div className="mt-2">
-            <TrendChip current={data.currentTotal} prior={priorPeriodTotal} mode={compareMode} />
-          </div>
-        )}
-      </div>
+    <div className="flex flex-col gap-4">
+      <KpiGrid className="xl:grid-cols-4">
+        <KpiCard label={t('leader.kpi.current_hours')} value={`${data.currentTotal.toFixed(1)}h`} sub={t('leader.wow.headline', { weeks: weeksBack })} Icon={Clock} color="indigo">
+          {compareMode !== 'off' && priorPeriodTotal !== null && <TrendChip current={data.currentTotal} prior={priorPeriodTotal} mode={compareMode} />}
+        </KpiCard>
+        <KpiCard label={t('leader.kpi.prior_hours')} value={`${data.priorTotal.toFixed(1)}h`} Icon={History} color="gray" />
+        <KpiCard
+          label={t('leader.kpi.change')}
+          value={<span className="inline-flex items-center gap-1"><TotalIcon className="h-4 w-4" />{data.delta > 0 ? '+' : ''}{data.delta.toFixed(1)}h</span>}
+          sub={data.pctDelta != null ? `${data.pctDelta > 0 ? '+' : ''}${data.pctDelta.toFixed(0)}%` : undefined}
+          Icon={TrendingUp}
+          color={Math.abs(data.delta) < 0.5 ? 'sky' : data.delta > 0 ? 'emerald' : 'rose'}
+        />
+        <KpiCard label={t('leader.kpi.biggest_mover')} value={mover ? `${mover.delta > 0 ? '+' : ''}${mover.delta.toFixed(1)}h` : '—'} sub={mover?.activityTypeName} Icon={Shuffle} color="amber" />
+      </KpiGrid>
 
       {data.perType.length > 0 && (
-        <div>
-          <p className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-200">{t('leader.wow.by_type')}</p>
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
-              <tr><th className="pb-1">{t('leader.wow.type')}</th><th className="pb-1 text-right">{t('leader.wow.current')}</th><th className="pb-1 text-right">{t('leader.wow.prior')}</th><th className="pb-1 text-right">{t('leader.wow.delta')}</th></tr>
+        <DashCard title={t('leader.wow.by_type')} icon={Layers}>
+          <div className={DASH_TABLE_WRAP}>
+          <table className={DASH_TABLE}>
+            <thead className={DASH_THEAD}>
+              <tr>
+                <SortTh label={t('leader.wow.type')} colKey="type" sort={sort} />
+                <SortTh label={t('leader.wow.current')} colKey="current" sort={sort} align="right" />
+                <SortTh label={t('leader.wow.prior')} colKey="prior" sort={sort} align="right" />
+                <SortTh label={t('leader.wow.delta')} colKey="delta" sort={sort} align="right" />
+              </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {data.perType.map((r) => {
+            <tbody>
+              {sort.sorted.map((r) => {
                 const Icon = trendIcon(r.delta)
                 return (
-                  <tr key={r.activityTypeName}>
-                    <td className="py-1.5 text-gray-700 dark:text-gray-300">{r.activityTypeName}</td>
-                    <td className="py-1.5 text-right text-gray-700 dark:text-gray-300">{r.current.toFixed(1)}h</td>
-                    <td className="py-1.5 text-right text-gray-500 dark:text-gray-400">{r.prior.toFixed(1)}h</td>
-                    <td className={`py-1.5 text-right font-medium ${trendColor(r.delta)}`}>
+                  <tr key={r.activityTypeName} className={DASH_TR}>
+                    <td className="px-3 py-1.5 text-gray-700 dark:text-gray-300">{r.activityTypeName}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{r.current.toFixed(1)}h</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums text-gray-500 dark:text-gray-400">{r.prior.toFixed(1)}h</td>
+                    <td className={`px-3 py-1.5 text-right font-medium tabular-nums ${trendColor(r.delta)}`}>
                       <span className="inline-flex items-center gap-1"><Icon className="h-3 w-3" />{r.delta > 0 ? '+' : ''}{r.delta.toFixed(1)}h</span>
                     </td>
                   </tr>
@@ -92,7 +104,8 @@ export function WowDelta({ teamId, weeksBack, productIds = [], userId, memberIds
               })}
             </tbody>
           </table>
-        </div>
+          </div>
+        </DashCard>
       )}
     </div>
   )

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Search, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Search, X } from 'lucide-react'
 import { Button } from './button.js'
 import type { SortDir } from '../../lib/tableView.js'
 
@@ -38,7 +38,7 @@ export function SortableTh({
   const justifyClass = align === 'center' ? 'justify-center' : align === 'right' ? 'justify-end' : 'justify-between'
   const { t } = useTranslation()
   const isActive = sortKey === colKey && sortDir !== null
-  const arrow = isActive ? (sortDir === 'asc' ? '↑' : '↓') : ''
+  const Arrow = !isActive ? ArrowUpDown : sortDir === 'asc' ? ArrowUp : ArrowDown
   const hasFilter = Boolean(filterValue && filterValue.length > 0)
   const [searchOpen, setSearchOpen] = useState(hasFilter)
   const inputRef = useRef<HTMLInputElement | null>(null)
@@ -60,7 +60,7 @@ export function SortableTh({
               className="inline-flex items-center gap-1 text-left hover:text-gray-700 dark:hover:text-gray-200"
             >
               <span>{label}</span>
-              {isActive && <span aria-hidden>{arrow}</span>}
+              <Arrow aria-hidden className={`h-3 w-3 shrink-0 ${isActive ? 'text-[var(--color-primary-light,#4f46e5)] dark:text-[var(--color-primary-dark,#818cf8)]' : 'opacity-40'}`} />
             </button>
           )}
           {onFilter && (

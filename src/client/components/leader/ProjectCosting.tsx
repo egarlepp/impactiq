@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FlaskConical, Target, Building2, Users, FolderKanban, Clock, DollarSign, TrendingUp, Activity, UserRound, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
+import { KpiCard as ColorStatCard, KpiGrid, DashCard, DASH_THEAD, SortTh, useTreeSort } from './dashboardUi.js'
 import { api } from '../../lib/api.js'
 import { dashDateParams } from '../../lib/dashboard-fetch.js'
 import { Spinner } from '../ui/spinner.js'
@@ -24,31 +25,6 @@ interface Row {
 
 interface Kpis { projects: number; hours: number; cost: number; acv: number; activities: number; contributors: number }
 
-
-type StatColor = 'indigo' | 'rose' | 'emerald' | 'sky' | 'amber' | 'violet'
-const COLOR_MAP: Record<StatColor, { bg: string; text: string; iconBg: string; iconFg: string; watermark: string }> = {
-  indigo:  { bg: 'bg-indigo-50 dark:bg-indigo-950/40',   text: 'text-indigo-900 dark:text-indigo-100',   iconBg: 'bg-indigo-100 dark:bg-indigo-900/60',   iconFg: 'text-indigo-600 dark:text-indigo-300',   watermark: 'text-indigo-200 dark:text-indigo-800/50'   },
-  rose:    { bg: 'bg-rose-50 dark:bg-rose-950/40',       text: 'text-rose-900 dark:text-rose-100',       iconBg: 'bg-rose-100 dark:bg-rose-900/60',       iconFg: 'text-rose-600 dark:text-rose-300',       watermark: 'text-rose-200 dark:text-rose-800/50'       },
-  emerald: { bg: 'bg-emerald-50 dark:bg-emerald-950/40', text: 'text-emerald-900 dark:text-emerald-100', iconBg: 'bg-emerald-100 dark:bg-emerald-900/60', iconFg: 'text-emerald-600 dark:text-emerald-300', watermark: 'text-emerald-200 dark:text-emerald-800/50' },
-  sky:     { bg: 'bg-sky-50 dark:bg-sky-950/40',         text: 'text-sky-900 dark:text-sky-100',         iconBg: 'bg-sky-100 dark:bg-sky-900/60',         iconFg: 'text-sky-600 dark:text-sky-300',         watermark: 'text-sky-200 dark:text-sky-800/50'         },
-  amber:   { bg: 'bg-amber-50 dark:bg-amber-950/40',     text: 'text-amber-900 dark:text-amber-100',     iconBg: 'bg-amber-100 dark:bg-amber-900/60',     iconFg: 'text-amber-600 dark:text-amber-300',     watermark: 'text-amber-200 dark:text-amber-800/50'     },
-  violet:  { bg: 'bg-violet-50 dark:bg-violet-950/40',   text: 'text-violet-900 dark:text-violet-100',   iconBg: 'bg-violet-100 dark:bg-violet-900/60',   iconFg: 'text-violet-600 dark:text-violet-300',   watermark: 'text-violet-200 dark:text-violet-800/50'   },
-}
-function ColorStatCard({ label, value, Icon, color }: { label: string; value: string; Icon: React.ComponentType<{ className?: string }>; color: StatColor }) {
-  const c = COLOR_MAP[color]
-  return (
-    <div className={cn('relative flex items-start gap-3 overflow-hidden rounded-xl border border-transparent p-4', c.bg)}>
-      <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', c.iconBg)}>
-        <Icon className={cn('h-5 w-5', c.iconFg)} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className={cn('text-xs font-semibold uppercase tracking-wide', c.text)}>{label}</p>
-        <p className={cn('mt-1 text-xl font-bold leading-tight', c.text)}>{value}</p>
-      </div>
-      <Icon className={cn('pointer-events-none absolute -right-2 -top-2 h-16 w-16 opacity-30', c.watermark)} />
-    </div>
-  )
-}
 
 interface Props { teamId: string; weeksBack: number; productIds?: string[]; userId?: string | null; memberIds?: string[]; stages?: string[]; forecast?: string[]; acv?: string[] }
 
@@ -110,7 +86,16 @@ export function ProjectCosting({ teamId, weeksBack, productIds = [], userId, mem
   })
   const allExpanded = parentIds.size > 0 && [...parentIds].every((id) => expanded.has(id))
   const toggleAll = () => setExpanded(allExpanded ? new Set() : new Set(parentIds))
-  const visibleRows = (rows ?? []).filter(isVisible)
+  const leveled = useMemo(() => (rows ?? []).map((r) => ({ ...r, level: r.depth })), [rows])
+  const sort = useTreeSort(leveled, {
+    name: (r) => r.name,
+    activities: (r) => r.activityCount,
+    hours: (r) => r.hours,
+    cost: (r) => r.costDollars,
+    acv: (r) => r.acv,
+    contributors: (r) => r.uniqueContributors,
+  })
+  const visibleRows = sort.sorted.filter(isVisible)
 
   const options: Array<{ key: Scope; icon: typeof FlaskConical; label: string }> = [
     { key: 'project', icon: FlaskConical, label: t('leader.project_costing.scope_project', 'Projects') },
@@ -163,29 +148,29 @@ export function ProjectCosting({ teamId, weeksBack, productIds = [], userId, mem
 
       {/* KPI cards — always project-scoped regardless of the toggle. */}
       {kpis && (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <KpiGrid>
           <ColorStatCard label={t('leader.project_costing.kpi_projects', 'Projects')} value={String(kpis.projects)} Icon={FolderKanban} color="indigo" />
           <ColorStatCard label={t('leader.project_costing.kpi_hours', 'Total Hours')} value={kpis.hours.toFixed(1)} Icon={Clock} color="sky" />
           <ColorStatCard label={t('leader.project_costing.kpi_cost', 'Total Cost')} value={fmtCurrency(kpis.cost)} Icon={DollarSign} color="rose" />
           <ColorStatCard label={t('leader.project_costing.kpi_acv', 'Total ACV')} value={fmtCurrency(kpis.acv)} Icon={TrendingUp} color="emerald" />
           <ColorStatCard label={t('leader.project_costing.kpi_activities', 'Activities')} value={String(kpis.activities)} Icon={Activity} color="amber" />
           <ColorStatCard label={t('leader.project_costing.kpi_contributors', 'Contributors')} value={String(kpis.contributors)} Icon={UserRound} color="violet" />
-        </div>
+        </KpiGrid>
       )}
 
       {loading && <div className="flex justify-center py-12"><Spinner className="h-5 w-5" /></div>}
       {!loading && rows && rows.length === 0 && <DashboardEmptyState />}
       {!loading && rows && rows.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
+        <DashCard title={options.find((o) => o.key === scope)?.label} icon={options.find((o) => o.key === scope)?.icon ?? FlaskConical} bodyClassName="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
           <table className="w-full text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
+            <thead className={DASH_THEAD}>
               <tr>
-                <th className="px-3 py-2">{firstColLabel}</th>
-                <th className="px-3 py-2 text-center">{t('leader.project_costing.col_activities', 'Activities')}</th>
-                <th className="px-3 py-2 text-center">{t('leader.project_costing.col_hours', 'Hours')}</th>
-                <th className="px-3 py-2 text-center">{t('leader.project_costing.col_cost', 'Cost')}</th>
-                <th className="px-3 py-2 text-center">{t('leader.project_costing.col_acv', 'ACV')}</th>
-                <th className="px-3 py-2 text-center">{t('leader.project_costing.col_contributors', 'Contributors')}</th>
+                <SortTh label={firstColLabel} colKey="name" sort={sort} />
+                <SortTh label={t('leader.project_costing.col_activities', 'Activities')} colKey="activities" sort={sort} align="center" />
+                <SortTh label={t('leader.project_costing.col_hours', 'Hours')} colKey="hours" sort={sort} align="center" />
+                <SortTh label={t('leader.project_costing.col_cost', 'Cost')} colKey="cost" sort={sort} align="center" />
+                <SortTh label={t('leader.project_costing.col_acv', 'ACV')} colKey="acv" sort={sort} align="center" />
+                <SortTh label={t('leader.project_costing.col_contributors', 'Contributors')} colKey="contributors" sort={sort} align="center" />
               </tr>
             </thead>
             <tbody>
@@ -222,7 +207,7 @@ export function ProjectCosting({ teamId, weeksBack, productIds = [], userId, mem
               })}
             </tbody>
           </table>
-        </div>
+        </DashCard>
       )}
     </div>
   )

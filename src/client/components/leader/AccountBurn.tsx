@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Briefcase, Building2, Layers, Boxes, ChevronRight, ChevronDown } from 'lucide-react'
+import { Briefcase, Building2, Layers, Boxes, ChevronRight, ChevronDown, Clock, ListChecks, Trophy, AlertTriangle, Flame, Hash } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Spinner } from '../ui/spinner.js'
 import { Badge } from '../ui/badge.js'
@@ -9,6 +9,7 @@ import { SfActivitiesModal } from '../salesforce/SfActivitiesModal.js'
 import { cn } from '../../lib/utils.js'
 import type { CompareMode } from '../../lib/period.js'
 import { weekShiftFor, buildDashboardUrl } from '../../lib/dashboard-fetch.js'
+import { KpiCard, KpiGrid, DashCard } from './dashboardUi.js'
 
 interface OppBreakdown {
   oppId: string
@@ -84,10 +85,22 @@ export function AccountBurn({ teamId, weeksBack = 4, productIds = [], userId, me
     : rows.filter((r) => r.crmWhatType === filter)
   const maxHours = Math.max(...filteredRows.map((r) => Number(r.totalHours)), 1)
   const totalHours = filteredRows.reduce((s, r) => s + Number(r.totalHours), 0)
+  const totalActivities = filteredRows.reduce((s, r) => s + Number(r.activityCount), 0)
+  const top = filteredRows[0]
+  const concentratedCount = filteredRows.filter((r) => totalHours > 0 && (Number(r.totalHours) / totalHours) * 100 > 30).length
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="mb-2 flex items-center justify-between">
+    <div className="flex flex-col gap-4">
+      <KpiGrid className="xl:grid-cols-5">
+        <KpiCard label={t('leader.kpi.total_hours')} value={`${totalHours.toFixed(1)}h`} Icon={Clock} color="indigo">
+          {compareMode !== 'off' && priorTotal !== null && <TrendChip current={totalHours} prior={priorTotal} mode={compareMode} />}
+        </KpiCard>
+        <KpiCard label={t('leader.kpi.records')} value={String(filteredRows.length)} Icon={Hash} color="sky" />
+        <KpiCard label={t('leader.kpi.activities')} value={String(totalActivities)} Icon={ListChecks} color="violet" />
+        <KpiCard label={t('leader.kpi.top_record')} value={top ? `${Number(top.totalHours).toFixed(1)}h` : '—'} sub={top?.crmWhatName ?? undefined} Icon={Trophy} color="amber" />
+        <KpiCard label={t('leader.kpi.over_30_share')} value={String(concentratedCount)} Icon={AlertTriangle} color="rose" />
+      </KpiGrid>
+      <DashCard title={t('leader.burn.card_title')} icon={Flame} bodyClassName="flex flex-col gap-2" actions={
         <div className="flex overflow-hidden rounded border border-gray-200 dark:border-gray-600">
           {([
             { key: 'all' as const, icon: Layers, label: t('leader.burn_filter.all') },
@@ -112,13 +125,7 @@ export function AccountBurn({ teamId, weeksBack = 4, productIds = [], userId, me
             </button>
           ))}
         </div>
-        {compareMode !== 'off' && priorTotal !== null && (
-          <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
-            <span>Total: {totalHours.toFixed(1)}h</span>
-            <TrendChip current={totalHours} prior={priorTotal} mode={compareMode} />
-          </div>
-        )}
-      </div>
+      }>
       {filteredRows.map((row, i) => {
         const hrs = Number(row.totalHours)
         const pct = (hrs / totalHours) * 100
@@ -245,6 +252,7 @@ export function AccountBurn({ teamId, weeksBack = 4, productIds = [], userId, me
           </div>
         )
       })}
+      </DashCard>
 
       {drillRow && drillRow.crmWhatId && drillRow.crmWhatType && drillRow.crmWhatName && (() => {
         // Derive the current report window so the drawer defaults to

@@ -6,6 +6,8 @@ import { TrendChip } from '../ui/trend-chip.js'
 import type { CompareMode } from '../../lib/period.js'
 import { weekShiftFor, buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
+import { Clock, Users, Layers, Trophy, ChartBarStacked } from 'lucide-react'
+import { KpiCard, KpiGrid, DashCard } from './dashboardUi.js'
 
 // v1.265.0: subtypeName is null for activities with no Subtype picked (most
 // teams — Subtypes are opt-in per CLAUDE.md §7). Kept per-row rather than
@@ -89,18 +91,34 @@ export function ActivityMix({ teamId, weeksBack, productIds = [], userId, member
     return [base, ...lines].join('\n')
   }
 
+  const typeTotals = new Map<string, number>()
+  for (const r of data) typeTotals.set(r.activityTypeName, (typeTotals.get(r.activityTypeName) ?? 0) + Number(r.totalHours))
+  const topType = [...typeTotals.entries()].sort((a, b) => b[1] - a[1])[0]
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3 text-xs text-gray-700 dark:text-gray-300">
+      <KpiGrid className="xl:grid-cols-4">
+        <KpiCard label={t('leader.kpi.total_hours')} value={`${grandTotal.toFixed(1)}h`} Icon={Clock} color="indigo">
+          {compareMode !== 'off' && priorTotal !== null && <TrendChip current={grandTotal} prior={priorTotal} mode={compareMode} />}
+        </KpiCard>
+        <KpiCard label={t('leader.kpi.contributors')} value={String(Object.keys(byUser).length)} Icon={Users} color="sky" />
+        <KpiCard label={t('leader.kpi.activity_types')} value={String(typeOrder.length)} Icon={Layers} color="violet" />
+        <KpiCard
+          label={t('leader.kpi.top_activity_type')}
+          value={topType && grandTotal > 0 ? `${((topType[1] / grandTotal) * 100).toFixed(0)}%` : '—'}
+          sub={topType?.[0]}
+          Icon={Trophy}
+          color="amber"
+        />
+      </KpiGrid>
+      <DashCard title={t('leader.mix.by_contributor')} icon={ChartBarStacked}>
+      <div className="mb-3 flex flex-wrap items-center gap-3 text-xs text-gray-700 dark:text-gray-300">
         {typeOrder.map((name) => (
           <span key={name} className="flex items-center gap-1.5">
             <span className="h-2 w-3 rounded-sm" style={{ backgroundColor: colorFor(name) }} />
             {name}
           </span>
         ))}
-        {compareMode !== 'off' && priorTotal !== null && (
-          <span className="ml-auto flex items-center gap-2"><span>Total: {grandTotal.toFixed(1)}h</span><TrendChip current={grandTotal} prior={priorTotal} mode={compareMode} /></span>
-        )}
       </div>
       <div className="grid grid-cols-[180px_1fr] items-center gap-2">
         {Object.entries(byUser).map(([userId, u]) => {
@@ -122,6 +140,7 @@ export function ActivityMix({ teamId, weeksBack, productIds = [], userId, member
           )
         })}
       </div>
+      </DashCard>
     </div>
   )
 }

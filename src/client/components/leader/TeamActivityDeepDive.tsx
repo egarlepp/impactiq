@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, ListChecks, Users } from 'lucide-react'
+import { ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, ListChecks, Users, Activity, Clock, CalendarDays, Trophy, Microscope } from 'lucide-react'
+import { KpiCard, KpiGrid, DashCard, DASH_THEAD, SortTh, useTreeSort } from './dashboardUi.js'
 import { api } from '../../lib/api.js'
 import { buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { Spinner } from '../ui/spinner.js'
@@ -137,7 +138,25 @@ export function TeamActivityDeepDive({ teamId, weeksBack, productIds = [], subte
   })
   const allExpanded = parentIds.size > 0 && [...parentIds].every((id) => expanded.has(id))
   const toggleAll = () => setExpanded(allExpanded ? new Set() : new Set(parentIds))
-  const visibleRows = (activeRows ?? []).filter(isVisible)
+  const leveled = useMemo(() => (activeRows ?? []).map((r) => ({ ...r, level: r.depth })), [activeRows])
+  const sort = useTreeSort(leveled, {
+    name: (r) => r.name,
+    count: (r) => r.metrics.totalCount,
+    hours: (r) => r.metrics.totalHours,
+    duration: (r) => r.metrics.avgDurationHours,
+    acv: (r) => r.metrics.totalAcv,
+    perOppty: (r) => r.metrics.avgCountPerOppty,
+    week: (r) => r.metrics.avgPerWeek,
+    month: (r) => r.metrics.avgPerMonth,
+    quarter: (r) => r.metrics.avgPerQuarter,
+    year: (r) => r.metrics.avgPerYear,
+  })
+  const visibleRows = sort.sorted.filter(isVisible)
+  const topRows = (activeRows ?? []).filter((r) => r.depth === 0)
+  const kpiCount = topRows.reduce((s, r) => s + r.metrics.totalCount, 0)
+  const kpiHours = topRows.reduce((s, r) => s + r.metrics.totalHours, 0)
+  const kpiWeek = topRows.reduce((s, r) => s + r.metrics.avgPerWeek, 0)
+  const kpiTop = topRows.reduce<Row | null>((b, r) => (b === null || r.metrics.totalCount > b.metrics.totalCount ? r : b), null)
 
   const displayName = (r: Row): string =>
     r.id.includes(`sub:${UNASSIGNED_KEY}`) ? t('leader.team_activity_deep_dive.unassigned', 'Unassigned') : r.name
@@ -209,24 +228,39 @@ export function TeamActivityDeepDive({ teamId, weeksBack, productIds = [], subte
       {!isAllTeams && loading && <div className="flex justify-center py-12"><Spinner className="h-5 w-5" /></div>}
       {!isAllTeams && !loading && activeRows && activeRows.length === 0 && <DashboardEmptyState />}
       {!isAllTeams && !loading && activeRows && activeRows.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
+        <>
+        <KpiGrid className="xl:grid-cols-4">
+          <KpiCard label={t('leader.kpi.activities')} value={kpiCount} Icon={Activity} color="indigo" />
+          <KpiCard label={t('leader.kpi.total_hours')} value={kpiHours.toFixed(1)} Icon={Clock} color="sky" />
+          <KpiCard label={t('leader.kpi.avg_per_week')} value={kpiWeek.toFixed(1)} Icon={CalendarDays} color="emerald" />
+          <KpiCard
+            label={view === 'activity_type' ? t('leader.kpi.top_activity_type') : t('leader.kpi.top_subteam')}
+            value={kpiTop && kpiTop.metrics.totalCount > 0 ? displayName(kpiTop) : '—'}
+            sub={kpiTop && kpiTop.metrics.totalCount > 0 ? t('leader.kpi.activities_count', { count: kpiTop.metrics.totalCount }) : undefined}
+            Icon={Trophy}
+            color="amber"
+          />
+        </KpiGrid>
+        <DashCard title={t('leader.team_activity_deep_dive.card_title')} icon={Microscope} bodyClassName="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
           <table className="w-full text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
+            <thead className={DASH_THEAD}>
               <tr>
-                <th className="px-3 py-2">
-                  {view === 'activity_type'
+                <SortTh
+                  label={view === 'activity_type'
                     ? t('leader.team_activity_deep_dive.col_activity_type', 'Activity Type')
                     : t('leader.team_activity_deep_dive.col_subteam', 'Subteam')}
-                </th>
-                <th className="px-3 py-2 text-center">{t('leader.team_activity_deep_dive.col_total_count', 'Total Count')}</th>
-                <th className="px-3 py-2 text-center">{t('leader.team_activity_deep_dive.col_total_hours', 'Total Hours')}</th>
-                <th className="px-3 py-2 text-center">{t('leader.team_activity_deep_dive.col_avg_duration', 'AVG Duration (Hours)')}</th>
-                <th className="px-3 py-2 text-center">{t('leader.team_activity_deep_dive.col_total_acv', 'Total ACV Connected To')}</th>
-                <th className="px-3 py-2 text-center">{t('leader.team_activity_deep_dive.col_avg_count_per_oppty', 'AVG Count Per Oppty')}</th>
-                <th className="px-3 py-2 text-center">{t('leader.team_activity_deep_dive.col_avg_per_week', 'AVG Per Week')}</th>
-                <th className="px-3 py-2 text-center">{t('leader.team_activity_deep_dive.col_avg_per_month', 'AVG Per Month')}</th>
-                <th className="px-3 py-2 text-center">{t('leader.team_activity_deep_dive.col_avg_per_quarter', 'AVG Per Quarter')}</th>
-                <th className="px-3 py-2 text-center">{t('leader.team_activity_deep_dive.col_avg_per_year', 'AVG Per Year')}</th>
+                  colKey="name"
+                  sort={sort}
+                />
+                <SortTh label={t('leader.team_activity_deep_dive.col_total_count', 'Total Count')} colKey="count" sort={sort} align="center" />
+                <SortTh label={t('leader.team_activity_deep_dive.col_total_hours', 'Total Hours')} colKey="hours" sort={sort} align="center" />
+                <SortTh label={t('leader.team_activity_deep_dive.col_avg_duration', 'AVG Duration (Hours)')} colKey="duration" sort={sort} align="center" />
+                <SortTh label={t('leader.team_activity_deep_dive.col_total_acv', 'Total ACV Connected To')} colKey="acv" sort={sort} align="center" />
+                <SortTh label={t('leader.team_activity_deep_dive.col_avg_count_per_oppty', 'AVG Count Per Oppty')} colKey="perOppty" sort={sort} align="center" />
+                <SortTh label={t('leader.team_activity_deep_dive.col_avg_per_week', 'AVG Per Week')} colKey="week" sort={sort} align="center" />
+                <SortTh label={t('leader.team_activity_deep_dive.col_avg_per_month', 'AVG Per Month')} colKey="month" sort={sort} align="center" />
+                <SortTh label={t('leader.team_activity_deep_dive.col_avg_per_quarter', 'AVG Per Quarter')} colKey="quarter" sort={sort} align="center" />
+                <SortTh label={t('leader.team_activity_deep_dive.col_avg_per_year', 'AVG Per Year')} colKey="year" sort={sort} align="center" />
               </tr>
             </thead>
             <tbody>
@@ -268,7 +302,8 @@ export function TeamActivityDeepDive({ teamId, weeksBack, productIds = [], subte
               })}
             </tbody>
           </table>
-        </div>
+        </DashCard>
+        </>
       )}
       {!isAllTeams && !loading && activeRows && activeRows.length > 0 && (
         <p className="text-xs text-gray-500 dark:text-gray-400">

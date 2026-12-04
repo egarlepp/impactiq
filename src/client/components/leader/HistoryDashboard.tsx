@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, type ComponentType } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
 import {
@@ -11,7 +11,10 @@ import {
   Repeat,
   Sun,
   AlertTriangle,
+  BarChart3,
+  TrendingUp,
 } from 'lucide-react'
+import { KpiCard, KpiGrid, DashCardTitle, DASH_THEAD } from './dashboardUi.js'
 import { Spinner } from '../ui/spinner.js'
 import { SingleSelect } from '../ui/single-select.js'
 import { SortableTh, TablePagination } from '../ui/table-controls.js'
@@ -60,32 +63,6 @@ interface CoverageRow {
   distinctAccounts: number
   activities: number
   estimatedHours: number
-}
-
-function StatTile({
-  icon: Icon,
-  label,
-  value,
-  sub,
-}: {
-  icon: ComponentType<{ className?: string }>
-  label: string
-  value: string
-  sub?: string
-}) {
-  return (
-    <div className="relative overflow-hidden rounded-lg border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-900/50 dark:bg-amber-950/25">
-      <Icon className="pointer-events-none absolute -right-2 -top-2 h-16 w-16 text-amber-200/50 dark:text-amber-900/30" />
-      <div className="relative">
-        <div className="mb-1 inline-flex rounded-md bg-amber-100 p-1.5 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300">
-          <Icon className="h-3.5 w-3.5" />
-        </div>
-        <p className="text-[11px] uppercase tracking-wide text-amber-800/80 dark:text-amber-300/80">{label}</p>
-        <p className="text-xl font-semibold text-amber-900 dark:text-amber-100">{value}</p>
-        {sub && <p className="text-[11px] text-amber-700/70 dark:text-amber-400/70">{sub}</p>}
-      </div>
-    </div>
-  )
 }
 
 /** Simple CSS bar chart — matches how ActivityMix / CapacityTrend render. */
@@ -240,28 +217,24 @@ export function HistoryDashboard({ teamId }: { teamId: string }) {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <StatTile icon={ListChecks} label={t('leader.history.kpi_activities')} value={String(totals.activities)} />
-        <StatTile
-          icon={Clock}
+      <KpiGrid className="xl:grid-cols-5">
+        <KpiCard Icon={ListChecks} color="indigo" label={t('leader.history.kpi_activities')} value={totals.activities} />
+        <KpiCard
+          Icon={Clock}
+          color="amber"
           label={t('leader.history.kpi_est_hours')}
           value={`~${Math.round(totals.estimatedHours)}h`}
           sub={t('history.est_from_sf', { context: crmCtx })}
         />
-        <StatTile icon={Building2} label={t('leader.history.kpi_accounts')} value={String(totals.distinctAccounts)} />
-        <StatTile icon={Users} label={t('leader.history.kpi_owners', { context: crmCtx })} value={String(totals.distinctOwners)} />
-        <StatTile icon={CalendarRange} label={t('leader.history.kpi_range')} value={rangeLabel} />
-      </div>
+        <KpiCard Icon={Building2} color="emerald" label={t('leader.history.kpi_accounts')} value={totals.distinctAccounts} />
+        <KpiCard Icon={Users} color="sky" label={t('leader.history.kpi_owners', { context: crmCtx })} value={totals.distinctOwners} />
+        <KpiCard Icon={CalendarRange} color="violet" label={t('leader.history.kpi_range')} value={rangeLabel} />
+      </KpiGrid>
 
       {/* YoY volume */}
-      <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+      <div className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-              {t('leader.history.yoy_title')}
-            </h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400">{t('leader.history.yoy_hint')}</p>
-          </div>
+          <DashCardTitle icon={BarChart3} sub={t('leader.history.yoy_hint')}>{t('leader.history.yoy_title')}</DashCardTitle>
           <SingleSelect
             label={t('leader.history.metric')}
             options={[
@@ -289,14 +262,9 @@ export function HistoryDashboard({ teamId }: { teamId: string }) {
       </div>
 
       {/* Coverage over time */}
-      <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+      <div className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-              {t('leader.history.coverage_title')}
-            </h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400">{t('leader.history.coverage_hint')}</p>
-          </div>
+          <DashCardTitle icon={TrendingUp} sub={t('leader.history.coverage_hint')}>{t('leader.history.coverage_title')}</DashCardTitle>
           <SingleSelect
             label={t('leader.history.bucket')}
             options={[
@@ -324,14 +292,11 @@ export function HistoryDashboard({ teamId }: { teamId: string }) {
           is the actionable signal here. */}
       <div className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
         <div className="border-b border-gray-200 px-4 py-3 dark:border-gray-700">
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-            {t('leader.history.accounts_title')}
-          </h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400">{t('leader.history.accounts_hint')}</p>
+          <DashCardTitle icon={Building2} sub={t('leader.history.accounts_hint')}>{t('leader.history.accounts_title')}</DashCardTitle>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="border-b border-gray-200 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
+            <thead className={DASH_THEAD}>
               <tr>
                 <SortableTh label={t('history.col.account', { context: crmCtx })} colKey="account" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} filterValue={view.filters['account'] ?? ''} onFilter={(v) => view.setFilter('account', v)} />
                 <SortableTh label={t('history.col.activities')} colKey="activities" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} align="right" />

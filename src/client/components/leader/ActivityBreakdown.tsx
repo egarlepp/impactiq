@@ -1,12 +1,13 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight, Clock, ListChecks, Users, Trophy, BarChart3, User } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Spinner } from '../ui/spinner.js'
 import { TrendChip } from '../ui/trend-chip.js'
 import { DynamicIcon } from '../ui/icon-picker.js'
 import type { CompareMode } from '../../lib/period.js'
 import { weekShiftFor, buildDashboardUrl } from '../../lib/dashboard-fetch.js'
+import { KpiCard, KpiGrid, DashCard, THEME_ICON_CLASS } from './dashboardUi.js'
 
 interface BreakdownRow {
   userId: string
@@ -163,20 +164,31 @@ export function ActivityBreakdown({ teamId, weeksBack = 4, productIds = [], user
     return <p className="py-8 text-center text-sm text-gray-400 dark:text-gray-500">{t('leader.empty')}</p>
   }
 
+  const topType = types[0]
+
   return (
     <div className="flex flex-col gap-4">
+        <KpiGrid className="xl:grid-cols-4">
+          <KpiCard label={t('leader.kpi.total_hours')} value={`${totalHours.toFixed(1)}h`} Icon={Clock} color="indigo">
+            {compareMode !== 'off' && <TrendChip current={totalHours} prior={priorTotal} mode={compareMode} />}
+          </KpiCard>
+          <KpiCard label={t('leader.kpi.activities')} value={String(totalCount)} Icon={ListChecks} color="sky" />
+          <KpiCard label={t('leader.kpi.contributors')} value={String(contributors.length)} Icon={Users} color="violet" />
+          <KpiCard
+            label={t('leader.kpi.top_activity_type')}
+            value={topType && totalHours > 0 ? `${Math.round((topType[1].hours / totalHours) * 100)}%` : '—'}
+            sub={topType?.[0]}
+            Icon={Trophy}
+            color="amber"
+          />
+        </KpiGrid>
         <div className="flex flex-col gap-6">
           {/* Team aggregate */}
-          <div>
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{t('leader.subtype_breakdown.team_total', 'Team Total')}</p>
-              <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
-                <span>{totalCount}/{totalHours.toFixed(1)}h</span>
-                {compareMode !== 'off' && (
-                  <TrendChip current={totalHours} prior={priorTotal} mode={compareMode} />
-                )}
-              </div>
-            </div>
+          <DashCard
+            title={t('leader.subtype_breakdown.team_total', 'Team Total')}
+            icon={BarChart3}
+            actions={<span className="text-xs text-gray-600 dark:text-gray-300">{totalCount}/{totalHours.toFixed(1)}h</span>}
+          >
             <div className="flex flex-col gap-1.5">
               {types.map(([name, v]) => {
                 const color = typeColor.get(name) ?? '#3b82f6'
@@ -241,16 +253,16 @@ export function ActivityBreakdown({ teamId, weeksBack = 4, productIds = [], user
                 )
               })}
             </div>
-          </div>
+          </DashCard>
 
           {/* Per contributor — 3-column grid, each cell shows the member's own compare chip */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {contributors.map(([uid, { name, byType, total, totalCount }]) => {
               const prior = priorByUser.get(uid) ?? 0
               return (
-                <div key={uid} className="rounded-md border border-gray-200 p-3 dark:border-gray-700">
+                <div key={uid} className="rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <p className="truncate text-xs font-semibold text-gray-800 dark:text-gray-200">{name}</p>
+                    <p className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-gray-800 dark:text-gray-200"><User className={`h-3.5 w-3.5 shrink-0 ${THEME_ICON_CLASS}`} /><span className="truncate">{name}</span></p>
                     <div className="flex shrink-0 items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300">
                       <span>{totalCount}/{total.toFixed(1)}h</span>
                       {compareMode !== 'off' && (

@@ -363,9 +363,12 @@ export default function Dashboard() {
     return () => document.removeEventListener('mousedown', onClick)
   }, [presetsOpen])
 
+  // Presets belong to the dashboard they were saved on: the picker lists only
+  // the current dashboard's presets, so applying one never switches dashboard.
+  const tabPresets = presets.filter((p) => (p.filters as Record<string, unknown>)['tab'] === tab)
+  const currentTabLabelKey = GROUPS.flatMap((g) => g.tabs).find((tt) => tt.key === tab)?.labelKey
   function applyPreset(p: DashboardPreset) {
     const f = p.filters as Record<string, unknown>
-    if (typeof f['tab'] === 'string') setTab(f['tab'] as Tab)
     if (typeof f['weeksBack'] === 'number') setWeeksBack(f['weeksBack'] as number)
     setUserIds(Array.isArray(f['userIds']) ? (f['userIds'] as string[]) : [])
     if (Array.isArray(f['productIds'])) setProductIds(f['productIds'] as string[])
@@ -470,6 +473,9 @@ export default function Dashboard() {
           >
             <Bookmark className="h-3 w-3" />
             {t('leader.presets.title')}
+            {tabPresets.length > 0 && (
+              <span className="rounded-full bg-gray-100 px-1.5 text-[10px] tabular-nums text-gray-600 dark:bg-gray-800 dark:text-gray-300">{tabPresets.length}</span>
+            )}
           </button>
           {presetsOpen && presetsRect && createPortal(
             <div
@@ -477,6 +483,12 @@ export default function Dashboard() {
               className="fixed z-[100] w-64 rounded-md border border-gray-200 bg-white p-2 text-xs shadow-lg dark:border-gray-700 dark:bg-gray-900"
               style={{ top: presetsRect.top, right: presetsRect.right }}
             >
+              {currentTabLabelKey && (
+                <div className="mb-2 flex items-center gap-1.5 border-b border-gray-100 pb-1.5 text-gray-500 dark:border-gray-800 dark:text-gray-400">
+                  <Bookmark className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{t('leader.presets.for_dashboard', { dashboard: t(currentTabLabelKey, { context: crmCtx }) })}</span>
+                </div>
+              )}
               <div className="mb-1 font-semibold text-gray-700 dark:text-gray-200">
                 {t('leader.presets.save_current')}
               </div>
@@ -499,9 +511,9 @@ export default function Dashboard() {
                 </button>
               </div>
               <div className="max-h-56 overflow-y-auto border-t border-gray-100 pt-1 dark:border-gray-800">
-                {presets.length === 0 ? (
-                  <p className="p-2 text-gray-400">{t('leader.presets.empty')}</p>
-                ) : presets.map((p) => (
+                {tabPresets.length === 0 ? (
+                  <p className="p-2 text-gray-400">{t('leader.presets.empty_dashboard')}</p>
+                ) : tabPresets.map((p) => (
                   <div key={p.id} className="group flex items-center justify-between rounded px-2 py-1 hover:bg-gray-50 dark:hover:bg-gray-800">
                     <button
                       type="button"

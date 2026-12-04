@@ -13,6 +13,8 @@ import { AllTimeNotApplicable } from './AllTimeNotApplicable.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
 import { MeetingLoadInfo } from './MeetingLoadInfo.js'
 import { useNavigate } from 'react-router-dom'
+import { Clock, Users, CalendarDays, Flame, BatteryLow, Grid3x3 } from 'lucide-react'
+import { KpiCard, KpiGrid, DashCard, DASH_TABLE_WRAP, DASH_THEAD, SortTh, sortRows, type SortDir } from './dashboardUi.js'
 
 interface HeatmapRow {
   userId: string
@@ -71,6 +73,16 @@ export function TeamHeatmap({ teamId, weeksBack = 8, productIds = [], userId, me
   const [priorTotal, setPriorTotal] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [drillUser, setDrillUser] = useState<string | null>(null)
+  const [sortKey, setSortKey] = useState<string | null>(null)
+  const [sortDir, setSortDir] = useState<SortDir>('asc')
+  const sort = {
+    sortKey, sortDir,
+    toggle: (k: string) => {
+      if (sortKey !== k) { setSortKey(k); setSortDir('asc'); return }
+      if (sortDir === 'asc') { setSortDir('desc'); return }
+      setSortKey(null); setSortDir('asc')
+    },
+  }
   const navigate = useNavigate()
 
   // All-time (weeksBack=0) short-circuits before the fetch — the heatmap
@@ -97,10 +109,10 @@ export function TeamHeatmap({ teamId, weeksBack = 8, productIds = [], userId, me
   if (!data) return <DashboardEmptyState />
 
   // Build contributor → week → hours map
-  const contributors = [...new Set(data.rows.map((r) => r.userId))]
+  const unsortedContributors = [...new Set(data.rows.map((r) => r.userId))]
   // No team members (or no activity for any of them) → show the shared empty
   // state instead of a header-only table with a lone "no data" cell.
-  if (contributors.length === 0) return <DashboardEmptyState />
+  if (unsortedContributors.length === 0) return <DashboardEmptyState />
   const nameMap = Object.fromEntries(data.rows.map((r) => [r.userId, r.displayName]))
   const lookup: Record<string, Record<string, number>> = {}
   for (const row of data.rows) {
@@ -108,29 +120,49 @@ export function TeamHeatmap({ teamId, weeksBack = 8, productIds = [], userId, me
     lookup[row.userId]![row.weekStart.slice(0, 10)] = Number(row.totalHours)
   }
 
+  const totalFor = (uid: string) => data.weeks.reduce((s, w) => s + (lookup[uid]?.[w] ?? 0), 0)
+  const contributors = sortKey
+    ? sortRows(unsortedContributors, (uid) => (sortKey === 'name' ? nameMap[uid] ?? '' : sortKey === 'total' ? totalFor(uid) : lookup[uid]?.[sortKey] ?? 0), sortDir)
+    : unsortedContributors
+
   const currentTotal = data.rows.reduce((s, r) => s + Number(r.totalHours), 0)
-  const anyMeetingLoad = contributors.some((uid) =>
+  let personWeeksOver = 0
+  let personWeeksUnder = 0
+  for (const uid of unsortedContributors) {
+    const base = data.capacityByUser[uid] ?? 30
+    for (const w of data.weeks) {
+      const target = Math.max(0, base - (data.excludedByUserWeek?.[uid]?.[w] ?? 0))
+      if (target <= 0) continue
+      const h = lookup[uid]?.[w] ?? 0
+      if (h > target * 1.2) personWeeksOver++
+      else if (h < target * 0.5) personWeeksUnder++
+    }
+  }
+  const avgPerPersonWeek = currentTotal / Math.max(1, unsortedContributors.length * data.weeks.length)
+  const anyMeetingLoad = unsortedContributors.some((uid) =>
     data.weeks.some((w) => (data.meetingLoadByUserWeek?.[uid]?.[w] ?? 0) > 0))
 
   return (
-    <div className="overflow-x-auto">
-      {compareMode !== 'off' && priorTotal !== null && (
-        <div className="mb-2 flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
-          <span>Total: {currentTotal.toFixed(1)}h</span>
-          <TrendChip current={currentTotal} prior={priorTotal} mode={compareMode} />
-        </div>
-      )}
+    <div className="flex flex-col gap-4">
+      <KpiGrid className="xl:grid-cols-5">
+        <KpiCard label={t('leader.kpi.total_hours')} value={`${currentTotal.toFixed(1)}h`} Icon={Clock} color="indigo">
+          {compareMode !== 'off' && priorTotal !== null && <TrendChip current={currentTotal} prior={priorTotal} mode={compareMode} />}
+        </KpiCard>
+        <KpiCard label={t('leader.kpi.contributors')} value={String(unsortedContributors.length)} Icon={Users} color="sky" />
+        <KpiCard label={t('leader.kpi.avg_per_person_week')} value={`${avgPerPersonWeek.toFixed(1)}h`} Icon={CalendarDays} color="violet" />
+        <KpiCard label={t('leader.kpi.weeks_over_120')} value={String(personWeeksOver)} Icon={Flame} color="orange" />
+        <KpiCard label={t('leader.kpi.weeks_under_50')} value={String(personWeeksUnder)} Icon={BatteryLow} color="rose" />
+      </KpiGrid>
+      <DashCard title={t('leader.heatmap.card_title')} icon={Grid3x3}>
+      <div className={DASH_TABLE_WRAP}>
       <table className="w-full text-xs">
-        <thead>
+        <thead className={DASH_THEAD}>
           <tr>
-            <th className="py-2 pr-4 text-left font-medium text-gray-500 dark:text-gray-400">
-              {t('leader.heatmap.contributor')}
-            </th>
+            <SortTh label={t('leader.heatmap.contributor')} colKey="name" sort={sort} className="whitespace-nowrap" />
             {data.weeks.map((w) => (
-              <th key={w} className="px-1 py-2 text-center font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                {format(new Date(w), 'MMM d')}
-              </th>
+              <SortTh key={w} label={format(new Date(w), 'MMM d')} colKey={w} sort={sort} align="center" className="whitespace-nowrap px-1" />
             ))}
+            <SortTh label={t('leader.heatmap.total')} colKey="total" sort={sort} align="right" className="whitespace-nowrap" />
           </tr>
         </thead>
         <tbody>
@@ -153,9 +185,9 @@ export function TeamHeatmap({ teamId, weeksBack = 8, productIds = [], userId, me
             const firstWeek = data.weeks[0]
             const lastWeek = data.weeks[data.weeks.length - 1]
             return (
-              <tr key={uid} className="hover:bg-gray-50 dark:hover:bg-gray-800/40">
+              <tr key={uid} className="border-b border-gray-100 last:border-b-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800/40">
                 <td
-                  className="cursor-pointer py-1 pr-4 font-medium text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 whitespace-nowrap"
+                  className="cursor-pointer px-3 py-1 font-medium text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 whitespace-nowrap"
                   onClick={() => setDrillUser(drillUser === uid ? null : uid)}
                 >
                   <span className="inline-flex items-center gap-2">
@@ -206,11 +238,13 @@ export function TeamHeatmap({ teamId, weeksBack = 8, productIds = [], userId, me
                     </td>
                   )
                 })}
+                <td className="px-3 py-1 text-right font-mono font-semibold text-gray-800 dark:text-gray-100">{totalFor(uid).toFixed(1)}</td>
               </tr>
             )
           })}
         </tbody>
       </table>
+      </div>
 
       {/* Legend */}
       <div className="mt-3 flex items-center gap-4 text-[10px] text-gray-500 dark:text-gray-400">
@@ -243,6 +277,7 @@ export function TeamHeatmap({ teamId, weeksBack = 8, productIds = [], userId, me
             hasn't opted in still needs a way to discover why. */}
         <MeetingLoadInfo enabled={data.meetingLoadEnabled} />
       </div>
+      </DashCard>
     </div>
   )
 }

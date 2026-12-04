@@ -6,6 +6,8 @@ import { TrendChip } from '../ui/trend-chip.js'
 import type { CompareMode } from '../../lib/period.js'
 import { weekShiftFor, buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
+import { Clock, CalendarClock, Scale, ListChecks, BarChart3 } from 'lucide-react'
+import { KpiCard, KpiGrid, DashCard } from './dashboardUi.js'
 
 interface Row {
   activityTypeName: string
@@ -47,14 +49,22 @@ export function PlanVsActual({ teamId, weeksBack, productIds = [], userId, membe
 
   const currentTotal = data.reduce((s, r) => s + r.actualHours, 0)
 
+  const estimatedTotal = data.reduce((s, r) => s + (r.estimatedHours ?? 0), 0)
+  const loggedWithEstimate = data.reduce((s, r) => s + (r.estimatedHours != null ? r.actualHours : 0), 0)
+  const totalVariance = estimatedTotal > 0 ? ((loggedWithEstimate - estimatedTotal) / estimatedTotal) * 100 : null
+  const activityTotal = data.reduce((s, r) => s + r.activityCount, 0)
+
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-3">
-        <p className="text-xs text-gray-500 dark:text-gray-400">{t('leader.plan_vs_actual.hint')}</p>
-        {compareMode !== 'off' && priorTotal !== null && (
-          <span className="ml-auto flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300"><span>{t('leader.plan_vs_actual.total', { hours: currentTotal.toFixed(1), defaultValue: 'Total: {{hours}}h' })}</span><TrendChip current={currentTotal} prior={priorTotal} mode={compareMode} /></span>
-        )}
-      </div>
+    <div className="flex flex-col gap-4">
+      <KpiGrid className="xl:grid-cols-4">
+        <KpiCard label={t('leader.kpi.logged_hours')} value={`${currentTotal.toFixed(1)}h`} Icon={Clock} color="indigo">
+          {compareMode !== 'off' && priorTotal !== null && <TrendChip current={currentTotal} prior={priorTotal} mode={compareMode} />}
+        </KpiCard>
+        <KpiCard label={t('leader.kpi.estimated_hours')} value={`${estimatedTotal.toFixed(1)}h`} Icon={CalendarClock} color="amber" />
+        <KpiCard label={t('leader.kpi.variance')} value={totalVariance == null ? '—' : `${totalVariance > 0 ? '+' : ''}${totalVariance.toFixed(0)}%`} Icon={Scale} color="violet" />
+        <KpiCard label={t('leader.kpi.activities')} value={String(activityTotal)} Icon={ListChecks} color="sky" />
+      </KpiGrid>
+      <DashCard title={t('leader.plan_vs_actual.by_type')} icon={BarChart3} sub={t('leader.plan_vs_actual.hint')}>
       <div className="grid grid-cols-[140px_1fr_140px] items-center gap-2">
         {data.map((r) => {
           const actualPct = (r.actualHours / max) * 100
@@ -83,6 +93,7 @@ export function PlanVsActual({ teamId, weeksBack, productIds = [], userId, membe
         <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-blue-500" />{t('leader.plan_vs_actual.actual')}</span>
         <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-orange-400" />{t('leader.plan_vs_actual.estimated')}</span>
       </div>
+      </DashCard>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { MailX, ArrowUpRight } from 'lucide-react'
+import { MailX, ArrowUpRight, Clock, Users, Hourglass } from 'lucide-react'
 import { format } from 'date-fns'
 import { api } from '../../lib/api.js'
 import { buildDashboardUrl } from '../../lib/dashboard-fetch.js'
@@ -8,6 +8,7 @@ import { Spinner } from '../ui/spinner.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
 import { Badge } from '../ui/badge.js'
 import { DynamicIcon } from '../ui/icon-picker.js'
+import { KpiCard, KpiGrid, DashCard, DASH_TABLE_WRAP, DASH_TABLE, DASH_THEAD, DASH_TR, SortTh, useSort } from './dashboardUi.js'
 
 interface Row {
   id: string
@@ -48,6 +49,17 @@ export function OutlookDisconnected({ teamId, memberIds = [] }: Props) {
       .then((res) => setRows(res.data ?? null))
       .finally(() => setLoading(false))
   }, [teamId, memberIds.join(',')])
+  const sort = useSort(rows ?? [], {
+    activity: (r) => r.title,
+    type: (r) => r.activityTypeName ?? '',
+    owner: (r) => r.ownerName,
+    team: (r) => r.teamName,
+    date: (r) => r.startDatetime,
+    hours: (r) => Number(r.effortHours),
+    flagged: (r) => r.outlookDeletedAt ?? '',
+  })
+  const oldestFlag = (rows ?? []).reduce<string | null>((o, r) => (r.outlookDeletedAt && (!o || r.outlookDeletedAt < o) ? r.outlookDeletedAt : o), null)
+  const oldestDays = oldestFlag ? Math.max(0, Math.floor((Date.now() - new Date(oldestFlag).getTime()) / 86400000)) : null
 
   return (
     <div className="space-y-4">
@@ -64,24 +76,32 @@ export function OutlookDisconnected({ teamId, memberIds = [] }: Props) {
       )}
 
       {rows && rows.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
-          <table className="w-full text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
+        <>
+        <KpiGrid className="xl:grid-cols-4">
+          <KpiCard label={t('leader.kpi.pending_decisions')} value={String(rows.length)} Icon={MailX} color="orange" />
+          <KpiCard label={t('leader.kpi.hours_affected')} value={`${rows.reduce((s, r) => s + Number(r.effortHours), 0).toFixed(1)}h`} Icon={Clock} color="indigo" />
+          <KpiCard label={t('leader.kpi.people_affected')} value={String(new Set(rows.map((r) => r.ownerId)).size)} Icon={Users} color="sky" />
+          <KpiCard label={t('leader.kpi.oldest_flag')} value={oldestDays == null ? '—' : t('leader.kpi.days_ago', { count: oldestDays })} Icon={Hourglass} color="rose" />
+        </KpiGrid>
+        <DashCard title={t('leader.outlook_disconnected.title')} icon={MailX}>
+        <div className={DASH_TABLE_WRAP}>
+          <table className={DASH_TABLE}>
+            <thead className={DASH_THEAD}>
               <tr>
-                <th className="px-3 py-2 text-left">{t('leader.outlook_disconnected.col_activity', 'Activity')}</th>
-                <th className="px-3 py-2 text-left">{t('leader.outlook_disconnected.col_type', 'Type')}</th>
-                <th className="px-3 py-2 text-left">{t('leader.outlook_disconnected.col_owner', 'Owner')}</th>
-                <th className="px-3 py-2 text-left">{t('leader.outlook_disconnected.col_team', 'Team')}</th>
-                <th className="px-3 py-2 text-left">{t('leader.outlook_disconnected.col_date', 'Date')}</th>
-                <th className="px-3 py-2 text-left">{t('leader.outlook_disconnected.col_hours', 'Hours')}</th>
-                <th className="px-3 py-2 text-left">{t('leader.outlook_disconnected.col_deleted', 'Flagged')}</th>
+                <SortTh colKey="activity" sort={sort} label={t('leader.outlook_disconnected.col_activity', 'Activity')} />
+                <SortTh colKey="type" sort={sort} label={t('leader.outlook_disconnected.col_type', 'Type')} />
+                <SortTh colKey="owner" sort={sort} label={t('leader.outlook_disconnected.col_owner', 'Owner')} />
+                <SortTh colKey="team" sort={sort} label={t('leader.outlook_disconnected.col_team', 'Team')} />
+                <SortTh colKey="date" sort={sort} label={t('leader.outlook_disconnected.col_date', 'Date')} />
+                <SortTh colKey="hours" sort={sort} label={t('leader.outlook_disconnected.col_hours', 'Hours')} />
+                <SortTh colKey="flagged" sort={sort} label={t('leader.outlook_disconnected.col_deleted', 'Flagged')} />
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
+              {sort.sorted.map((r) => {
                 const dayKey = format(new Date(r.startDatetime), 'yyyy-MM-dd')
                 return (
-                  <tr key={r.id} className="border-b border-gray-100 align-top dark:border-gray-900 last:border-b-0">
+                  <tr key={r.id} className={`${DASH_TR} align-top`}>
                     <td className="px-3 py-2">
                       <a
                         href={`/activities?openActivityId=${r.id}&startDate=${dayKey}`}
@@ -125,6 +145,8 @@ export function OutlookDisconnected({ teamId, memberIds = [] }: Props) {
             </tbody>
           </table>
         </div>
+        </DashCard>
+        </>
       )}
     </div>
   )

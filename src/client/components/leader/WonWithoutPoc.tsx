@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronRight, ChevronDown, AlertCircle, Plug } from 'lucide-react'
+import { ChevronRight, ChevronDown, AlertCircle, Plug, Trophy, DollarSign, Activity, UserRound, FlaskConical } from 'lucide-react'
+import { KpiCard, KpiGrid, DashCard, DASH_THEAD, SortTh, useSort, sortRows, type SortValue } from './dashboardUi.js'
 import { api } from '../../lib/api.js'
 import { buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { Spinner } from '../ui/spinner.js'
@@ -98,6 +99,25 @@ export function WonWithoutPoc({ teamId, weeksBack, productIds = [], memberIds, s
 
   const fmtNum = (n: number) => n.toFixed(0)
 
+  // One sort applies at every level of the tree: siblings are reordered,
+  // children stay under their parent.
+  type Node = { name: string; acv: number; count: number; byType: Record<string, number> }
+  const pick = (n: Node, key: string): SortValue =>
+    key === 'name' ? n.name : key === 'acv' ? n.acv : key === 'count' ? n.count : key.startsWith('t:') ? (n.byType[key.slice(2)] ?? 0) : null
+  const asSub = (x: SubteamNode): Node => ({ name: displayName(x.subteamKey, x.subteamName), acv: x.totalAcv, count: x.totalActivityCount, byType: x.countByType })
+  const asUser = (x: UserNode): Node => ({ name: x.displayName, acv: x.totalAcv, count: x.totalActivityCount, byType: x.countByType })
+  const asOpp = (x: OppLeaf): Node => ({ name: x.oppName, acv: x.acv, count: x.activityCount, byType: x.countByType })
+  const sortKeys = ['name', 'acv', 'count', ...activityTypes.map((at) => `t:${at.name}`)]
+  const sort = useSort(subteams ?? [], Object.fromEntries(sortKeys.map((k) => [k, (x: SubteamNode) => pick(asSub(x), k)])))
+  const sortedUsers = (users: UserNode[]) => (sort.sortKey ? sortRows(users, (x) => pick(asUser(x), sort.sortKey!), sort.sortDir) : users)
+  const sortedOpps = (opps: OppLeaf[]) => (sort.sortKey ? sortRows(opps, (x) => pick(asOpp(x), sort.sortKey!), sort.sortDir) : opps)
+
+  const allUsers = (subteams ?? []).flatMap((x) => x.users)
+  const kpiOpps = allUsers.reduce((n, u) => n + u.opps.length, 0)
+  const kpiAcv = (subteams ?? []).reduce((n, x) => n + x.totalAcv, 0)
+  const kpiActivities = (subteams ?? []).reduce((n, x) => n + x.totalActivityCount, 0)
+  const kpiTopUser = allUsers.reduce<UserNode | null>((b, u) => (b === null || u.totalAcv > b.totalAcv ? u : b), null)
+
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -145,25 +165,38 @@ export function WonWithoutPoc({ teamId, weeksBack, productIds = [], memberIds, s
       )}
 
       {!isAllTeams && !loading && configured && sfConnected && !sfError && !criteriaiqError && subteams && subteams.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
+        <>
+        <KpiGrid className="xl:grid-cols-4">
+          <KpiCard label={t('leader.kpi.opportunities')} value={kpiOpps} Icon={Trophy} color="emerald" />
+          <KpiCard label={t('leader.kpi.total_acv')} value={kpiAcv > 0 ? fmtCurrency(kpiAcv) : '—'} Icon={DollarSign} color="indigo" />
+          <KpiCard label={t('leader.kpi.activities')} value={kpiActivities} Icon={Activity} color="sky" />
+          <KpiCard label={t('leader.kpi.top_person')} value={kpiTopUser && kpiTopUser.totalAcv > 0 ? fmtCurrency(kpiTopUser.totalAcv) : '—'} sub={kpiTopUser?.displayName} Icon={UserRound} color="amber" />
+        </KpiGrid>
+        <DashCard title={t('leader.won_without_poc.card_title')} icon={FlaskConical} bodyClassName="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
           <table className="w-full text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
+            <thead className={DASH_THEAD}>
               <tr>
-                <th className="px-3 py-2">{t('leader.won_without_poc.col_name', 'Subteam / User / Opportunity')}</th>
-                <th className="px-3 py-2 text-center">{t('leader.won_without_poc.col_acv', 'ACV')}</th>
-                <th className="px-3 py-2 text-center">{t('leader.won_without_poc.col_activity_count', 'Activity Count')}</th>
+                <SortTh label={t('leader.won_without_poc.col_name', 'Subteam / User / Opportunity')} colKey="name" sort={sort} />
+                <SortTh label={t('leader.won_without_poc.col_acv', 'ACV')} colKey="acv" sort={sort} align="center" />
+                <SortTh label={t('leader.won_without_poc.col_activity_count', 'Activity Count')} colKey="count" sort={sort} align="center" />
                 {activityTypes.map((at) => (
-                  <th key={at.id} className="px-3 py-2 text-center">
-                    <span className="inline-flex items-center gap-1">
-                      {at.icon && <DynamicIcon name={at.icon} className="h-3.5 w-3.5" style={{ color: at.color ?? undefined }} />}
-                      {at.name}
-                    </span>
-                  </th>
+                  <SortTh
+                    key={at.id}
+                    colKey={`t:${at.name}`}
+                    sort={sort}
+                    align="center"
+                    label={
+                      <span className="inline-flex items-center gap-1">
+                        {at.icon && <DynamicIcon name={at.icon} className="h-3.5 w-3.5" style={{ color: at.color ?? undefined }} />}
+                        {at.name}
+                      </span>
+                    }
+                  />
                 ))}
               </tr>
             </thead>
             <tbody>
-              {subteams.map((sub) => {
+              {sort.sorted.map((sub) => {
                 const subOpen = expandedSubteams.has(sub.subteamKey)
                 return (
                   <Fragment key={sub.subteamKey}>
@@ -188,7 +221,7 @@ export function WonWithoutPoc({ teamId, weeksBack, productIds = [], memberIds, s
                         <td key={at.id} className="px-3 py-2 text-center tabular-nums">{sub.countByType[at.name] ?? 0}</td>
                       ))}
                     </tr>
-                    {subOpen && sub.users.map((u) => {
+                    {subOpen && sortedUsers(sub.users).map((u) => {
                       const userKey = `${sub.subteamKey}::${u.userId}`
                       const userOpen = expandedUsers.has(userKey)
                       return (
@@ -214,7 +247,7 @@ export function WonWithoutPoc({ teamId, weeksBack, productIds = [], memberIds, s
                               <td key={at.id} className="px-3 py-2 text-center tabular-nums">{u.countByType[at.name] ?? 0}</td>
                             ))}
                           </tr>
-                          {userOpen && u.opps.map((o) => (
+                          {userOpen && sortedOpps(u.opps).map((o) => (
                             <tr key={`${userKey}::${o.oppId}`} className="border-b border-gray-100 last:border-b-0 dark:border-gray-900">
                               <td className={cn('px-3 py-2 text-gray-600 dark:text-gray-400')} style={{ paddingLeft: 52 }}>
                                 <span className="truncate">{o.oppName}</span>
@@ -234,7 +267,8 @@ export function WonWithoutPoc({ teamId, weeksBack, productIds = [], memberIds, s
               })}
             </tbody>
           </table>
-        </div>
+        </DashCard>
+        </>
       )}
     </div>
   )
