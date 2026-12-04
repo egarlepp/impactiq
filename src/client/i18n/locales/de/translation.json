@@ -7403,11 +7403,13 @@
       "timeline_title_of": "Ablauf · {{used}} von {{total}} Min.",
       "timeline_discovery": "Discovery und Fragen",
       "timeline_cut_legend": "Gestreift: aus Zeitgründen weggelassen",
+      "timeline_stress_legend": "Durch Ihre Discovery-Antworten betont",
+      "timeline_decide_legend": "Hängt noch von einer offenen Discovery-Frage ab",
       "timeline_caption_all": "Alle Schritte in Ablaufreihenfolge. Öffnen Sie oben eine Karte, um zu sehen, welchen Teil sie prägt.",
       "timeline_caption_meeting": "Hervorgehoben: was ins Meeting passt; gestreifte Schritte fallen aus Zeitgründen weg",
       "timeline_caption_products": "Hervorgehoben: jeder Schritt stammt aus den gewählten Produkten",
       "timeline_caption_people": "Hervorgehoben: der Einstieg, in dem Sie die Personen im Call kennenlernen",
-      "timeline_caption_discovery": "Hervorgehoben: die Minuten für Discovery und Fragen",
+      "timeline_caption_discovery": "Hervorgehoben: die Minuten für Discovery und die Schritte, die Ihre Antworten betonen (★) oder noch entscheiden (?)",
       "timeline_caption_pain": "Hervorgehoben: Einstieg und Abschluss, in denen Schmerzpunkt und Ergebnis aufgegriffen werden",
       "timeline_caption_notes": "Notizen sind für Sie; sie ändern den Ablauf nicht"
     }

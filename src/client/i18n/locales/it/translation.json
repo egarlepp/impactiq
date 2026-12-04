@@ -7403,11 +7403,13 @@
       "timeline_title_of": "Scaletta · {{used}} di {{total}} min",
       "timeline_discovery": "Discovery e domande",
       "timeline_cut_legend": "A righe: escluso per mancanza di tempo",
+      "timeline_stress_legend": "Messo in risalto dalle tue risposte di discovery",
+      "timeline_decide_legend": "Ancora deciso da una domanda di discovery aperta",
       "timeline_caption_all": "Tutti i passi, in ordine. Apri una scheda sopra per vedere quale parte definisce.",
       "timeline_caption_meeting": "Evidenziato: ciò che rientra nella riunione; i passi a righe sono esclusi per tempo",
       "timeline_caption_products": "Evidenziato: ogni passo viene dai prodotti scelti",
       "timeline_caption_people": "Evidenziato: l'apertura, dove incontri le persone in chiamata",
-      "timeline_caption_discovery": "Evidenziato: i minuti riservati a discovery e domande",
+      "timeline_caption_discovery": "Evidenziato: i minuti riservati alla discovery e i passaggi che le tue risposte mettono in risalto (★) o decidono ancora (?)",
       "timeline_caption_pain": "Evidenziato: apertura e chiusura, dove si riprendono problema e risultato",
       "timeline_caption_notes": "Le note sono per te; non cambiano la scaletta"
     }

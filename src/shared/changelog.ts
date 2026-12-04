@@ -20,6 +20,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     highlights: [
       { category: 'feature', text: 'Plan Demo on a suggested meeting now shows that meeting on the left (type, owner, who is invited) and its suggested Opportunity in the deal bar, with Stage, Forecast, Amount and Close.' },
       { category: 'improvement', text: 'Plan a Demo: one icon expands or collapses every step, each phase has its own icon, and card icons follow your theme color.' },
+      { category: 'improvement', text: 'Plan a Demo: the card you clicked looks like it does on Activities, with the time rail and a type-colored left bar, dashed until approved. The run timeline stars steps your discovery answers stress, marks with ? those an open question still decides, and puts an X on steps cut for time.' },
     ],
   },
   {

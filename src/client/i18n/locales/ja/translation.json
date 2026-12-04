@@ -7403,11 +7403,13 @@
       "timeline_title_of": "進行タイムライン · {{total}} 分中 {{used}} 分",
       "timeline_discovery": "ディスカバリーと質問",
       "timeline_cut_legend": "斜線: 時間の都合で省略",
+      "timeline_stress_legend": "ディスカバリーの回答で重視",
+      "timeline_decide_legend": "未回答のディスカバリー質問でまだ決まる",
       "timeline_caption_all": "すべてのステップを進行順に表示しています。上のカードを開くと、そのカードが影響する部分が分かります。",
       "timeline_caption_meeting": "強調表示: 会議に収まる部分。斜線のステップは時間の都合で省略されます",
       "timeline_caption_products": "強調表示: すべてのステップは選択した製品から作られます",
       "timeline_caption_people": "強調表示: 通話の参加者と顔を合わせるオープニング",
-      "timeline_caption_discovery": "強調表示: ディスカバリーと質問のために確保した時間",
+      "timeline_caption_discovery": "強調表示：ディスカバリー用の時間と、回答が重視する (★) またはまだ決める (?) ステップ",
       "timeline_caption_pain": "強調表示: 課題と成果に触れるオープニングとクロージング",
       "timeline_caption_notes": "メモはあなた用です。進行は変わりません"
     }

@@ -7403,11 +7403,13 @@
       "timeline_title_of": "Déroulé · {{used}} sur {{total}} min",
       "timeline_discovery": "Découverte et questions",
       "timeline_cut_legend": "Hachuré : retiré faute de temps",
+      "timeline_stress_legend": "Mis en avant par vos réponses de découverte",
+      "timeline_decide_legend": "Encore décidé par une question de découverte ouverte",
       "timeline_caption_all": "Toutes les étapes, dans l'ordre. Ouvrez une carte ci-dessus pour voir la partie qu'elle façonne.",
       "timeline_caption_meeting": "En surbrillance : ce qui tient dans la réunion ; les étapes hachurées sont retirées faute de temps",
       "timeline_caption_products": "En surbrillance : chaque étape vient des produits choisis",
       "timeline_caption_people": "En surbrillance : l'ouverture, où vous rencontrez les participants",
-      "timeline_caption_discovery": "En surbrillance : les minutes gardées pour la découverte et les questions",
+      "timeline_caption_discovery": "En surbrillance : les minutes réservées à la découverte, et les étapes que vos réponses mettent en avant (★) ou décident encore (?)",
       "timeline_caption_pain": "En surbrillance : l'ouverture et la conclusion, où le problème et le résultat sont repris",
       "timeline_caption_notes": "Les notes sont pour vous ; elles ne changent pas le déroulé"
     }

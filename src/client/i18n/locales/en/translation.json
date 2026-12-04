@@ -7403,11 +7403,13 @@
       "timeline_title_of": "Run timeline · {{used}} of {{total}} min",
       "timeline_discovery": "Discovery and questions",
       "timeline_cut_legend": "Striped: left out to fit",
+      "timeline_stress_legend": "Stressed by your discovery answers",
+      "timeline_decide_legend": "Still decided by an open discovery question",
       "timeline_caption_all": "Every step, in run order. Open a card above to see which part it shapes.",
       "timeline_caption_meeting": "Highlighted: what fits the meeting; striped steps are left out to fit",
       "timeline_caption_products": "Highlighted: every step comes from the products picked",
       "timeline_caption_people": "Highlighted: the opening, where you meet the people on the call",
-      "timeline_caption_discovery": "Highlighted: the minutes kept for discovery and questions",
+      "timeline_caption_discovery": "Highlighted: the minutes kept for discovery, and the steps your answers stress (★) or still decide (?)",
       "timeline_caption_pain": "Highlighted: the opening and closing, where the pain and outcome are tied off",
       "timeline_caption_notes": "Notes are for you; they don't change the run"
     }

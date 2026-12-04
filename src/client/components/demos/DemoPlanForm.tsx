@@ -13,7 +13,7 @@ import {
   type DemoActivityLink, type DemoNoteRef, type DemoPlanningOptions, type DemoSummary, type ExpectedOutcomeKey,
 } from '../../../shared/demoRecord.js'
 import {
-  demoCompanyName, isDemoCrmType, isInternalEmail, peopleWithoutRole, planPeopleBody, planPeopleRows,
+  demoCompanyName, discoveryStepFlags, isDemoCrmType, isInternalEmail, peopleWithoutRole, planPeopleBody, planPeopleRows,
   type DemoActivityDetails, type DemoCrmLink, type DemoCrmSnapshot, type DemoPlanSectionKey, type PlanPersonRow,
 } from '../../../shared/demoPlanPage.js'
 import { DemoTemplateBar } from './DemoTemplateBar.js'
@@ -228,6 +228,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
     const order = new Map(productIds.map((id, i) => [id, i]))
     return (options?.discovery ?? []).filter((q) => order.has(q.productId)).sort((a, b) => order.get(a.productId)! - order.get(b.productId)! || a.position - b.position)
   }, [options, productIds])
+  const stepFlags = useMemo(() => discoveryStepFlags(plan.steps, questions, answers), [plan.steps, questions, answers])
   const painGone = !!demo?.painLabel && painId === demo.painId && !pains.some((p) => p.id === painId)
   const subtypes = options?.subtypes ?? []
   const subtype = subtypeId ? subtypes.find((s) => s.id === subtypeId) ?? null : null
@@ -496,7 +497,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
         </aside>
       </div>
 
-      <PlanTimeline plan={plan} productIds={productIds} productNames={productNames} focus={focus} />
+      <PlanTimeline plan={plan} productIds={productIds} productNames={productNames} focus={focus} flags={stepFlags} />
     </div>
   )
 }
