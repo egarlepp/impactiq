@@ -32,7 +32,7 @@ import { PlanPeople } from './plan/PlanPeople.js'
 import { PlanGoal, PlanNotes, PlanProducts } from './plan/PlanFields.js'
 import { PlanMeetingFields } from './plan/PlanMeetingFields.js'
 
-// Plan a Demo, and the same form to change a planned demo (v1.530.0, option
+// Plan a Demo, and the same form to change a planned demo (v1.531.0, option
 // D2). A deal bar on top, then the steps grouped in three phases; under them
 // three columns: the activity the demo is planned from, the phases with their
 // step cards (all collapsed until opened), and what the discovery answers mean

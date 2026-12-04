@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AlertCircle, Check, CheckCircle2, ChevronRight, ChevronsDownUp, ChevronsUpDown, type LucideIcon } from 'lucide-react'
 import { cn } from '../../../lib/utils.js'
 
-// Plan a Demo (v1.530.0): the phases and step cards collapse and expand the
+// Plan a Demo (v1.531.0): the phases and step cards collapse and expand the
 // same way as the edit forms' sections (components/admin/FormSection.tsx):
 // a chevron that turns down when open, a one-line summary while closed, a
 // status pill and a dashed line above the open body. What is open is kept

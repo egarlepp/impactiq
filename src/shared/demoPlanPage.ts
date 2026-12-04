@@ -1,4 +1,4 @@
-// Plan a Demo (v1.530.0): what the form needs beyond the demo itself.
+// Plan a Demo (v1.531.0): what the form needs beyond the demo itself.
 // - The CRM record a demo not planned from an activity is for, picked with the
 //   same search as Log Activity, kept as a snapshot on the demo.
 // - The Quick discovery answers (one option label per question).

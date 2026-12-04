@@ -1,4 +1,4 @@
--- Plan a Demo redesign (v1.530.0): Quick discovery answers, and the CRM
+-- Plan a Demo redesign (v1.531.0): Quick discovery answers, and the CRM
 -- record a demo with no activity is for (a snapshot of the search result).
 ALTER TABLE "demos" ADD COLUMN IF NOT EXISTS "discovery_answers" jsonb DEFAULT '{}'::jsonb NOT NULL;
 ALTER TABLE "demos" ADD COLUMN IF NOT EXISTS "crm_what_type" text;

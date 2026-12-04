@@ -32,7 +32,7 @@ export function PlanActivityPanel({ title, details }: { title: string; details: 
   return (
     <section className={cn(CARD, 'flex flex-col gap-3 p-0')}>
       <div className="flex gap-3 border-b border-gray-200 p-3 dark:border-gray-700">
-        <div className="flex w-14 shrink-0 flex-col items-center rounded-md bg-gray-50 py-1.5 text-center dark:bg-gray-900">
+        <div className="flex w-20 shrink-0 flex-col items-center rounded-md bg-gray-50 py-1.5 text-center dark:bg-gray-900">
           <span className="text-sm font-bold text-gray-900 dark:text-gray-100">{time(start)}</span>
           <span className="text-[10px] text-gray-500 dark:text-gray-400">{t('demos.plan_page.activity_to', { time: time(end) })}</span>
           <span className="mt-1 text-[10px] font-medium text-gray-600 dark:text-gray-300">{t('demos.plan_page.activity_hours', { hours: details.effortHours })}</span>

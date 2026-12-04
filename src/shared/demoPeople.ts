@@ -16,7 +16,7 @@ export interface DemoPerson {
   name: string
   /** Customer side: one of the demo's roles. Internal: free text, may be empty. */
   role: string
-  /** v1.530.0: the person's email, when known (from the meeting invite or typed on Plan a Demo). */
+  /** v1.531.0: the person's email, when known (from the meeting invite or typed on Plan a Demo). */
   email?: string
 }
 
