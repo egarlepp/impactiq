@@ -159,7 +159,7 @@ export function isInternalEmail(email: string | null | undefined, internalDomain
 }
 
 /** The plan's run timeline: which part of it each Plan a Demo section changes. */
-export type DemoPlanSectionKey = 'meeting' | 'products' | 'people' | 'discovery' | 'pain' | 'notes'
+export type DemoPlanSectionKey = 'meeting' | 'products' | 'people' | 'discovery' | 'pain' | 'presenters' | 'notes'
 export type DemoTimelinePart = 'discovery' | 'opening' | 'core' | 'closing' | 'cut'
 
 /**
@@ -175,6 +175,7 @@ export function timelinePartsFor(section: DemoPlanSectionKey | null): DemoTimeli
     case 'people': return ['opening']
     case 'discovery': return ['discovery']
     case 'pain': return ['opening', 'closing']
+    case 'presenters': return ['core']
     default: return []
   }
 }
@@ -239,14 +240,82 @@ export function readPlanReturnTo(state: unknown): string | null {
   return /^\/(activities)?(\?[^#\s]*)?$/.test(v) || /^\/activities\/[\w-]*(\?[^#\s]*)?$/.test(v) ? v : null
 }
 
+/** Which side of the call a person is on (v1.534.0 adds partners). */
+export type PlanPersonSide = 'customer' | 'partner' | 'internal'
+export const PLAN_PERSON_SIDES: readonly PlanPersonSide[] = ['customer', 'partner', 'internal']
+
+// Sorting the people on an invite who are outside your company (v1.534.0):
+// the customer is the domain that carries the company's name (acme.com,
+// acmecorp.com and acme.co.uk all carry "ACME Corp"); anyone else outside is
+// a partner. When no domain carries the name (or there is no company yet),
+// the domain with the most people is the customer, and with no clear leader
+// everyone outside stays on the customer side. Plain text matching only.
+const COMPANY_NOISE = new Set([
+  'the', 'and', 'of', 'inc', 'incorporated', 'corp', 'corporation', 'co', 'company', 'llc', 'llp', 'ltd', 'limited', 'plc',
+  'gmbh', 'ag', 'sa', 'sas', 'sarl', 'srl', 'spa', 'bv', 'nv', 'oy', 'ab', 'as', 'kk', 'pty', 'group', 'holding', 'holdings',
+])
+const SECOND_LEVEL = new Set(['co', 'com', 'org', 'net', 'gov', 'ac', 'edu', 'ne', 'or', 'go'])
+
+function companyWords(company: string): string[] {
+  return company.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !COMPANY_NOISE.has(w))
+}
+
+export function emailDomain(email: string | null | undefined): string | null {
+  const e = (email ?? '').trim().toLowerCase()
+  const at = e.lastIndexOf('@')
+  return at > 0 && at < e.length - 1 ? e.slice(at + 1) : null
+}
+
+/** The part of a domain that names the organization: "acme" for mail.acme.co.uk. */
+export function domainOrgLabel(domain: string): string {
+  const labels = domain.toLowerCase().split('.').filter(Boolean)
+  if (labels.length <= 1) return labels[0] ?? ''
+  labels.pop()
+  if (labels.length > 1 && SECOND_LEVEL.has(labels[labels.length - 1]!)) labels.pop()
+  return labels[labels.length - 1] ?? ''
+}
+
+/** True when a domain carries the company's name, or a short form of it. */
+export function domainMatchesCompany(domain: string, company: string | null | undefined): boolean {
+  const words = companyWords(company ?? '')
+  const label = domainOrgLabel(domain).replace(/-/g, '')
+  if (!label || words.length === 0) return false
+  const joined = words.join('')
+  if (label === joined || (joined.length >= 3 && label.includes(joined)) || (label.length >= 3 && joined.startsWith(label))) return true
+  if (words.length >= 2 && label === words.map((w) => w[0]).join('')) return true
+  return words.some((w) => w.length >= 4 && label.includes(w))
+}
+
+/**
+ * The side of each outside domain on an invite: the customer's domains, and
+ * partners for the rest. Domains are lower case; emails with no domain are
+ * left to the customer side by the caller.
+ */
+export function outsideDomainSides(emails: readonly (string | null | undefined)[], company: string | null | undefined): Map<string, 'customer' | 'partner'> {
+  const counts = new Map<string, number>()
+  for (const e of emails) {
+    const d = emailDomain(e)
+    if (d) counts.set(d, (counts.get(d) ?? 0) + 1)
+  }
+  const sides = new Map<string, 'customer' | 'partner'>()
+  if (counts.size === 0) return sides
+  let customer = [...counts.keys()].filter((d) => domainMatchesCompany(d, company))
+  if (customer.length === 0) {
+    const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1])
+    customer = ranked.length === 1 || ranked[0]![1] > ranked[1]![1] ? [ranked[0]![0]] : [...counts.keys()]
+  }
+  for (const d of counts.keys()) sides.set(d, customer.includes(d) ? 'customer' : 'partner')
+  return sides
+}
+
 /** One person on Plan a Demo's "Who is on the call" list. */
 export interface PlanPersonRow {
   /** Stable within the form: the email, else the name, in lower case, with the side. */
   key: string
   name: string
   email: string | null
-  side: 'customer' | 'internal'
-  /** Customer side: one of the team's roles, or a typed one (Other). Internal: free text. */
+  side: PlanPersonSide
+  /** Customer side: one of the team's roles, or a typed one (Other). Partners and ours: free text. */
   role: string
   /** On the meeting invite (true) or added on this form (false). */
   fromInvite: boolean
@@ -270,8 +339,13 @@ function sameRowPerson(a: { name: string; email: string | null }, b: { name: str
  * email domain puts them, with no role yet.
  */
 export function planPeopleRows(
-  saved: { customer: readonly { name: string; role: string; email?: string }[]; internal: readonly { name: string; role: string; email?: string }[] },
+  saved: {
+    customer: readonly { name: string; role: string; email?: string }[]
+    partner?: readonly { name: string; role: string; email?: string }[]
+    internal: readonly { name: string; role: string; email?: string }[]
+  },
   invitees: readonly DemoInvitee[],
+  companyName: string | null = null,
 ): PlanPersonRow[] {
   const rows: PlanPersonRow[] = []
   const push = (side: PlanPersonRow['side'], name: string, email: string | null, role: string, fromInvite: boolean) => {
@@ -281,10 +355,15 @@ export function planPeopleRows(
   }
   const invited = (p: { name: string; email?: string | null }) => invitees.some((i) => !i.addedInImpactIQ && sameRowPerson(i, p))
   for (const p of saved.customer) push('customer', p.name, p.email ?? null, p.role, invited(p))
+  for (const p of saved.partner ?? []) push('partner', p.name, p.email ?? null, p.role, invited(p))
   for (const p of saved.internal) push('internal', p.name, p.email ?? null, p.role, invited(p))
+  const outside = invitees.filter((i) => !i.internal && !rows.some((r) => sameRowPerson(r, i)))
+  const sides = outsideDomainSides(outside.map((i) => i.email), companyName)
   for (const i of invitees) {
     if (rows.some((r) => sameRowPerson(r, i))) continue
-    push(i.internal ? 'internal' : 'customer', i.name, i.email, '', !i.addedInImpactIQ)
+    const domain = emailDomain(i.email)
+    const side: PlanPersonSide = i.internal ? 'internal' : (domain && sides.get(domain)) || 'customer'
+    push(side, i.name, i.email, '', !i.addedInImpactIQ)
   }
   return rows
 }
@@ -306,6 +385,7 @@ export function peopleWithoutRole(rows: readonly PlanPersonRow[]): PlanPersonRow
 export function planPeopleBody(rows: readonly PlanPersonRow[], keptRoles: readonly string[]): {
   roles: string[]
   customerPeople: { name: string; role: string; email?: string }[]
+  partnerPeople: { name: string; role: string; email?: string }[]
   internalPeople: { name: string; role: string; email?: string }[]
 } {
   const roles: string[] = []
@@ -320,6 +400,93 @@ export function planPeopleBody(rows: readonly PlanPersonRow[], keptRoles: readon
   return {
     roles,
     customerPeople: customer.map((r) => person(r, roles.find((x) => x.toLowerCase() === r.role.trim().toLowerCase()) ?? r.role.trim())),
+    partnerPeople: rows.filter((r) => r.side === 'partner' && r.name.trim()).map((r) => person(r, r.role.trim())),
     internalPeople: rows.filter((r) => r.side === 'internal' && r.name.trim()).map((r) => person(r, r.role.trim())),
   }
+}
+
+/** A person row moved to another side: its role is cleared and its key follows the side. */
+export function movePlanPersonRow(row: PlanPersonRow, side: PlanPersonSide): PlanPersonRow {
+  return { ...row, side, role: '', key: `${side}:${row.key.slice(row.key.indexOf(':') + 1)}` }
+}
+
+// Presenters (v1.534.0): who presents each product. Anyone on our side or a
+// partner can; the person planning the demo is "you" (kind owner) and starts
+// on every product when they are on the call.
+
+export interface PlanPresenterOption {
+  /** owner, or `${side}:${name in lower case}` */
+  key: string
+  kind: 'owner' | 'internal' | 'partner'
+  /** Empty for the owner. */
+  name: string
+}
+
+export function presenterKey(p: { kind: 'owner' | 'internal' | 'partner'; name: string }): string {
+  return p.kind === 'owner' ? 'owner' : `${p.kind}:${p.name.trim().toLowerCase()}`
+}
+
+function isOwnerRow(r: { name: string; email: string | null }, owner: { name: string; email: string | null }): boolean {
+  const re = (r.email ?? '').trim().toLowerCase()
+  const oe = (owner.email ?? '').trim().toLowerCase()
+  if (re && oe) return re === oe
+  return !!owner.name.trim() && r.name.trim().toLowerCase() === owner.name.trim().toLowerCase()
+}
+
+/** Who can present: you first, then our side (without you) and the partners. */
+export function presenterOptions(rows: readonly PlanPersonRow[], owner: { name: string; email: string | null }): PlanPresenterOption[] {
+  const out: PlanPresenterOption[] = [{ key: 'owner', kind: 'owner', name: '' }]
+  for (const r of rows) {
+    if (r.side === 'customer' || !r.name.trim()) continue
+    if (r.side === 'internal' && isOwnerRow(r, owner)) continue
+    const opt: PlanPresenterOption = { key: presenterKey({ kind: r.side, name: r.name }), kind: r.side, name: r.name.trim() }
+    if (!out.some((o) => o.key === opt.key)) out.push(opt)
+  }
+  return out
+}
+
+/**
+ * Whether you are on the call: true with no invite at all (a demo you plan
+ * yourself), when you organize the meeting, or when you are on its invite.
+ */
+export function ownerOnCall(owner: { name: string; email: string | null }, invitees: readonly DemoInvitee[], meetingOwner: string | null): boolean {
+  const invited = invitees.filter((i) => !i.addedInImpactIQ)
+  if (invited.length === 0) return true
+  if (meetingOwner && isOwnerRow({ name: meetingOwner, email: meetingOwner.includes('@') ? meetingOwner : null }, owner)) return true
+  return invited.some((i) => isOwnerRow(i, owner))
+}
+
+/** The presenters the form starts with: the demo's own, or you on every product when you are on the call. */
+export function initialPresenters(
+  saved: readonly { productId: string; kind: 'owner' | 'internal' | 'partner'; name: string }[] | null,
+  productIds: readonly string[],
+  onCall: boolean,
+): { productId: string; kind: 'owner' | 'internal' | 'partner'; name: string }[] {
+  if (saved) return saved.map((p) => ({ ...p }))
+  return onCall ? productIds.map((productId) => ({ productId, kind: 'owner' as const, name: '' })) : []
+}
+
+/**
+ * The presenters to save: only products still on the demo and people still
+ * on the list (a person who moved to the customer side or was removed drops
+ * out), each once per product. A product added later gets you when you
+ * present something already.
+ */
+export function planPresentersBody(
+  presenters: readonly { productId: string; kind: 'owner' | 'internal' | 'partner'; name: string }[],
+  productIds: readonly string[],
+  options: readonly PlanPresenterOption[],
+): { productId: string; kind: 'owner' | 'internal' | 'partner'; name: string }[] {
+  const keys = new Map(options.map((o) => [o.key, o]))
+  const products = new Set(productIds)
+  const seen = new Set<string>()
+  const out: { productId: string; kind: 'owner' | 'internal' | 'partner'; name: string }[] = []
+  for (const p of presenters) {
+    const opt = keys.get(presenterKey(p))
+    const k = `${p.productId}\n${presenterKey(p)}`
+    if (!opt || !products.has(p.productId) || seen.has(k)) continue
+    seen.add(k)
+    out.push({ productId: p.productId, kind: opt.kind, name: opt.name })
+  }
+  return out
 }

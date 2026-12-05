@@ -2044,6 +2044,9 @@ export const demos = pgTable('demos', {
   // v1.508.0 (src/shared/demoPeople.ts): the named people for those roles, and the people added to our side.
   customerPeople: jsonb('customer_people').notNull().default([]),
   internalPeople: jsonb('internal_people').notNull().default([]),
+  // v1.534.0: partners on the call, and who presents each product (null until chosen: the owner presents every product).
+  partnerPeople: jsonb('partner_people').notNull().default([]),
+  presenters: jsonb('presenters'),
   expectedOutcomes: text('expected_outcomes').array().notNull().default([]),
   expectedOutcomeOther: text('expected_outcome_other').notNull().default(''),
   notes: text('notes').notNull().default(''),

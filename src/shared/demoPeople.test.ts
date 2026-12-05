@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cleanCustomerPeople, cleanInternalPeople, demoCustomerSide, demoInternalPeople, parsePersonNames } from './demoPeople.js'
+import { cleanCustomerPeople, cleanInternalPeople, cleanPartnerPeople, cleanPresenters, demoCustomerSide, demoInternalPeople, effectivePresenters, parsePersonNames } from './demoPeople.js'
 
 describe('demo people', () => {
   it('keeps customer names only for roles the demo lists, once per role', () => {
@@ -34,5 +34,36 @@ describe('demo people', () => {
 
   it('splits a typed list of names', () => {
     expect(parsePersonNames('Dana Lee, Sam Ortiz;  \n Kim')).toEqual(['Dana Lee', 'Sam Ortiz', 'Kim'])
+  })
+})
+
+describe('partners and presenters (v1.534.0)', () => {
+  const lists = { internal: [{ name: 'Sam Rivera', role: '' }], partner: [{ name: 'Lena Ortiz', role: 'Reseller' }] }
+
+  it('keeps each partner once', () => {
+    expect(cleanPartnerPeople([{ name: 'Lena Ortiz', role: ' Reseller ' }, { name: 'lena ortiz', role: '' }, { name: ' ' }]))
+      .toEqual([{ name: 'Lena Ortiz', role: 'Reseller' }])
+  })
+
+  it('keeps presenters for the demo products and people on its lists, and null as never chosen', () => {
+    expect(cleanPresenters(null, ['p1'], lists)).toBeNull()
+    expect(cleanPresenters('x', ['p1'], lists)).toEqual([])
+    expect(cleanPresenters([
+      { productId: 'p1', kind: 'owner', name: 'ignored' },
+      { productId: 'p1', kind: 'internal', name: 'sam rivera' },
+      { productId: 'p1', kind: 'partner', name: 'Sam Rivera' },
+      { productId: 'p2', kind: 'partner', name: 'Lena Ortiz' },
+      { productId: 'p1', kind: 'owner', name: '' },
+      { productId: 'p1', kind: 'boss', name: '' },
+    ], ['p1', 'p2'], lists)).toEqual([
+      { productId: 'p1', kind: 'owner', name: '' },
+      { productId: 'p1', kind: 'internal', name: 'Sam Rivera' },
+      { productId: 'p2', kind: 'partner', name: 'Lena Ortiz' },
+    ])
+  })
+
+  it('shows the owner on every product until presenters are chosen', () => {
+    expect(effectivePresenters(null, ['p1', 'p2']).map((p) => [p.productId, p.kind])).toEqual([['p1', 'owner'], ['p2', 'owner']])
+    expect(effectivePresenters([], ['p1'])).toEqual([])
   })
 })

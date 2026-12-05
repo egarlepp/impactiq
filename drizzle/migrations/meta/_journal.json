@@ -1499,6 +1499,13 @@
       "when": 1794600000000,
       "tag": "0213_demo_plan_page",
       "breakpoints": true
+    },
+    {
+      "idx": 214,
+      "version": "7",
+      "when": 1794700000000,
+      "tag": "0214_demo_partners_presenters",
+      "breakpoints": true
     }
   ]
 }

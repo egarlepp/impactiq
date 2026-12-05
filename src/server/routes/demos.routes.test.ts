@@ -331,6 +331,33 @@ describe('planning a demo', () => {
     expect(fewer.json.data.crm).toBeNull()
   })
 
+  it('keeps partners and who presents each product, only for people and products on the demo', async () => {
+    const before = await call<DemoSummary>(ids.rep, 'GET', `/${demoId}`)
+    // Never chosen: null, which means the owner presents every product.
+    expect(before.json.data.presenters).toBeNull()
+    expect(before.json.data.partnerPeople).toEqual([])
+    const res = await call<DemoSummary>(ids.rep, 'PATCH', `/${demoId}`, {
+      partnerPeople: [{ name: 'Lena Ortiz', role: ' Reseller ' }, { name: 'lena ortiz', role: '' }],
+      presenters: [
+        { productId: ids.vault, kind: 'owner', name: '' },
+        { productId: ids.vault, kind: 'partner', name: 'lena ortiz' },
+        { productId: ids.vault, kind: 'internal', name: 'Not On The List' },
+        { productId: ids.shield, kind: 'owner', name: '' },
+      ],
+    })
+    expect(res.status).toBe(200)
+    expect(res.json.data.partnerPeople).toEqual([{ name: 'Lena Ortiz', role: 'Reseller' }])
+    expect(res.json.data.presenters).toEqual([
+      { productId: ids.vault, kind: 'owner', name: '' },
+      { productId: ids.vault, kind: 'partner', name: 'Lena Ortiz' },
+    ])
+    // Taking yourself off every product is kept as an empty list, not turned back into the default.
+    const none = await call<DemoSummary>(ids.rep, 'PATCH', `/${demoId}`, { presenters: [] })
+    expect(none.json.data.presenters).toEqual([])
+    const options = await call<DemoPlanningOptions>(ids.rep, 'GET', `/options?teamId=${ids.team}`)
+    expect(options.json.data).toHaveProperty('you')
+  })
+
   it('keeps a retired product and a deleted pain\'s label on a demo already planned', async () => {
     await testDb.update(schema.products).set({ demoStatus: 'retired' }).where(eq(schema.products.id, ids.vault))
     await testDb.delete(schema.demoPains).where(eq(schema.demoPains.id, ids.pain))

@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.534.0',
+    date: '2026-12-05',
+    highlights: [
+      { category: 'feature', text: 'Plan a Demo: a Partners section in Who is on the call. People from other outside companies on the invite (a reseller, an integrator) are sorted there; people on the company\'s own email domain stay on the Customer side' },
+      { category: 'feature', text: 'Plan a Demo: a Presenters step (6, Notes is now 7). Assign our side and partners to each product. You present every product by default when you are on the call, and can take yourself off' },
+      { category: 'improvement', text: 'Plan a Demo: the deal bar and Run Timeline use a theme-colored tint with a theme edge (top of the deal bar, bottom of the timeline), and the timeline shows who presents each product' },
+    ],
+  },
+  {
     version: '1.533.0',
     date: '2026-12-05',
     highlights: [

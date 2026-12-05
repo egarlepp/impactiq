@@ -104,3 +104,70 @@ export function demoCustomerSide(roles: readonly string[], customerPeople: reado
 export function parsePersonNames(text: string): string[] {
   return text.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean)
 }
+
+// v1.534.0: partners on the call (people from an outside company that is not
+// the customer, such as a reseller or an integrator), each with a free-text
+// role, and who presents each product.
+export const DEMO_PARTNER_PEOPLE_MAX = 20
+export const DEMO_PRESENTERS_MAX = 120
+
+/** The partners on the call, each name once. */
+export function cleanPartnerPeople(raw: unknown): DemoPerson[] {
+  return cleanInternalPeople(raw).slice(0, DEMO_PARTNER_PEOPLE_MAX)
+}
+
+/**
+ * Who presents one product. `owner` is the demo's presenter (the person who
+ * planned it); `internal` and `partner` name someone on that side of the call.
+ */
+export interface DemoPresenter {
+  productId: string
+  kind: 'owner' | 'internal' | 'partner'
+  /** Empty for the owner, whose name comes from their account. */
+  name: string
+}
+
+/**
+ * The presenters as stored, kept only for the demo's products and for people
+ * still on its lists, each once per product. Null stays null: the demo never
+ * had presenters chosen, so the owner presents every product.
+ */
+export function cleanPresenters(
+  raw: unknown,
+  productIds: readonly string[],
+  lists: { internal: readonly DemoPerson[]; partner: readonly DemoPerson[] },
+): DemoPresenter[] | null {
+  if (raw === null || raw === undefined) return null
+  if (!Array.isArray(raw)) return []
+  const products = new Set(productIds)
+  const names = {
+    internal: new Map(lists.internal.map((p) => [p.name.trim().toLowerCase(), p.name])),
+    partner: new Map(lists.partner.map((p) => [p.name.trim().toLowerCase(), p.name])),
+  }
+  const seen = new Set<string>()
+  const out: DemoPresenter[] = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const { productId, kind, name } = item as Record<string, unknown>
+    if (typeof productId !== 'string' || !products.has(productId)) continue
+    if (kind !== 'owner' && kind !== 'internal' && kind !== 'partner') continue
+    let spelled = ''
+    if (kind !== 'owner') {
+      if (typeof name !== 'string') continue
+      const match = names[kind].get(name.trim().toLowerCase())
+      if (!match) continue
+      spelled = match
+    }
+    const key = `${productId}\n${kind}\n${spelled.toLowerCase()}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({ productId, kind, name: spelled })
+    if (out.length >= DEMO_PRESENTERS_MAX) break
+  }
+  return out
+}
+
+/** The presenters to show: the stored ones, or the owner on every product when none were ever chosen. */
+export function effectivePresenters(presenters: readonly DemoPresenter[] | null, productIds: readonly string[]): DemoPresenter[] {
+  return presenters ? [...presenters] : productIds.map((productId) => ({ productId, kind: 'owner' as const, name: '' }))
+}

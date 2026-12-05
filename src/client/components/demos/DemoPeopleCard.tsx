@@ -5,6 +5,7 @@ import { useCrmLabelContext } from '../../store/crmProvider.js'
 import { demoCustomerSide, demoInternalPeople, type DemoInternalPerson } from '../../../shared/demoPeople.js'
 import type { DemoSummary } from '../../../shared/demoRecord.js'
 import { CARD, INFO_PILL, MUTED_PILL } from './demoUi.js'
+import { cn } from '../../lib/utils.js'
 
 // Who is on the call, on a demo's Overview (src/shared/demoPeople.ts). Two
 // sides drawn the same way, one person per row with a role pill: Internal (the
@@ -83,6 +84,9 @@ export function DemoPeopleCard({ demo }: { demo: DemoSummary }) {
     ? [{ key: role, icon: User, name: '', role, pill: MUTED_PILL }]
     : names.map((name) => ({ key: `${role}-${name}`, icon: User, name, role, pill: MUTED_PILL }))))
 
+  // v1.534.0: partners on the call, named with their typed role.
+  const partners: Row[] = demo.partnerPeople.map((p) => ({ key: `partner-${p.name}`, icon: Handshake, name: p.name, role: p.role, pill: MUTED_PILL }))
+
   const hint = t(show === 'names' ? 'demos.people.switch_to_titles' : 'demos.people.switch_to_names')
   const SwitchIcon = show === 'names' ? IdCard : Contact
 
@@ -96,9 +100,10 @@ export function DemoPeopleCard({ demo }: { demo: DemoSummary }) {
           <SwitchIcon className="h-4 w-4" />
         </button>
       </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className={cn('grid grid-cols-1 gap-4', partners.length > 0 ? 'md:grid-cols-3' : 'md:grid-cols-2')}>
         <Side icon={BadgeCheck} title={t('demos.people.internal')} rows={internal} show={show} empty={t('demos.overview.no_roles')} />
         <Side icon={Building2} title={t('demos.people.customer')} rows={customer} show={show} empty={t('demos.overview.no_roles')} />
+        {partners.length > 0 && <Side icon={Handshake} title={t('demos.plan_page.people_partners')} rows={partners} show="names" empty={t('demos.overview.no_roles')} />}
       </div>
     </section>
   )

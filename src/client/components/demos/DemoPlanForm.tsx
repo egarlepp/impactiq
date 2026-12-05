@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Flame, MessageCircleQuestion, MousePointerClick, NotebookPen, Package, Save, Target, Users, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Flame, MessageCircleQuestion, MousePointerClick, NotebookPen, Package, Presentation, Save, Target, Users, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Button, buttonVariants } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
@@ -14,6 +14,7 @@ import {
 } from '../../../shared/demoRecord.js'
 import {
   demoCompanyName, discoveryStepFlags, readPlanReturnTo, isDemoCrmType, isInternalEmail, peopleWithoutRole, planPeopleBody, planPeopleRows,
+  initialPresenters, ownerOnCall, planPresentersBody, presenterKey, presenterOptions,
   type DemoActivityDetails, type DemoCrmLink, type DemoCrmSnapshot, type DemoPlanSectionKey, type PlanPersonRow,
 } from '../../../shared/demoPlanPage.js'
 import { DemoTemplateBar } from './DemoTemplateBar.js'
@@ -29,6 +30,9 @@ import { PlanTimeline } from './plan/PlanTimeline.js'
 import { PlanFocus, PlanReady } from './plan/PlanFocus.js'
 import { PlanDiscovery } from './plan/PlanDiscovery.js'
 import { PlanPeople } from './plan/PlanPeople.js'
+import { PlanPresenters } from './plan/PlanPresenters.js'
+import type { TimelinePresenter } from './plan/PlanTimeline.js'
+import type { DemoPresenter } from '../../../shared/demoPeople.js'
 import { PlanGoal, PlanNotes, PlanProducts } from './plan/PlanFields.js'
 import { PlanMeetingFields } from './plan/PlanMeetingFields.js'
 
@@ -40,7 +44,12 @@ import { PlanMeetingFields } from './plan/PlanMeetingFields.js'
 // same builder the server uses when the demo is opened, and lights up the part
 // of the run the card open last shapes.
 
-const STEP_ICON = { meeting: Target, products: Package, people: Users, discovery: MessageCircleQuestion, pain: Flame, notes: NotebookPen } as const
+const STEP_ICON = { meeting: Target, products: Package, people: Users, discovery: MessageCircleQuestion, pain: Flame, presenters: Presentation, notes: NotebookPen } as const
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1]![0] ?? '' : '')).toLocaleUpperCase()
+}
 const REQUIRED_STEPS: ReadonlySet<DemoPlanSectionKey> = new Set(['meeting', 'products', 'people'])
 
 function selectionFromLink(link: DemoCrmLink | null): SfSelection | null {
@@ -117,7 +126,9 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
   const [when, setWhen] = useState(toLocalInput(demo?.scheduledStart ?? (isNew ? activity?.scheduledStart : null) ?? fromMeeting?.start ?? null))
   const [minutes, setMinutes] = useState<number | null>(demo ? demo.meetingMinutes : activity?.meetingMinutes ?? (fromMeeting ? meetingMinutesBetween(fromMeeting.start, fromMeeting.end) : 60))
   const [productIds, setProductIds] = useState<string[]>(demo?.products.map((p) => p.id) ?? [])
-  const [people, setPeople] = useState<PlanPersonRow[]>(() => planPeopleRows({ customer: demo?.customerPeople ?? [], internal: demo?.internalPeople ?? [] }, details?.invitees ?? []))
+  const [people, setPeople] = useState<PlanPersonRow[]>(() => planPeopleRows({ customer: demo?.customerPeople ?? [], partner: demo?.partnerPeople ?? [], internal: demo?.internalPeople ?? [] }, details?.invitees ?? [], details?.companyName ?? demo?.crm?.accountName ?? null))
+  // Who presents each product; null until changed here, which means you on every product when you are on the call.
+  const [presenters, setPresenters] = useState<DemoPresenter[] | null>(demo?.presenters ?? null)
   const [keptRoles, setKeptRoles] = useState<string[]>(() => (demo?.roles ?? []).filter((r) => !(demo?.customerPeople ?? []).some((p) => p.role.toLowerCase() === r.toLowerCase())))
   const [answers, setAnswers] = useState<Record<string, string>>(demo?.discoveryAnswers ?? {})
   const [painId, setPainId] = useState<string | null>(demo?.painId ?? null)
@@ -200,7 +211,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
   useEffect(() => {
     if (!meetingDetails || !options || meetingPeopleSet.current) return
     meetingPeopleSet.current = true
-    setPeople((rows) => (rows.length > 0 ? rows : planPeopleRows({ customer: [], internal: [] }, meetingDetails.invitees)))
+    setPeople((rows) => (rows.length > 0 ? rows : planPeopleRows({ customer: [], internal: [] }, meetingDetails.invitees, meetingDetails.companyName)))
   }, [meetingDetails, options])
 
   const [startTemplate, setStartTemplate] = useState<DemoTemplate | null>(null)
@@ -248,9 +259,25 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
     )
   }
 
-  const toggleProduct = (id: string) => setProductIds((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]))
+  const toggleProduct = (id: string) => {
+    const adding = !productIds.includes(id)
+    setProductIds((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]))
+    // A product added later gets you as presenter when you present something already.
+    if (adding) setPresenters((list) => (list && list.some((p) => p.kind === 'owner') ? [...list, { productId: id, kind: 'owner', name: '' }] : list))
+  }
   const toggleOutcome = (key: ExpectedOutcomeKey) => setOutcomes((list) => (list.includes(key) ? list.filter((x) => x !== key) : [...list, key]))
   const peopleBody = planPeopleBody(people, keptRoles)
+  const you = options.you
+  const inviteDetails = details ?? meetingDetails
+  const youOnCall = ownerOnCall(you, inviteDetails?.invitees ?? [], inviteDetails?.meetingOwner ?? null)
+  const presenterChoices = presenterOptions(people, you)
+  const shownPresenters = planPresentersBody(presenters ?? initialPresenters(null, productIds, youOnCall), productIds, presenterChoices)
+  const productsCovered = productIds.filter((id) => shownPresenters.some((p) => p.productId === id)).length
+  const presenterName = (p: { kind: DemoPresenter['kind']; name: string }) => (p.kind === 'owner' ? t('demos.plan_page.presenters_you') : p.name)
+  const timelinePresenters = new Map<string, TimelinePresenter[]>(productIds.map((id) => [id, shownPresenters.filter((p) => p.productId === id).map((p) => ({
+    key: presenterKey(p), label: p.kind === 'owner' ? `${t('demos.plan_page.presenters_you')} (${you.name})` : p.name,
+    initials: initialsOf(p.kind === 'owner' ? you.name : p.name), partner: p.kind === 'partner',
+  }))]))
 
   // Starting from a template replaces the form's choices. Roles the template
   // names wait beside the people until someone is given them.
@@ -305,6 +332,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
     people: people.length === 0 && keptRoles.length === 0 ? 'todo' : noRole.length > 0 ? 'partial' : 'done',
     discovery: questions.length > 0 && answered === questions.length ? 'done' : answered > 0 ? 'partial' : 'todo',
     pain: painId || outcomes.length > 0 ? 'done' : 'todo',
+    presenters: productIds.length > 0 && productsCovered === productIds.length ? 'done' : productsCovered > 0 ? 'partial' : 'todo',
     notes: notes.trim() || noteIds.length > 0 ? 'done' : 'todo',
   }
   const done = [
@@ -327,9 +355,14 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
     people: people.length === 0 ? t('demos.plan_page.summary_no_people') : noRole.length > 0 ? t('demos.plan_page.summary_people_missing', { count: people.length, missing: noRole.length }) : t('demos.plan_page.summary_people', { count: people.length }),
     discovery: questions.length === 0 ? t('demos.plan_page.discovery_empty_short') : t('demos.plan_page.focus_count', { answered, total: questions.length }),
     pain: [selectedPain, ...outcomes.map((k) => t(`demos.outcome.${k}`))].filter(Boolean).join(' · ') || t('demos.plan_page.summary_nothing'),
+    presenters: productIds.length === 0
+      ? t('demos.plan_page.summary_no_products')
+      : shownPresenters.length === 0
+        ? t('demos.plan_page.summary_no_presenters')
+        : `${[...new Map(shownPresenters.map((p) => [presenterKey(p), presenterName(p)])).values()].join(', ')} · ${t('demos.plan_page.summary_presenters_covered', { covered: productsCovered, total: productIds.length })}`,
     notes: notes.trim() ? notes.trim().slice(0, 80) : noteIds.length > 0 ? t('demos.plan_page.summary_notes_attached', { count: noteIds.length }) : t('demos.plan_page.summary_nothing'),
   }
-  const phaseSummary = { setup: `${summaries.meeting} · ${productText || t('demos.plan_page.summary_no_products')}`, audience: `${summaries.people} · ${summaries.discovery}`, shape: summaries.pain }
+  const phaseSummary = { setup: `${summaries.meeting} · ${productText || t('demos.plan_page.summary_no_products')}`, audience: `${summaries.people} · ${summaries.discovery}`, shape: `${summaries.pain} · ${summaries.presenters}` }
 
   function pickStep(step: DemoPlanSectionKey) {
     open.open([`phase:${phaseOf(step)}`, `step:${step}`])
@@ -366,6 +399,8 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
       roles: peopleBody.roles,
       customerPeople: peopleBody.customerPeople,
       internalPeople: peopleBody.internalPeople,
+      partnerPeople: peopleBody.partnerPeople,
+      presenters: shownPresenters,
       expectedOutcomes: outcomes,
       expectedOutcomeOther: outcomes.includes('other') ? outcomeOther.trim() : '',
       notes,
@@ -411,6 +446,18 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
         return <PlanDiscovery questions={questions} answers={answers} productNames={productNames} onAnswer={(id, label) => setAnswers((a) => (label ? { ...a, [id]: label } : Object.fromEntries(Object.entries(a).filter(([k]) => k !== id))))} />
       case 'pain':
         return <PlanGoal pains={pains} painId={painId} keptPainLabel={painGone ? demo?.painLabel ?? null : null} onPain={setPainId} outcomes={outcomes} onToggleOutcome={toggleOutcome} outcomeOther={outcomeOther} onOutcomeOther={setOutcomeOther} />
+      case 'presenters':
+        return (
+          <PlanPresenters
+            products={productIds.map((id) => {
+              const steps = plan.steps.filter((st) => st.productId === id)
+              return { id, name: productNames.get(id) ?? '', steps: steps.length, minutes: steps.reduce((sum, st) => sum + st.durationMinutes, 0) }
+            })}
+            options={presenterChoices}
+            presenters={shownPresenters}
+            onChange={setPresenters}
+          />
+        )
       case 'notes':
         return <PlanNotes notes={notes} onNotes={setNotes} noteIds={noteIds} onNoteIds={setNoteIds} attached={demo?.attachedNotes ?? []} />
     }
@@ -498,7 +545,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
         </aside>
       </div>
 
-      <PlanTimeline plan={plan} productIds={productIds} productNames={productNames} focus={focus} flags={stepFlags} />
+      <PlanTimeline plan={plan} productIds={productIds} productNames={productNames} focus={focus} flags={stepFlags} presenters={timelinePresenters} />
     </div>
   )
 }

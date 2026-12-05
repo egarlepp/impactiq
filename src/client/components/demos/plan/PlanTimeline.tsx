@@ -3,8 +3,7 @@ import { HelpCircle, Star, Timer, X } from 'lucide-react'
 import type { CutReason, PlanStepInput } from '../../../../shared/demoPlan.js'
 import { timelinePartsFor, type DemoPlanSectionKey, type DemoTimelinePart, type DiscoveryStepFlag } from '../../../../shared/demoPlanPage.js'
 import { cn } from '../../../lib/utils.js'
-import { CARD } from '../demoUi.js'
-import { HINT, THEME_BORDER, THEME_TEXT } from './planUi.js'
+import { HINT, THEME_BORDER, THEME_EDGE_BOTTOM, THEME_TEXT, THEME_TINT } from './planUi.js'
 
 // The run timeline under Plan a Demo: the minutes kept for discovery and
 // questions, then every step in run order, each as wide as its minutes, and
@@ -13,6 +12,8 @@ import { HINT, THEME_BORDER, THEME_TEXT } from './planUi.js'
 // v1.533.0: a step the Quick discovery answers stress gets a star, one an open
 // question still decides a question mark (discoveryStepFlags), and Quick
 // discovery lights both up; a step cut for time gets an X.
+// v1.534.0: the theme tint with a bottom edge, and the presenters' initials on
+// each product's first step and beside its name under the bar.
 
 // One tone per product, in the order picked (MAX_DEMO_PRODUCTS is 4).
 const PRODUCT_TONES = [
@@ -24,6 +25,30 @@ const PRODUCT_TONES = [
 const SWATCHES = ['bg-indigo-400', 'bg-emerald-400', 'bg-amber-400', 'bg-sky-400'] as const
 const STRIPES = 'bg-[repeating-linear-gradient(45deg,rgba(156,163,175,0.3)_0_6px,transparent_6px_12px)]'
 
+/** Someone presenting a product, as the timeline marks them. */
+export interface TimelinePresenter {
+  key: string
+  /** Full name for the tooltip ("You" for the owner). */
+  label: string
+  initials: string
+  partner: boolean
+}
+
+function Initials({ people }: { people: readonly TimelinePresenter[] }) {
+  if (people.length === 0) return null
+  return (
+    <span className="flex shrink-0 -space-x-1">
+      {people.map((p) => (
+        <span key={p.key} title={p.label}
+          className={cn('inline-grid h-4 w-4 place-items-center rounded-full text-[8px] font-bold ring-1 ring-white dark:ring-gray-800',
+            p.partner ? 'bg-violet-600 text-white dark:bg-violet-500' : 'bg-[var(--color-primary-light,#2563eb)] text-[var(--color-primary-fg-light,#ffffff)] dark:bg-[var(--color-primary-dark,#3b82f6)] dark:text-[var(--color-primary-fg-dark,#ffffff)]')}>
+          {p.initials}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 interface Segment {
   key: string
   label: string
@@ -31,27 +56,36 @@ interface Segment {
   part: DemoTimelinePart
   tone: string
   flag: DiscoveryStepFlag | null
+  productId: string | null
 }
 
-export function PlanTimeline({ plan, productIds, productNames, focus, flags }: {
+export function PlanTimeline({ plan, productIds, productNames, focus, flags, presenters }: {
   plan: { steps: PlanStepInput[]; cut: { step: PlanStepInput; reason: CutReason }[]; reserveMinutes: number; plannedMinutes: number; meetingMinutes: number | null }
   productIds: readonly string[]
   productNames: ReadonlyMap<string, string>
   focus: DemoPlanSectionKey | null
   /** Steps the discovery answers stress or still decide, by step id. */
   flags: ReadonlyMap<string, DiscoveryStepFlag>
+  /** Who presents each product, by product id. */
+  presenters: ReadonlyMap<string, readonly TimelinePresenter[]>
 }) {
   const { t } = useTranslation()
   const tone = (productId: string) => PRODUCT_TONES[Math.max(0, productIds.indexOf(productId)) % PRODUCT_TONES.length]!
   const segments: Segment[] = [
-    ...(plan.reserveMinutes > 0 ? [{ key: 'reserve', label: t('demos.plan_page.timeline_discovery'), minutes: plan.reserveMinutes, part: 'discovery' as const, tone: 'bg-gray-100 dark:bg-gray-700/60', flag: null }] : []),
-    ...plan.steps.map((s) => ({ key: s.id, label: s.title, minutes: s.durationMinutes, part: s.role, tone: tone(s.productId), flag: flags.get(s.id) ?? null })),
-    ...plan.cut.filter((c) => c.reason === 'time').map((c) => ({ key: c.step.id, label: c.step.title, minutes: c.step.durationMinutes, part: 'cut' as const, tone: cn(STRIPES, 'bg-gray-50 dark:bg-gray-900'), flag: null })),
+    ...(plan.reserveMinutes > 0 ? [{ key: 'reserve', label: t('demos.plan_page.timeline_discovery'), minutes: plan.reserveMinutes, part: 'discovery' as const, tone: 'bg-white/70 dark:bg-gray-700/60', flag: null, productId: null }] : []),
+    ...plan.steps.map((s) => ({ key: s.id, label: s.title, minutes: s.durationMinutes, part: s.role, tone: tone(s.productId), flag: flags.get(s.id) ?? null, productId: s.productId })),
+    ...plan.cut.filter((c) => c.reason === 'time').map((c) => ({ key: c.step.id, label: c.step.title, minutes: c.step.durationMinutes, part: 'cut' as const, tone: cn(STRIPES, 'bg-gray-50 dark:bg-gray-900'), flag: null, productId: null })),
   ]
   const lit = new Set(timelinePartsFor(focus))
   const used = plan.reserveMinutes + plan.plannedMinutes
+  // The presenters' initials go on the first step of each product in run order.
+  const firstOfProduct = new Set<string>()
+  const seenProducts = new Set<string>()
+  for (const s of segments) {
+    if (s.productId && s.part !== 'cut' && !seenProducts.has(s.productId)) { seenProducts.add(s.productId); firstOfProduct.add(s.key) }
+  }
   return (
-    <section className={CARD}>
+    <section className={cn('rounded-lg p-4 shadow-sm', THEME_TINT, THEME_EDGE_BOTTOM)}>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
           <Timer className={cn('h-4 w-4 shrink-0', THEME_TEXT)} />
@@ -88,7 +122,10 @@ export function PlanTimeline({ plan, productIds, productNames, focus, flags }: {
                     {s.flag === 'stress' && <Star className={cn('h-3 w-3 shrink-0 fill-current', THEME_TEXT)} aria-label={t('demos.plan_page.timeline_stress_legend')} />}
                     {s.flag === 'decide' && <HelpCircle className="h-3 w-3 shrink-0 text-amber-600 dark:text-amber-400" aria-label={t('demos.plan_page.timeline_decide_legend')} />}
                   </span>
-                  <span className={cn('block truncate font-medium', s.part === 'cut' && 'line-through')}>{s.label}</span>
+                  <span className="flex min-w-0 items-center gap-1">
+                    {firstOfProduct.has(s.key) && s.productId && <Initials people={presenters.get(s.productId) ?? []} />}
+                    <span className={cn('block truncate font-medium', s.part === 'cut' && 'line-through')}>{s.label}</span>
+                  </span>
                 </li>
               )
             })}
@@ -97,7 +134,7 @@ export function PlanTimeline({ plan, productIds, productNames, focus, flags }: {
       {productIds.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-gray-500 dark:text-gray-400">
           {productIds.map((id, i) => (
-            <span key={id} className="flex items-center gap-1"><span className={cn('h-2 w-2 rounded-sm', SWATCHES[i % SWATCHES.length])} />{productNames.get(id) ?? ''}</span>
+            <span key={id} className="flex items-center gap-1"><span className={cn('h-2 w-2 rounded-sm', SWATCHES[i % SWATCHES.length])} />{productNames.get(id) ?? ''}<Initials people={presenters.get(id) ?? []} /></span>
           ))}
           {segments.some((s) => s.flag === 'stress') && <span className="flex items-center gap-1"><Star className={cn('h-3 w-3 fill-current', THEME_TEXT)} />{t('demos.plan_page.timeline_stress_legend')}</span>}
           {segments.some((s) => s.flag === 'decide') && <span className="flex items-center gap-1"><HelpCircle className="h-3 w-3 text-amber-600 dark:text-amber-400" />{t('demos.plan_page.timeline_decide_legend')}</span>}

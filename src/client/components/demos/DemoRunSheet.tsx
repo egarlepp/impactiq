@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Clock, Flame, HelpCircle, Info, LifeBuoy, ListChecks, MessageCircleQuestion,
   Scissors, ShieldQuestion, Swords, Target, User, Users,
-  BadgeCheck,
+  BadgeCheck, Handshake, Presentation,
 } from 'lucide-react'
 import { DynamicIcon } from '../ui/icon-picker.js'
 import { cn } from '../../lib/utils.js'
@@ -13,7 +13,7 @@ import type { DemoStep } from '../../../shared/demoSteps.js'
 import { MarkdownProse } from '../ui/markdown-prose.js'
 import { NoteTitle } from './DemoNotePicker.js'
 import { useInternalRoleLabel } from './DemoPeopleCard.js'
-import { demoCustomerSide, demoInternalPeople } from '../../../shared/demoPeople.js'
+import { demoCustomerSide, demoInternalPeople, effectivePresenters } from '../../../shared/demoPeople.js'
 import { CARD, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDemoTime } from './demoUi.js'
 
 // One demo's run sheet (the Run sheet tab of the Demos page): the steps that
@@ -298,6 +298,14 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
       value: demoCustomerSide(demo.roles, demo.customerPeople).map((r) => (r.names.length > 0 ? `${r.role} (${r.names.join(', ')})` : r.role)).join(', ') || t('demos.sheet.not_set'),
     },
     { icon: BadgeCheck, label: t('demos.people.internal'), value: demoInternalPeople(demo).map((p) => { const role = roleLabel(p); return role ? `${p.name} (${role})` : p.name }).join(', ') },
+    ...(demo.partnerPeople.length > 0 ? [{ icon: Handshake, label: t('demos.plan_page.people_partners'), value: demo.partnerPeople.map((p) => (p.role ? `${p.name} (${p.role})` : p.name)).join(', ') }] : []),
+    ...(demo.products.length > 0 ? [{
+      icon: Presentation, label: t('demos.plan_page.step_presenters'),
+      value: demo.products.map((pr) => {
+        const who = effectivePresenters(demo.presenters, demo.products.map((x) => x.id)).filter((p) => p.productId === pr.id).map((p) => (p.kind === 'owner' ? demo.ownerName : p.name))
+        return `${pr.name}: ${who.join(', ') || t('demos.sheet.not_set')}`
+      }).join('; '),
+    }] : []),
     { icon: Flame, label: t('demos.form.field_pain'), value: demo.painLabel ?? t('demos.sheet.not_set') },
     { icon: Target, label: t('demos.form.field_outcomes'), value: outcomes.join('; ') || t('demos.sheet.not_set') },
     ...(demo.isOwner ? [] : [{ icon: User, label: t('demos.sheet.owner'), value: demo.ownerName }]),

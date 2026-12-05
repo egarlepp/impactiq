@@ -14,6 +14,12 @@ export const THEME_FILL = 'bg-[var(--color-primary-light,#2563eb)] text-[var(--c
 export const THEME_BORDER = 'border-[var(--color-primary-light,#2563eb)] dark:border-[var(--color-primary-dark,#3b82f6)]'
 export const THEME_SOFT = 'bg-[color-mix(in_srgb,var(--color-primary-light,#2563eb)_10%,transparent)] dark:bg-[color-mix(in_srgb,var(--color-primary-dark,#3b82f6)_18%,transparent)]'
 export const HINT = 'text-xs text-gray-500 dark:text-gray-400'
+// v1.534.0: the deal bar and the run timeline in a darker tint of the theme
+// color with a 3px theme edge (top on the deal bar, bottom on the timeline),
+// so the two bars that frame the page follow whatever theme is active.
+export const THEME_TINT = 'border bg-[color-mix(in_srgb,var(--color-primary-light,#2563eb)_15%,white)] border-[color-mix(in_srgb,var(--color-primary-light,#2563eb)_40%,white)] dark:bg-[color-mix(in_srgb,var(--color-primary-dark,#3b82f6)_22%,#1f2937)] dark:border-[color-mix(in_srgb,var(--color-primary-dark,#3b82f6)_50%,#1f2937)]'
+export const THEME_EDGE_TOP = 'border-t-[3px] border-t-[var(--color-primary-light,#2563eb)] dark:border-t-[var(--color-primary-dark,#3b82f6)]'
+export const THEME_EDGE_BOTTOM = 'border-b-[3px] border-b-[var(--color-primary-light,#2563eb)] dark:border-b-[var(--color-primary-dark,#3b82f6)]'
 
 /** Where a step stands: every required field filled (done), some (partial), none yet (todo). */
 export type PlanStepState = 'done' | 'partial' | 'todo'
