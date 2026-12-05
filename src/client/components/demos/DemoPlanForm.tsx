@@ -13,7 +13,7 @@ import {
   type DemoActivityLink, type DemoNoteRef, type DemoPlanningOptions, type DemoSummary, type ExpectedOutcomeKey,
 } from '../../../shared/demoRecord.js'
 import {
-  demoCompanyName, discoveryStepFlags, readPlanReturnTo, isDemoCrmType, isInternalEmail, peopleWithoutRole, planPeopleBody, planPeopleRows,
+  demoCompanyName, discoveryStepFlags, planDiscoveryQuestions, readPlanReturnTo, isDemoCrmType, isInternalEmail, peopleWithoutRole, planPeopleBody, planPeopleRows,
   initialPresenters, ownerOnCall, planPresentersBody, presenterKey, presenterOptions,
   type DemoActivityDetails, type DemoCrmLink, type DemoCrmSnapshot, type DemoPlanSectionKey, type PlanPersonRow,
 } from '../../../shared/demoPlanPage.js'
@@ -131,6 +131,8 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
   const [presenters, setPresenters] = useState<DemoPresenter[] | null>(demo?.presenters ?? null)
   const [keptRoles, setKeptRoles] = useState<string[]>(() => (demo?.roles ?? []).filter((r) => !(demo?.customerPeople ?? []).some((p) => p.role.toLowerCase() === r.toLowerCase())))
   const [answers, setAnswers] = useState<Record<string, string>>(demo?.discoveryAnswers ?? {})
+  // Questions waiting for approval that this demo asks anyway (Quick discovery → Add a Question).
+  const [addedQuestions, setAddedQuestions] = useState<string[]>(demo?.discoveryAdded ?? [])
   const [painId, setPainId] = useState<string | null>(demo?.painId ?? null)
   const [subtypeId, setSubtypeId] = useState<string | null>(demo ? demo.subtypeId : activity?.subtypeId ?? null)
   const [outcomes, setOutcomes] = useState<ExpectedOutcomeKey[]>(demo?.expectedOutcomes ?? [])
@@ -236,10 +238,23 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
   const productNames = useMemo(() => new Map([...(options?.products ?? []), ...retired].map((p) => [p.id, p.name])), [options, retired])
   const pains = useMemo(() => painsForProducts(options?.pains ?? [], productIds), [options, productIds])
   const roleGroups = useMemo(() => groupDemoRoles(options?.roles ?? []).map((g) => ({ group: g.group, labels: g.roles.map((r) => r.label) })), [options])
-  const questions = useMemo(() => {
+  // Every question of the picked products, the ones waiting for approval included.
+  const productQuestions = useMemo(() => {
     const order = new Map(productIds.map((id, i) => [id, i]))
     return (options?.discovery ?? []).filter((q) => order.has(q.productId)).sort((a, b) => order.get(a.productId)! - order.get(b.productId)! || a.position - b.position)
   }, [options, productIds])
+  const questions = useMemo(() => planDiscoveryQuestions(productQuestions, addedQuestions), [productQuestions, addedQuestions])
+  const availableQuestions = useMemo(() => productQuestions.filter((q) => !questions.includes(q)), [productQuestions, questions])
+  // Answers whose question was deleted since: shown read only with the text the demo kept.
+  const keptAnswers = useMemo(() => {
+    if (!options || !demo) return []
+    const known = new Set(options.discovery.map((q) => q.id))
+    return Object.entries(answers).flatMap(([id, answer]) => {
+      const question = demo.discoveryQuestions[id]
+      return !known.has(id) && question ? [{ id, question, answer }] : []
+    })
+  }, [options, demo, answers])
+  const answerQuestion = (id: string, label: string | null) => setAnswers((a) => (label ? { ...a, [id]: label } : Object.fromEntries(Object.entries(a).filter(([k]) => k !== id))))
   const stepFlags = useMemo(() => discoveryStepFlags(plan.steps, questions, answers), [plan.steps, questions, answers])
   const painGone = !!demo?.painLabel && painId === demo.painId && !pains.some((p) => p.id === painId)
   const subtypes = options?.subtypes ?? []
@@ -406,7 +421,8 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
       notes,
       noteIds,
       // Only answers to questions of the products still picked.
-      discoveryAnswers: Object.fromEntries(questions.filter((q) => answers[q.id]).map((q) => [q.id, answers[q.id]!])),
+      discoveryAnswers: Object.fromEntries([...questions.filter((q) => answers[q.id]).map((q) => [q.id, answers[q.id]!] as const), ...keptAnswers.map((k) => [k.id, k.answer] as const)]),
+      discoveryAdded: addedQuestions.filter((id) => questions.some((q) => q.id === id)),
       ...(fromActivity ? {} : { crmLink }),
       ...(demo && !templateTouched ? {} : { templateId: template?.id ?? null }),
       ...(subtypeKept || demo?.subtypeFromActivity ? {} : { subtypeId: subtype?.id ?? null }),
@@ -443,9 +459,35 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
       case 'people':
         return <PlanPeople rows={people} onChange={setPeople} roleGroups={roleGroups} keptRoles={keptRoles} onDropKeptRole={(r) => setKeptRoles((list) => list.filter((x) => x !== r))} fromActivity={fromActivity} />
       case 'discovery':
-        return <PlanDiscovery questions={questions} answers={answers} productNames={productNames} onAnswer={(id, label) => setAnswers((a) => (label ? { ...a, [id]: label } : Object.fromEntries(Object.entries(a).filter(([k]) => k !== id))))} />
+        return (
+          <PlanDiscovery
+            questions={questions}
+            answers={answers}
+            productNames={productNames}
+            kept={keptAnswers}
+            onAnswer={answerQuestion}
+            add={{
+              teamId,
+              products: productIds.flatMap((id) => (options?.products ?? []).filter((p) => p.id === id).map((p) => ({ id: p.id, name: p.name }))),
+              available: availableQuestions,
+              onAdd: (id) => setAddedQuestions((list) => (list.includes(id) ? list : [...list, id])),
+              onRemove: (id) => { setAddedQuestions((list) => list.filter((x) => x !== id)); answerQuestion(id, null) },
+              onCreated: (q) => {
+                setOptions((o) => (o ? { ...o, discovery: [...o.discovery, q] } : o))
+                setAddedQuestions((list) => [...list, q.id])
+              },
+              onDelete: async (q) => {
+                const res = await api.delete<{ id: string }>(`/api/demos/content/discovery-questions/${q.id}`)
+                if (!res.data) return res.error ?? 'errors.network'
+                setOptions((o) => (o ? { ...o, discovery: o.discovery.filter((x) => x.id !== q.id) } : o))
+                setAddedQuestions((list) => list.filter((x) => x !== q.id))
+                return null
+              },
+            }}
+          />
+        )
       case 'pain':
-        return <PlanGoal pains={pains} painId={painId} keptPainLabel={painGone ? demo?.painLabel ?? null : null} onPain={setPainId} outcomes={outcomes} onToggleOutcome={toggleOutcome} outcomeOther={outcomeOther} onOutcomeOther={setOutcomeOther} />
+        return <PlanGoal pains={pains} painId={painId} keptPainLabel={painGone ? demo?.painLabel ?? null : null} onPain={setPainId} teamId={teamId} productIds={productIds} onPainCreated={(p) => { setOptions((o) => (o ? { ...o, pains: [...o.pains, p] } : o)); setPainId(p.id) }} onPainDeleted={(id) => { setOptions((o) => (o ? { ...o, pains: o.pains.filter((x) => x.id !== id) } : o)); setPainId((cur) => (cur === id ? null : cur)) }} outcomes={outcomes} onToggleOutcome={toggleOutcome} outcomeOther={outcomeOther} onOutcomeOther={setOutcomeOther} />
       case 'presenters':
         return (
           <PlanPresenters

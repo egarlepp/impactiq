@@ -2118,6 +2118,10 @@ export const demos = pgTable('demos', {
   prepBriefAt: timestamp('prep_brief_at', { withTimezone: true }),
   // Quick discovery on Plan a Demo (v1.530.0, src/shared/demoPlanPage.ts): question id → answer picked.
   discoveryAnswers: jsonb('discovery_answers').$type<Record<string, string>>().notNull().default({}),
+  // v1.536.0: the unapproved questions the owner added to this demo's Quick discovery (ids), and the text of
+  // every answered question, kept so an answer still reads after its question is deleted.
+  discoveryAdded: jsonb('discovery_added').$type<string[]>().notNull().default([]),
+  discoveryQuestions: jsonb('discovery_questions').$type<Record<string, string>>().notNull().default({}),
   // The CRM record a demo with no activity is for (v1.530.0), picked with Log
   // Activity's search, as the search gave it. A demo planned from an activity
   // reads the activity's instead, so these stay empty there.

@@ -602,10 +602,29 @@ From Eric: people who are not admins should be able to add content, and it shoul
   `.unapprove`). Every item a Playbooks route answers carries `approval` (`ContentApproval`), including what this caller
   may do. A new content table adds the three columns, a kind in `APPROVAL_KINDS` and the guard.
 - **Where unapproved content shows.** Only in Playbooks, in a folded **User Created** group per page (per product on the
-  product pages), with the creator's name and an Unapproved mark. The Demo Library, Plan a Demo's options, a demo's
+  product pages), with the creator's name and an Unapproved mark; since v1.536.0 also on Plan a Demo (below). The Demo Library, a demo's
   content, Rescue Me and the prep brief read approved rows only (`isNotNull(approvedAt)`).
 - **Order.** A product's ordered list keeps one run of positions; the pages order approved items by hand and send the
   unapproved ids after them on a reorder.
+
+### Adding content from Plan a Demo (v1.536.0)
+
+From Eric: while planning a demo, people add their own discovery questions and pains for the products.
+
+- **Routes** (`routes/demoContentAdd.ts`, `/api/demos/content`, behind the Demos switch and the `demos` page key, not the
+  Playbooks key): `POST /discovery-questions` (team, one product, the text and at least two answers) and `POST /pains`
+  (team, a label, the picked products). The product must be published and assigned to the team. The row starts approved
+  or unapproved by the same rule as on the Playbooks pages. `DELETE` on either removes an **unapproved** row only, for its
+  creator, an App Admin or a Team Admin; approved content is managed in Playbooks.
+- **What the form is offered.** `GET /api/demos/options` sends every pain and every question of the team's published
+  products with `approval`, unapproved ones included. Roles and steps stay approved only.
+- **Questions on a demo.** Quick discovery asks the approved questions plus the unapproved ones the owner added
+  (`demos.discovery_added`, `planDiscoveryQuestions()`), each marked Unapproved with its creator. **Add a Question**
+  (`plan/PlanAddQuestion.tsx`) lists the waiting ones for the picked products and has the form for a new one.
+- **Kept text.** A save stores the text of every answered question in `demos.discovery_questions`
+  (`discoveryTextSnapshot()`), so an answer still reads, read only, after its question is deleted. A pain was already
+  kept as `demos.pain_label`.
+- The Demo Library, a demo's run sheet, Rescue Me and the prep brief still read approved rows only.
 
 ## Phase 5: documentation and AI
 

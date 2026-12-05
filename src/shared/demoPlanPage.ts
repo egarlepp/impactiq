@@ -53,6 +53,41 @@ export function cleanDiscoveryAnswers(raw: unknown): Record<string, string> {
   return Object.fromEntries(kept)
 }
 
+export const DEMO_DISCOVERY_ADDED_MAX = 50
+
+/** The ids of the unapproved questions added to a demo: valid ids, no repeats, capped. */
+export function cleanDiscoveryAdded(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return []
+  const kept = new Set<string>()
+  for (const v of raw) {
+    if (kept.size >= DEMO_DISCOVERY_ADDED_MAX) break
+    if (typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v)) kept.add(v.toLowerCase())
+  }
+  return [...kept]
+}
+
+/**
+ * The questions a demo's Quick discovery asks: every approved one for the
+ * picked products, plus the unapproved ones the owner added to this demo.
+ */
+export function planDiscoveryQuestions<T extends { id: string; approval?: { approved: boolean } }>(all: readonly T[], added: readonly string[]): T[] {
+  const on = new Set(added)
+  return all.filter((q) => q.approval?.approved !== false || on.has(q.id))
+}
+
+/**
+ * The text kept with a demo's answers: the current text of each answered
+ * question, else the text kept before (the question was deleted since).
+ */
+export function discoveryTextSnapshot(answers: Readonly<Record<string, string>>, current: ReadonlyMap<string, string>, before: Readonly<Record<string, string>>): Record<string, string> {
+  const kept: [string, string][] = []
+  for (const id of Object.keys(answers)) {
+    const text = current.get(id) ?? before[id]
+    if (text) kept.push([id, text])
+  }
+  return Object.fromEntries(kept)
+}
+
 /** Someone on the activity's meeting invite. */
 export interface DemoInvitee {
   name: string

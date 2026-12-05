@@ -222,3 +222,22 @@ describe('presenters (v1.534.0)', () => {
     ])
   })
 })
+
+describe('questions added to a demo (v1.536.0)', () => {
+  const A = '11111111-1111-4111-8111-111111111111'
+  const B = '22222222-2222-4222-8222-222222222222'
+  it('asks approved questions and only the unapproved ones the demo added', async () => {
+    const { planDiscoveryQuestions } = await import('./demoPlanPage.js')
+    const all = [{ id: 'old' }, { id: 'ok', approval: { approved: true } }, { id: A, approval: { approved: false } }, { id: B, approval: { approved: false } }]
+    expect(planDiscoveryQuestions(all, [B]).map((q) => q.id)).toEqual(['old', 'ok', B])
+  })
+  it('cleans the added ids', async () => {
+    const { cleanDiscoveryAdded } = await import('./demoPlanPage.js')
+    expect(cleanDiscoveryAdded([A, A.toUpperCase(), 'nope', 7, B])).toEqual([A, B])
+    expect(cleanDiscoveryAdded('x')).toEqual([])
+  })
+  it('keeps the text of answered questions, falling back to what was kept before', async () => {
+    const { discoveryTextSnapshot } = await import('./demoPlanPage.js')
+    expect(discoveryTextSnapshot({ [A]: 'Yes', [B]: 'No', gone: 'x' }, new Map([[A, 'Now']]), { [A]: 'Before', [B]: 'Kept', other: 'dropped' })).toEqual({ [A]: 'Now', [B]: 'Kept' })
+  })
+})
