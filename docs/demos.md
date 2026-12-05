@@ -996,6 +996,7 @@ from `components/demos/plan/`:
   outside person stays a customer. Other outside domains are partners. "Move to…" moves anyone between the three.
   Partners are `demos.partner_people` (migration 0214, same shape as `internal_people`) and go on the activity flagged
   `addedInImpactIQ`, like our side, so they are never invited or emailed.
+- **Editing the activity** (v1.539): the pencil at the top right of the activity card opens the activity's own edit drawer (`PlanActivityEdit`, the Activities page's `ActivityForm`) over Plan a Demo, so the plan stays on screen. A save reads the card again (`GET /api/demos/activity/:id`); what was typed on the form is kept. A suggested meeting has no pencil (it is not an activity yet).
 - **Presenters** is step 4, in Audience after Who is on the call (v1.537.2; it was step 6 of Shape The Demo in v1.534). `demos.presenters` is null until changed: the owner presents
   every product. Once changed it is `{ productId, kind: owner | internal | partner, name }[]`, cleaned on the server
   against the demo's products and people (`cleanPresenters()`); read it through `effectivePresenters()`. The owner starts

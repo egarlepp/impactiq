@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Building2, CalendarClock, CalendarDays, CheckCircle2, Clock, Lock, NotebookText, Package, Send, TrendingUp, User, UserCheck, Users } from 'lucide-react'
+import { Building2, CalendarClock, CalendarDays, CheckCircle2, Clock, Lock, NotebookText, Package, Pencil, Send, TrendingUp, User, UserCheck, Users } from 'lucide-react'
 import type { DemoActivityDetails } from '../../../../shared/demoPlanPage.js'
 import { cn } from '../../../lib/utils.js'
 import { useCrmLabelContext } from '../../../store/crmProvider.js'
@@ -21,9 +21,11 @@ function Row({ icon: Icon, label, children }: { icon: typeof User; label: string
   )
 }
 
-export function PlanActivityPanel({ title, details, kind = 'activity' }: {
+export function PlanActivityPanel({ title, details, kind = 'activity', onEdit }: {
   title: string
   details: DemoActivityDetails
+  /** Opens the activity's edit drawer on this page (v1.539.0); not offered for a meeting nobody has logged. */
+  onEdit?: () => void
   /** A suggested meeting nobody has logged yet: no status of its own, and it is changed in Outlook. */
   kind?: 'activity' | 'meeting'
 }) {
@@ -53,7 +55,20 @@ export function PlanActivityPanel({ title, details, kind = 'activity' }: {
       <TimeRail startTime={time(start)} endTime={time(end)} hours={String(details.effortHours)} color={color} />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
       <div>
-          <p className={cn('text-[10px] font-semibold uppercase tracking-wide', THEME_TEXT)}>{t(meeting ? 'demos.plan_page.meeting_heading' : 'demos.plan_page.activity_heading')}</p>
+          <div className="flex items-start justify-between gap-2">
+            <p className={cn('text-[10px] font-semibold uppercase tracking-wide', THEME_TEXT)}>{t(meeting ? 'demos.plan_page.meeting_heading' : 'demos.plan_page.activity_heading')}</p>
+            {onEdit && !meeting && (
+              <button
+                type="button"
+                onClick={onEdit}
+                title={t('demos.plan_page.activity_edit')}
+                aria-label={t('demos.plan_page.activity_edit')}
+                className={cn('-mr-1 -mt-1 shrink-0 rounded p-1 hover:bg-black/5 dark:hover:bg-white/10', THEME_TEXT)}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
           <p className="mt-0.5 break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</p>
           <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
             <CalendarDays className="h-3 w-3" />{start.toLocaleDateString(i18n.language, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
