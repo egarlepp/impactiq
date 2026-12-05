@@ -951,7 +951,7 @@ Eric's option D2 (design canvas in the project's Demos thread). The form (`compo
 from `components/demos/plan/`:
 
 - **Layout.** A deal bar (`PlanDealBar`) on top, the numbered steps (`PlanStepper`) in three phases (Set up: Meeting,
-  Products; Audience: Who is on the call, Presenters (v1.534, moved here in v1.537.2), Quick discovery; Shape the demo: Pain and outcome, Notes), then three columns:
+  Products; Audience: Who is on the call, Presenters (v1.534, moved here in v1.537.2); Shape the demo: Quick discovery (moved here in v1.537.2), Pain and outcome, Notes), then three columns:
   the activity the demo is planned from (`PlanActivityPanel`) with the template bar, the phases with their step cards,
   and Demo focus plus Ready to save (`PlanFocus`, `PlanReady`). The run timeline (`PlanTimeline`) is at the bottom.
 - **Collapse and expand** follow `admin/FormSection.tsx` (chevron, summary while closed, status pill, dashed line);

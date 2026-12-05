@@ -12,8 +12,8 @@ export type PlanPhaseKey = 'setup' | 'audience' | 'shape'
 
 export const PLAN_PHASES: readonly { key: PlanPhaseKey; steps: readonly DemoPlanSectionKey[] }[] = [
   { key: 'setup', steps: ['meeting', 'products'] },
-  { key: 'audience', steps: ['people', 'presenters', 'discovery'] },
-  { key: 'shape', steps: ['pain', 'notes'] },
+  { key: 'audience', steps: ['people', 'presenters'] },
+  { key: 'shape', steps: ['discovery', 'pain', 'notes'] },
 ]
 
 /** Each phase's icon, beside its name in the stepper and on its heading. */
