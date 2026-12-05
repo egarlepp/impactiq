@@ -19,7 +19,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     highlights: [
       { category: 'improvement', text: 'Plan a Demo: Back is a bold arrow beside the steps, and its tooltip says where it goes. From Activities it takes you back to the week you were on; otherwise to Demos.' },
-      { category: 'improvement', text: 'Plan a Demo: the deal bar is always shown. When no Opportunity or Account is linked, it says so instead of disappearing.' },
+      { category: 'improvement', text: 'Plan a Demo: the deal bar is always shown, with Back at its start. With nothing linked, pick the company or deal right in the bar; Stage, Forecast, Amount and Close stay blank until you do.' },
       { category: 'fix', text: 'Demo Data: customer meetings now suggest their Opportunity, and the sample upcoming demos are planned for one, so Plan a Demo shows Stage, Forecast, Amount and Close date there too.' },
     ],
   },

@@ -5,9 +5,7 @@ import { MAX_MEETING_MINUTES, MEETING_LENGTH_PRESETS, MIN_MEETING_MINUTES } from
 import { DEMO_TITLE_MAX, groupDemoSubtypes, type DemoSubtypeOption } from '../../../../shared/demoRecord.js'
 import { groupMeetingsByDay, type DemoMeetingChoice, type DemoMeetingMeta } from '../../../../shared/demoMeeting.js'
 import { cn } from '../../../lib/utils.js'
-import { useCrmLabelContext } from '../../../store/crmProvider.js'
 import { FieldLabel } from '../../admin/FormSection.js'
-import { SfSearch, type SfSelection } from '../../salesforce/SfSearch.js'
 import { Button } from '../../ui/button.js'
 import { Input } from '../../ui/input.js'
 import { Select } from '../../ui/select.js'
@@ -32,8 +30,6 @@ export interface PlanMeetingProps {
   activityMeeting: { subject: string | null; isPrivate: boolean } | null
   /** The activity has a CRM record, so the company comes from it. */
   activityHasCrm: boolean
-  crmPick: SfSelection | null
-  onCrmPick: (v: SfSelection | null) => void
   subtypes: DemoSubtypeOption[]
   subtypeValue: string
   subtypeRequired: boolean
@@ -58,7 +54,6 @@ export interface PlanMeetingProps {
 
 export function PlanMeetingFields(p: PlanMeetingProps) {
   const { t, i18n } = useTranslation()
-  const crmCtx = useCrmLabelContext()
   const fromActivity = p.activityMeeting !== null
   const meetingDays = groupMeetingsByDay((p.meetings ?? []).filter((m) => m.demoId === null || (m.demoId === p.ownDemoId && m.id === p.ownMeetingId)), localDay)
   const meetingLabel = (m: DemoMeetingChoice) => [
@@ -74,14 +69,7 @@ export function PlanMeetingFields(p: PlanMeetingProps) {
       <div>
         <FieldLabel required htmlFor="demo-title">{t('demos.plan_page.who_label')}</FieldLabel>
         <Input id="demo-title" className="mt-1" value={p.title} maxLength={DEMO_TITLE_MAX} placeholder={t('demos.plan_page.who_placeholder')} onChange={(e) => p.onTitle(e.target.value)} />
-        {p.activityHasCrm
-          ? <p className={cn(HINT, 'mt-1')}>{t('demos.plan_page.who_from_activity')}</p>
-          : (
-            <div className="mt-2">
-              <p className={cn(HINT, 'mb-1')}>{t('demos.plan_page.who_search', { record: t('sf.opportunity', { context: crmCtx }), account: t('sf.account', { context: crmCtx }) })}</p>
-              <SfSearch value={p.crmPick} onChange={p.onCrmPick} teamId={p.teamId} />
-            </div>
-          )}
+        <p className={cn(HINT, 'mt-1')}>{t(p.activityHasCrm ? 'demos.plan_page.who_from_activity' : 'demos.plan_page.who_pick_in_bar')}</p>
       </div>
 
       {p.showSubtype && (

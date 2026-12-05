@@ -7340,7 +7340,7 @@
       "meeting_not_logged": "未記録",
       "meeting_hint": "Outlook の会議から取得しています。変更するにはアクティビティとして記録してください。",
       "blank_title": "まだ何も選ばれていません",
-      "blank_body": "「準備」で商談または会社を選ぶと、商談バーに表示されます。会議やアクティビティから始めるには、アクティビティ画面でその項目の「デモを計画」を使ってください。",
+      "blank_body": "上部のバーで会社または商談を選んでください。会議やアクティビティから始めるには、アクティビティ画面でその項目の「デモを計画」を使ってください。",
       "activity_to": "〜 {{time}}",
       "activity_hours": "{{hours}} 時間",
       "activity_submitted": "提出済み",
@@ -7356,7 +7356,6 @@
       "who_label": "誰向けのデモですか?",
       "who_placeholder": "見込み客、取引先、または会社 例: Initech",
       "who_from_activity": "アクティビティの会社から入力されています。表記は変更できます。",
-      "who_search": "または {{crm}} で検索 ({{record}}、{{account}})。アクティビティ記録と同じ方法です:",
       "meeting_from_activity": "アクティビティの Outlook 会議です。時刻と長さは下に入力されています。",
       "people_customer_hint": "招待に含まれる社外の全員です。各人にロールを割り当てるか、「その他」を選んで入力してください。",
       "people_internal": "自社側",
@@ -7416,8 +7415,11 @@
       "back_to_demos": "デモに戻る",
       "back_to_demo": "デモに戻る",
       "deal_none_activity": "このアクティビティには {{crm}} の商談や取引先がリンクされていません。アクティビティでリンクすると、ここにフェーズと売上予測が表示されます。",
-      "deal_none_meeting": "この会議にはまだ {{crm}} のレコードが提案されていません。",
-      "deal_none_form": "準備でデモの対象を選ぶと、ここに案件が表示されます。"
+      "deal_pick_company": "会社を選択",
+      "deal_pick_deal": "商談を選択",
+      "deal_change": "変更",
+      "deal_clear": "会社と商談を外す",
+      "who_pick_in_bar": "上部のバーで会社または商談を選ぶと、ここが入力され、ステージと予測が表示されます。"
     }
   }
 }

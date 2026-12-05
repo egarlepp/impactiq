@@ -7340,7 +7340,7 @@
       "meeting_not_logged": "Aún no registrada",
       "meeting_hint": "De la reunión de Outlook. Regístrala como actividad para cambiar estos datos.",
       "blank_title": "Nada seleccionado aún",
-      "blank_body": "Elige el negocio o la empresa en Preparación y la barra del negocio se completa. Para empezar desde una reunión o una actividad, usa Planificar una demo en ella desde Actividades.",
+      "blank_body": "Elige la empresa o el negocio en la barra superior. Para empezar desde una reunión o una actividad, usa Planificar una demo en ella desde Actividades.",
       "activity_to": "a {{time}}",
       "activity_hours": "{{hours}} h",
       "activity_submitted": "Enviada",
@@ -7356,7 +7356,6 @@
       "who_label": "¿Para quién es?",
       "who_placeholder": "Cliente potencial, cuenta o empresa, p. ej. Initech",
       "who_from_activity": "Tomado de la empresa de la actividad. Puede cambiar el texto.",
-      "who_search": "O busque en {{crm}} ({{record}}, {{account}}), como al registrar una actividad:",
       "meeting_from_activity": "La reunión de Outlook de la actividad. Su hora y duración se rellenan abajo.",
       "people_customer_hint": "Todas las personas de la invitación ajenas a su empresa. Asigne un rol a cada una, u Otro para escribirlo.",
       "people_internal": "Nuestro lado",
@@ -7416,8 +7415,11 @@
       "back_to_demos": "Volver a Demos",
       "back_to_demo": "Volver a la demo",
       "deal_none_activity": "Esta actividad no tiene ninguna oportunidad ni cuenta de {{crm}} vinculada. Vincula una en la actividad para ver aquí su etapa y su previsión.",
-      "deal_none_meeting": "Aún no hay ningún registro de {{crm}} sugerido para esta reunión.",
-      "deal_none_form": "Elige para quién es la demo en Preparación para ver el trato aquí."
+      "deal_pick_company": "Elegir una empresa",
+      "deal_pick_deal": "Elegir un negocio",
+      "deal_change": "Cambiar",
+      "deal_clear": "Quitar la empresa y el negocio",
+      "who_pick_in_bar": "Elija la empresa o el negocio en la barra superior para completar esto y ver su etapa y previsión."
     }
   }
 }

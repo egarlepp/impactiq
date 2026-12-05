@@ -1623,7 +1623,7 @@ All team-scoped screens require an active team; global sections live under Globa
   (`DemoMeetingPrefill.context`, `readMeetingContext()`); the deal bar's Stage etc. come from `GET /api/demos/crm-snapshot`,
   which reads only activities the caller may read and never the CRM. The timeline's ★ / ? marks come from `discoveryStepFlags()`:
   word matching only, never an AI call. *(v1.532.1+)* Back's target from Activities comes from router state
-  through `readPlanReturnTo()` only (Activities paths), never a raw value. Demo Data's customer meetings carry the suggested record a sync would cache (`suggestedCrmColumns()`, also applied by the calendar route to generated demo meetings with no stored row), and its upcoming demos with no activity keep an open Opportunity's snapshot (`demoRecordDeals()`).
+  through `readPlanReturnTo()` only (Activities paths), never a raw value. The deal bar is always drawn, Back first; with no record and no activity its company / deal slots are pick buttons (`PlanDealPicker`, the `SfSearch` popover), never a separate search on the form. Demo Data's customer meetings carry the suggested record a sync would cache (`suggestedCrmColumns()`, also applied by the calendar route to generated demo meetings with no stored row), and its upcoming demos with no activity keep an open Opportunity's snapshot (`demoRecordDeals()`).
 - *(v1.518+)* **ImpactIQ never writes to CriteriaIQ.** It reads with the connection's one Read only key. The demo
   project request (v1.514) was removed; don't add a write or a second CriteriaIQ key without the owner's decision.
 - *(v1.516+)* **A demo's Projects tab** (`services/demos/projects.ts`, `routes/demoProjects.ts`, `src/shared/demoProjects.ts`):

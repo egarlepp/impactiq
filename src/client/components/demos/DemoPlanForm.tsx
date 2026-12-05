@@ -394,7 +394,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
           <PlanMeetingFields
             teamId={teamId} title={title} onTitle={setTitle}
             activityMeeting={fromActivity ? { subject: details?.meetingSubject ?? null, isPrivate: !!details?.isPrivateMeeting } : null}
-            activityHasCrm={fromActivity} crmPick={crmPick} onCrmPick={pickCrm}
+            activityHasCrm={fromActivity}
             subtypes={subtypes} subtypeValue={subtypeKept ? '__kept' : subtype?.id ?? ''} subtypeRequired={subtypes.length > 0 && !subtypeLocked}
             subtypeLocked={subtypeLocked} keptSubtypeName={subtypeKept ? demo?.subtypeName ?? null : null} showSubtype={subtypes.length > 0 || subtypeKept || subtypeLocked}
             onSubtype={(v) => setSubtypeId(v === '__kept' ? demo?.subtypeId ?? null : v || null)}
@@ -416,21 +416,22 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
     }
   }
 
-  // Back is a bold icon beside the stepper, centered on it; its tooltip says where it goes.
+  // Back is a bold icon at the start of the deal bar; its tooltip says where it goes.
   const backLink = (
-    <Link to={backTo} title={backLabel} aria-label={backLabel} className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800', THEME_TEXT)}>
-      <ArrowLeft className="h-6 w-6" strokeWidth={2.75} />
+    <Link to={backTo} title={backLabel} aria-label={backLabel} className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700', THEME_TEXT)}>
+      <ArrowLeft className="h-5 w-5" strokeWidth={2.75} />
     </Link>
   )
-  const dealEmpty = t(details ? 'demos.plan_page.deal_none_activity' : meetingDetails ? 'demos.plan_page.deal_none_meeting' : 'demos.plan_page.deal_none_form')
 
   return (
     <div className="flex w-full flex-col gap-3">
-      <PlanDealBar deal={deal} emptyText={dealEmpty} />
-      <div className="flex items-center gap-1">
-        {backLink}
-        <div className="min-w-0 flex-1"><PlanStepper states={states} focus={focus} onPick={pickStep} /></div>
-      </div>
+      <PlanDealBar
+        deal={deal}
+        leading={backLink}
+        picker={fromActivity ? null : { teamId, onPick: pickCrm }}
+        {...(fromActivity ? { emptyText: t('demos.plan_page.deal_none_activity') } : {})}
+      />
+      <PlanStepper states={states} focus={focus} onPick={pickStep} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)_minmax(15rem,1fr)]">
         <div className="flex min-w-0 flex-col gap-3">

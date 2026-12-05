@@ -7340,7 +7340,7 @@
       "meeting_not_logged": "Pas encore enregistrée",
       "meeting_hint": "Issu de la réunion Outlook. Enregistrez-la comme activité pour modifier ces informations.",
       "blank_title": "Rien de sélectionné",
-      "blank_body": "Choisissez l'affaire ou l'entreprise dans Mise en place, et la barre de l'affaire se remplit. Pour partir d'une réunion ou d'une activité, utilisez Planifier une démo dessus depuis Activités.",
+      "blank_body": "Choisissez l'entreprise ou l'affaire dans la barre du haut. Pour partir d'une réunion ou d'une activité, utilisez Planifier une démo dessus depuis Activités.",
       "activity_to": "à {{time}}",
       "activity_hours": "{{hours}} h",
       "activity_submitted": "Soumise",
@@ -7356,7 +7356,6 @@
       "who_label": "Pour qui est cette démo ?",
       "who_placeholder": "Prospect, compte ou entreprise, p. ex. Initech",
       "who_from_activity": "Repris de l'entreprise de l'activité. Vous pouvez modifier le libellé.",
-      "who_search": "Ou cherchez dans {{crm}} ({{record}}, {{account}}), comme pour saisir une activité :",
       "meeting_from_activity": "La réunion Outlook de l'activité. Son heure et sa durée sont reprises ci-dessous.",
       "people_customer_hint": "Toutes les personnes de l'invitation extérieures à votre entreprise. Attribuez un rôle à chacune, ou Autre pour en saisir un.",
       "people_internal": "Notre côté",
@@ -7416,8 +7415,11 @@
       "back_to_demos": "Retour aux démos",
       "back_to_demo": "Retour à la démo",
       "deal_none_activity": "Aucune opportunité ni aucun compte {{crm}} n'est lié à cette activité. Liez-en un dans l'activité pour voir ici son étape et sa prévision.",
-      "deal_none_meeting": "Aucun enregistrement {{crm}} n'est encore suggéré pour cette réunion.",
-      "deal_none_form": "Choisissez pour qui est la démo dans Mise en place pour voir l'affaire ici."
+      "deal_pick_company": "Choisir une entreprise",
+      "deal_pick_deal": "Choisir une affaire",
+      "deal_change": "Modifier",
+      "deal_clear": "Retirer l'entreprise et l'affaire",
+      "who_pick_in_bar": "Choisissez l'entreprise ou l'affaire dans la barre du haut pour remplir ce champ et voir son étape et sa prévision."
     }
   }
 }
