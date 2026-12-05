@@ -6237,7 +6237,10 @@
       "empty_filtered": "Nenhuma atividade corresponde",
       "empty_filtered_body": "Nenhuma atividade histórica corresponde aos filtros atuais.",
       "clear_filters": "Limpar filtros",
-      "kpi_accounts_hubspot": "Empresas atendidas"
+      "kpi_accounts_hubspot": "Empresas atendidas",
+      "not_set_up_admin_title": "Oculto para todos os outros até o histórico ser configurado",
+      "not_set_up_admin_body": "O histórico ainda não está configurado, então \"O meu histórico\" fica oculto na barra lateral de todos, exceto dos administradores do app. Ele aparece para todos assim que a Importação histórica do {{crm}} trouxer a atividade anterior.",
+      "not_set_up_admin_cta": "Configurar o histórico em Admin → Integrações"
     },
     "filter_recurring": "Recorrentes",
     "filter_recurring_all": "Todos",

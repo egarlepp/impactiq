@@ -6237,7 +6237,10 @@
       "empty_filtered": "Keine passenden Aktivitäten",
       "empty_filtered_body": "Keine historischen Aktivitäten entsprechen den aktuellen Filtern.",
       "clear_filters": "Filter zurücksetzen",
-      "kpi_accounts_hubspot": "Bearbeitete Unternehmen"
+      "kpi_accounts_hubspot": "Bearbeitete Unternehmen",
+      "not_set_up_admin_title": "Für alle anderen ausgeblendet, bis der Verlauf eingerichtet ist",
+      "not_set_up_admin_body": "Der Verlauf ist noch nicht eingerichtet, daher ist „Mein Verlauf“ in der Seitenleiste aller Benutzer außer App-Admins ausgeblendet. Er wird für alle angezeigt, sobald der Historische {{crm}}-Import frühere Aktivitäten übernommen hat.",
+      "not_set_up_admin_cta": "Verlauf unter Admin → Integrationen einrichten"
     },
     "filter_recurring": "Serientermine",
     "filter_recurring_all": "Alle",

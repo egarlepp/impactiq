@@ -6237,7 +6237,10 @@
       "empty_filtered": "該当する活動がありません",
       "empty_filtered_body": "現在のフィルター条件に一致する履歴はありません。",
       "clear_filters": "フィルターをクリア",
-      "kpi_accounts_hubspot": "対応した会社"
+      "kpi_accounts_hubspot": "対応した会社",
+      "not_set_up_admin_title": "履歴が設定されるまで他のユーザーには表示されません",
+      "not_set_up_admin_body": "履歴はまだ設定されていないため、「マイ履歴」はアプリ管理者以外のサイドバーに表示されません。{{crm}} 履歴インポートで過去のアクティビティが取り込まれると、全員に表示されます。",
+      "not_set_up_admin_cta": "管理 → 連携 で履歴を設定"
     },
     "filter_recurring": "繰り返し",
     "filter_recurring_all": "すべて",

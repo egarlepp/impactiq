@@ -17,6 +17,9 @@ export interface AppPage {
   section: NavSectionKey
   // True for a Demos page: hidden while Demos is switched off (Admin → Integrations → Demo Settings).
   needsDemos?: boolean
+  // True for My History: shown only to App Admins until History is set up
+  // (a historical import has brought in at least one event, v1.533.0).
+  needsHistory?: boolean
 }
 
 export const APP_PAGES: AppPage[] = [
@@ -38,7 +41,7 @@ export const APP_PAGES: AppPage[] = [
   { to: '/notes', labelKey: 'nav.my_notes', icon: NotebookPen, pageKey: 'notes', section: 'work' },
   // v1.214.0: read-only pre-ImpactIQ Salesforce history. Seeded granted
   // for every role in migration 0111.
-  { to: '/my-history', labelKey: 'nav.my_history', icon: History, pageKey: 'my_history', section: 'insights' },
+  { to: '/my-history', labelKey: 'nav.my_history', icon: History, pageKey: 'my_history', section: 'insights', needsHistory: true },
   // My Settings (v1.360.0) isn't a sidebar link — it's the SlidersHorizontal
   // icon button in the sidebar footer, next to Logout (SETTINGS_PAGE below).
   // v1.255.0: in-app reference for when to use each activity type. Seeded
@@ -51,8 +54,11 @@ export const APP_PAGES: AppPage[] = [
 
 export const SETTINGS_PAGE: Omit<AppPage, 'section'> = { to: '/settings', labelKey: 'nav.settings', icon: SlidersHorizontal, pageKey: 'settings' }
 
-export function visibleAppPages(user: CurrentUser | null, demosEnabled: boolean): AppPage[] {
-  return APP_PAGES.filter((p) => hasPermission(user, p.pageKey) && (!p.needsDemos || demosEnabled))
+export function visibleAppPages(user: CurrentUser | null, demosEnabled: boolean, historySetUp: boolean): AppPage[] {
+  return APP_PAGES.filter((p) =>
+    hasPermission(user, p.pageKey)
+    && (!p.needsDemos || demosEnabled)
+    && (!p.needsHistory || historySetUp || user?.isAppAdmin === true))
 }
 
 // A link is active on its own path and anything below it (Guide on

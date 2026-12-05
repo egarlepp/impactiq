@@ -6237,7 +6237,10 @@
       "empty_filtered": "No matching activity",
       "empty_filtered_body": "No historical activity matches the current filters.",
       "clear_filters": "Clear filters",
-      "kpi_accounts_hubspot": "Companies touched"
+      "kpi_accounts_hubspot": "Companies touched",
+      "not_set_up_admin_title": "Hidden from everyone else until History is set up",
+      "not_set_up_admin_body": "History isn't set up yet, so My History is hidden from everyone's sidebar except App Admins. It appears for everyone once the Historical {{crm}} Import brings in past activity.",
+      "not_set_up_admin_cta": "Set up History in Admin → Integrations"
     },
     "filter_recurring": "Recurring",
     "filter_recurring_all": "All",

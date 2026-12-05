@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.533.0',
+    date: '2026-12-05',
+    highlights: [
+      { category: 'improvement', text: 'My History is hidden from the sidebar and search for everyone but App Admins until History is set up (a historical import has brought in past activity)' },
+      { category: 'improvement', text: 'App Admins see a note on My History saying it is hidden from everyone else, with a link to set it up' },
+    ],
+  },
+  {
     version: '1.532.1',
     date: '2026-12-05',
     highlights: [
