@@ -167,6 +167,19 @@ export interface DemoRecordActivity {
   end: Date
 }
 
+/** An open Opportunity from the demo CRM data, as an upcoming demo with no activity keeps it (v1.532.1). */
+export interface DemoRecordDeal {
+  id: string
+  name: string
+  accountName: string
+  salesStage: string
+  forecastCategory: string
+  amount: number
+  /** yyyy-MM-dd */
+  closeDate: string
+  ownerName: string
+}
+
 const HOUR = 3600_000
 /** The most demos planned from one person's past activities. */
 const LINKED_PER_PERSON = 2
@@ -196,9 +209,12 @@ export async function seedDemoRecords(opts: {
   demoTypeId: string | null
   productIdByName: ReadonlyMap<string, string>
   activities: readonly DemoRecordActivity[]
+  /** Open Opportunities the upcoming demos (no activity) are planned for, so their deal bar has Stage, Forecast and Amount. */
+  deals?: readonly DemoRecordDeal[]
   now: Date
 }): Promise<number> {
   const { teamId, adminUserId, demoTypeId, productIdByName, activities, now } = opts
+  const deals = opts.deals ?? []
   if (demoTypeId) await db.update(teamActivityTypes).set({ isDemoType: true }).where(eq(teamActivityTypes.id, demoTypeId))
 
   const painByLabel = new Map((await db.select({ id: demoPains.id, label: demoPains.label }).from(demoPains)).map((p) => [p.label.toLowerCase(), p]))
@@ -218,7 +234,7 @@ export async function seedDemoRecords(opts: {
 
   let reviewTurn = 0
 
-  async function plan(args: { userId: string; title: (audience: string) => string; start: Date | null; minutes: number | null; activityId: string | null; reviewed?: boolean; brief?: boolean }): Promise<void> {
+  async function plan(args: { userId: string; title: (audience: string) => string; start: Date | null; minutes: number | null; activityId: string | null; reviewed?: boolean; brief?: boolean; deal?: DemoRecordDeal | null }): Promise<void> {
     const fixture = DEMO_RECORD_FIXTURES[turn % DEMO_RECORD_FIXTURES.length]!
     turn += 1
     const productIds = fixture.products.map((n) => productIdByName.get(n)).filter((id): id is string => !!id)
@@ -242,6 +258,7 @@ export async function seedDemoRecords(opts: {
       notes: fixture.notes,
       subtypeId: subtype?.id ?? null,
       subtypeName: subtype?.name ?? null,
+      ...dealColumns(args.activityId ? null : args.deal ?? null),
       ...reviewOf(args.reviewed === true && args.start ? args.start : null, args.minutes),
       // A sample brief, so the Overview shows one without an AI request (Demo Data never makes one).
       ...(args.brief ? { prepBrief: { ...fixture.brief }, prepBriefAt: new Date(now.getTime() - HOUR) } : {}),
@@ -249,6 +266,16 @@ export async function seedDemoRecords(opts: {
     if (!row) return
     await db.insert(demoProducts).values(productIds.map((productId, position) => ({ demoId: row.id, productId, position })))
     made += 1
+  }
+
+  /** The CRM snapshot a demo with no activity keeps, the same columns a record picked on Plan a Demo fills. */
+  function dealColumns(deal: DemoRecordDeal | null): Partial<typeof demos.$inferInsert> {
+    if (!deal) return {}
+    return {
+      crmWhatType: 'Opportunity', crmWhatId: deal.id, crmWhatName: deal.name, crmAccountName: deal.accountName,
+      crmSalesStage: deal.salesStage, crmForecastCategory: deal.forecastCategory, crmAmount: deal.amount.toFixed(2),
+      crmCloseDate: deal.closeDate, crmOwnerName: deal.ownerName,
+    }
   }
 
   /** The review columns of a demo reviewed the day after its meeting; nothing for one still waiting. */
@@ -294,8 +321,11 @@ export async function seedDemoRecords(opts: {
   // Upcoming demos for the generating admin, named after accounts in the demo data.
   const accounts = [...new Set(activities.map((a) => a.accountName).filter((n): n is string => !!n))]
   for (const [i, slot] of UPCOMING.entries()) {
-    const account = accounts[i % Math.max(accounts.length, 1)] ?? 'Acme Corp'
+    // v1.532.1: each is planned for an open Opportunity, so Plan a Demo's deal bar shows its Stage, Forecast and Amount.
+    const deal = deals.length > 0 ? deals[i % deals.length]! : null
+    const account = deal?.accountName ?? accounts[i % Math.max(accounts.length, 1)] ?? 'Acme Corp'
     await plan({
+      deal,
       userId: adminUserId,
       title: (audience) => `${account}, ${audience}`,
       start: slot.minutes === null ? null : new Date(now.getTime() + slot.inHours * HOUR),
