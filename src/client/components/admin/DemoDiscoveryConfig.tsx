@@ -37,7 +37,7 @@ interface QuestionForm {
 
 export function DemoDiscoveryConfig() {
   const { t } = useTranslation()
-  const state = useProductContent<DemoDiscoveryQuestion>('/api/playbooks/demo-discovery-questions')
+  const state = useProductContent<DemoDiscoveryQuestion>('/api/playbooks/demo-discovery-questions', 'discovery')
   // null = closed, 'new' = adding, otherwise the question being edited.
   const [editing, setEditing] = useState<'new' | DemoDiscoveryQuestion | null>(null)
   const [form, setForm] = useState<QuestionForm>({ question: '', hint: '', options: [] })

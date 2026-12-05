@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, AlertTriangle, KeyRound, LifeBuoy, Package, Pencil, Plus, Save, Search, Trash2, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
+import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
 import { Button } from '../ui/button.js'
 import { Dialog } from '../ui/dialog.js'
 import { Input } from '../ui/input.js'
@@ -114,6 +115,48 @@ export function DemoRescueConfig() {
     setAnswers(answers.filter((a) => a.id !== item.id))
   }
 
+  async function approve(item: DemoRescueAnswer, approved: boolean) {
+    if (!answers) return
+    setBusyId(item.id)
+    setError(null)
+    const result = await saveApproval('rescue', item.id, approved)
+    setBusyId(null)
+    if (typeof result === 'string') { setError(result); return }
+    setAnswers(answers.map((x) => (x.id === item.id ? { ...x, approval: result } : x)))
+  }
+
+  const { approved, userCreated } = splitApproved(shown)
+
+  const answerRow = (item: DemoRescueAnswer) => (
+            <li key={item.id} className="flex flex-wrap items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 sm:flex-nowrap dark:border-gray-700 dark:bg-gray-900">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{item.question}</p>
+                <p className="mt-1 line-clamp-3 whitespace-pre-line text-xs text-gray-600 dark:text-gray-300">{item.answer}</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <ProductScopePills value={item} productName={productName} />
+                  <ApprovalPills item={item} />
+                  {item.keywords.length === 0
+                    ? <span className={WARN_PILL} title={t('admin.demo_rescue.no_keywords_hint')}><KeyRound className="h-3 w-3" />{t('admin.demo_rescue.no_keywords')}</span>
+                    : <span className="inline-flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400"><KeyRound className="h-3 w-3" />{item.keywords.join(', ')}</span>}
+                </div>
+              </div>
+              <div className="ml-auto flex shrink-0 items-center gap-1">
+                {busyId === item.id && <Spinner className="h-3.5 w-3.5" />}
+                <ApprovalButton item={item} disabled={busyId !== null} onChange={(next) => { void approve(item, next) }} />
+                {canEdit(item) && (
+                  <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => open(item)} title={t('common.edit')} aria-label={t('common.edit')}>
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                )}
+                {canDelete(item) && (
+                  <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => { void remove(item) }} title={t('common.delete')} aria-label={t('common.delete')}>
+                    <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                  </Button>
+                )}
+              </div>
+            </li>
+  )
+
   const header = (
     <>
       <div className="mb-2 flex items-center gap-2">
@@ -177,31 +220,13 @@ export function DemoRescueConfig() {
       ) : shown.length === 0 ? (
         <p className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">{t('admin.demo_rescue.no_match')}</p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {shown.map((item) => (
-            <li key={item.id} className="flex flex-wrap items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 sm:flex-nowrap dark:border-gray-700 dark:bg-gray-900">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{item.question}</p>
-                <p className="mt-1 line-clamp-3 whitespace-pre-line text-xs text-gray-600 dark:text-gray-300">{item.answer}</p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  <ProductScopePills value={item} productName={productName} />
-                  {item.keywords.length === 0
-                    ? <span className={WARN_PILL} title={t('admin.demo_rescue.no_keywords_hint')}><KeyRound className="h-3 w-3" />{t('admin.demo_rescue.no_keywords')}</span>
-                    : <span className="inline-flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400"><KeyRound className="h-3 w-3" />{item.keywords.join(', ')}</span>}
-                </div>
-              </div>
-              <div className="ml-auto flex shrink-0 items-center gap-1">
-                {busyId === item.id && <Spinner className="h-3.5 w-3.5" />}
-                <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => open(item)} title={t('common.edit')} aria-label={t('common.edit')}>
-                  <Pencil className="h-3.5 w-3.5" />
-                </Button>
-                <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => { void remove(item) }} title={t('common.delete')} aria-label={t('common.delete')}>
-                  <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <>
+          {userCreated.length > 0 && <ApprovedHeading count={approved.length} />}
+          <ul className="flex flex-col gap-2">{approved.map(answerRow)}</ul>
+          <UserCreatedGroup key={filter} count={userCreated.length}>
+            <ul className="flex flex-col gap-2">{userCreated.map(answerRow)}</ul>
+          </UserCreatedGroup>
+        </>
       )}
 
       <Dialog

@@ -156,9 +156,9 @@ export async function briefMaterial(callerId: string, demo: BriefDemo, productId
   const ids = [...productIds]
   const [productRows, stepRows, discovery, attached] = await Promise.all([
     db.select({ id: products.id, name: products.name, tagline: products.tagline }).from(products).where(inArray(products.id, ids)),
-    db.select().from(demoSteps).where(inArray(demoSteps.productId, ids)),
+    db.select().from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))),
     db.select({ productId: demoDiscoveryQuestions.productId, position: demoDiscoveryQuestions.position, question: demoDiscoveryQuestions.question })
-      .from(demoDiscoveryQuestions).where(inArray(demoDiscoveryQuestions.productId, ids)),
+      .from(demoDiscoveryQuestions).where(and(inArray(demoDiscoveryQuestions.productId, ids), isNotNull(demoDiscoveryQuestions.approvedAt))),
     // The owner's own notes only, private ones included: the brief goes to nobody else.
     db.select({ body: activityNotes.body }).from(demoNotes)
       .innerJoin(activityNotes, eq(activityNotes.id, demoNotes.noteId))

@@ -5252,6 +5252,19 @@
       "warn_not_markdown_other": "{{count}} pages liées n’ont pas de version Markdown et ont été ignorées.",
       "warn_off_site_one": "{{count}} lien pointe vers un autre site et n’a pas été suivi.",
       "warn_off_site_other": "{{count}} liens pointent vers d’autres sites et n’ont pas été suivis."
+    },
+    "demo_approval": {
+      "unapproved": "Non approuvé",
+      "approved": "Approuvé",
+      "approved_by": "Approuvé par {{name}}",
+      "added_by": "Ajouté par {{name}}",
+      "added_by_you": "Ajouté par vous",
+      "approve": "Approuver",
+      "unapprove": "Renvoyer dans « Créé par les utilisateurs »",
+      "approved_heading": "Approuvé",
+      "user_created": "Créé par les utilisateurs",
+      "user_created_hint": "Ajouté par des membres de l'équipe et pas encore approuvé.",
+      "none_approved": "Rien n'est encore approuvé ici. Ouvrez « Créé par les utilisateurs » ci-dessous pour examiner les ajouts."
     }
   },
   "nudge": {
@@ -5882,7 +5895,9 @@
       "brief_closed": "Cette démo est terminée, un brief de préparation ne peut plus être rédigé.",
       "brief_no_products": "Ajoutez au moins un produit à la démo avant de rédiger un brief.",
       "brief_invalid": "Cette demande de brief de préparation n'est pas valide.",
-      "doc_source_website": "Saisissez l’adresse https du site, par exemple docs.example.com. Une adresse avec identifiants, port ou numéro IP n’est pas acceptée."
+      "doc_source_website": "Saisissez l’adresse https du site, par exemple docs.example.com. Une adresse avec identifiants, port ou numéro IP n’est pas acceptée.",
+      "content_not_yours": "Tant que cet élément n'est pas approuvé, seule la personne qui l'a ajouté ou un administrateur peut le modifier ou le supprimer.",
+      "content_cannot_approve": "Seuls les administrateurs de l'application, les administrateurs d'équipe et les responsables peuvent approuver du contenu."
     },
     "products": {
       "import_invalid": "Choisissez au moins un élément à importer."

@@ -1866,6 +1866,11 @@ export const demoSteps = pgTable('demo_steps', {
   checkIn: text('check_in').default('').notNull(),
   icon: text('icon'),
   iconColor: text('icon_color'),
+  // v1.535.0 (src/shared/demoApproval.ts): who added it, and whether it is approved. approved_at
+  // defaults to now, so only the Playbooks routes ever store an unapproved (null) item.
+  createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }).defaultNow(),
+  approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -1881,6 +1886,11 @@ export const demoDiscoveryQuestions = pgTable('demo_discovery_questions', {
   question: text('question').notNull(),
   hint: text('hint').default('').notNull(),
   options: jsonb('options').$type<{ label: string; impactType: 'ok' | 'warn' | 'info'; impactText: string }[]>().default([]).notNull(),
+  // v1.535.0 (src/shared/demoApproval.ts): who added it, and whether it is approved. approved_at
+  // defaults to now, so only the Playbooks routes ever store an unapproved (null) item.
+  createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }).defaultNow(),
+  approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -1894,6 +1904,11 @@ export const demoObjections = pgTable('demo_objections', {
   position: integer('position').notNull(),
   question: text('question').notNull(),
   answer: text('answer').notNull(),
+  // v1.535.0 (src/shared/demoApproval.ts): who added it, and whether it is approved. approved_at
+  // defaults to now, so only the Playbooks routes ever store an unapproved (null) item.
+  createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }).defaultNow(),
+  approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -1907,6 +1922,11 @@ export const demoCompetitorCards = pgTable('demo_competitor_cards', {
   position: integer('position').notNull(),
   competitor: text('competitor').notNull(),
   points: jsonb('points').$type<{ headline: string; detail: string }[]>().default([]).notNull(),
+  // v1.535.0 (src/shared/demoApproval.ts): who added it, and whether it is approved. approved_at
+  // defaults to now, so only the Playbooks routes ever store an unapproved (null) item.
+  createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }).defaultNow(),
+  approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -1922,6 +1942,11 @@ export const demoRescueAnswers = pgTable('demo_rescue_answers', {
   answer: text('answer').notNull(),
   keywords: text('keywords').array().notNull().default([]),
   allProducts: boolean('all_products').notNull().default(true),
+  // v1.535.0 (src/shared/demoApproval.ts): who added it, and whether it is approved. approved_at
+  // defaults to now, so only the Playbooks routes ever store an unapproved (null) item.
+  createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }).defaultNow(),
+  approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -1938,6 +1963,11 @@ export const demoRoles = pgTable('demo_roles', {
   id: uuid('id').primaryKey().defaultRandom(),
   label: text('label').notNull(),
   groupLabel: text('group_label').notNull().default(''),
+  // v1.535.0 (src/shared/demoApproval.ts): who added it, and whether it is approved. approved_at
+  // defaults to now, so only the Playbooks routes ever store an unapproved (null) item.
+  createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }).defaultNow(),
+  approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -1949,6 +1979,11 @@ export const demoPains = pgTable('demo_pains', {
   id: uuid('id').primaryKey().defaultRandom(),
   label: text('label').notNull(),
   allProducts: boolean('all_products').notNull().default(true),
+  // v1.535.0 (src/shared/demoApproval.ts): who added it, and whether it is approved. approved_at
+  // defaults to now, so only the Playbooks routes ever store an unapproved (null) item.
+  createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }).defaultNow(),
+  approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),

@@ -5252,6 +5252,19 @@
       "warn_not_markdown_other": "リンク先の {{count}} ページには Markdown 版がないため除外しました。",
       "warn_off_site_one": "{{count}} 件のリンクは別のサイトを指しているため、たどりませんでした。",
       "warn_off_site_other": "{{count}} 件のリンクは別のサイトを指しているため、たどりませんでした。"
+    },
+    "demo_approval": {
+      "unapproved": "未承認",
+      "approved": "承認済み",
+      "approved_by": "{{name}} が承認",
+      "added_by": "{{name}} が追加",
+      "added_by_you": "自分が追加",
+      "approve": "承認",
+      "unapprove": "「ユーザー作成」に戻す",
+      "approved_heading": "承認済み",
+      "user_created": "ユーザー作成",
+      "user_created_hint": "チームのメンバーが追加し、まだ承認されていません。",
+      "none_approved": "承認済みの項目はまだありません。下の「ユーザー作成」を開いて、追加された項目を確認してください。"
     }
   },
   "nudge": {
@@ -5882,7 +5895,9 @@
       "brief_closed": "このデモは終了しているため、事前ブリーフは作成できません。",
       "brief_no_products": "ブリーフを作成する前に、デモに製品を 1 つ以上追加してください。",
       "brief_invalid": "事前ブリーフのリクエストが正しくありません。",
-      "doc_source_website": "サイトの https アドレス (例: docs.example.com) を入力してください。サインイン情報、ポート、IP 番号を含むアドレスは使用できません。"
+      "doc_source_website": "サイトの https アドレス (例: docs.example.com) を入力してください。サインイン情報、ポート、IP 番号を含むアドレスは使用できません。",
+      "content_not_yours": "未承認の間は、追加した本人または管理者のみが変更・削除できます。",
+      "content_cannot_approve": "コンテンツを承認できるのは、アプリ管理者、チーム管理者、リーダーのみです。"
     },
     "products": {
       "import_invalid": "インポートする項目を 1 つ以上選択してください。"

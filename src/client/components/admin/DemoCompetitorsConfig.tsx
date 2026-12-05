@@ -22,7 +22,7 @@ const blankPoint = (): CompetitorPoint => ({ headline: '', detail: '' })
 
 export function DemoCompetitorsConfig() {
   const { t } = useTranslation()
-  const state = useProductContent<DemoCompetitorCard>('/api/playbooks/demo-competitor-cards')
+  const state = useProductContent<DemoCompetitorCard>('/api/playbooks/demo-competitor-cards', 'competitors')
   // null = closed, 'new' = adding, otherwise the card being edited.
   const [editing, setEditing] = useState<'new' | DemoCompetitorCard | null>(null)
   const [competitor, setCompetitor] = useState('')

@@ -677,6 +677,39 @@ function ids(list: unknown): string[] {
   return Array.isArray(list) ? list.filter((v): v is string => typeof v === 'string') : []
 }
 
+// Content the sample contributors added (v1.535.0, src/shared/demoApproval.ts):
+// stored unapproved, with one of them as its creator.
+export const DEMO_USER_CREATED: { product: string; question: QuestionFixture; objection: [string, string]; pain: string }[] = [
+  {
+    product: 'Core Platform',
+    question: {
+      question: 'Who signs off on a new platform after the evaluation?',
+      hint: 'Ask early: it decides who needs to be in the room for the closing step.',
+      options: [
+        ['One person', 'ok', 'Aim the closing step at that person.'],
+        ['A committee', 'warn', 'Plan a follow-up session for the people who were not on the call.'],
+        ['Not decided yet', 'info', 'Offer to help map the decision before the next meeting.'],
+      ],
+    },
+    objection: ['We tried a platform like this before and people did not use it.', 'Ask what stopped them. Then show the first-week checklist and how usage is tracked, so adoption is visible from day one.'],
+    pain: 'Teams rebuild the same reports by hand every month',
+  },
+  {
+    product: 'Analytics',
+    question: {
+      question: 'How do people get their numbers today?',
+      hint: 'Listen for spreadsheets passed around by email.',
+      options: [
+        ['Spreadsheets', 'ok', 'Open with the import step: it replaces the manual work they just described.'],
+        ['Another reporting tool', 'warn', 'Have the comparison points ready and ask what is missing today.'],
+      ],
+    },
+    objection: ['Our data is too messy for dashboards.', 'Show the data health view first. Messy data is the normal starting point, and the checks point at what to fix.'],
+    pain: 'Nobody trusts the numbers in the weekly review',
+  },
+]
+export const DEMO_USER_CREATED_ROLE: [string, string] = ['Procurement Lead', 'Business']
+
 export interface DemoContentCounts {
   products: number
   steps: number
@@ -694,7 +727,7 @@ export interface DemoContentCounts {
  * Fills the demo products with sample Demos content. `productIdByName` maps a
  * demo product's name without its prefix ("Core Platform") to its id.
  */
-export async function seedDemoContent(opts: { adminUserId: string; productIdByName: ReadonlyMap<string, string>; now?: Date }): Promise<DemoContentCounts> {
+export async function seedDemoContent(opts: { adminUserId: string; productIdByName: ReadonlyMap<string, string>; now?: Date; contributorIds?: readonly string[] }): Promise<DemoContentCounts> {
   const { adminUserId, productIdByName } = opts
   const now = opts.now ?? new Date()
   const counts: DemoContentCounts = { products: 0, steps: 0, questions: 0, objections: 0, competitorCards: 0, roles: 0, pains: 0, rescueAnswers: 0, docSources: 0, docPages: 0 }
@@ -798,6 +831,40 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
     if (!row) continue
     seed.rescueIds.push(row.id)
     if (productIds.length > 0) await db.insert(demoRescueAnswerProducts).values(productIds.map((productId) => ({ answerId: row.id, productId })))
+  }
+
+  // What sample contributors added themselves (v1.535.0): unapproved, so each
+  // page has a User Created group to open and approve from. Not counted above.
+  const authors = opts.contributorIds ?? []
+  const author = (i: number): string | null => authors.length === 0 ? null : authors[i % authors.length]!
+  if (authors.length > 0) {
+    const waiting = { approvedAt: null, approvedBy: null }
+    for (const [n, u] of DEMO_USER_CREATED.entries()) {
+      const productId = productIdByName.get(u.product)
+      if (!productId) continue
+      const createdBy = author(n)
+      const { questions, objections } = DEMO_PRODUCT_CONTENT.find((c) => c.product === u.product) ?? { questions: [], objections: [] }
+      await db.insert(demoDiscoveryQuestions).values({
+        productId, position: questions.length, question: u.question.question, hint: u.question.hint,
+        options: u.question.options.map(option), updatedBy: createdBy, createdBy, ...waiting,
+      })
+      await db.insert(demoObjections).values({
+        productId, position: objections.length, question: u.objection[0], answer: u.objection[1], updatedBy: createdBy, createdBy, ...waiting,
+      })
+      if (!havePains.has(key(u.pain))) {
+        const [pain] = await db.insert(demoPains).values({ label: u.pain, allProducts: false, updatedBy: createdBy, createdBy, ...waiting }).returning({ id: demoPains.id })
+        if (pain) {
+          seed.painIds.push(pain.id)
+          await db.insert(demoPainProducts).values({ painId: pain.id, productId })
+        }
+      }
+    }
+    if (!haveRoles.has(key(DEMO_USER_CREATED_ROLE[0]))) {
+      const [role] = await db.insert(demoRoles).values({
+        label: DEMO_USER_CREATED_ROLE[0], groupLabel: DEMO_USER_CREATED_ROLE[1], updatedBy: author(0), createdBy: author(0), ...waiting,
+      }).returning({ id: demoRoles.id })
+      if (role) seed.roleIds.push(role.id)
+    }
   }
 
   counts.roles = seed.roleIds.length

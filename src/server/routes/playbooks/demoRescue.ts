@@ -5,6 +5,8 @@ import { db } from '../../db/index.js'
 import { demoRescueAnswerProducts, demoRescueAnswers } from '../../../../drizzle/schema.js'
 import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
+import { contentWriteGuard } from '../../middleware/playbookContent.js'
+import { newContentFor, stampShaped } from '../../services/playbooks/approval.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
 import { scopeProductIds } from '../../services/demos/productScope.js'
@@ -75,9 +77,9 @@ async function questionTaken(question: string, exceptId?: string): Promise<boole
   return rows.length > 0
 }
 
-demoRescueRoutes.get('/demo-rescue-answers', ...gate, async (_req, res) => {
+demoRescueRoutes.get('/demo-rescue-answers', ...gate, async (req, res) => {
   const rows = await db.select().from(demoRescueAnswers).orderBy(asc(sql`lower(${demoRescueAnswers.question})`))
-  res.json({ data: await withProducts(rows), error: null, meta: {} })
+  res.json({ data: await stampShaped(req, rows, await withProducts(rows)), error: null, meta: {} })
 })
 
 demoRescueRoutes.post('/demo-rescue-answers', ...gate, async (req, res) => {
@@ -93,8 +95,9 @@ demoRescueRoutes.post('/demo-rescue-answers', ...gate, async (req, res) => {
   if (await questionTaken(question)) { res.status(409).json(duplicate); return }
   const [stats] = await db.select({ count: sql<string>`count(*)` }).from(demoRescueAnswers)
   if (Number(stats?.count ?? 0) >= RESCUE_ANSWERS_MAX) { res.status(400).json({ data: null, error: 'errors.demos.content_limit', meta: {} }); return }
+  const approval = await newContentFor(req)
   const inserted = await db.transaction(async (tx) => {
-    const [row] = await tx.insert(demoRescueAnswers).values({ question, answer, keywords, allProducts, updatedBy: req.user!.id }).returning()
+    const [row] = await tx.insert(demoRescueAnswers).values({ question, answer, keywords, allProducts, updatedBy: req.user!.id, ...approval }).returning()
     if (productIds.length > 0) await tx.insert(demoRescueAnswerProducts).values(productIds.map((productId) => ({ answerId: row!.id, productId })))
     return row!
   })
@@ -104,11 +107,11 @@ demoRescueRoutes.post('/demo-rescue-answers', ...gate, async (req, res) => {
     targetId: inserted.id,
     meta: { question: inserted.question, allProducts, products: productIds.length },
   })
-  const [data] = await withProducts([inserted])
+  const [data] = await stampShaped(req, [inserted], await withProducts([inserted]))
   res.status(201).json({ data, error: null, meta: {} })
 })
 
-demoRescueRoutes.patch('/demo-rescue-answers/:id', ...gate, async (req, res) => {
+demoRescueRoutes.patch('/demo-rescue-answers/:id', ...gate, contentWriteGuard(demoRescueAnswers, 'edit'), async (req, res) => {
   const id = uuid.safeParse(req.params['id'])
   if (!id.success) { res.status(404).json(notFound); return }
   const parsed = patchSchema.safeParse(req.body)
@@ -140,11 +143,11 @@ demoRescueRoutes.patch('/demo-rescue-answers/:id', ...gate, async (req, res) => 
     targetId: updated.id,
     meta: { question: updated.question, fields: [...Object.keys(changes), ...(productIds === undefined ? [] : ['productIds'])] },
   })
-  const [data] = await withProducts([updated])
+  const [data] = await stampShaped(req, [updated], await withProducts([updated]))
   res.json({ data, error: null, meta: {} })
 })
 
-demoRescueRoutes.delete('/demo-rescue-answers/:id', ...gate, async (req, res) => {
+demoRescueRoutes.delete('/demo-rescue-answers/:id', ...gate, contentWriteGuard(demoRescueAnswers, 'delete'), async (req, res) => {
   const id = uuid.safeParse(req.params['id'])
   if (!id.success) { res.status(404).json(notFound); return }
   const [deleted] = await db.delete(demoRescueAnswers).where(eq(demoRescueAnswers.id, id.data)).returning()

@@ -5272,6 +5272,19 @@
       "warn_not_markdown_other": "{{count}} linked pages have no Markdown version and were left out.",
       "warn_off_site_one": "{{count}} link points to another site and was not followed.",
       "warn_off_site_other": "{{count}} links point to other sites and were not followed."
+    },
+    "demo_approval": {
+      "unapproved": "Unapproved",
+      "approved": "Approved",
+      "approved_by": "Approved by {{name}}",
+      "added_by": "Added by {{name}}",
+      "added_by_you": "Added by you",
+      "approve": "Approve",
+      "unapprove": "Move back to User Created",
+      "approved_heading": "Approved",
+      "user_created": "User Created",
+      "user_created_hint": "Added by people on the team and not approved yet.",
+      "none_approved": "Nothing here is approved yet. Open User Created below to review what people added."
     }
   },
   "nudge": {
@@ -5902,7 +5915,9 @@
       "brief_closed": "This demo is over, so a prep brief can no longer be written.",
       "brief_no_products": "Add at least one product to the demo before writing a brief.",
       "brief_invalid": "That request for a prep brief is not valid.",
-      "doc_source_website": "Enter the site's https address, such as docs.example.com. An address with a sign-in, a port or an IP number is not accepted."
+      "doc_source_website": "Enter the site's https address, such as docs.example.com. An address with a sign-in, a port or an IP number is not accepted.",
+      "content_not_yours": "Only the person who added this, or an admin, can change or delete it while it is unapproved.",
+      "content_cannot_approve": "Only App Admins, Team Admins and Leaders can approve content."
     },
     "products": {
       "import_invalid": "Choose at least one item to import."

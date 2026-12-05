@@ -5,6 +5,8 @@ import { db } from '../../db/index.js'
 import { demoPainProducts, demoPains } from '../../../../drizzle/schema.js'
 import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
+import { contentWriteGuard } from '../../middleware/playbookContent.js'
+import { newContentFor, stampShaped } from '../../services/playbooks/approval.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
 import { scopeProductIds } from '../../services/demos/productScope.js'
@@ -54,9 +56,9 @@ async function labelTaken(value: string, exceptId?: string): Promise<boolean> {
   return rows.length > 0
 }
 
-demoPainsRoutes.get('/demo-pains', ...gate, async (_req, res) => {
+demoPainsRoutes.get('/demo-pains', ...gate, async (req, res) => {
   const rows = await db.select().from(demoPains).orderBy(asc(sql`lower(${demoPains.label})`))
-  res.json({ data: await withProducts(rows), error: null, meta: {} })
+  res.json({ data: await stampShaped(req, rows, await withProducts(rows)), error: null, meta: {} })
 })
 
 demoPainsRoutes.post('/demo-pains', ...gate, async (req, res) => {
@@ -69,17 +71,18 @@ demoPainsRoutes.post('/demo-pains', ...gate, async (req, res) => {
   if (await labelTaken(parsed.data.label)) { res.status(409).json(duplicate); return }
   const [stats] = await db.select({ count: sql<string>`count(*)` }).from(demoPains)
   if (Number(stats?.count ?? 0) >= DEMO_PAINS_MAX) { res.status(400).json({ data: null, error: 'errors.demos.content_limit', meta: {} }); return }
+  const approval = await newContentFor(req)
   const inserted = await db.transaction(async (tx) => {
-    const [row] = await tx.insert(demoPains).values({ label: parsed.data.label, allProducts, updatedBy: req.user!.id }).returning()
+    const [row] = await tx.insert(demoPains).values({ label: parsed.data.label, allProducts, updatedBy: req.user!.id, ...approval }).returning()
     if (linked.length > 0) await tx.insert(demoPainProducts).values(linked.map((productId) => ({ painId: row!.id, productId })))
     return row!
   })
   await logAudit(req, { action: 'demo_pain.create', targetType: 'demo_pain', targetId: inserted.id, meta: { label: inserted.label, allProducts, products: linked.length } })
-  const [data] = await withProducts([inserted])
+  const [data] = await stampShaped(req, [inserted], await withProducts([inserted]))
   res.status(201).json({ data, error: null, meta: {} })
 })
 
-demoPainsRoutes.patch('/demo-pains/:id', ...gate, async (req, res) => {
+demoPainsRoutes.patch('/demo-pains/:id', ...gate, contentWriteGuard(demoPains, 'edit'), async (req, res) => {
   const id = uuid.safeParse(req.params['id'])
   if (!id.success) { res.status(404).json(notFound); return }
   const parsed = patchSchema.safeParse(req.body)
@@ -109,11 +112,11 @@ demoPainsRoutes.patch('/demo-pains/:id', ...gate, async (req, res) => {
     targetId: updated.id,
     meta: { label: updated.label, fields: [...Object.keys(changes), ...(linked === undefined ? [] : ['productIds'])] },
   })
-  const [data] = await withProducts([updated])
+  const [data] = await stampShaped(req, [updated], await withProducts([updated]))
   res.json({ data, error: null, meta: {} })
 })
 
-demoPainsRoutes.delete('/demo-pains/:id', ...gate, async (req, res) => {
+demoPainsRoutes.delete('/demo-pains/:id', ...gate, contentWriteGuard(demoPains, 'delete'), async (req, res) => {
   const id = uuid.safeParse(req.params['id'])
   if (!id.success) { res.status(404).json(notFound); return }
   const [deleted] = await db.delete(demoPains).where(eq(demoPains.id, id.data)).returning()

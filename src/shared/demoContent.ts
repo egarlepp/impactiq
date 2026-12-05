@@ -1,3 +1,4 @@
+import type { ContentApproval } from './demoApproval.js'
 // Demo content written under Playbooks → Demo Content: discovery questions,
 // objections and competitor cards (each a product's ordered list) and Rescue Me
 // answers (for one, several or every product). Demo steps are in demoSteps.ts.
@@ -25,6 +26,8 @@ export interface DemoDiscoveryQuestion {
   question: string
   hint: string
   options: DiscoveryOption[]
+  /** Sent by the Playbooks routes only (src/shared/demoApproval.ts). */
+  approval?: ContentApproval
   updatedAt: string
 }
 
@@ -34,6 +37,8 @@ export interface DemoObjection {
   position: number
   question: string
   answer: string
+  /** Sent by the Playbooks routes only (src/shared/demoApproval.ts). */
+  approval?: ContentApproval
   updatedAt: string
 }
 
@@ -83,6 +88,8 @@ export interface DemoCompetitorCard {
   position: number
   competitor: string
   points: CompetitorPoint[]
+  /** Sent by the Playbooks routes only (src/shared/demoApproval.ts). */
+  approval?: ContentApproval
   updatedAt: string
 }
 
@@ -112,6 +119,8 @@ export interface DemoRescueAnswer {
    * there means its products were deleted: the answer is kept but not offered.
    */
   productIds: string[]
+  /** Sent by the Playbooks routes only (src/shared/demoApproval.ts). */
+  approval?: ContentApproval
   updatedAt: string
 }
 
@@ -182,6 +191,8 @@ export interface DemoRole {
   id: string
   label: string
   groupLabel: string
+  /** Sent by the Playbooks routes only (src/shared/demoApproval.ts). */
+  approval?: ContentApproval
   updatedAt: string
 }
 
@@ -194,6 +205,8 @@ export interface DemoPain {
   label: string
   allProducts: boolean
   productIds: string[]
+  /** Sent by the Playbooks routes only (src/shared/demoApproval.ts). */
+  approval?: ContentApproval
   updatedAt: string
 }
 

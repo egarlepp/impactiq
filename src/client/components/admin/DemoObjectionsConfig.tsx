@@ -18,7 +18,7 @@ import { useProductContent } from './demoContent/useProductContent.js'
 
 export function DemoObjectionsConfig() {
   const { t } = useTranslation()
-  const state = useProductContent<DemoObjection>('/api/playbooks/demo-objections')
+  const state = useProductContent<DemoObjection>('/api/playbooks/demo-objections', 'objections')
   // null = closed, 'new' = adding, otherwise the objection being edited.
   const [editing, setEditing] = useState<'new' | DemoObjection | null>(null)
   const [question, setQuestion] = useState('')
