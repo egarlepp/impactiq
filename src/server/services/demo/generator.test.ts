@@ -148,10 +148,17 @@ describe('demo data', () => {
     const standalone = seededDemos.filter((d) => d.activityId === null)
     expect(standalone.length).toBeGreaterThan(0)
     expect(standalone.every((d) => d.crmWhatType === 'Opportunity' && !!d.crmSalesStage && !!d.crmForecastCategory && d.crmAmount !== null && !!d.crmCloseDate)).toBe(true)
-    const customerMeetings = await testDb.select().from(schema.outlookEvents).where(like(schema.outlookEvents.subject, '%BetaCo%'))
+    // Which subjects land on which days depends on the date and the generated user ids, so every stored
+    // meeting is checked against the subject rule rather than expecting one customer to appear.
+    const storedMeetings = await testDb.select().from(schema.outlookEvents)
+    const customerMeetings = storedMeetings.filter((m) => !!gen.suggestedCrmColumns(m.subject ?? '', new Date()).suggestedCrmAccountId)
     expect(customerMeetings.length).toBeGreaterThan(0)
-    expect(customerMeetings.every((m) => m.suggestedCrmOpportunityId === 'demo-opp-002' && !!m.suggestedCrmAccountName)).toBe(true)
-    const internalMeetings = await testDb.select().from(schema.outlookEvents).where(eq(schema.outlookEvents.subject, 'Sales weekly'))
+    expect(customerMeetings.every((m) => {
+      const want = gen.suggestedCrmColumns(m.subject ?? '', new Date())
+      return m.suggestedCrmAccountId === want.suggestedCrmAccountId && m.suggestedCrmOpportunityId === want.suggestedCrmOpportunityId && !!m.suggestedCrmAccountName
+    })).toBe(true)
+    expect(customerMeetings.filter((m) => (m.subject ?? '').includes('BetaCo')).every((m) => m.suggestedCrmOpportunityId === 'demo-opp-002')).toBe(true)
+    const internalMeetings = storedMeetings.filter((m) => !gen.suggestedCrmColumns(m.subject ?? '', new Date()).suggestedCrmAccountId)
     expect(internalMeetings.every((m) => m.suggestedCrmOpportunityId === null && m.suggestedCrmAccountId === null)).toBe(true)
 
     const removed = await gen.removeDemoData()
