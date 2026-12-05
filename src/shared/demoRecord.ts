@@ -309,6 +309,8 @@ export interface DemoPlanningOptions {
   subtypes: DemoSubtypeOption[]
   /** Quick discovery: the published products' questions, in product then position order. */
   discovery: DemoDiscoveryQuestion[]
+  /** Email domains counted as ours (Admin's Outlook internal domains, else the caller's own), to sort a meeting's invitees. */
+  internalDomains: string[]
 }
 
 /** One demo with its plan and the content a presenter prepares from (the run sheet). */

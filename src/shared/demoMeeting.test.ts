@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { demoMeetingWindow, groupMeetingsByDay, isDemoMeetingPrefill, isPickableMeeting, meetingMinutesBetween, type DemoMeetingChoice } from './demoMeeting.js'
+import { demoMeetingWindow, groupMeetingsByDay, isDemoMeetingPrefill, isPickableMeeting, meetingMinutesBetween, readMeetingContext, type DemoMeetingChoice } from './demoMeeting.js'
 import { MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from './demoPlan.js'
 
 const meeting = (id: string, start: string): DemoMeetingChoice => ({
@@ -57,5 +57,22 @@ describe('isDemoMeetingPrefill', () => {
     expect(isDemoMeetingPrefill({ ...ok, title: 3 })).toBe(false)
     expect(isDemoMeetingPrefill(null)).toBe(false)
     expect(isDemoMeetingPrefill('evt-1')).toBe(false)
+  })
+})
+
+describe('readMeetingContext', () => {
+  it('keeps a well-formed card and drops what is off', () => {
+    expect(readMeetingContext({
+      typeName: ' Demo ', typeColor: '#4f46e5', meetingOwner: 'Sam Ortiz',
+      attendees: [{ name: 'Priya Raman', email: 'priya@initech.example' }, { email: 'tom@initech.example' }, { name: '' }, 'junk'],
+      crm: { type: 'Opportunity', id: 'OPP-1', name: 'Initech expansion', accountName: 'Initech' },
+    })).toEqual({
+      typeName: 'Demo', typeColor: '#4f46e5', meetingOwner: 'Sam Ortiz',
+      attendees: [{ name: 'Priya Raman', email: 'priya@initech.example' }, { name: 'tom@initech.example', email: 'tom@initech.example' }],
+      crm: { type: 'Opportunity', id: 'OPP-1', name: 'Initech expansion', accountName: 'Initech' },
+    })
+    const odd = readMeetingContext({ typeColor: 'red;background:url(x)', crm: { type: 'Campaign', id: 'C-1', name: 'Spring' }, attendees: 'x' })
+    expect(odd).toEqual({ typeName: null, typeColor: null, meetingOwner: null, attendees: [], crm: null })
+    expect(readMeetingContext(null)).toBeNull()
   })
 })

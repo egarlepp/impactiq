@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  discoveryStepFlags,
   cleanDiscoveryAnswers, demoCompanyName, isInternalEmail, keepAddedFlags, newPlanPersonRow, peopleWithoutRole,
   planPeopleBody, planPeopleRows, readAttendees, timelinePartsFor, withAddedAttendees, type DemoInvitee,
 } from './demoPlanPage.js'
@@ -80,5 +81,34 @@ describe('Plan a Demo helpers', () => {
     expect(timelinePartsFor('meeting')).toContain('cut')
     expect(timelinePartsFor('notes')).toEqual([])
     expect(timelinePartsFor(null)).toEqual([])
+  })
+})
+
+describe('discoveryStepFlags', () => {
+  const steps = [
+    { id: 's1', productId: 'p1', title: 'Audit trail and permissions' },
+    { id: 's2', productId: 'p1', title: 'Change a workflow without a developer' },
+    { id: 's3', productId: 'p1', title: 'Set the scene' },
+    { id: 's4', productId: 'p2', title: 'Workflow overview' },
+  ]
+  const questions = [
+    { id: 'q1', productId: 'p1', options: [{ label: 'Yes', impactText: 'Keep the audit trail step in.' }, { label: 'No', impactText: 'Drop the audit trail step.' }] },
+    { id: 'q2', productId: 'p1', options: [{ label: 'Team', impactText: 'Spend time in the workflow builder.' }] },
+  ]
+  it('stars a step the picked answer names', () => {
+    expect(discoveryStepFlags(steps, questions, { q1: 'Yes' }).get('s1')).toBe('stress')
+  })
+  it('marks a step an open question still decides', () => {
+    const flags = discoveryStepFlags(steps, questions, { q1: 'Yes' })
+    expect(flags.get('s2')).toBe('decide')
+    expect(flags.has('s3')).toBe(false)
+  })
+  it('only reads questions of the step\'s own product, and ignores stop words', () => {
+    const flags = discoveryStepFlags(steps, questions, {})
+    expect(flags.has('s4')).toBe(false)
+    expect(discoveryStepFlags([{ id: 'x', productId: 'p1', title: 'Without' }], [{ id: 'q', productId: 'p1', options: [{ label: 'a', impactText: 'without it' }] }], {}).size).toBe(0)
+  })
+  it('lets a stressed step win over an open question', () => {
+    expect(discoveryStepFlags(steps, questions, { q2: 'Team' }).get('s2')).toBe('stress')
   })
 })

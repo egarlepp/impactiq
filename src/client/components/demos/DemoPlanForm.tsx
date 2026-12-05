@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Flame, MessageCircleQuestion, NotebookPen, Package, Save, Target, Users, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Flame, MessageCircleQuestion, MousePointerClick, NotebookPen, Package, Save, Target, Users, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Button, buttonVariants } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
@@ -13,16 +13,16 @@ import {
   type DemoActivityLink, type DemoNoteRef, type DemoPlanningOptions, type DemoSummary, type ExpectedOutcomeKey,
 } from '../../../shared/demoRecord.js'
 import {
-  demoCompanyName, isDemoCrmType, peopleWithoutRole, planPeopleBody, planPeopleRows,
-  type DemoCrmLink, type DemoPlanSectionKey, type PlanPersonRow,
+  demoCompanyName, discoveryStepFlags, isDemoCrmType, isInternalEmail, peopleWithoutRole, planPeopleBody, planPeopleRows,
+  type DemoActivityDetails, type DemoCrmLink, type DemoCrmSnapshot, type DemoPlanSectionKey, type PlanPersonRow,
 } from '../../../shared/demoPlanPage.js'
 import { DemoTemplateBar } from './DemoTemplateBar.js'
 import { demoTemplateChoices, type DemoTemplate } from '../../../shared/demoTemplate.js'
 import { meetingMinutesBetween, type DemoCalendarResult, type DemoMeetingChoice, type DemoMeetingMeta, type DemoMeetingPrefill } from '../../../shared/demoMeeting.js'
 import type { SfSelection } from '../salesforce/SfSearch.js'
 import { CARD, ERROR_BOX, OK_PILL, fromLocalInput, toLocalInput } from './demoUi.js'
-import { PlanCard, PlanPhase, PlanToolbar, usePlanOpen, type PlanStepState } from './plan/planUi.js'
-import { PLAN_PHASES, PLAN_STEP_ORDER, PlanStepper, phaseOf } from './plan/PlanStepper.js'
+import { PlanCard, PlanPhase, PlanToolbar, THEME_TEXT, usePlanOpen, type PlanStepState } from './plan/planUi.js'
+import { PHASE_ICON, PLAN_PHASES, PLAN_STEP_ORDER, PlanStepper, phaseOf } from './plan/PlanStepper.js'
 import { PlanDealBar, type PlanDealInfo } from './plan/PlanDealBar.js'
 import { PlanActivityPanel } from './plan/PlanActivityPanel.js'
 import { PlanTimeline } from './plan/PlanTimeline.js'
@@ -102,10 +102,17 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
   const navigate = useNavigate()
   const details = activity?.details ?? null
   const fromActivity = !!activity || !!demo?.activityId
+  // Opened from a meeting suggested on the Activities page: what its card showed.
+  const meetingContext = isNew && !activity ? fromMeeting?.context ?? null : null
   const [options, setOptions] = useState<DemoPlanningOptions | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [title, setTitle] = useState(demo?.title ?? (activity ? (details?.companyName ?? activity.title).slice(0, DEMO_TITLE_MAX) : fromMeeting?.title?.slice(0, DEMO_TITLE_MAX) ?? ''))
-  const [crmPick, setCrmPick] = useState<SfSelection | null>(selectionFromLink(demo?.crmLink ?? null))
+  const meetingCrm = meetingContext?.crm ?? null
+  const [title, setTitle] = useState(demo?.title ?? (activity
+    ? (details?.companyName ?? activity.title).slice(0, DEMO_TITLE_MAX)
+    : ((meetingCrm ? meetingCrm.accountName ?? (meetingCrm.type === 'Account' ? meetingCrm.name : null) : null) ?? fromMeeting?.title ?? '').slice(0, DEMO_TITLE_MAX)))
+  // A meeting's suggested record starts picked, as a snapshot like any record picked here.
+  const [crmPick, setCrmPick] = useState<SfSelection | null>(selectionFromLink(demo?.crmLink ?? null)
+    ?? (meetingCrm ? { id: meetingCrm.id, name: meetingCrm.name, type: meetingCrm.type, extra: { accountName: meetingCrm.accountName ?? (meetingCrm.type === 'Account' ? meetingCrm.name : null) } } : null))
   const [when, setWhen] = useState(toLocalInput(demo?.scheduledStart ?? (isNew ? activity?.scheduledStart : null) ?? fromMeeting?.start ?? null))
   const [minutes, setMinutes] = useState<number | null>(demo ? demo.meetingMinutes : activity?.meetingMinutes ?? (fromMeeting ? meetingMinutesBetween(fromMeeting.start, fromMeeting.end) : 60))
   const [productIds, setProductIds] = useState<string[]>(demo?.products.map((p) => p.id) ?? [])
@@ -159,6 +166,42 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
     return () => { cancelled = true }
   }, [teamId, isNew, details])
 
+  // The meeting's suggested record: Stage, Forecast, Amount and Close as ImpactIQ last stored them.
+  useEffect(() => {
+    if (!meetingCrm) return
+    let cancelled = false
+    void api.get<DemoCrmSnapshot | null>(`/api/demos/crm-snapshot?type=${encodeURIComponent(meetingCrm.type)}&id=${encodeURIComponent(meetingCrm.id)}`).then((res) => {
+      const snap = res.data
+      if (cancelled || !snap) return
+      setCrmPick((cur) => (cur && cur.id === meetingCrm.id
+        ? { ...cur, extra: { ...cur.extra, accountName: cur.extra?.accountName ?? snap.accountName, stageName: snap.salesStage, forecastCategoryName: snap.forecastCategory, amount: snap.amount, closeDate: snap.closeDate, ownerName: snap.ownerName } }
+        : cur))
+    })
+    return () => { cancelled = true }
+  }, [meetingCrm])
+
+  // The meeting's invitees, sorted into ours and theirs once the internal domains are known.
+  const meetingDetails: DemoActivityDetails | null = useMemo(() => {
+    if (!meetingContext || !fromMeeting) return null
+    const domains = options?.internalDomains ?? []
+    const minutesOf = meetingMinutesBetween(fromMeeting.start, fromMeeting.end)
+    const link = linkFromSelection(crmPick)
+    return {
+      typeName: meetingContext.typeName, typeColor: meetingContext.typeColor, status: 'draft', subtypeName: null,
+      start: fromMeeting.start, end: fromMeeting.end, effortHours: Math.round((minutesOf / 60) * 100) / 100,
+      meetingSubject: fromMeeting.title, isPrivateMeeting: fromMeeting.title === null, meetingOwner: meetingContext.meetingOwner,
+      crm: link, companyName: demoCompanyName(link), products: [],
+      invitees: meetingContext.attendees.map((a) => ({ name: a.name, email: a.email, internal: isInternalEmail(a.email, domains), addedInImpactIQ: false })),
+      notes: '',
+    }
+  }, [meetingContext, fromMeeting, options?.internalDomains, crmPick])
+  const meetingPeopleSet = useRef(false)
+  useEffect(() => {
+    if (!meetingDetails || !options || meetingPeopleSet.current) return
+    meetingPeopleSet.current = true
+    setPeople((rows) => (rows.length > 0 ? rows : planPeopleRows({ customer: [], internal: [] }, meetingDetails.invitees)))
+  }, [meetingDetails, options])
+
   const [startTemplate, setStartTemplate] = useState<DemoTemplate | null>(null)
   useEffect(() => {
     if (!templateId || !isNew) return
@@ -185,6 +228,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
     const order = new Map(productIds.map((id, i) => [id, i]))
     return (options?.discovery ?? []).filter((q) => order.has(q.productId)).sort((a, b) => order.get(a.productId)! - order.get(b.productId)! || a.position - b.position)
   }, [options, productIds])
+  const stepFlags = useMemo(() => discoveryStepFlags(plan.steps, questions, answers), [plan.steps, questions, answers])
   const painGone = !!demo?.painLabel && painId === demo.painId && !pains.some((p) => p.id === painId)
   const subtypes = options?.subtypes ?? []
   const subtype = subtypeId ? subtypes.find((s) => s.id === subtypeId) ?? null : null
@@ -391,6 +435,13 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)_minmax(15rem,1fr)]">
         <div className="flex min-w-0 flex-col gap-3">
           {details && activity && <PlanActivityPanel title={activity.title} details={details} />}
+          {meetingDetails && fromMeeting && <PlanActivityPanel kind="meeting" title={fromMeeting.title ?? t('demos.meeting.private')} details={meetingDetails} />}
+          {!details && !meetingDetails && !demo?.activityId && (
+            <section className={cn(CARD, 'flex flex-col gap-1.5')}>
+              <p className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100"><MousePointerClick className={cn('h-4 w-4 shrink-0', THEME_TEXT)} />{t('demos.plan_page.blank_title')}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{t('demos.plan_page.blank_body')}</p>
+            </section>
+          )}
           <DemoTemplateBar
             teamId={teamId}
             applied={template}
@@ -406,13 +457,18 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
         </div>
 
         <div className="flex min-w-0 flex-col gap-2">
-          <PlanToolbar onExpand={() => open.setAll(allKeys, true)} onCollapse={() => { open.setAll(allKeys, false); setFocus(null) }} />
+          <PlanToolbar
+            allOpen={allKeys.every((k) => open.isOpen(k))}
+            onToggleAll={() => {
+              if (allKeys.every((k) => open.isOpen(k))) { open.setAll(allKeys, false); setFocus(null) } else open.setAll(allKeys, true)
+            }}
+          />
           {PLAN_PHASES.map((phase, p) => {
             const doneN = phase.steps.filter((s) => states[s] === 'done').length
             const reqLeft = phase.steps.some((s) => REQUIRED_STEPS.has(s) && states[s] !== 'done' && (s !== 'people' || noRole.length > 0))
             return (
               <PlanPhase
-                key={phase.key} id={phase.key} n={p + 1} title={t(`demos.plan_page.phase_${phase.key}`)} summary={phaseSummary[phase.key]}
+                key={phase.key} id={phase.key} n={p + 1} icon={PHASE_ICON[phase.key]} title={t(`demos.plan_page.phase_${phase.key}`)} summary={phaseSummary[phase.key]}
                 status={reqLeft ? { kind: 'missing', label: t('demos.plan_page.phase_required_missing') } : { kind: doneN === phase.steps.length ? 'done' : 'muted', label: t('demos.plan_page.phase_count', { done: doneN, total: phase.steps.length }) }}
                 open={open.isOpen(`phase:${phase.key}`)} onToggle={() => open.toggle(`phase:${phase.key}`)}
               >
@@ -441,7 +497,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
         </aside>
       </div>
 
-      <PlanTimeline plan={plan} productIds={productIds} productNames={productNames} focus={focus} />
+      <PlanTimeline plan={plan} productIds={productIds} productNames={productNames} focus={focus} flags={stepFlags} />
     </div>
   )
 }

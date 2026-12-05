@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { AlertCircle, Presentation } from 'lucide-react'
@@ -15,7 +15,7 @@ import { DemoWorkspace } from '../components/demos/DemoWorkspace.js'
 import { DemoRunner } from '../components/demos/DemoRunner.js'
 import { ERROR_BOX } from '../components/demos/demoUi.js'
 import type { DemoActivityLink, DemoDetail } from '../../shared/demoRecord.js'
-import { isDemoMeetingPrefill } from '../../shared/demoMeeting.js'
+import { isDemoMeetingPrefill, readMeetingContext, type DemoMeetingPrefill } from '../../shared/demoMeeting.js'
 
 // Demos (docs/demos.md, phase 3): the three-pane workspace (the demos, the
 // chosen demo in tabs, what it is for) and Plan a Demo. One page for /demos,
@@ -74,7 +74,13 @@ export default function Demos({ view }: { view: DemosView }) {
   // Opened from a suggested meeting on the Activities page: the meeting and its team come in the router's state.
   const location = useLocation()
   const handed = view === 'new' && !activityId ? (location.state as { meeting?: unknown; teamId?: unknown } | null) : null
-  const fromMeeting = handed && isDemoMeetingPrefill(handed.meeting) ? handed.meeting : undefined
+  const fromMeeting = useMemo((): DemoMeetingPrefill | undefined => {
+    if (!handed || !isDemoMeetingPrefill(handed.meeting)) return undefined
+    // What the card showed is re-checked field by field; anything off is dropped.
+    const { context, ...meeting } = handed.meeting
+    const checked = readMeetingContext(context)
+    return checked ? { ...meeting, context: checked } : meeting
+  }, [handed])
   const meetingTeamId = fromMeeting && typeof handed?.teamId === 'string' ? handed.teamId : null
   // Opened from a template in the Demo Library: the form starts with it applied.
   const templateId = view === 'new' && !activityId ? search.get('template') : null

@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
+import { Shapes, UsersRound, Wrench, type LucideIcon } from 'lucide-react'
 import type { DemoPlanSectionKey } from '../../../../shared/demoPlanPage.js'
 import { cn } from '../../../lib/utils.js'
-import { StepDot, THEME_BORDER, THEME_FILL, type PlanStepState } from './planUi.js'
+import { StepDot, THEME_BORDER, THEME_FILL, THEME_TEXT, type PlanStepState } from './planUi.js'
 
 // The numbered steps across the top of Plan a Demo, grouped in the three
 // phases. A step's number turns into a tick once its required fields are
@@ -14,6 +15,9 @@ export const PLAN_PHASES: readonly { key: PlanPhaseKey; steps: readonly DemoPlan
   { key: 'audience', steps: ['people', 'discovery'] },
   { key: 'shape', steps: ['pain', 'notes'] },
 ]
+
+/** Each phase's icon, beside its name in the stepper and on its heading. */
+export const PHASE_ICON: Record<PlanPhaseKey, LucideIcon> = { setup: Wrench, audience: UsersRound, shape: Shapes }
 
 export const PLAN_STEP_ORDER: readonly DemoPlanSectionKey[] = PLAN_PHASES.flatMap((p) => p.steps)
 
@@ -31,11 +35,12 @@ export function PlanStepper({ states, focus, onPick }: {
   return (
     <nav aria-label={t('demos.plan_page.steps_title')} className="grid grid-cols-1 gap-2 md:grid-cols-3">
       {PLAN_PHASES.map((phase, p) => {
+        const PhaseIcon = PHASE_ICON[phase.key]
         const done = phase.steps.filter((s) => states[s] === 'done').length
         return (
           <div key={phase.key} className={cn('rounded-lg border bg-white px-3 py-2 dark:bg-gray-800', phase.steps.includes(focus as DemoPlanSectionKey) ? THEME_BORDER : 'border-gray-200 dark:border-gray-700')}>
             <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold tracking-wide text-gray-500 dark:text-gray-400">
-              <span>{p + 1} · {t(`demos.plan_page.phase_${phase.key}`)}</span>
+              <span className="flex items-center gap-1.5"><PhaseIcon className={cn('h-3.5 w-3.5 shrink-0', THEME_TEXT)} />{p + 1} · {t(`demos.plan_page.phase_${phase.key}`)}</span>
               <span>{t('demos.plan_page.phase_count', { done, total: phase.steps.length })}</span>
             </div>
             <ol className="grid grid-cols-2 gap-2">

@@ -919,6 +919,10 @@ from `components/demos/plan/`:
   at a time, an answer showing "So:" and opening the next. Answers are `demos.discovery_answers` (question id → option
   label, `cleanDiscoveryAnswers()`); only answers to the picked products' questions are saved. No AI call.
 
+- Opened from a meeting suggested on the Activities page, the left column shows that meeting's card (type, owner, invitees sorted by `options.internalDomains`) and its suggested record starts picked; Stage, Forecast, Amount and Close come from `GET /api/demos/crm-snapshot` (the newest activity on that record the caller may read: their own, or submitted in a team they see; no CRM call). The card is handed over in router state and re-checked by `readMeetingContext()`. A blank Plan a Demo shows a short "Nothing clicked yet" card instead.
+- The clicked card looks like an Activities card: `TimeRail`, type-color tint and a 3px left bar, dashed until the activity is submitted (a suggested meeting is always dashed), solid after.
+- Run timeline marks (`discoveryStepFlags()`): ★ on a step whose title shares a word of 5+ letters with the picked answer's impact text, ? on a step an unanswered question of the same product could change, X on a step cut for time. Opening Quick discovery lights the marked steps. Plain word matching, no AI call.
+
 ## Phases still to build
 5. **Phase 5:** done with the Website documentation source in v1.522.0 (a site's `llms.txt` / `llms-full.txt`, copied on a schedule into the same search; never a live call during a demo). Not planned unless asked for: Context7, DeepWiki, file upload.
 6. **Call Transcripts:** done. The provider switch and Granola shipped in v1.517.0, Microsoft Teams in v1.519.0 and Kaia in v1.521.0 (see the three "Call Transcripts" sections above). Left out on purpose: Kaia exports sent to an SFTP server.

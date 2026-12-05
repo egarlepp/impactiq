@@ -25,7 +25,7 @@ import {
 } from '../../shared/demoPeople.js'
 import {
   cleanDiscoveryAnswers, DEMO_CRM_ID_MAX, DEMO_CRM_TEXT_MAX, DEMO_CRM_TYPES, DEMO_DISCOVERY_ANSWER_MAX, DEMO_DISCOVERY_ANSWERS_MAX,
-  demoCompanyName, isDemoCrmType, isInternalEmail, readAttendees, withAddedAttendees, type DemoActivityDetails, type DemoCrmLink,
+  demoCompanyName, isDemoCrmType, isInternalEmail, readAttendees, withAddedAttendees, type DemoActivityDetails, type DemoCrmLink, type DemoCrmSnapshot,
 } from '../../shared/demoPlanPage.js'
 import { DEMO_PERSON_EMAIL_MAX } from '../../shared/demoPeople.js'
 import { getOutlookSyncSettings } from '../services/config/integrations.js'
@@ -379,7 +379,7 @@ demosRouter.get('/options', async (req, res) => {
     .where(and(eq(productTeams.teamId, teamId.data), eq(products.demoStatus, 'published')))
     .orderBy(asc(products.name))
   const ids = productRows.map((p) => p.id)
-  const [stepRows, roleRows, painRows, painLinks, subtypes, discoveryRows] = await Promise.all([
+  const [stepRows, roleRows, painRows, painLinks, subtypes, discoveryRows, internalDomains] = await Promise.all([
     ids.length === 0 ? [] : db.select({
       id: demoSteps.id, productId: demoSteps.productId, position: demoSteps.position, title: demoSteps.title,
       durationMinutes: demoSteps.durationMinutes, optional: demoSteps.optional, role: demoSteps.role,
@@ -390,6 +390,7 @@ demosRouter.get('/options', async (req, res) => {
     demoSubtypesForTeam(teamId.data),
     ids.length === 0 ? [] : db.select().from(demoDiscoveryQuestions).where(inArray(demoDiscoveryQuestions.productId, ids))
       .orderBy(asc(demoDiscoveryQuestions.position)),
+    demoInternalDomains(req.user!.email),
   ])
   const linked = new Map<string, string[]>()
   for (const l of painLinks) linked.set(l.painId, [...(linked.get(l.painId) ?? []), l.productId])
@@ -402,6 +403,44 @@ demosRouter.get('/options', async (req, res) => {
     })),
     subtypes,
     discovery: discoveryRows.map((q): DemoDiscoveryQuestion => ({ ...q, updatedAt: q.updatedAt.toISOString() })),
+    internalDomains,
+  }
+  res.json({ data, error: null, meta: {} })
+})
+
+// GET /api/demos/crm-snapshot?type=Opportunity&id= — a record's Sales Stage,
+// Forecast Category, Amount, Close Date and owner as ImpactIQ last stored them
+// on an activity (the nightly refresh), for the deal bar of a demo planned
+// from a meeting. Only activities the caller may read: their own, or submitted
+// in a team they can see. No CRM call; nothing found answers null.
+demosRouter.get('/crm-snapshot', async (req, res) => {
+  const type = queryString(req, 'type')
+  const id = queryString(req, 'id')
+  if (!isDemoCrmType(type) || !id || id.length > 255) { res.status(400).json(invalid); return }
+  // Activities link only Opportunities and Accounts as their main record.
+  if (type !== 'Opportunity' && type !== 'Account') { res.json({ data: null, error: null, meta: {} }); return }
+  const userId = req.user!.id
+  const teamIds = await getAccessibleTeamIds(userId)
+  const readable = teamIds.length > 0
+    ? or(eq(activities.userId, userId), and(eq(activities.status, 'submitted'), inArray(activities.teamId, teamIds)))
+    : eq(activities.userId, userId)
+  const [row] = await db.select({
+    whatName: activities.crmWhatName, accountName: activities.crmAccountName,
+    salesStage: activities.salesStage, forecastCategory: activities.forecastCategory, oppAmount: activities.oppAmount,
+    closeDate: activities.crmOppCloseDate, formCloseDate: activities.oppCloseDate, ownerName: activities.crmOppOwnerName,
+  }).from(activities)
+    .where(and(eq(activities.crmWhatId, id), eq(activities.crmWhatType, type), eq(activities.isArchived, false), readable))
+    .orderBy(desc(activities.updatedAt)).limit(1)
+  if (!row) { res.json({ data: null, error: null, meta: {} }); return }
+  const onOpp = type === 'Opportunity'
+  const amount = row.oppAmount === null ? null : Number(row.oppAmount)
+  const data: DemoCrmSnapshot = {
+    accountName: row.accountName,
+    salesStage: onOpp ? row.salesStage : null,
+    forecastCategory: onOpp ? row.forecastCategory : null,
+    amount: onOpp && amount !== null && Number.isFinite(amount) ? amount : null,
+    closeDate: onOpp ? (row.closeDate ?? row.formCloseDate)?.slice(0, 10) ?? null : null,
+    ownerName: onOpp ? row.ownerName : null,
   }
   res.json({ data, error: null, meta: {} })
 })

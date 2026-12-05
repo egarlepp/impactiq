@@ -58,6 +58,37 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
   // sourced from the activity type's SF Extras related_object_picker.
   const [localProject, setLocalProject] = useState<{ id: string; name: string; sobject: string } | null>(null)
 
+  // v1.531.0: Plan a Demo shows what this card shows (type, owner, people on
+  // the invite, the suggested record) in its left column and deal bar. Handed
+  // over in router state, never the URL; a private meeting's subject and
+  // invitees stay behind.
+  const demoCrm = localOverride
+    ?? (localOpportunity ? { id: localOpportunity.id, type: 'Opportunity' as const, name: localOpportunity.name } : null)
+    ?? (localAccount ? { id: localAccount.id, type: 'Account' as const, name: localAccount.name } : null)
+  const demoPlanState = {
+    teamId,
+    meeting: {
+      id: suggestion.outlookEventId,
+      title: suggestion.isPrivate ? null : suggestion.subject,
+      start: suggestion.start,
+      end: suggestion.end,
+      context: {
+        typeName: suggestion.suggestedActivityTypeName,
+        typeColor: suggestion.suggestedActivityTypeColor,
+        meetingOwner: suggestion.meetingOwner,
+        attendees: suggestion.isPrivate ? [] : (suggestion.attendees ?? []).map((a) => ({ name: a.name ?? a.email ?? '', email: a.email ?? null })),
+        crm: demoCrm
+          ? {
+            ...demoCrm,
+            accountName: demoCrm.type === 'Account'
+              ? demoCrm.name
+              : demoCrm.id === suggestion.suggestedOpportunity?.id ? suggestion.suggestedOpportunity.accountName ?? null : null,
+          }
+          : null,
+      },
+    },
+  }
+
   async function onOverride(pick: { id: string; type: 'Account' | 'Opportunity'; name: string } | null) {
     setLocalOverride(pick)
     await api.patch(`/api/outlook/suggestions/${encodeURIComponent(suggestion.outlookEventId)}/override`, pick ?? { id: null, type: null, name: null })
@@ -318,7 +349,7 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
               start={suggestion.start} end={suggestion.end}
               demoId={suggestion.demoId ?? null} needsReview={!!suggestion.demoNeedsReview} reviewed={!!suggestion.demoReviewed}
               planTo="/demos/new"
-              planState={{ teamId, meeting: { id: suggestion.outlookEventId, title: isPrivate ? null : suggestion.subject, start: suggestion.start, end: suggestion.end } }}
+              planState={demoPlanState}
             />
           )}
         </TimeRail>
@@ -415,7 +446,7 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
               start={suggestion.start} end={suggestion.end}
               demoId={suggestion.demoId ?? null} needsReview={!!suggestion.demoNeedsReview} reviewed={!!suggestion.demoReviewed}
               planTo="/demos/new"
-              planState={{ teamId, meeting: { id: suggestion.outlookEventId, title: isPrivate ? null : suggestion.subject, start: suggestion.start, end: suggestion.end } }}
+              planState={demoPlanState}
             />
           )}
           {suggestion.suggestionSource === 'keyword' ? (

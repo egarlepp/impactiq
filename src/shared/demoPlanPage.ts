@@ -64,6 +64,16 @@ export interface DemoInvitee {
 }
 
 /** The activity a demo is planned from, as the left column shows it. Owner only. */
+/** What ImpactIQ last stored for a CRM record on an activity the caller may read (GET /api/demos/crm-snapshot). */
+export interface DemoCrmSnapshot {
+  accountName: string | null
+  salesStage: string | null
+  forecastCategory: string | null
+  amount: number | null
+  closeDate: string | null
+  ownerName: string | null
+}
+
 export interface DemoActivityDetails {
   typeName: string | null
   typeColor: string | null
@@ -167,6 +177,53 @@ export function timelinePartsFor(section: DemoPlanSectionKey | null): DemoTimeli
     case 'pain': return ['opening', 'closing']
     default: return []
   }
+}
+
+/**
+ * Which steps the Quick discovery answers touch, for the run timeline's marks
+ * (v1.533.0). A question has no link to a step, so a step counts as touched
+ * when its title shares a word of five letters or more with what an answer
+ * means for the demo (`impactText`), on a question of the step's own product:
+ * - `stress` (★): the picked answer names it ("Keep the audit trail step in").
+ * - `decide` (?): the question is not answered yet and one of its answers
+ *   names it, so the answer still decides how the step goes.
+ * No AI call: plain word matching, the same for every language.
+ */
+export type DiscoveryStepFlag = 'stress' | 'decide'
+
+const FLAG_MIN_WORD = 5
+const FLAG_STOP_WORDS = new Set(['about', 'after', 'before', 'every', 'their', 'there', 'these', 'those', 'which', 'where', 'would', 'should', 'without', 'other', 'still', 'first'])
+
+function flagWords(text: string): Set<string> {
+  return new Set(
+    text.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= FLAG_MIN_WORD && !FLAG_STOP_WORDS.has(w)),
+  )
+}
+
+export function discoveryStepFlags(
+  steps: readonly { id: string; productId: string; title: string }[],
+  questions: readonly { id: string; productId: string; options: readonly { label: string; impactText: string }[] }[],
+  answers: Readonly<Record<string, string>>,
+): Map<string, DiscoveryStepFlag> {
+  const flags = new Map<string, DiscoveryStepFlag>()
+  for (const step of steps) {
+    const words = flagWords(step.title)
+    if (words.size === 0) continue
+    const names = (text: string) => [...flagWords(text)].some((w) => words.has(w))
+    let flag: DiscoveryStepFlag | null = null
+    for (const q of questions) {
+      if (q.productId !== step.productId) continue
+      const answer = answers[q.id]
+      const picked = answer ? q.options.find((o) => o.label === answer) : undefined
+      if (picked) {
+        if (names(picked.impactText)) { flag = 'stress'; break }
+      } else if (!answer && q.options.some((o) => names(o.impactText))) {
+        flag = 'decide'
+      }
+    }
+    if (flag) flags.set(step.id, flag)
+  }
+  return flags
 }
 
 /** One person on Plan a Demo's "Who is on the call" list. */
