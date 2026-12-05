@@ -135,7 +135,7 @@
       "weekly_recap_note": "Se envía el viernes a las 17:00 en tu zona horaria con los totales de la semana, el desglose y las oportunidades principales.",
       "slack_dm_enabled": "Enviarme mensajes directos de Slack",
       "slack_dm_note": "Los recordatorios y anuncios configurados para Slack llegan como mensaje directo del bot de ImpactIQ.",
-      "slack_dm_not_linked": "Tu cuenta de Slack aún no está vinculada. Pide a tu administrador de la aplicación que ejecute «Sincronizar usuarios» en Admin → Integraciones → Slack."
+      "slack_dm_not_linked": "Tu cuenta de Slack aún no está vinculada. Pide a tu administrador de la aplicación que ejecute «Sincronizar usuarios» en Administración → Integraciones → Slack."
     },
     "language": {
       "section_title": "Idioma",
@@ -1647,7 +1647,7 @@
     "refresh_from_sf_hubspot": "Actualizar etapa del negocio / previsión desde HubSpot",
     "refresh_throttled": "Actualización disponible en {{min}} min.",
     "refresh_failed": "Error al actualizar: {{error}}",
-    "refresh_no_sf_connection": "Error al actualizar: no hay ninguna conexión de administrador de Salesforce configurada. Contacta a un administrador de la aplicación para que conecte una en Admin → Integraciones.",
+    "refresh_no_sf_connection": "Error al actualizar: no hay ninguna conexión de administrador de Salesforce configurada. Contacta a un administrador de la aplicación para que conecte una en Administración → Integraciones.",
     "refresh_no_sf_connection_admin": "Error al actualizar: no hay ninguna conexión de administrador de Salesforce configurada. Ve a Admin → Integraciones para conectar una.",
     "non_activities": {
       "toggle": "Incluir no actividades",
@@ -2904,7 +2904,7 @@
       "sf_extras_other_crm": "Solo {{other}}. Se omite del formulario de actividad mientras {{active}} sea el CRM.",
       "hubspot_deal_property": "Propiedad del negocio",
       "hubspot_deal_property_pick": "Elija una propiedad",
-      "hubspot_deal_property_none": "HubSpot no devolvió propiedades de negocio. Revise la conexión de HubSpot en Admin → Integraciones.",
+      "hubspot_deal_property_none": "HubSpot no devolvió propiedades de negocio. Revise la conexión de HubSpot en Administración → Integraciones.",
       "hubspot_deal_property_hint": "Muestra esta propiedad del negocio en el formulario de actividad. En modo lectura / escritura un SE puede editarla allí; el cambio se guarda en HubSpot solo para usuarios vinculados a un propietario de HubSpot por correo y solo en propiedades que HubSpot permite editar.",
       "active_label": "Activo",
       "active_hint": "(desmarque para ocultarlo del selector de tipo al registrar actividades)",
@@ -3115,8 +3115,8 @@
       "crm_toggle_label": "Asignaciones de",
       "crm_toggle_hint": "Cada CRM tiene sus propias asignaciones. Elija el CRM cuyas asignaciones quiere ver, comprobar y añadir.",
       "crm_toggle_active": "Activo",
-      "inactive_view": "Estas asignaciones de {{crm}} no se usan: el CRM activo es {{active}}. Se aplican cuando se elige {{crm}} en Admin → Integraciones → CRM.",
-      "inactive_view_none": "No hay ningún CRM activo, así que estas asignaciones de {{crm}} no se usan. Se aplican cuando se elige {{crm}} en Admin → Integraciones → CRM."
+      "inactive_view": "Estas asignaciones de {{crm}} no se usan: el CRM activo es {{active}}. Se aplican cuando se elige {{crm}} en Administración → Integraciones → CRM.",
+      "inactive_view_none": "No hay ningún CRM activo, así que estas asignaciones de {{crm}} no se usan. Se aplican cuando se elige {{crm}} en Administración → Integraciones → CRM."
     },
     "themes": {
       "title": "Temas",
@@ -3959,11 +3959,11 @@
         },
         "hs_token": {
           "explanation": "HubSpot rechazó la clave que usa ImpactIQ (se revocó, se rotó o caducó).",
-          "suggested": "Un administrador de la aplicación guarda una clave válida en Admin → Integraciones → HubSpot y luego reintenta."
+          "suggested": "Un administrador de la aplicación guarda una clave válida en Administración → Integraciones → HubSpot y luego reintenta."
         },
         "hs_scope": {
           "explanation": "A la clave de HubSpot le falta un ámbito que esta escritura necesita.",
-          "suggested": "Añada el ámbito a la clave en HubSpot y luego ejecute «Comprobar acceso» en Admin → Integraciones → HubSpot."
+          "suggested": "Añada el ámbito a la clave en HubSpot y luego ejecute «Comprobar acceso» en Administración → Integraciones → HubSpot."
         },
         "hs_rate_limit": {
           "explanation": "Se alcanzó el límite de API de HubSpot.",
@@ -3971,7 +3971,7 @@
         },
         "hs_not_configured": {
           "explanation": "HubSpot no está conectado, así que no se puede escribir nada.",
-          "suggested": "Un administrador de la aplicación conecta HubSpot en Admin → Integraciones → HubSpot."
+          "suggested": "Un administrador de la aplicación conecta HubSpot en Administración → Integraciones → HubSpot."
         },
         "network": {
           "explanation": "Error de red temporal al comunicarse con HubSpot.",
@@ -4647,11 +4647,11 @@
     },
     "email_comm": {
       "sending_from": "Enviando desde: {{address}}",
-      "not_configured": "El correo aún no está configurado; configúralo en Admin → Integraciones antes de que estas reglas puedan enviar.",
+      "not_configured": "El correo aún no está configurado; configúralo en Administración → Integraciones antes de que estas reglas puedan enviar.",
       "slack_dm_label": "Enviar también como DM de Slack",
       "slack_dm_hint": "Envía el mismo mensaje como DM de Slack a la persona que recibe el correo. Quienes desactivaron los DM de Slack en Mi configuración, o no están vinculados a Slack, solo reciben el correo.",
       "slack_admins_only": "El DM de Slack va solo a los administradores de la aplicación",
-      "slack_not_connected": "Conecta Slack en Admin → Integraciones para usar esta opción."
+      "slack_not_connected": "Conecta Slack en Administración → Integraciones para usar esta opción."
     },
     "announcements": {
       "title": "Anuncios",
@@ -5412,7 +5412,7 @@
       "setup_hint": "En Salesforce: cree una Connected App, habilite OAuth, añada el URI de callback anterior, copie Consumer Key/Secret.",
       "crm_title": "CRM",
       "crm_description": "Elija qué CRM usa esta aplicación. Puede usar un CRM o ninguno.",
-      "crm_change_later": "Puede cambiarlo más adelante en Admin → Integraciones, mientras ninguna actividad esté vinculada a registros del CRM.",
+      "crm_change_later": "Puede cambiarlo más adelante en Administración → Integraciones, mientras ninguna actividad esté vinculada a registros del CRM.",
       "hubspot_after_setup": "Conectará HubSpot después de la configuración: vaya a Admin → Integraciones → HubSpot y pegue una clave de servicio o un token de aplicación privada."
     },
     "step7": {
@@ -5432,7 +5432,7 @@
       "description": "Conecte un proveedor de IA para las sugerencias de tipo de actividad y las funciones de notas. Sin uno, ImpactIQ usa solo reglas de palabras clave.",
       "test": "Probar conexión",
       "skip": "Omitir por ahora",
-      "optional_note": "Opcional: puede añadir o cambiar proveedores más adelante en Admin → Integraciones → Asistente de IA.",
+      "optional_note": "Opcional: puede añadir o cambiar proveedores más adelante en Administración → Integraciones → Asistente de IA.",
       "connected": "Conectado",
       "save": "Guardar y continuar"
     },
@@ -5635,7 +5635,7 @@
       "invalid_cap": "Introduce un límite entre 0,25 y 24 horas.",
       "invalid_lookback": "Elige un periodo de retroceso entre 30 días y 3 años.",
       "invalid_earliest_date": "Elige una fecha entre 30 días y 3 años atrás.",
-      "hubspot_not_connected": "HubSpot no está conectado. Conéctalo en Admin → Integraciones.",
+      "hubspot_not_connected": "HubSpot no está conectado. Conéctalo en Administración → Integraciones.",
       "invalid_hubspot_actor_id": "No es un id de propietario de HubSpot, user:<id> o source:<id> válido."
     },
     "sf_mappings": {
@@ -5671,9 +5671,9 @@
       "invalid_file": "No es un archivo de copia de seguridad de ImpactIQ válido: {{detail}}"
     },
     "crm": {
-      "campaigns_disabled": "Las campañas están desactivadas en esta aplicación. Un administrador de la aplicación puede activarlas en Admin → Integraciones → Funciones de CRM.",
+      "campaigns_disabled": "Las campañas están desactivadas en esta aplicación. Un administrador de la aplicación puede activarlas en Administración → Integraciones → Funciones de CRM.",
       "campaigns_unavailable": "Las campañas no están disponibles en el portal de HubSpot conectado. Requieren Marketing Hub y el scope marketing.campaigns.read.",
-      "leads_disabled": "Los Leads están desactivados en esta aplicación. Un administrador de la aplicación puede activarlos en Admin → Integraciones → Funciones de CRM.",
+      "leads_disabled": "Los Leads están desactivados en esta aplicación. Un administrador de la aplicación puede activarlos en Administración → Integraciones → Funciones de CRM.",
       "leads_unavailable": "Los Leads no están disponibles en el portal de HubSpot conectado. Requieren el scope crm.objects.leads.read en una edición que incluya Leads.",
       "provider_mismatch": "Esto no está disponible porque esta aplicación está configurada para otro CRM o para ninguno.",
       "provider_locked": "Esta aplicación ya tiene registros vinculados a su CRM, por lo que no puede cambiar a otro CRM. Sigue siendo posible cambiar entre ese CRM y Ninguno.",
@@ -5691,7 +5691,7 @@
       "not_criteriaiq": "Esto solo funciona cuando CriteriaIQ es la fuente de proyectos."
     },
     "criteriaiq": {
-      "not_configured": "CriteriaIQ no está conectado. Añada su URL y una clave de API en Admin → Integraciones.",
+      "not_configured": "CriteriaIQ no está conectado. Añada su URL y una clave de API en Administración → Integraciones.",
       "url_blocked": "Esa URL de CriteriaIQ no está permitida. Use https://, o marque la opción de red privada para una dirección interna.",
       "unauthorized": "CriteriaIQ rechazó la clave de API. Puede ser incorrecta, haber caducado o estar revocada.",
       "forbidden": "A la clave de API de CriteriaIQ le falta el ámbito projects:read.",
@@ -5710,7 +5710,7 @@
       "solutions_unsupported": "Este CriteriaIQ todavía no puede listar sus soluciones. Actualiza CriteriaIQ e inténtalo de nuevo."
     },
     "hubspot": {
-      "not_configured": "HubSpot no está conectado. Agregue una clave de servicio o un token de aplicación privada en Admin → Integraciones → HubSpot.",
+      "not_configured": "HubSpot no está conectado. Agregue una clave de servicio o un token de aplicación privada en Administración → Integraciones → HubSpot.",
       "unauthorized": "HubSpot rechazó el token. Puede ser incorrecto, haberse rotado o eliminado.",
       "forbidden": "Al token de HubSpot le falta un scope necesario.",
       "rate_limited": "Se alcanzó el límite de solicitudes de HubSpot. Inténtelo de nuevo en breve.",
@@ -5838,7 +5838,7 @@
     },
     "demos": {
       "settings_invalid": "Indique si Demos está activado o desactivado.",
-      "disabled": "Las demos están desactivadas. Un administrador de la aplicación puede activarlas en Admin → Integraciones → Ajustes de demos.",
+      "disabled": "Las demos están desactivadas. Un administrador de la aplicación puede activarlas en Administración → Integraciones → Ajustes de demos.",
       "step_invalid": "Revise el paso: necesita un título y una duración entre 0 y 120 minutos.",
       "product_not_found": "Ese producto ya no existe.",
       "step_limit": "Este producto ya tiene el número máximo de pasos.",
@@ -5934,7 +5934,7 @@
       "title": "Actualizaciones de la aplicación",
       "current_version": "Versión actual: v{{version}}",
       "pinned_branch": "Rama fija: {{branch}}",
-      "not_configured": "Las actualizaciones de la aplicación aún no están configuradas. Solo el administrador predeterminado puede configurarlas en Admin → Integraciones → Actualizaciones de la aplicación.",
+      "not_configured": "Las actualizaciones de la aplicación aún no están configuradas. Solo el administrador predeterminado puede configurarlas en Administración → Integraciones → Actualizaciones de la aplicación.",
       "check_error": "No se pudo comprobar si hay actualizaciones: {{error}}",
       "update_available": "La versión {{version}} está disponible",
       "up_to_date": "Tiene la última versión",
@@ -6237,7 +6237,10 @@
       "empty_filtered": "Ninguna actividad coincide",
       "empty_filtered_body": "Ninguna actividad histórica coincide con los filtros actuales.",
       "clear_filters": "Borrar filtros",
-      "kpi_accounts_hubspot": "Empresas atendidas"
+      "kpi_accounts_hubspot": "Empresas atendidas",
+      "not_set_up_admin_title": "Oculto para los demás hasta que se configure el historial",
+      "not_set_up_admin_body": "El historial aún no está configurado, por lo que «Mi historial» está oculto en la barra lateral de todos excepto de los administradores de la aplicación. Aparecerá para todos cuando la importación histórica de {{crm}} traiga la actividad anterior.",
+      "not_set_up_admin_cta": "Configurar el historial en Administración → Integraciones"
     },
     "filter_recurring": "Recurrentes",
     "filter_recurring_all": "Todos",
@@ -6987,7 +6990,7 @@
       "blocked": {
         "demo_data": "Las demos de ejemplo incluyen coaching de ejemplo. El coaching se ejecuta en sus propias demos.",
         "team_off": "La IA está desactivada para este equipo. Un administrador del equipo puede activarla en Admin → Actividades y reglas → Evaluaciones de IA → Configuración.",
-        "unavailable": "El asistente de IA está desactivado o no tiene proveedor para el coaching de demos. Un administrador de la aplicación lo configura en Admin → Integraciones → Asistente de IA.",
+        "unavailable": "El asistente de IA está desactivado o no tiene proveedor para el coaching de demos. Un administrador de la aplicación lo configura en Administración → Integraciones → Asistente de IA.",
         "over_budget": "El asistente de IA alcanzó el presupuesto de este mes. El coaching vuelve el día 1.",
         "team_over_budget": "Su equipo alcanzó su límite de IA de este mes."
       },
@@ -7254,7 +7257,7 @@
       "blocked": {
         "demo_data": "Las demos de ejemplo se rellenan a mano. El relleno desde una transcripción funciona en tus propias demos.",
         "team_off": "La IA está desactivada para este equipo. Un administrador del equipo puede activarla en Admin → Actividades y reglas → Evaluaciones de IA → Configuración.",
-        "unavailable": "El asistente de IA está desactivado o no tiene proveedor para el cierre de la demo. Un administrador de la aplicación lo configura en Admin → Integraciones → Asistente de IA.",
+        "unavailable": "El asistente de IA está desactivado o no tiene proveedor para el cierre de la demo. Un administrador de la aplicación lo configura en Administración → Integraciones → Asistente de IA.",
         "over_budget": "El asistente de IA alcanzó el presupuesto de este mes. El relleno desde una transcripción vuelve el día 1; Manual sigue funcionando.",
         "team_over_budget": "Tu equipo alcanzó su límite de IA de este mes. Manual sigue funcionando."
       },
@@ -7307,7 +7310,7 @@
       "blocked": {
         "demo_data": "El resumen de una demo de ejemplo es texto de ejemplo, no escrito por la IA. Escribir un resumen funciona en sus propias demos.",
         "team_off": "La IA está desactivada para este equipo. Un administrador del equipo puede activarla en Admin → Actividades y reglas → Evaluaciones de IA → Configuración.",
-        "unavailable": "El Asistente de IA está desactivado o no tiene proveedor para el resumen de preparación. Un administrador de la aplicación lo configura en Admin → Integraciones → Asistente de IA.",
+        "unavailable": "El Asistente de IA está desactivado o no tiene proveedor para el resumen de preparación. Un administrador de la aplicación lo configura en Administración → Integraciones → Asistente de IA.",
         "over_budget": "El Asistente de IA alcanzó el presupuesto de este mes. Los resúmenes vuelven a estar disponibles el día 1.",
         "team_over_budget": "Su equipo alcanzó su límite de IA de este mes.",
         "no_products": "Agregue al menos un producto a la demo antes de escribir un resumen."

@@ -35,6 +35,16 @@ export const historyRouter = Router()
 
 historyRouter.use(requireAuth)
 
+// GET /api/history/status (v1.533.0)
+// Whether History is set up: a historical import has brought in at least one
+// event. The sidebar hides My History from everyone but App Admins until it
+// is. Registered before the per-user throttle below, since every page load
+// reads it and it is one indexed EXISTS.
+historyRouter.get('/status', async (_req, res) => {
+  const [row] = await db.select({ one: sql<number>`1` }).from(crmHistoricalEvents).limit(1)
+  res.json({ data: { setUp: !!row }, error: null, meta: null })
+})
+
 // Dedicated per-user throttle on top of the generous shared global limiter —
 // real hardening follow-up from the go-live security audit. Both routes below can
 // return up to MAX_LIMIT (2000) rows across multiple DB round-trips with no

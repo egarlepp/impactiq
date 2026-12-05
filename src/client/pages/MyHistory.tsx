@@ -14,6 +14,8 @@ import {
   SearchX,
   Link2Off,
   Inbox,
+  EyeOff,
+  Settings,
 } from 'lucide-react'
 import { PageHeader } from '../components/ui/page-header.js'
 import { Spinner } from '../components/ui/spinner.js'
@@ -22,6 +24,8 @@ import { SortableTh, TablePagination } from '../components/ui/table-controls.js'
 import { useTableView } from '../lib/tableView.js'
 import { EstimatedHours, HistoricalEstimateBanner, RecurringBadge, AllDayBadge } from '../components/ui/historical.js'
 import { api } from '../lib/api.js'
+import { useCurrentUser } from '../hooks/useCurrentUser.js'
+import { useHistorySetup } from '../store/historySetup.js'
 import { cn } from '../lib/utils.js'
 
 // v1.214.0: a contributor's own pre-ImpactIQ Salesforce activity.
@@ -107,6 +111,11 @@ function EmptyState({
 export default function MyHistory() {
   const { t } = useTranslation()
   const crmCtx = useCrmLabelContext()
+  const { user } = useCurrentUser()
+  const historySetup = useHistorySetup()
+  // v1.533.0: until History is set up, only App Admins see this page in the
+  // sidebar (lib/appPages.ts). Tell them so they don't assume everyone has it.
+  const showAdminSetupNotice = !!user?.isAppAdmin && historySetup.settled && !historySetup.setUp
   const [rows, setRows] = useState<HistRow[]>([])
   const [meta, setMeta] = useState<HistMeta | null>(null)
   const [loading, setLoading] = useState(true)
@@ -192,6 +201,26 @@ export default function MyHistory() {
       <PageHeader icon={History} title={t('history.my.title')} subtitle={t('history.my.subtitle', { context: crmCtx })} />
 
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-6">
+      {showAdminSetupNotice && (
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-900/60 dark:bg-blue-950/30"
+        >
+          <EyeOff className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" />
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-semibold text-blue-900 dark:text-blue-100">{t('history.my.not_set_up_admin_title')}</p>
+            <p className="text-sm text-blue-800 dark:text-blue-200">{t('history.my.not_set_up_admin_body', { context: crmCtx })}</p>
+            <Link
+              to="/admin?section=historical_import"
+              className="mt-1 inline-flex items-center gap-1.5 self-start text-sm font-medium text-blue-700 hover:underline dark:text-blue-300"
+            >
+              <Settings className="h-4 w-4" />
+              {t('history.my.not_set_up_admin_cta')}
+            </Link>
+          </div>
+        </div>
+      )}
+
       <HistoricalEstimateBanner variant="full" />
 
       {loading && (
