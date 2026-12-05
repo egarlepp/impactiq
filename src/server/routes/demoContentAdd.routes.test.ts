@@ -88,6 +88,17 @@ describe('adding a discovery question from Plan a Demo', () => {
     expect(leader.json.data.position).toBe(1)
   })
 
+  it('keeps the sign picked for each answer', async () => {
+    const res = await call<DemoDiscoveryQuestion>('rep', 'POST', '/content/discovery-questions', question('How do you track access today?', {
+      options: [
+        { label: 'Spreadsheets', impactType: 'ok', impactText: 'Lead with the import step' },
+        { label: 'Nothing', impactType: 'warn', impactText: '' },
+      ],
+    }))
+    expect(res.status).toBe(201)
+    expect(res.json.data.options.map((o) => o.impactType)).toEqual(['ok', 'warn'])
+  })
+
   it('needs the text and two different answers', async () => {
     for (const body of [
       question(''),
