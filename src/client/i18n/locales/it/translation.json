@@ -7340,7 +7340,7 @@
       "meeting_not_logged": "Non ancora registrata",
       "meeting_hint": "Dalla riunione di Outlook. Registrala come attività per modificare questi dati.",
       "blank_title": "Ancora nessuna selezione",
-      "blank_body": "Scegli l'opportunità o l'azienda in Impostazione e la barra dell'opportunità si compila. Per partire da una riunione o da un'attività, usa Pianifica una demo su di essa da Attività.",
+      "blank_body": "Scegli l'azienda o la trattativa nella barra in alto. Per partire da una riunione o da un'attività, usa Pianifica una demo su di essa da Attività.",
       "activity_to": "alle {{time}}",
       "activity_hours": "{{hours}} h",
       "activity_submitted": "Inviata",
@@ -7356,7 +7356,6 @@
       "who_label": "Per chi è?",
       "who_placeholder": "Prospect, account o azienda, es. Initech",
       "who_from_activity": "Preso dall'azienda dell'attività. Puoi modificare il testo.",
-      "who_search": "Oppure cerca in {{crm}} ({{record}}, {{account}}), come quando registri un'attività:",
       "meeting_from_activity": "La riunione Outlook dell'attività. Orario e durata sono compilati qui sotto.",
       "people_customer_hint": "Tutte le persone dell'invito esterne alla tua azienda. Assegna un ruolo a ciascuna, oppure Altro per scriverlo.",
       "people_internal": "Il nostro lato",
@@ -7411,7 +7410,16 @@
       "timeline_caption_people": "Evidenziato: l'apertura, dove incontri le persone in chiamata",
       "timeline_caption_discovery": "Evidenziato: i minuti riservati alla discovery e i passaggi che le tue risposte mettono in risalto (★) o decidono ancora (?)",
       "timeline_caption_pain": "Evidenziato: apertura e chiusura, dove si riprendono problema e risultato",
-      "timeline_caption_notes": "Le note sono per te; non cambiano la scaletta"
+      "timeline_caption_notes": "Le note sono per te; non cambiano la scaletta",
+      "back_to_activities": "Torna alle attività",
+      "back_to_demos": "Torna alle demo",
+      "back_to_demo": "Torna alla demo",
+      "deal_none_activity": "A questa attività non è collegata alcuna opportunità o account {{crm}}. Collegane una nell'attività per vedere qui fase e previsione.",
+      "deal_pick_company": "Scegli un'azienda",
+      "deal_pick_deal": "Scegli una trattativa",
+      "deal_change": "Modifica",
+      "deal_clear": "Rimuovi l'azienda e la trattativa",
+      "who_pick_in_bar": "Scegli l'azienda o la trattativa nella barra in alto per compilare questo campo e vedere fase e previsione."
     }
   }
 }

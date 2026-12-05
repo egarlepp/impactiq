@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { MonitorActivity, MonitorCheck, Play } from 'lucide-react'
 import { cn } from '../../lib/utils.js'
 import { hasPermission, useCurrentUser } from '../../hooks/useCurrentUser.js'
@@ -56,14 +56,17 @@ export function DemoButton({ slot, start, end, demoId, needsReview, reviewed, pl
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const location = useLocation()
   const action = demoActivityAction(start, end, !!demoId)
+  // Plan a Demo's Back returns to the Activities week this was clicked on.
+  const returnTo = `${location.pathname}${location.search}`
 
   if (!demoId) {
     if (slot !== 'rail') return null
     return (
       <button
         type="button"
-        onClick={(e) => { e.stopPropagation(); navigate(planTo, planState ? { state: planState } : undefined) }}
+        onClick={(e) => { e.stopPropagation(); navigate(planTo, { state: { ...planState, returnTo } }) }}
         title={t(action === 'log' ? 'demos.activity.log_hint' : 'demos.activity.plan_hint')}
         className={cn(PILL, PLAN)}
       >

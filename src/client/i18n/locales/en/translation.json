@@ -7340,7 +7340,7 @@
       "meeting_not_logged": "Not logged yet",
       "meeting_hint": "From the Outlook meeting. Log it as an activity to change these.",
       "blank_title": "Nothing clicked yet",
-      "blank_body": "Pick the Deal or Company under Set Up and the deal bar fills in. To start from a meeting or an activity, use Plan Demo on it in Activities.",
+      "blank_body": "Pick the company or deal in the bar at the top. To start from a meeting or an activity, use Plan Demo on it in Activities.",
       "activity_to": "to {{time}}",
       "activity_hours": "{{hours}} h",
       "activity_submitted": "Submitted",
@@ -7356,7 +7356,6 @@
       "who_label": "Who is this for?",
       "who_placeholder": "Prospect, Account, or Company e.g. Initech",
       "who_from_activity": "Filled in from the activity's company. You can change the wording.",
-      "who_search": "Or find the {{record}} or {{account}} in {{crm}}, as on Log Activity:",
       "meeting_from_activity": "The activity's own Outlook meeting. Its time and length are filled in below.",
       "people_customer_hint": "Everyone from the meeting invite outside your company. Give each person a role, or Other to type one.",
       "people_internal": "Our side",
@@ -7411,7 +7410,16 @@
       "timeline_caption_people": "Highlighted: the opening, where you meet the people on the call",
       "timeline_caption_discovery": "Highlighted: the minutes kept for discovery, and the steps your answers stress (★) or still decide (?)",
       "timeline_caption_pain": "Highlighted: the opening and closing, where the pain and outcome are tied off",
-      "timeline_caption_notes": "Notes are for you; they don't change the run"
+      "timeline_caption_notes": "Notes are for you; they don't change the run",
+      "back_to_activities": "Back to Activities",
+      "back_to_demos": "Back to Demos",
+      "back_to_demo": "Back to the demo",
+      "deal_none_activity": "No {{crm}} Opportunity or Account is linked to this activity. Link one on the activity to see its Stage and Forecast here.",
+      "deal_pick_company": "Pick a company",
+      "deal_pick_deal": "Pick a deal",
+      "deal_change": "Change",
+      "deal_clear": "Remove the company and deal",
+      "who_pick_in_bar": "Pick the company or deal in the bar at the top to fill this in and see its Stage and Forecast."
     }
   }
 }
