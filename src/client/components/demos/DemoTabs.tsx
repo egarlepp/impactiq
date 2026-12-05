@@ -50,7 +50,7 @@ function Empty({ icon: IconC, title, hint }: { icon: Icon; title: string; hint?:
 
 function useExpectedOutcomes(demo: DemoSummary): string[] {
   const { t } = useTranslation()
-  return demo.expectedOutcomes.map((k) => (k === 'other' && demo.expectedOutcomeOther ? demo.expectedOutcomeOther : t(`demos.outcome.${k}`)))
+  return [...demo.expectedOutcomes.map((k) => (k === 'other' && demo.expectedOutcomeOther ? demo.expectedOutcomeOther : t(`demos.outcome.${k}`))), ...demo.customOutcomes.map((o) => o.label)]
 }
 
 export function DemoOverviewTab({ demo, onTab }: { demo: DemoDetail; onTab: (tab: DemoTab) => void }) {

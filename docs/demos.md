@@ -607,6 +607,27 @@ From Eric: people who are not admins should be able to add content, and it shoul
 - **Order.** A product's ordered list keeps one run of positions; the pages order approved items by hand and send the
   unapproved ids after them on a reorder.
 
+### Outcomes (v1.537.0)
+
+From Eric: an Outcomes page that follows the other Playbooks pages, and outcomes people add while planning.
+
+- **Two kinds.** The built-in outcomes (`EXPECTED_OUTCOME_KEYS`, wording in the locale files) stay as they were: keys in
+  `demos.expected_outcomes`, offered for every product, not editable. **Added outcomes** are rows in `demo_outcomes`,
+  for every product or the ones in `demo_outcome_products`, with the approval columns. `DemoOutcome` is the same shape
+  as `DemoPain`; offer them with `painsForProducts()`.
+- **Playbooks → Outcomes** (`routes/playbooks/demoOutcomes.ts`, `components/admin/DemoOutcomesConfig.tsx`): the
+  built-in list read only on top, then the added ones with the Approved / User Created split. Approval kind `outcomes`.
+- **On a demo and a template.** `demos.custom_outcomes` and `demo_templates.custom_outcomes` hold `{ id, label }[]`.
+  The client sends `customOutcomeIds`; `customOutcomesFor()` (`services/demos/customOutcomes.ts`) stores the current
+  wording, keeps the stored wording of an outcome deleted since, and drops ids it does not know. Read the column with
+  `cleanCustomOutcomes()`. Anything that lists a demo's expected outcomes appends these labels (Overview, run sheet,
+  board, Demo Library template, prep brief, assessment prompt).
+- **Plan a Demo** (`plan/PlanOutcomes.tsx`): added outcomes for the picked products under the built-in ones, unapproved
+  ones marked, and **Add an Outcome** (`POST /api/demos/content/outcomes`, `DELETE` for an unapproved one; same rules as
+  pains). `GET /api/demos/options` sends them as `outcomes` with `approval`.
+- **Templates.** `demoTemplateChoices(..., outcomes)` returns `customOutcomeIds`: the template's outcomes still offered
+  for the products that remain.
+
 ### Adding content from Plan a Demo (v1.536.0)
 
 From Eric: while planning a demo, people add their own discovery questions and pains for the products.

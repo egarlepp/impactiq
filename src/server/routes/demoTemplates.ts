@@ -1,5 +1,7 @@
 import { Router, type Request } from 'express'
 import { z } from 'zod'
+import { cleanCustomOutcomes, DEMO_CUSTOM_OUTCOMES_PER_DEMO_MAX } from '../../shared/demoContent.js'
+import { customOutcomesFor } from '../services/demos/customOutcomes.js'
 import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { demoPains, demos, demoTemplateProducts, demoTemplates, products, teams } from '../../../drizzle/schema.js'
@@ -48,6 +50,7 @@ const content = {
   roles: z.array(z.string().max(DEMO_LABEL_MAX)).max(DEMO_ROLES_PER_DEMO_MAX),
   expectedOutcomes: z.array(z.enum(EXPECTED_OUTCOME_KEYS)).max(EXPECTED_OUTCOME_KEYS.length),
   expectedOutcomeOther: z.string().trim().max(DEMO_OUTCOME_OTHER_MAX),
+  customOutcomeIds: z.array(uuid).max(DEMO_CUSTOM_OUTCOMES_PER_DEMO_MAX),
   notes: z.string().max(DEMO_NOTES_MAX),
   subtypeName: z.string().trim().max(DEMO_SUBTYPE_NAME_MAX).nullable(),
 }
@@ -62,6 +65,7 @@ const createSchema = z.object({
   roles: content.roles.default([]),
   expectedOutcomes: content.expectedOutcomes.default([]),
   expectedOutcomeOther: content.expectedOutcomeOther.default(''),
+  customOutcomeIds: content.customOutcomeIds.default([]),
   notes: content.notes.default(''),
   subtypeName: content.subtypeName.default(null),
 })
@@ -119,6 +123,7 @@ async function toTemplates(rows: TemplateRow[], access: TemplateAccess, callerId
     roles: r.roles,
     expectedOutcomes: cleanExpectedOutcomes(r.expectedOutcomes),
     expectedOutcomeOther: r.expectedOutcomeOther,
+    customOutcomes: cleanCustomOutcomes(r.customOutcomes),
     notes: r.notes,
     subtypeName: r.subtypeName,
     canManage: canManage(access, callerId, r),
@@ -203,6 +208,7 @@ demoTemplatesRouter.post('/', async (req, res) => {
   ))
   if (Number(count?.n ?? 0) >= DEMO_TEMPLATES_PER_SCOPE_MAX) { res.status(409).json(tooMany); return }
   const outcomes = cleanExpectedOutcomes(body.expectedOutcomes)
+  const customOutcomes = await customOutcomesFor(body.customOutcomeIds, [])
   const row = await db.transaction(async (tx) => {
     const [created] = await tx.insert(demoTemplates).values({
       scope: body.scope,
@@ -215,6 +221,7 @@ demoTemplatesRouter.post('/', async (req, res) => {
       roles: cleanDemoRoles(body.roles),
       expectedOutcomes: outcomes,
       expectedOutcomeOther: outcomes.includes('other') ? body.expectedOutcomeOther : '',
+      customOutcomes,
       notes: body.notes,
       subtypeName: body.subtypeName || null,
       createdBy: req.user!.id,
@@ -248,6 +255,7 @@ demoTemplatesRouter.patch('/:id', async (req, res) => {
     roles: body.roles === undefined ? undefined : cleanDemoRoles(body.roles),
     expectedOutcomes: outcomes,
     expectedOutcomeOther: keepsOther ? body.expectedOutcomeOther : '',
+    customOutcomes: body.customOutcomeIds === undefined ? undefined : await customOutcomesFor(body.customOutcomeIds, cleanCustomOutcomes(row.customOutcomes)),
     notes: body.notes,
     subtypeName: body.subtypeName === undefined ? undefined : body.subtypeName || null,
   })

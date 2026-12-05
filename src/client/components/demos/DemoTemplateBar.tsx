@@ -25,6 +25,8 @@ export interface TemplateFormChoices {
   roles: string[]
   expectedOutcomes: ExpectedOutcomeKey[]
   expectedOutcomeOther: string
+  /** The ticked outcomes from Playbooks → Outcomes. */
+  customOutcomeIds: string[]
   notes: string
   /** The picked Subtype's name: a template keeps the name, not the team's own row. */
   subtypeName: string | null

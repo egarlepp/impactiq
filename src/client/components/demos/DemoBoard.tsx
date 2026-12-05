@@ -31,7 +31,7 @@ function Drawer({ demo, href, onClose }: { demo: DemoSummary; href: string; onCl
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   const progress = followUpProgress(demo.followUps)
-  const outcomes = demo.expectedOutcomes.map((k) => (k === 'other' && demo.expectedOutcomeOther ? demo.expectedOutcomeOther : t(`demos.outcome.${k}`)))
+  const outcomes = [...demo.expectedOutcomes.map((k) => (k === 'other' && demo.expectedOutcomeOther ? demo.expectedOutcomeOther : t(`demos.outcome.${k}`))), ...demo.customOutcomes.map((o) => o.label)]
   return (
     <div className="fixed inset-0 z-50 flex justify-end print:hidden">
       <button type="button" aria-label={t('common.close')} className="absolute inset-0 bg-black/30 dark:bg-black/50" onClick={onClose} />

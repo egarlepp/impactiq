@@ -67,11 +67,12 @@ export function LibraryTemplate({ template, library, onOpenProduct }: {
               <div className="flex flex-wrap gap-1.5">{template.roles.map((r) => <span key={r} className={MUTED_PILL}>{r}</span>)}</div>
             </div>
           )}
-          {template.expectedOutcomes.length > 0 && (
+          {(template.expectedOutcomes.length > 0 || template.customOutcomes.length > 0) && (
             <div className="flex flex-col gap-1.5">
               <p className={LABEL}><Target className="h-3.5 w-3.5" />{t('demos.form.field_outcomes')}</p>
               <div className="flex flex-wrap gap-1.5">
                 {template.expectedOutcomes.map((k) => <span key={k} className={MUTED_PILL}>{k === 'other' && otherOutcome ? otherOutcome : t(`demos.outcome.${k}`)}</span>)}
+                {template.customOutcomes.map((o) => <span key={o.id} className={MUTED_PILL}>{o.label}</span>)}
               </div>
             </div>
           )}

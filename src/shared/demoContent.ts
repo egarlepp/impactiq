@@ -210,10 +210,59 @@ export interface DemoPain {
   updatedAt: string
 }
 
+/**
+ * An outcome a team added in Playbooks → Outcomes (v1.537.0): what a demo is
+ * expected to lead to, beyond the built-in list (EXPECTED_OUTCOME_KEYS). Scoped
+ * like a pain; offer them with painsForProducts().
+ */
+export type DemoOutcome = DemoPain
+
+/** An added outcome as a demo or a Demo Template keeps it: the wording stays when the outcome is deleted. */
+export interface DemoCustomOutcome {
+  id: string
+  label: string
+}
+
+/** The most added outcomes one demo or template can pick. */
+export const DEMO_CUSTOM_OUTCOMES_PER_DEMO_MAX = 20
+
+/** Stored added outcomes, read defensively: well-formed entries only, one per id. */
+export function cleanCustomOutcomes(raw: unknown): DemoCustomOutcome[] {
+  if (!Array.isArray(raw)) return []
+  const out: DemoCustomOutcome[] = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const { id, label } = item as { id?: unknown; label?: unknown }
+    if (typeof id !== 'string' || typeof label !== 'string' || label.trim() === '') continue
+    if (out.some((o) => o.id === id)) continue
+    out.push({ id, label })
+    if (out.length >= DEMO_CUSTOM_OUTCOMES_PER_DEMO_MAX) break
+  }
+  return out
+}
+
+/**
+ * The added outcomes to store for the ids a save picked: an outcome that still
+ * exists takes its current wording, one deleted since keeps the wording it was
+ * saved with, and an id that is neither is dropped.
+ */
+export function resolveCustomOutcomes(ids: readonly string[], current: ReadonlyMap<string, string>, before: readonly DemoCustomOutcome[]): DemoCustomOutcome[] {
+  const kept = new Map(before.map((o) => [o.id, o.label]))
+  const out: DemoCustomOutcome[] = []
+  for (const id of ids) {
+    if (out.some((o) => o.id === id)) continue
+    const label = current.get(id) ?? kept.get(id)
+    if (label !== undefined) out.push({ id, label })
+    if (out.length >= DEMO_CUSTOM_OUTCOMES_PER_DEMO_MAX) break
+  }
+  return out
+}
+
 export const DEMO_LABEL_MAX = 200
 export const DEMO_ROLE_GROUP_MAX = 100
 export const DEMO_ROLES_MAX = 300
 export const DEMO_PAINS_MAX = 500
+export const DEMO_OUTCOMES_MAX = 500
 
 const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' })
 

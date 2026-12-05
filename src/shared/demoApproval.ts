@@ -11,7 +11,7 @@
 //   its creator, an App Admin or a Team Admin. Approved content keeps the
 //   Playbooks rules it always had (anyone with the page can change it).
 
-export const APPROVAL_KINDS = ['steps', 'discovery', 'objections', 'competitors', 'rescue', 'roles', 'pains'] as const
+export const APPROVAL_KINDS = ['steps', 'discovery', 'objections', 'competitors', 'rescue', 'roles', 'pains', 'outcomes'] as const
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number]
 
 export function isApprovalKind(v: unknown): v is ApprovalKind {

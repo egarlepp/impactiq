@@ -4,7 +4,7 @@
 // steps fit the meeting) is built by demoPlan.ts from the products' current
 // steps each time the demo is opened; it is never stored.
 import type { CutReason, PlanStepInput } from './demoPlan.js'
-import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoPain, DemoRole } from './demoContent.js'
+import type { DemoCompetitorCard, DemoCustomOutcome, DemoDiscoveryQuestion, DemoObjection, DemoOutcome, DemoPain, DemoRole } from './demoContent.js'
 import type { DemoStep } from './demoSteps.js'
 import type { DemoFollowUp, DemoOutcomeKey } from './demoReview.js'
 import type { DemoPerson, DemoPresenter } from './demoPeople.js'
@@ -91,6 +91,8 @@ export interface DemoSummary {
   presenters: DemoPresenter[] | null
   expectedOutcomes: ExpectedOutcomeKey[]
   expectedOutcomeOther: string
+  /** Outcomes picked from Playbooks → Outcomes (v1.537.0), kept with their wording. */
+  customOutcomes: DemoCustomOutcome[]
   notes: string
   /** What came of the demo; null until its owner reviews it. */
   outcome: DemoOutcomeKey | null
@@ -313,6 +315,8 @@ export interface DemoPlanningOptions {
   products: DemoProductOption[]
   roles: DemoRole[]
   pains: DemoPain[]
+  /** Outcomes added in Playbooks → Outcomes (v1.537.0), unapproved ones included with `approval`. */
+  outcomes: DemoOutcome[]
   /** Subtypes of the team's demo types; empty when the team has none or has Subtypes turned off. */
   subtypes: DemoSubtypeOption[]
   /**

@@ -142,7 +142,7 @@ The API is **unversioned**. Breaking changes will be communicated via the CHANGE
 
 <!-- BEGIN AUTOGEN -->
 
-Total endpoints: **714**. Source: `node scripts/gen-api-routes.mjs --write`.
+Total endpoints: **727**. Source: `node scripts/gen-api-routes.mjs --write`.
 
 ## `index.ts` (3 endpoints)
 
@@ -960,6 +960,17 @@ Total endpoints: **714**. Source: `node scripts/gen-api-routes.mjs --write`.
 | GET | `/api/demos/:id/brief` | session | Demos on, own records |
 | POST | `/api/demos/:id/brief` | session | Demos on, caller's own data |
 
+## `routes/demoContentAdd.ts` (6 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| POST | `/api/demos/content/discovery-questions` | session | Demos on, team scope, own records |
+| DELETE | `/api/demos/content/discovery-questions/:id` | session | Demos on, canDeleteContent(), own records |
+| POST | `/api/demos/content/outcomes` | session | Demos on, team scope, own records |
+| DELETE | `/api/demos/content/outcomes/:id` | session | Demos on, canDeleteContent(), own records |
+| POST | `/api/demos/content/pains` | session | Demos on, team scope, own records |
+| DELETE | `/api/demos/content/pains/:id` | session | Demos on, canDeleteContent(), own records |
+
 ## `routes/demoLibrary.ts` (2 endpoints)
 
 | Method | Path | Auth | Also checks |
@@ -1004,7 +1015,7 @@ Total endpoints: **714**. Source: `node scripts/gen-api-routes.mjs --write`.
 | POST | `/api/demos/:id/wrapup` | session | Demos on, own records |
 | POST | `/api/demos/:id/wrapup/fill` | session | Demos on, own records |
 
-## `routes/demos.ts` (14 endpoints)
+## `routes/demos.ts` (15 endpoints)
 
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
@@ -1019,9 +1030,10 @@ Total endpoints: **714**. Source: `node scripts/gen-api-routes.mjs --write`.
 | GET | `/api/demos/:id/history` | session | Demos on, team scope, canSeeDemo() |
 | PATCH | `/api/demos/:id/review` | session | Demos on, own records, canSeeDemo() |
 | GET | `/api/demos/activity/:activityId` | session | Demos on, own records |
+| GET | `/api/demos/crm-snapshot` | session | Demos on, team scope, own records |
 | GET | `/api/demos/meetings` | session | Demos on, own records |
 | GET | `/api/demos/notes` | session | Demos on, own records |
-| GET | `/api/demos/options` | session | Demos on, team scope, own records |
+| GET | `/api/demos/options` | session | Demos on, team scope |
 
 ## `routes/effortApi.ts` (4 endpoints)
 
@@ -1067,12 +1079,13 @@ Total endpoints: **714**. Source: `node scripts/gen-api-routes.mjs --write`.
 |--------|------|------|-------------|
 | POST | `/api/webhooks/gong` | signed |  |
 
-## `routes/history.ts` (2 endpoints)
+## `routes/history.ts` (3 endpoints)
 
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
 | GET | `/api/history/by-sf` | session | rate limit, team scope |
 | GET | `/api/history/me` | session | rate limit, own records |
+| GET | `/api/history/status` | session | rate limit, caller's own data |
 
 ## `routes/index.ts` (3 endpoints)
 
@@ -1139,6 +1152,12 @@ Total endpoints: **714**. Source: `node scripts/gen-api-routes.mjs --write`.
 | POST | `/api/outlook/suggestions/:eventId/recompute` | session | own records |
 | GET | `/api/outlook/writeback-config` | session | caller's own data |
 
+## `routes/playbooks/approval.ts` (1 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| POST | `/api/playbooks/approval/:kind/:id` | playbooks | Demos on, own records, canEditContent(), canDeleteContent() |
+
 ## `routes/playbooks/demoCompetitors.ts` (6 endpoints)
 
 | Method | Path | Auth | Also checks |
@@ -1171,6 +1190,15 @@ Total endpoints: **714**. Source: `node scripts/gen-api-routes.mjs --write`.
 | PATCH | `/api/playbooks/demo-objections/:id` | playbooks | Demos on, caller's own data |
 | POST | `/api/playbooks/demo-objections/reorder` | playbooks | Demos on |
 | GET | `/api/playbooks/demo-objections/summary` | playbooks | Demos on |
+
+## `routes/playbooks/demoOutcomes.ts` (4 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| GET | `/api/playbooks/demo-outcomes` | playbooks | Demos on |
+| POST | `/api/playbooks/demo-outcomes` | playbooks | Demos on, caller's own data |
+| DELETE | `/api/playbooks/demo-outcomes/:id` | playbooks | Demos on |
+| PATCH | `/api/playbooks/demo-outcomes/:id` | playbooks | Demos on, caller's own data |
 
 ## `routes/playbooks/demoPains.ts` (4 endpoints)
 

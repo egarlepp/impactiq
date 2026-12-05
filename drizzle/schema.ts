@@ -1994,6 +1994,25 @@ export const demoPainProducts = pgTable('demo_pain_products', {
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
 }, (t) => [primaryKey({ columns: [t.painId, t.productId] })])
 
+// Outcomes (v1.537.0): what a demo is expected to lead to, beyond the built-in list
+// (EXPECTED_OUTCOME_KEYS in src/shared/demoRecord.ts). Scoped and approved like pains.
+export const demoOutcomes = pgTable('demo_outcomes', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  label: text('label').notNull(),
+  allProducts: boolean('all_products').notNull().default(true),
+  createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }).defaultNow(),
+  approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+export const demoOutcomeProducts = pgTable('demo_outcome_products', {
+  outcomeId: uuid('outcome_id').notNull().references(() => demoOutcomes.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+}, (t) => [primaryKey({ columns: [t.outcomeId, t.productId] }), index('demo_outcome_products_product_idx').on(t.productId)])
+
 // Documentation Sources (v1.508.0, src/shared/docSources.ts): a GitHub
 // repository of product documentation copied into doc_pages and cut into
 // searchable sections (doc_chunks). Scoped like Rescue Me answers: every
@@ -2084,6 +2103,8 @@ export const demos = pgTable('demos', {
   presenters: jsonb('presenters'),
   expectedOutcomes: text('expected_outcomes').array().notNull().default([]),
   expectedOutcomeOther: text('expected_outcome_other').notNull().default(''),
+  // v1.537.0: outcomes picked from Playbooks → Outcomes, kept with their wording (a deleted outcome still reads).
+  customOutcomes: jsonb('custom_outcomes').$type<{ id: string; label: string }[]>().notNull().default([]),
   notes: text('notes').notNull().default(''),
   // What came of the demo, written by its owner after the meeting (v1.495.0, src/shared/demoReview.ts).
   outcome: text('outcome'),
@@ -2194,6 +2215,8 @@ export const demoTemplates = pgTable('demo_templates', {
   roles: text('roles').array().notNull().default([]),
   expectedOutcomes: text('expected_outcomes').array().notNull().default([]),
   expectedOutcomeOther: text('expected_outcome_other').notNull().default(''),
+  // v1.537.0: outcomes picked from Playbooks → Outcomes, kept with their wording (a deleted outcome still reads).
+  customOutcomes: jsonb('custom_outcomes').$type<{ id: string; label: string }[]>().notNull().default([]),
   notes: text('notes').notNull().default(''),
   // A Subtype by name only (v1.501.0): applying the template picks the team's Subtype of that name.
   subtypeName: text('subtype_name'),
