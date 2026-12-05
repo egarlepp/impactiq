@@ -382,7 +382,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
         : `${[...new Map(shownPresenters.map((p) => [presenterKey(p), presenterName(p)])).values()].join(', ')} · ${t('demos.plan_page.summary_presenters_covered', { covered: productsCovered, total: productIds.length })}`,
     notes: notes.trim() ? notes.trim().slice(0, 80) : noteIds.length > 0 ? t('demos.plan_page.summary_notes_attached', { count: noteIds.length }) : t('demos.plan_page.summary_nothing'),
   }
-  const phaseSummary = { setup: `${summaries.meeting} · ${productText || t('demos.plan_page.summary_no_products')}`, audience: `${summaries.people} · ${summaries.discovery}`, shape: `${summaries.pain} · ${summaries.presenters}` }
+  const phaseSummary = { setup: `${summaries.meeting} · ${productText || t('demos.plan_page.summary_no_products')}`, audience: `${summaries.people} · ${summaries.presenters} · ${summaries.discovery}`, shape: summaries.pain }
 
   function pickStep(step: DemoPlanSectionKey) {
     open.open([`phase:${phaseOf(step)}`, `step:${step}`])

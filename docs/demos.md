@@ -951,7 +951,7 @@ Eric's option D2 (design canvas in the project's Demos thread). The form (`compo
 from `components/demos/plan/`:
 
 - **Layout.** A deal bar (`PlanDealBar`) on top, the numbered steps (`PlanStepper`) in three phases (Set up: Meeting,
-  Products; Audience: Who is on the call, Quick discovery; Shape the demo: Pain and outcome, Presenters (v1.534), Notes), then three columns:
+  Products; Audience: Who is on the call, Presenters (v1.534, moved here in v1.537.2), Quick discovery; Shape the demo: Pain and outcome, Notes), then three columns:
   the activity the demo is planned from (`PlanActivityPanel`) with the template bar, the phases with their step cards,
   and Demo focus plus Ready to save (`PlanFocus`, `PlanReady`). The run timeline (`PlanTimeline`) is at the bottom.
 - **Collapse and expand** follow `admin/FormSection.tsx` (chevron, summary while closed, status pill, dashed line);
@@ -993,7 +993,7 @@ from `components/demos/plan/`:
   outside person stays a customer. Other outside domains are partners. "Move to…" moves anyone between the three.
   Partners are `demos.partner_people` (migration 0214, same shape as `internal_people`) and go on the activity flagged
   `addedInImpactIQ`, like our side, so they are never invited or emailed.
-- **Presenters** is step 6 of Shape The Demo (Notes is 7). `demos.presenters` is null until changed: the owner presents
+- **Presenters** is step 4, in Audience after Who is on the call (v1.537.2; it was step 6 of Shape The Demo in v1.534). `demos.presenters` is null until changed: the owner presents
   every product. Once changed it is `{ productId, kind: owner | internal | partner, name }[]`, cleaned on the server
   against the demo's products and people (`cleanPresenters()`); read it through `effectivePresenters()`. The owner starts
   on every product only when on the call (`ownerOnCall()`), and can take themselves off. A product nobody presents gets
