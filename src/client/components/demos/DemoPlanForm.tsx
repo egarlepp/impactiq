@@ -27,6 +27,7 @@ import { PlanCard, PlanPhase, PlanToolbar, THEME_TEXT, usePlanOpen, type PlanSte
 import { PHASE_ICON, PLAN_PHASES, PLAN_STEP_ORDER, PlanStepper, phaseOf } from './plan/PlanStepper.js'
 import { PlanDealBar, type PlanDealInfo } from './plan/PlanDealBar.js'
 import { PlanActivityPanel } from './plan/PlanActivityPanel.js'
+import { PlanActivityEdit } from './plan/PlanActivityEdit.js'
 import { PlanTimeline } from './plan/PlanTimeline.js'
 import { PlanFocus, PlanReady } from './plan/PlanFocus.js'
 import { PlanDiscovery } from './plan/PlanDiscovery.js'
@@ -100,7 +101,7 @@ export function DemoPlanForm({ teamId, demo, activity: activityProp, fromMeeting
   return <PlanForm teamId={teamId} demo={demo} activity={loaded.link} isNew={!demo} fromMeeting={fromMeeting} templateId={templateId ?? null} />
 }
 
-function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
+function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, templateId }: {
   teamId: string
   demo: (DemoSummary & { attachedNotes?: DemoNoteRef[] }) | undefined
   activity: DemoActivityLink | null
@@ -111,7 +112,12 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
   const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
+  // The activity the demo is planned from. The edit icon on its card changes the activity in a drawer on this page,
+  // so the plan being filled in stays as it is; after a save the card is read again (v1.539.0).
+  const [activity, setActivity] = useState<DemoActivityLink | null>(activityProp)
   const details = activity?.details ?? null
+  const initialDetails = activityProp?.details ?? null
+  const [editingActivity, setEditingActivity] = useState(false)
   const fromActivity = !!activity || !!demo?.activityId
   // Opened from a meeting suggested on the Activities page: what its card showed.
   const meetingContext = isNew && !activity ? fromMeeting?.context ?? null : null
@@ -174,13 +180,13 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
       if (!res.data) { setLoadError(res.error ?? 'errors.network'); return }
       setOptions(res.data)
       // A new demo from an activity starts with the activity's products that can be demoed.
-      if (isNew && details) {
+      if (isNew && initialDetails) {
         const offered = new Set(res.data.products.map((p) => p.id))
-        setProductIds((ids) => (ids.length > 0 ? ids : details.products.map((p) => p.id).filter((id) => offered.has(id)).slice(0, MAX_DEMO_PRODUCTS)))
+        setProductIds((ids) => (ids.length > 0 ? ids : initialDetails.products.map((p) => p.id).filter((id) => offered.has(id)).slice(0, MAX_DEMO_PRODUCTS)))
       }
     })
     return () => { cancelled = true }
-  }, [teamId, isNew, details])
+  }, [teamId, isNew, initialDetails])
 
   // The meeting's suggested record: Stage, Forecast, Amount and Close as ImpactIQ last stored them.
   useEffect(() => {
@@ -541,7 +547,26 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)_minmax(15rem,1fr)]">
         <div className="flex min-w-0 flex-col gap-3">
-          {details && activity && <PlanActivityPanel title={activity.title} details={details} />}
+          {details && activity && (
+            <PlanActivityPanel
+              title={activity.title}
+              details={details}
+              onEdit={() => setEditingActivity(true)}
+            />
+          )}
+          {editingActivity && activity && (
+            <PlanActivityEdit
+              activityId={activity.activityId}
+              teamId={activity.teamId}
+              start={activity.scheduledStart}
+              onClose={() => setEditingActivity(false)}
+              onSaved={() => {
+                void api.get<DemoActivityLink>(`/api/demos/activity/${encodeURIComponent(activity.activityId)}`).then((res) => {
+                  if (res.data) setActivity(res.data)
+                })
+              }}
+            />
+          )}
           {meetingDetails && fromMeeting && <PlanActivityPanel kind="meeting" title={fromMeeting.title ?? t('demos.meeting.private')} details={meetingDetails} />}
           {!details && !meetingDetails && !demo?.activityId && (
             <section className={cn(CARD, 'flex flex-col gap-1.5')}>

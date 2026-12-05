@@ -15,6 +15,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.539.0',
+    date: '2026-12-05',
+    highlights: [
+      { category: 'feature', text: 'Plan a Demo: an edit icon on the activity card opens the activity to edit on the same page, so the plan you are filling in stays as it is' },
+    ],
+  },
+  {
     version: '1.538.0',
     date: '2026-12-05',
     highlights: [
