@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  discoveryStepFlags,
+  discoveryStepFlags, readPlanReturnTo,
   cleanDiscoveryAnswers, demoCompanyName, isInternalEmail, keepAddedFlags, newPlanPersonRow, peopleWithoutRole,
   planPeopleBody, planPeopleRows, readAttendees, timelinePartsFor, withAddedAttendees, type DemoInvitee,
 } from './demoPlanPage.js'
@@ -110,5 +110,19 @@ describe('discoveryStepFlags', () => {
   })
   it('lets a stressed step win over an open question', () => {
     expect(discoveryStepFlags(steps, questions, { q2: 'Team' }).get('s2')).toBe('stress')
+  })
+})
+
+describe('readPlanReturnTo', () => {
+  it('takes the Activities page with its week', () => {
+    expect(readPlanReturnTo({ returnTo: '/' })).toBe('/')
+    expect(readPlanReturnTo({ returnTo: '/activities?startDate=2026-12-01' })).toBe('/activities?startDate=2026-12-01')
+  })
+  it('refuses anything else', () => {
+    expect(readPlanReturnTo(null)).toBeNull()
+    expect(readPlanReturnTo({ returnTo: '//evil.example' })).toBeNull()
+    expect(readPlanReturnTo({ returnTo: 'https://evil.example/' })).toBeNull()
+    expect(readPlanReturnTo({ returnTo: '/admin' })).toBeNull()
+    expect(readPlanReturnTo({ returnTo: 42 })).toBeNull()
   })
 })

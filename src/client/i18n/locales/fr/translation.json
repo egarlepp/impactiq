@@ -7411,7 +7411,13 @@
       "timeline_caption_people": "En surbrillance : l'ouverture, où vous rencontrez les participants",
       "timeline_caption_discovery": "En surbrillance : les minutes réservées à la découverte, et les étapes que vos réponses mettent en avant (★) ou décident encore (?)",
       "timeline_caption_pain": "En surbrillance : l'ouverture et la conclusion, où le problème et le résultat sont repris",
-      "timeline_caption_notes": "Les notes sont pour vous ; elles ne changent pas le déroulé"
+      "timeline_caption_notes": "Les notes sont pour vous ; elles ne changent pas le déroulé",
+      "back_to_activities": "Retour aux activités",
+      "back_to_demos": "Retour aux démos",
+      "back_to_demo": "Retour à la démo",
+      "deal_none_activity": "Aucune opportunité ni aucun compte {{crm}} n'est lié à cette activité. Liez-en un dans l'activité pour voir ici son étape et sa prévision.",
+      "deal_none_meeting": "Aucun enregistrement {{crm}} n'est encore suggéré pour cette réunion.",
+      "deal_none_form": "Choisissez pour qui est la démo dans Mise en place pour voir l'affaire ici."
     }
   }
 }

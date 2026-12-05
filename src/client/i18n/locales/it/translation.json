@@ -7411,7 +7411,13 @@
       "timeline_caption_people": "Evidenziato: l'apertura, dove incontri le persone in chiamata",
       "timeline_caption_discovery": "Evidenziato: i minuti riservati alla discovery e i passaggi che le tue risposte mettono in risalto (★) o decidono ancora (?)",
       "timeline_caption_pain": "Evidenziato: apertura e chiusura, dove si riprendono problema e risultato",
-      "timeline_caption_notes": "Le note sono per te; non cambiano la scaletta"
+      "timeline_caption_notes": "Le note sono per te; non cambiano la scaletta",
+      "back_to_activities": "Torna alle attività",
+      "back_to_demos": "Torna alle demo",
+      "back_to_demo": "Torna alla demo",
+      "deal_none_activity": "A questa attività non è collegata alcuna opportunità o account {{crm}}. Collegane una nell'attività per vedere qui fase e previsione.",
+      "deal_none_meeting": "Per questa riunione non è ancora suggerito alcun record {{crm}}.",
+      "deal_none_form": "Scegli per chi è la demo in Impostazione per vedere qui la trattativa."
     }
   }
 }

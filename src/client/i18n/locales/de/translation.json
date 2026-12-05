@@ -7411,7 +7411,13 @@
       "timeline_caption_people": "Hervorgehoben: der Einstieg, in dem Sie die Personen im Call kennenlernen",
       "timeline_caption_discovery": "Hervorgehoben: die Minuten für Discovery und die Schritte, die Ihre Antworten betonen (★) oder noch entscheiden (?)",
       "timeline_caption_pain": "Hervorgehoben: Einstieg und Abschluss, in denen Schmerzpunkt und Ergebnis aufgegriffen werden",
-      "timeline_caption_notes": "Notizen sind für Sie; sie ändern den Ablauf nicht"
+      "timeline_caption_notes": "Notizen sind für Sie; sie ändern den Ablauf nicht",
+      "back_to_activities": "Zurück zu Aktivitäten",
+      "back_to_demos": "Zurück zu Demos",
+      "back_to_demo": "Zurück zur Demo",
+      "deal_none_activity": "Mit dieser Aktivität ist keine {{crm}}-Opportunity und kein Account verknüpft. Verknüpfen Sie einen in der Aktivität, um Phase und Forecast hier zu sehen.",
+      "deal_none_meeting": "Für dieses Meeting ist noch kein {{crm}}-Datensatz vorgeschlagen.",
+      "deal_none_form": "Wählen Sie unter Einrichten, für wen die Demo ist, um den Deal hier zu sehen."
     }
   }
 }

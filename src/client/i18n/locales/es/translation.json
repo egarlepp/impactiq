@@ -7411,7 +7411,13 @@
       "timeline_caption_people": "Resaltado: la apertura, donde conoce a las personas de la llamada",
       "timeline_caption_discovery": "Resaltado: los minutos reservados para el descubrimiento y los pasos que tus respuestas destacan (★) o aún deciden (?)",
       "timeline_caption_pain": "Resaltado: la apertura y el cierre, donde se retoman el problema y el resultado",
-      "timeline_caption_notes": "Las notas son para usted; no cambian el desarrollo"
+      "timeline_caption_notes": "Las notas son para usted; no cambian el desarrollo",
+      "back_to_activities": "Volver a Actividades",
+      "back_to_demos": "Volver a Demos",
+      "back_to_demo": "Volver a la demo",
+      "deal_none_activity": "Esta actividad no tiene ninguna oportunidad ni cuenta de {{crm}} vinculada. Vincula una en la actividad para ver aquí su etapa y su previsión.",
+      "deal_none_meeting": "Aún no hay ningún registro de {{crm}} sugerido para esta reunión.",
+      "deal_none_form": "Elige para quién es la demo en Preparación para ver el trato aquí."
     }
   }
 }

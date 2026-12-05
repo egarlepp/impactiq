@@ -7411,7 +7411,13 @@
       "timeline_caption_people": "Highlighted: the opening, where you meet the people on the call",
       "timeline_caption_discovery": "Highlighted: the minutes kept for discovery, and the steps your answers stress (★) or still decide (?)",
       "timeline_caption_pain": "Highlighted: the opening and closing, where the pain and outcome are tied off",
-      "timeline_caption_notes": "Notes are for you; they don't change the run"
+      "timeline_caption_notes": "Notes are for you; they don't change the run",
+      "back_to_activities": "Back to Activities",
+      "back_to_demos": "Back to Demos",
+      "back_to_demo": "Back to the demo",
+      "deal_none_activity": "No {{crm}} Opportunity or Account is linked to this activity. Link one on the activity to see its Stage and Forecast here.",
+      "deal_none_meeting": "No {{crm}} record is suggested for this meeting yet.",
+      "deal_none_form": "Pick who the demo is for under Set Up to see the deal here."
     }
   }
 }

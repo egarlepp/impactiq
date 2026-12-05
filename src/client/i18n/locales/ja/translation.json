@@ -7411,7 +7411,13 @@
       "timeline_caption_people": "強調表示: 通話の参加者と顔を合わせるオープニング",
       "timeline_caption_discovery": "強調表示：ディスカバリー用の時間と、回答が重視する (★) またはまだ決める (?) ステップ",
       "timeline_caption_pain": "強調表示: 課題と成果に触れるオープニングとクロージング",
-      "timeline_caption_notes": "メモはあなた用です。進行は変わりません"
+      "timeline_caption_notes": "メモはあなた用です。進行は変わりません",
+      "back_to_activities": "アクティビティに戻る",
+      "back_to_demos": "デモに戻る",
+      "back_to_demo": "デモに戻る",
+      "deal_none_activity": "このアクティビティには {{crm}} の商談や取引先がリンクされていません。アクティビティでリンクすると、ここにフェーズと売上予測が表示されます。",
+      "deal_none_meeting": "この会議にはまだ {{crm}} のレコードが提案されていません。",
+      "deal_none_form": "準備でデモの対象を選ぶと、ここに案件が表示されます。"
     }
   }
 }

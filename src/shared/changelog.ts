@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.532.1',
+    date: '2026-12-05',
+    highlights: [
+      { category: 'improvement', text: 'Plan a Demo: Back is a bold arrow beside the steps, and its tooltip says where it goes. From Activities it takes you back to the week you were on; otherwise to Demos.' },
+      { category: 'improvement', text: 'Plan a Demo: the deal bar is always shown. When no Opportunity or Account is linked, it says so instead of disappearing.' },
+    ],
+  },
+  {
     version: '1.532.0',
     date: '2026-12-04',
     highlights: [

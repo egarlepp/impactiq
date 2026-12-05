@@ -27,9 +27,25 @@ const LABEL = 'text-[11px] font-medium text-gray-500 dark:text-gray-400'
 
 // `leading` (the page's Back link) sits first, before the company, so the page
 // spends no row of its own on it.
-export function PlanDealBar({ deal, leading }: { deal: PlanDealInfo; leading?: ReactNode }) {
+export function PlanDealBar({ deal, leading, emptyText }: {
+  deal: PlanDealInfo | null
+  leading?: ReactNode
+  /** v1.532.1: the bar is always shown; with no record this says why it is empty. */
+  emptyText?: string
+}) {
   const { t, i18n } = useTranslation()
   const crmCtx = useCrmLabelContext()
+  if (!deal) {
+    return (
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-dashed border-gray-300 bg-white px-4 py-2.5 shadow-sm dark:border-gray-600 dark:bg-gray-800">
+        {leading}
+        <span className="flex min-w-0 items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
+          <Building2 className={`h-4 w-4 shrink-0 ${THEME_TEXT}`} />
+          <span>{emptyText}</span>
+        </span>
+      </div>
+    )
+  }
   const isOpp = deal.recordType === 'Opportunity'
   const sourceText = t(deal.source === 'activity' ? 'demos.plan_page.deal_source_activity' : 'demos.plan_page.deal_source_demo')
   const close = deal.closeDate ? new Date(`${deal.closeDate}T12:00:00`) : null
