@@ -165,6 +165,22 @@ describe('what a demo keeps', () => {
   })
 })
 
+describe('what a Demo Template keeps (v1.538.0)', () => {
+  it('stores the added questions, without repeats, and replaces them on a change', async () => {
+    const q = (await call<DemoDiscoveryQuestion>('rep', 'POST', '/content/discovery-questions', question('Asked from a template?'))).json.data
+    const made = await call<{ id: string; discoveryAdded: string[] }>('rep', 'POST', '/templates', { scope: 'personal', name: 'With my question', productIds: [productId], discoveryAdded: [q.id, q.id] })
+    expect(made.status).toBe(201)
+    expect(made.json.data.discoveryAdded).toEqual([q.id])
+    const listed = await call<{ id: string; discoveryAdded: string[] }[]>('rep', 'GET', `/templates?teamId=${teamId}`)
+    expect(listed.json.data.find((x) => x.id === made.json.data.id)!.discoveryAdded).toEqual([q.id])
+    const renamed = await call<{ discoveryAdded: string[] }>('rep', 'PATCH', `/templates/${made.json.data.id}`, { name: 'Renamed' })
+    expect(renamed.json.data.discoveryAdded).toEqual([q.id])
+    const cleared = await call<{ discoveryAdded: string[] }>('rep', 'PATCH', `/templates/${made.json.data.id}`, { discoveryAdded: [] })
+    expect(cleared.json.data.discoveryAdded).toEqual([])
+    expect((await call('rep', 'POST', '/templates', { scope: 'personal', name: 'Bad id', discoveryAdded: ['nope'] })).status).toBe(400)
+  })
+})
+
 describe('adding a pain from Plan a Demo', () => {
   it('saves it for the picked products, unapproved for a contributor', async () => {
     const res = await call<DemoPain>('rep', 'POST', '/content/pains', { teamId, label: 'Audits take weeks', productIds: [productId] })

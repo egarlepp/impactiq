@@ -2217,6 +2217,8 @@ export const demoTemplates = pgTable('demo_templates', {
   expectedOutcomeOther: text('expected_outcome_other').notNull().default(''),
   // v1.537.0: outcomes picked from Playbooks → Outcomes, kept with their wording (a deleted outcome still reads).
   customOutcomes: jsonb('custom_outcomes').$type<{ id: string; label: string }[]>().notNull().default([]),
+  // v1.538.0: the questions waiting for approval that the demo it was saved from asked (ids, like demos.discovery_added).
+  discoveryAdded: jsonb('discovery_added').$type<string[]>().notNull().default([]),
   notes: text('notes').notNull().default(''),
   // A Subtype by name only (v1.501.0): applying the template picks the team's Subtype of that name.
   subtypeName: text('subtype_name'),

@@ -65,4 +65,11 @@ describe('demoTemplateChoices and added outcomes (v1.537.0)', () => {
     expect(demoTemplateChoices(withOutcomes, ['a'], [], 4, undefined, [], outcomes).customOutcomeIds).toEqual(['every', 'for-a'])
     expect(demoTemplateChoices(template, ['a'], [], 4).customOutcomeIds).toEqual([])
   })
+
+  it('keeps the added questions that still exist for the products that remain', () => {
+    const questions = [{ id: 'q-a', productId: 'a' }, { id: 'q-b', productId: 'b' }]
+    const withQuestions = { ...template, discoveryAdded: ['q-a', 'q-b', 'q-gone'] }
+    expect(demoTemplateChoices(withQuestions, ['a'], [], 4, undefined, [], [], questions).discoveryAdded).toEqual(['q-a'])
+    expect(demoTemplateChoices(template, ['a'], [], 4).discoveryAdded).toEqual([])
+  })
 })

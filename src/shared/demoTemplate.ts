@@ -31,6 +31,8 @@ export interface DemoTemplate {
   expectedOutcomes: ExpectedOutcomeKey[]
   expectedOutcomeOther: string
   customOutcomes: DemoCustomOutcome[]
+  /** Questions still waiting for approval that the template asks: ids, like a demo's discoveryAdded (v1.538.0). */
+  discoveryAdded: string[]
   notes: string
   /** A Subtype by name: each team has its own Subtypes, so applying picks the team's one of that name. */
   subtypeName: string | null
@@ -49,6 +51,8 @@ export interface DemoTemplateChoices {
   expectedOutcomeOther: string
   /** The template's added outcomes that still apply to the products that remain. */
   customOutcomeIds: string[]
+  /** The template's added questions that still exist for the products that remain. */
+  discoveryAdded: string[]
   notes: string
   /** The team's Subtype of the template's name; null when the template names none or the team has no such Subtype. */
   subtypeId: string | null
@@ -62,22 +66,25 @@ export interface DemoTemplateChoices {
  * to the products that remain is dropped. keepMinutes is the meeting length
  * to keep instead of the template's (a demo planned from a meeting keeps the
  * meeting's own length). subtypes are the team's own: the template's Subtype
- * is matched to them by name.
+ * is matched to them by name. questions are the team's discovery questions:
+ * an added question is kept only while it exists for a product that remains.
  */
 export function demoTemplateChoices(
-  template: Pick<DemoTemplate, 'products' | 'meetingMinutes' | 'painId' | 'roles' | 'expectedOutcomes' | 'expectedOutcomeOther' | 'notes'> & { subtypeName?: string | null; customOutcomes?: readonly DemoCustomOutcome[] },
+  template: Pick<DemoTemplate, 'products' | 'meetingMinutes' | 'painId' | 'roles' | 'expectedOutcomes' | 'expectedOutcomeOther' | 'notes'> & { subtypeName?: string | null; customOutcomes?: readonly DemoCustomOutcome[]; discoveryAdded?: readonly string[] },
   plannableProductIds: readonly string[],
   pains: readonly DemoPain[],
   maxProducts: number,
   keepMinutes?: number | null,
   subtypes: readonly Pick<DemoSubtypeOption, 'id' | 'name'>[] = [],
   outcomes: readonly DemoOutcome[] = [],
+  questions: readonly { id: string; productId: string }[] = [],
 ): DemoTemplateChoices {
   const usable = template.products.filter((p) => plannableProductIds.includes(p.id))
   const productIds = usable.slice(0, maxProducts).map((p) => p.id)
   const skippedProducts = template.products.filter((p) => !productIds.includes(p.id)).map((p) => p.name)
   const painOk = template.painId !== null && painsForProducts([...pains], productIds).some((p) => p.id === template.painId)
   const offered = new Set(painsForProducts([...outcomes], productIds).map((o) => o.id))
+  const askable = new Set(questions.filter((q) => productIds.includes(q.productId)).map((q) => q.id))
   return {
     productIds,
     meetingMinutes: keepMinutes !== undefined ? keepMinutes : template.meetingMinutes,
@@ -86,6 +93,7 @@ export function demoTemplateChoices(
     expectedOutcomes: [...template.expectedOutcomes],
     expectedOutcomeOther: template.expectedOutcomes.includes('other') ? template.expectedOutcomeOther : '',
     customOutcomeIds: (template.customOutcomes ?? []).map((o) => o.id).filter((id) => offered.has(id)),
+    discoveryAdded: (template.discoveryAdded ?? []).filter((id) => askable.has(id)),
     notes: template.notes,
     subtypeId: demoSubtypeByName(subtypes, template.subtypeName)?.id ?? null,
     skippedProducts,

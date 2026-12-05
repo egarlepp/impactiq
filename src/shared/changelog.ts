@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.538.0',
+    date: '2026-12-05',
+    highlights: [
+      { category: 'feature', text: 'Demo Templates keep the discovery questions you added to the demo. Save as Template stores them, and a demo started from the template asks them too' },
+      { category: 'improvement', text: 'A question deleted since, or one for a product the demo no longer has, is left out when the template is applied' },
+    ],
+  },
+  {
     version: '1.537.2',
     date: '2026-12-05',
     highlights: [
