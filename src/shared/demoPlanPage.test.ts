@@ -3,6 +3,8 @@ import {
   discoveryStepFlags, readPlanReturnTo,
   cleanDiscoveryAnswers, demoCompanyName, isInternalEmail, keepAddedFlags, newPlanPersonRow, peopleWithoutRole,
   planPeopleBody, planPeopleRows, readAttendees, timelinePartsFor, withAddedAttendees, type DemoInvitee,
+  domainMatchesCompany, domainOrgLabel, initialPresenters, movePlanPersonRow, outsideDomainSides, ownerOnCall, planPresentersBody,
+  presenterOptions,
 } from './demoPlanPage.js'
 
 const Q1 = '11111111-1111-4111-8111-111111111111'
@@ -72,6 +74,7 @@ describe('Plan a Demo helpers', () => {
         { name: 'Priya Raman', role: 'Champion', email: 'priya@initech.example' },
         { name: 'Tom Becker', role: 'Champion' },
       ],
+      partnerPeople: [],
       internalPeople: [{ name: 'Sam Ortiz', role: 'SE', email: 'sam@example.com' }],
     })
   })
@@ -124,5 +127,98 @@ describe('readPlanReturnTo', () => {
     expect(readPlanReturnTo({ returnTo: 'https://evil.example/' })).toBeNull()
     expect(readPlanReturnTo({ returnTo: '/admin' })).toBeNull()
     expect(readPlanReturnTo({ returnTo: 42 })).toBeNull()
+  })
+})
+
+describe('partners (v1.534.0)', () => {
+  it('reads the organization out of a domain', () => {
+    expect(domainOrgLabel('acme.com')).toBe('acme')
+    expect(domainOrgLabel('mail.acme.co.uk')).toBe('acme')
+    expect(domainOrgLabel('northbridge-it.example')).toBe('northbridge-it')
+  })
+
+  it('matches a domain to the company name or a short form of it', () => {
+    expect(domainMatchesCompany('acme.com', 'ACME Corp')).toBe(true)
+    expect(domainMatchesCompany('acmecorp.com', 'ACME Corp')).toBe(true)
+    expect(domainMatchesCompany('acme.co.uk', 'Acme Corporation Ltd')).toBe(true)
+    expect(domainMatchesCompany('ibm.com', 'International Business Machines')).toBe(true)
+    expect(domainMatchesCompany('globex-systems.com', 'Globex')).toBe(true)
+    expect(domainMatchesCompany('northbridge-it.example', 'ACME Corp')).toBe(false)
+    expect(domainMatchesCompany('chpartners.com', 'HP Inc')).toBe(false)
+    expect(domainMatchesCompany('acme.com', null)).toBe(false)
+  })
+
+  it('puts the company domain on the customer side and other outside domains under partners', () => {
+    const sides = outsideDomainSides(['a@acme.com', 'b@acme.com', 'c@northbridge-it.example'], 'ACME Corp')
+    expect(Object.fromEntries(sides)).toEqual({ 'acme.com': 'customer', 'northbridge-it.example': 'partner' })
+  })
+
+  it('falls back to the domain with the most people, and to all customers on a tie', () => {
+    expect(Object.fromEntries(outsideDomainSides(['a@example.com', 'b@example.com', 'c@northbridge-it.example'], 'ACME Corp')))
+      .toEqual({ 'example.com': 'customer', 'northbridge-it.example': 'partner' })
+    expect(Object.fromEntries(outsideDomainSides(['a@one.example', 'b@two.example'], null)))
+      .toEqual({ 'one.example': 'customer', 'two.example': 'customer' })
+  })
+
+  it('sorts invitees into customer, partner and ours, keeping saved partners', () => {
+    const invitees: DemoInvitee[] = [
+      { name: 'Marcus Chen', email: 'marcus@acme.com', internal: false, addedInImpactIQ: false },
+      { name: 'Lena Ortiz', email: 'lena@northbridge-it.example', internal: false, addedInImpactIQ: false },
+      { name: 'Sam Rivera', email: 'sam@yourco.example', internal: true, addedInImpactIQ: false },
+      { name: 'Nobody Mailed', email: null, internal: false, addedInImpactIQ: false },
+    ]
+    const rows = planPeopleRows({ customer: [], partner: [{ name: 'Kai Lund', role: 'Integrator' }], internal: [] }, invitees, 'ACME Corp')
+    expect(rows.map((r) => [r.name, r.side])).toEqual([
+      ['Kai Lund', 'partner'], ['Marcus Chen', 'customer'], ['Lena Ortiz', 'partner'], ['Sam Rivera', 'internal'], ['Nobody Mailed', 'customer'],
+    ])
+    const body = planPeopleBody(rows, [])
+    expect(body.partnerPeople).toEqual([{ name: 'Kai Lund', role: 'Integrator' }, { name: 'Lena Ortiz', role: '', email: 'lena@northbridge-it.example' }])
+    const moved = movePlanPersonRow(rows[1]!, 'partner')
+    expect([moved.side, moved.role, moved.key]).toEqual(['partner', '', 'partner:e:marcus@acme.com'])
+  })
+})
+
+describe('presenters (v1.534.0)', () => {
+  const you = { name: 'Eric Example', email: 'eric@yourco.example' }
+  const rows = [
+    newPlanPersonRow('internal', 'Eric Example', 'eric@yourco.example'),
+    newPlanPersonRow('internal', 'Sam Rivera', 'sam@yourco.example'),
+    newPlanPersonRow('partner', 'Lena Ortiz', 'lena@northbridge-it.example'),
+    newPlanPersonRow('customer', 'Marcus Chen', 'marcus@acme.com', 'CISO'),
+  ]
+
+  it('offers you, our side without you, and the partners; never the customer', () => {
+    expect(presenterOptions(rows, you).map((o) => o.key)).toEqual(['owner', 'internal:sam rivera', 'partner:lena ortiz'])
+  })
+
+  it('knows when you are on the call', () => {
+    const invite: DemoInvitee[] = [{ name: 'Eric Example', email: 'ERIC@yourco.example', internal: true, addedInImpactIQ: false }]
+    expect(ownerOnCall(you, invite, null)).toBe(true)
+    expect(ownerOnCall(you, [], null)).toBe(true)
+    const other: DemoInvitee[] = [{ name: 'Sam Rivera', email: 'sam@yourco.example', internal: true, addedInImpactIQ: false }]
+    expect(ownerOnCall(you, other, null)).toBe(false)
+    expect(ownerOnCall(you, other, 'Eric Example')).toBe(true)
+  })
+
+  it('starts you on every product when you are on the call, and keeps saved presenters as they are', () => {
+    expect(initialPresenters(null, ['p1', 'p2'], true)).toEqual([{ productId: 'p1', kind: 'owner', name: '' }, { productId: 'p2', kind: 'owner', name: '' }])
+    expect(initialPresenters(null, ['p1'], false)).toEqual([])
+    expect(initialPresenters([], ['p1'], true)).toEqual([])
+  })
+
+  it('saves presenters only for products and people still on the plan', () => {
+    const options = presenterOptions(rows, you)
+    expect(planPresentersBody([
+      { productId: 'p1', kind: 'owner', name: '' },
+      { productId: 'p1', kind: 'owner', name: '' },
+      { productId: 'p1', kind: 'internal', name: 'SAM RIVERA' },
+      { productId: 'p2', kind: 'partner', name: 'Lena Ortiz' },
+      { productId: 'gone', kind: 'owner', name: '' },
+      { productId: 'p2', kind: 'internal', name: 'Marcus Chen' },
+    ], ['p1', 'p2'], options)).toEqual([
+      { productId: 'p1', kind: 'owner', name: '' },
+      { productId: 'p1', kind: 'internal', name: 'Sam Rivera' },
+      { productId: 'p2', kind: 'partner', name: 'Lena Ortiz' },
+    ])
   })
 })

@@ -891,7 +891,7 @@ Eric's option D2 (design canvas in the project's Demos thread). The form (`compo
 from `components/demos/plan/`:
 
 - **Layout.** A deal bar (`PlanDealBar`) on top, the numbered steps (`PlanStepper`) in three phases (Set up: Meeting,
-  Products; Audience: Who is on the call, Quick discovery; Shape the demo: Pain and outcome, Notes), then three columns:
+  Products; Audience: Who is on the call, Quick discovery; Shape the demo: Pain and outcome, Presenters (v1.534), Notes), then three columns:
   the activity the demo is planned from (`PlanActivityPanel`) with the template bar, the phases with their step cards,
   and Demo focus plus Ready to save (`PlanFocus`, `PlanReady`). The run timeline (`PlanTimeline`) is at the bottom.
 - **Collapse and expand** follow `admin/FormSection.tsx` (chevron, summary while closed, status pill, dashed line);
@@ -924,6 +924,22 @@ from `components/demos/plan/`:
 - Run timeline marks (`discoveryStepFlags()`): ★ on a step whose title shares a word of 5+ letters with the picked answer's impact text, ? on a step an unanswered question of the same product could change, X on a step cut for time. Opening Quick discovery lights the marked steps. Plain word matching, no AI call.
 - Back is an icon at the start of the deal bar. From the Activities page it returns to that week (`returnTo`, checked by `readPlanReturnTo()`: Activities paths only); else to the demo or Demos. The deal bar always shows. With nothing linked and no activity, its company and deal slots are "Pick a company" / "Pick a deal" buttons (the Log Activity search, opened on Accounts or Opportunities) and Stage, Forecast, Amount and Close read "—". From an activity with no record they read "—": link the record on the activity.
 - Demo Data: customer meetings carry the suggested record (`suggestedCrmColumns()`), and upcoming sample demos keep an open Opportunity's snapshot (`demoRecordDeals()`).
+
+### Partners and Presenters (v1.534.0)
+
+- **Who is on the call** has three sections: Customer side, Partners, Our side. Outside invitees are split by
+  `outsideDomainSides()`: the domain that carries the company's name (joined name, acronym or a 4+ letter word, after
+  dropping words like Inc or Group) is the customer; if none matches, the domain with the most people; on a tie, every
+  outside person stays a customer. Other outside domains are partners. "Move to…" moves anyone between the three.
+  Partners are `demos.partner_people` (migration 0214, same shape as `internal_people`) and go on the activity flagged
+  `addedInImpactIQ`, like our side, so they are never invited or emailed.
+- **Presenters** is step 6 of Shape The Demo (Notes is 7). `demos.presenters` is null until changed: the owner presents
+  every product. Once changed it is `{ productId, kind: owner | internal | partner, name }[]`, cleaned on the server
+  against the demo's products and people (`cleanPresenters()`); read it through `effectivePresenters()`. The owner starts
+  on every product only when on the call (`ownerOnCall()`), and can take themselves off. A product nobody presents gets
+  a warning, not a block. Presenters show on the run sheet and as initials on the Run Timeline.
+- **Styling**: the deal bar and Run Timeline use `THEME_TINT` plus a 3px theme edge (`THEME_EDGE_TOP` on the deal bar,
+  `THEME_EDGE_BOTTOM` on the timeline), from `plan/planUi.tsx`.
 
 ## Phases still to build
 5. **Phase 5:** done with the Website documentation source in v1.522.0 (a site's `llms.txt` / `llms-full.txt`, copied on a schedule into the same search; never a live call during a demo). Not planned unless asked for: Context7, DeepWiki, file upload.

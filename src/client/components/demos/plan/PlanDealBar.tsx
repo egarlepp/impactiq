@@ -6,7 +6,7 @@ import { useCrmLabelContext } from '../../../store/crmProvider.js'
 import { SfSearch, type SearchTab, type SfSelection } from '../../salesforce/SfSearch.js'
 import { cn } from '../../../lib/utils.js'
 import { PILL, formatDemoAcv } from '../demoUi.js'
-import { THEME_TEXT } from './planUi.js'
+import { THEME_EDGE_TOP, THEME_TEXT, THEME_TINT } from './planUi.js'
 
 // Plan a Demo's deal bar (option D2): the company, and when the demo is for an
 // Opportunity (or Deal) its Sales Stage and Forecast Category as the active
@@ -125,7 +125,7 @@ export function PlanDealBar({ deal, leading, picker, emptyText }: {
   const clearLabel = t('demos.plan_page.deal_clear')
 
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+    <div className={cn('flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg px-4 py-2.5 shadow-sm', THEME_TINT, THEME_EDGE_TOP)}>
       {leading && (
         <span className="-ml-2 flex items-center border-r border-gray-200 pr-3 dark:border-gray-700">{leading}</span>
       )}

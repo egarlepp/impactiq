@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeftRight, BadgeCheck, Building2, Info, Plus, Trash2, UserPlus, X } from 'lucide-react'
-import { DEMO_CUSTOMER_PEOPLE_MAX, DEMO_INTERNAL_PEOPLE_MAX, DEMO_PERSON_EMAIL_MAX, DEMO_PERSON_NAME_MAX, DEMO_PERSON_ROLE_MAX } from '../../../../shared/demoPeople.js'
-import { newPlanPersonRow, type PlanPersonRow } from '../../../../shared/demoPlanPage.js'
+import { BadgeCheck, Building2, Handshake, Info, Plus, Trash2, UserPlus, X } from 'lucide-react'
+import { DEMO_CUSTOMER_PEOPLE_MAX, DEMO_INTERNAL_PEOPLE_MAX, DEMO_PARTNER_PEOPLE_MAX, DEMO_PERSON_EMAIL_MAX, DEMO_PERSON_NAME_MAX, DEMO_PERSON_ROLE_MAX } from '../../../../shared/demoPeople.js'
+import { movePlanPersonRow, newPlanPersonRow, PLAN_PERSON_SIDES, type PlanPersonRow, type PlanPersonSide } from '../../../../shared/demoPlanPage.js'
 import { cn } from '../../../lib/utils.js'
 import { Button } from '../../ui/button.js'
 import { Input } from '../../ui/input.js'
@@ -10,10 +10,11 @@ import { Select } from '../../ui/select.js'
 import { MUTED_PILL, INFO_PILL } from '../demoUi.js'
 import { HINT } from './planUi.js'
 
-// Who is on the call: everyone on the activity's meeting invite, split into
-// the customer side and ours by email domain, each customer given one of the
-// team's demo roles or a role typed under Other. People added here go on the
-// activity only: never on the Outlook meeting, and nobody gets an email.
+// Who is on the call: everyone on the activity's meeting invite, split by
+// email domain into the customer side, partners (v1.534.0: any other outside
+// company) and ours. Each customer gets one of the team's demo roles or a role
+// typed under Other; partners and ours get a free-text role. People added here
+// go on the activity only: never on the Outlook meeting, and nobody gets an email.
 
 const OTHER = '__other'
 const SIDE_HEAD = 'mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-gray-600 dark:text-gray-300'
@@ -36,14 +37,15 @@ export function PlanPeople({ rows, onChange, roleGroups, keptRoles, onDropKeptRo
   const [side, setSide] = useState<PlanPersonRow['side']>('customer')
 
   const customers = rows.filter((r) => r.side === 'customer')
+  const partners = rows.filter((r) => r.side === 'partner')
   const ours = rows.filter((r) => r.side === 'internal')
   const update = (key: string, patch: Partial<PlanPersonRow>) => onChange(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)))
   const remove = (key: string) => onChange(rows.filter((r) => r.key !== key))
-  const full = (s: PlanPersonRow['side']) => (s === 'customer' ? customers.length >= DEMO_CUSTOMER_PEOPLE_MAX : ours.length >= DEMO_INTERNAL_PEOPLE_MAX)
-  const move = (r: PlanPersonRow) => {
-    const next: PlanPersonRow['side'] = r.side === 'customer' ? 'internal' : 'customer'
-    if (full(next)) return
-    update(r.key, { side: next, role: '', key: `${next}:${r.key.slice(r.key.indexOf(':') + 1)}` })
+  const full = (s: PlanPersonSide) => (s === 'customer' ? customers.length >= DEMO_CUSTOMER_PEOPLE_MAX : s === 'partner' ? partners.length >= DEMO_PARTNER_PEOPLE_MAX : ours.length >= DEMO_INTERNAL_PEOPLE_MAX)
+  const sideLabel = (s: PlanPersonSide) => t(s === 'customer' ? 'demos.people.customer' : s === 'partner' ? 'demos.plan_page.people_partners' : 'demos.plan_page.people_internal')
+  const move = (r: PlanPersonRow, next: PlanPersonSide) => {
+    if (next === r.side || full(next)) return
+    onChange(rows.map((x) => (x.key === r.key ? movePlanPersonRow(x, next) : x)))
   }
   const trimmedEmail = email.trim()
   const emailOk = !trimmedEmail || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)
@@ -66,17 +68,30 @@ export function PlanPeople({ rows, onChange, roleGroups, keptRoles, onDropKeptRo
     </span>
   )
   const rowActions = (r: PlanPersonRow) => (
-    <span className="flex shrink-0 items-center">
-      <Button type="button" size="sm" variant="ghost" onClick={() => move(r)} disabled={full(r.side === 'customer' ? 'internal' : 'customer')}
-        title={t(r.side === 'customer' ? 'demos.plan_page.people_move_internal' : 'demos.plan_page.people_move_customer')}
-        aria-label={t(r.side === 'customer' ? 'demos.plan_page.people_move_internal' : 'demos.plan_page.people_move_customer')}>
-        <ArrowLeftRight className="h-3.5 w-3.5" />
-      </Button>
+    <span className="flex shrink-0 items-center gap-1">
+      <Select className="h-8 w-32 text-xs" value="" aria-label={t('demos.plan_page.people_move_to_for', { name: r.name })} title={t('demos.plan_page.people_move_to')}
+        onChange={(e) => { const v = e.target.value; if (v === 'customer' || v === 'partner' || v === 'internal') move(r, v) }}>
+        <option value="">{t('demos.plan_page.people_move_to')}</option>
+        {PLAN_PERSON_SIDES.filter((s) => s !== r.side).map((s) => <option key={s} value={s} disabled={full(s)}>{sideLabel(s)}</option>)}
+      </Select>
       <Button type="button" size="sm" variant="ghost" onClick={() => remove(r.key)}
         title={t(r.fromInvite ? 'demos.plan_page.people_remove_invited' : 'common.remove')} aria-label={t('common.remove')}>
         <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
       </Button>
     </span>
+  )
+
+  const freeTextList = (list: PlanPersonRow[], placeholderKey: string) => (
+    <ul className="flex flex-col gap-1.5">
+      {list.map((r) => (
+        <li key={r.key} className="flex flex-wrap items-center gap-2 rounded-md border border-gray-200 p-2 dark:border-gray-700">
+          {personLabel(r)}
+          <Input className="h-8 w-48 text-xs" value={r.role} maxLength={DEMO_PERSON_ROLE_MAX} placeholder={t(placeholderKey)}
+            aria-label={t('demos.plan_page.people_role_for', { name: r.name })} onChange={(e) => update(r.key, { role: e.target.value })} />
+          {rowActions(r)}
+        </li>
+      ))}
+    </ul>
   )
 
   return (
@@ -137,19 +152,17 @@ export function PlanPeople({ rows, onChange, roleGroups, keptRoles, onDropKeptRo
       </div>
 
       <div>
+        <p className={SIDE_HEAD}><Handshake className="h-3.5 w-3.5" />{t('demos.plan_page.people_partners')}</p>
+        <p className={cn(HINT, 'mb-2')}>{t('demos.plan_page.people_partners_hint')}</p>
+        {partners.length === 0 && <p className={HINT}>{t('demos.plan_page.people_partners_none')}</p>}
+        {freeTextList(partners, 'demos.plan_page.people_partner_role')}
+      </div>
+
+      <div>
         <p className={SIDE_HEAD}><BadgeCheck className="h-3.5 w-3.5" />{t('demos.plan_page.people_internal')}</p>
         <p className={cn(HINT, 'mb-2')}>{t('demos.plan_page.people_internal_hint')}</p>
         {ours.length === 0 && <p className={HINT}>{t('demos.plan_page.people_none')}</p>}
-        <ul className="flex flex-col gap-1.5">
-          {ours.map((r) => (
-            <li key={r.key} className="flex flex-wrap items-center gap-2 rounded-md border border-gray-200 p-2 dark:border-gray-700">
-              {personLabel(r)}
-              <Input className="h-8 w-48 text-xs" value={r.role} maxLength={DEMO_PERSON_ROLE_MAX} placeholder={t('demos.plan_page.people_internal_role')}
-                aria-label={t('demos.plan_page.people_role_for', { name: r.name })} onChange={(e) => update(r.key, { role: e.target.value })} />
-              {rowActions(r)}
-            </li>
-          ))}
-        </ul>
+        {freeTextList(ours, 'demos.plan_page.people_internal_role')}
       </div>
 
       <div className="rounded-md border border-dashed border-gray-300 p-2 dark:border-gray-600">
@@ -160,9 +173,9 @@ export function PlanPeople({ rows, onChange, roleGroups, keptRoles, onDropKeptRo
           <Input className={cn('h-8 min-w-0 flex-1 text-sm', !emailOk && 'border-red-400 dark:border-red-500')} type="email" value={email} maxLength={DEMO_PERSON_EMAIL_MAX}
             placeholder={t('demos.plan_page.people_email')} aria-label={t('demos.plan_page.people_email')} aria-invalid={!emailOk}
             onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add() } }} />
-          <Select className="h-8 w-36 text-xs" value={side} aria-label={t('demos.plan_page.people_side')} onChange={(e) => setSide(e.target.value === 'internal' ? 'internal' : 'customer')}>
-            <option value="customer">{t('demos.people.customer')}</option>
-            <option value="internal">{t('demos.plan_page.people_internal')}</option>
+          <Select className="h-8 w-36 text-xs" value={side} aria-label={t('demos.plan_page.people_side')}
+            onChange={(e) => { const v = e.target.value; setSide(v === 'internal' || v === 'partner' ? v : 'customer') }}>
+            {PLAN_PERSON_SIDES.map((s) => <option key={s} value={s}>{sideLabel(s)}</option>)}
           </Select>
           <Button type="button" size="sm" variant="outline" onClick={add} disabled={!candidate || duplicate || !emailOk || full(side)}>
             <Plus className="h-3.5 w-3.5" />{t('demos.plan_page.people_add')}

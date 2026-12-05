@@ -22,6 +22,8 @@ interface DemoRecordFixture {
   /** Invented names for some of the roles ([name, role]) and for people added to our side. */
   customer?: [string, string][]
   internal?: [string, string][]
+  /** v1.534.0: partners on the call, [name, role]. */
+  partner?: [string, string][]
   outcomes: ExpectedOutcomeKey[]
   audience: string
   notes: string
@@ -35,6 +37,7 @@ export const DEMO_RECORD_FIXTURES: DemoRecordFixture[] = [
     products: ['Core Platform'], pain: 'No clear owner for requests', audience: 'operations team',
     roles: ['Operations Manager', 'Business Analyst'], outcomes: ['evaluation'],
     customer: [['Morgan Hale', 'Operations Manager'], ['Priya Nair', 'Business Analyst']], internal: [['Robin Vale', 'Product Specialist']],
+    partner: [['Lena Ortiz', 'Reseller account manager']],
     notes: 'They route requests by email today. Keep it on intake and ownership; skip reporting unless asked.',
     brief: {
       summary: 'The operations team routes requests by email and nobody clearly owns them. This demo has to show intake and ownership in Core Platform well enough for them to agree to an evaluation.',
@@ -254,6 +257,7 @@ export async function seedDemoRecords(opts: {
       roles: fixture.roles,
       customerPeople: (fixture.customer ?? []).map(([name, role]) => ({ name, role })),
       internalPeople: (fixture.internal ?? []).map(([name, role]) => ({ name, role })),
+      partnerPeople: (fixture.partner ?? []).map(([name, role]) => ({ name, role })),
       expectedOutcomes: fixture.outcomes,
       notes: fixture.notes,
       subtypeId: subtype?.id ?? null,

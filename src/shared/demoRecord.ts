@@ -7,7 +7,7 @@ import type { CutReason, PlanStepInput } from './demoPlan.js'
 import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoPain, DemoRole } from './demoContent.js'
 import type { DemoStep } from './demoSteps.js'
 import type { DemoFollowUp, DemoOutcomeKey } from './demoReview.js'
-import type { DemoPerson } from './demoPeople.js'
+import type { DemoPerson, DemoPresenter } from './demoPeople.js'
 import type { DemoActivityDetails, DemoCrmLink } from './demoPlanPage.js'
 
 export const DEMO_STATUSES = ['planned', 'in_progress', 'completed', 'abandoned'] as const
@@ -85,6 +85,10 @@ export interface DemoSummary {
   /** The named people for those roles, and the people the presenter added to our side (src/shared/demoPeople.ts). */
   customerPeople: DemoPerson[]
   internalPeople: DemoPerson[]
+  /** v1.534.0: partners on the call (people from an outside company that is not the customer). */
+  partnerPeople: DemoPerson[]
+  /** Who presents each product; null until chosen, which means the owner presents every product. */
+  presenters: DemoPresenter[] | null
   expectedOutcomes: ExpectedOutcomeKey[]
   expectedOutcomeOther: string
   notes: string
@@ -311,6 +315,8 @@ export interface DemoPlanningOptions {
   discovery: DemoDiscoveryQuestion[]
   /** Email domains counted as ours (Admin's Outlook internal domains, else the caller's own), to sort a meeting's invitees. */
   internalDomains: string[]
+  /** The person planning (v1.534.0): Presenters calls them "You" and starts them on every product when they are on the call. */
+  you: { name: string; email: string | null }
 }
 
 /** One demo with its plan and the content a presenter prepares from (the run sheet). */

@@ -1805,6 +1805,8 @@ export function generateDemoOutlookEvents(
     { name: 'Aiko Tanaka', email: 'aiko.tanaka@example.com' },
     { name: 'James ONeill', email: 'james.oneill@example.com' },
     { name: 'Nadia Petrov', email: 'nadia.petrov@example.com' },
+    // v1.534.0: a partner (a reseller) from its own domain, so Plan a Demo has someone to sort under Partners.
+    { name: 'Lena Ortiz', email: 'lena.ortiz@northbridge-it.example' },
   ]
   const bodyPool = [
     'Follow up on Q4 discovery findings and align on eval scope.',

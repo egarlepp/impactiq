@@ -27,7 +27,7 @@ import {
   cleanDiscoveryAnswers, DEMO_CRM_ID_MAX, DEMO_CRM_TEXT_MAX, DEMO_CRM_TYPES, DEMO_DISCOVERY_ANSWER_MAX, DEMO_DISCOVERY_ANSWERS_MAX,
   demoCompanyName, isDemoCrmType, isInternalEmail, readAttendees, withAddedAttendees, type DemoActivityDetails, type DemoCrmLink, type DemoCrmSnapshot,
 } from '../../shared/demoPlanPage.js'
-import { DEMO_PERSON_EMAIL_MAX } from '../../shared/demoPeople.js'
+import { cleanPartnerPeople, cleanPresenters, DEMO_PARTNER_PEOPLE_MAX, DEMO_PERSON_EMAIL_MAX, DEMO_PRESENTERS_MAX } from '../../shared/demoPeople.js'
 import { getOutlookSyncSettings } from '../services/config/integrations.js'
 import { demoTemplatesRouter, readableDemoTemplate } from './demoTemplates.js'
 import { demoLibraryRouter } from './demoLibrary.js'
@@ -105,6 +105,13 @@ const crmLink = z.object({
 }).nullable()
 const customerPeople = z.array(person).max(DEMO_CUSTOMER_PEOPLE_MAX)
 const internalPeople = z.array(person).max(DEMO_INTERNAL_PEOPLE_MAX)
+const partnerPeople = z.array(person).max(DEMO_PARTNER_PEOPLE_MAX)
+// Who presents each product (v1.534.0); kept only for the demo's products and people still on its lists.
+const presenters = z.array(z.object({
+  productId: uuid,
+  kind: z.enum(['owner', 'internal', 'partner']),
+  name: z.string().trim().max(DEMO_PERSON_NAME_MAX).default(''),
+})).max(DEMO_PRESENTERS_MAX).nullable()
 const expectedOutcomes = z.array(z.enum(EXPECTED_OUTCOME_KEYS)).max(EXPECTED_OUTCOME_KEYS.length)
 const expectedOutcomeOther = z.string().trim().max(DEMO_OUTCOME_OTHER_MAX)
 const notes = z.string().max(DEMO_NOTES_MAX)
@@ -124,6 +131,8 @@ const createSchema = z.object({
   roles: roles.default([]),
   customerPeople: customerPeople.default([]),
   internalPeople: internalPeople.default([]),
+  partnerPeople: partnerPeople.default([]),
+  presenters: presenters.default(null),
   expectedOutcomes: expectedOutcomes.default([]),
   expectedOutcomeOther: expectedOutcomeOther.default(''),
   notes: notes.default(''),
@@ -140,7 +149,7 @@ const createSchema = z.object({
   crmLink: crmLink.default(null),
 })
 const patchSchema = z.object({
-  title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, customerPeople, internalPeople, expectedOutcomes, expectedOutcomeOther, notes, noteIds, templateId: uuid.nullable(), subtypeId: uuid.nullable(),
+  title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, customerPeople, internalPeople, partnerPeople, presenters, expectedOutcomes, expectedOutcomeOther, notes, noteIds, templateId: uuid.nullable(), subtypeId: uuid.nullable(),
   outlookEventId, calendarBlock: z.boolean(), discoveryAnswers, crmLink,
 }).partial()
 
@@ -289,6 +298,8 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     roles: r.roles,
     customerPeople: cleanCustomerPeople(r.customerPeople, r.roles),
     internalPeople: cleanInternalPeople(r.internalPeople),
+    partnerPeople: cleanPartnerPeople(r.partnerPeople),
+    presenters: cleanPresenters(r.presenters, (refs.get(r.id) ?? []).map((p) => p.id), { internal: cleanInternalPeople(r.internalPeople), partner: cleanPartnerPeople(r.partnerPeople) }),
     expectedOutcomes: cleanExpectedOutcomes(r.expectedOutcomes),
     expectedOutcomeOther: r.expectedOutcomeOther,
     notes: r.notes,
@@ -404,6 +415,7 @@ demosRouter.get('/options', async (req, res) => {
     subtypes,
     discovery: discoveryRows.map((q): DemoDiscoveryQuestion => ({ ...q, updatedAt: q.updatedAt.toISOString() })),
     internalDomains,
+    you: { name: req.user!.displayName, email: req.user!.email || null },
   }
   res.json({ data, error: null, meta: {} })
 })
@@ -667,6 +679,8 @@ demosRouter.post('/', async (req, res) => {
       roles: cleanDemoRoles(body.roles),
       customerPeople: cleanCustomerPeople(body.customerPeople, cleanDemoRoles(body.roles)),
       internalPeople: cleanInternalPeople(body.internalPeople),
+      partnerPeople: cleanPartnerPeople(body.partnerPeople),
+      presenters: cleanPresenters(body.presenters, ids, { internal: cleanInternalPeople(body.internalPeople), partner: cleanPartnerPeople(body.partnerPeople) }),
       expectedOutcomes: outcomes,
       expectedOutcomeOther: outcomes.includes('other') ? body.expectedOutcomeOther : '',
       notes: body.notes,
@@ -695,7 +709,7 @@ demosRouter.post('/', async (req, res) => {
       }
     }
   }
-  if (body.activityId) await addPeopleToActivity(body.activityId, [...cleanCustomerPeople(body.customerPeople, cleanDemoRoles(body.roles)), ...cleanInternalPeople(body.internalPeople)])
+  if (body.activityId) await addPeopleToActivity(body.activityId, [...cleanCustomerPeople(body.customerPeople, cleanDemoRoles(body.roles)), ...cleanPartnerPeople(body.partnerPeople), ...cleanInternalPeople(body.internalPeople)])
   await emitDemoEvent('demo.planned', row.id)
   const [summary] = await summarize([row], req.user!.id)
   res.status(201).json({ data: summary, error: null, meta: calendar ? { calendar } : {} })
@@ -999,6 +1013,15 @@ demosRouter.patch('/:id', async (req, res) => {
   const wantsBlock = !row.activityId && !onMeeting && (body.calendarBlock ?? hadBlock) && !!nextStart && nextMinutes !== null
   if (hadBlock && !wantsBlock) dropBlock = row.outlookEventId
   const nextRoles = body.roles === undefined ? undefined : cleanDemoRoles(body.roles)
+  // Presenters are checked against the products and people the demo will have after this change.
+  let nextPresenters: ReturnType<typeof cleanPresenters> | undefined
+  if (body.presenters !== undefined) {
+    const productIdsAfter = nextProducts ?? (await db.select({ productId: demoProducts.productId }).from(demoProducts).where(eq(demoProducts.demoId, row.id))).map((p) => p.productId)
+    nextPresenters = cleanPresenters(body.presenters, productIdsAfter, {
+      internal: cleanInternalPeople(body.internalPeople ?? row.internalPeople),
+      partner: cleanPartnerPeople(body.partnerPeople ?? row.partnerPeople),
+    })
+  }
   const changes = definedEntries({
     title: body.title,
     meetingMinutes: minutes,
@@ -1011,6 +1034,7 @@ demosRouter.patch('/:id', async (req, res) => {
     // Names follow the roles: a role taken off the demo takes its names with it.
     customerPeople: body.customerPeople === undefined && nextRoles === undefined ? undefined : cleanCustomerPeople(body.customerPeople ?? row.customerPeople, nextRoles ?? row.roles),
     internalPeople: body.internalPeople === undefined ? undefined : cleanInternalPeople(body.internalPeople),
+    partnerPeople: body.partnerPeople === undefined ? undefined : cleanPartnerPeople(body.partnerPeople),
     expectedOutcomes: outcomes,
     expectedOutcomeOther: keepsOther ? body.expectedOutcomeOther : '',
     notes: body.notes,
@@ -1023,7 +1047,9 @@ demosRouter.patch('/:id', async (req, res) => {
   // The CRM record picked on the form; a demo planned from an activity keeps reading the activity's.
   const crmChange = body.crmLink === undefined || row.activityId ? {} : crmColumns(body.crmLink)
   let updated = await db.transaction(async (tx) => {
-    const [next] = await tx.update(demos).set({ ...changes, ...crmChange, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()
+    // definedEntries drops undefined only, so a null (presenters never chosen) is kept by this spread.
+    const presenterChange = nextPresenters === undefined ? {} : { presenters: nextPresenters }
+    const [next] = await tx.update(demos).set({ ...changes, ...crmChange, ...presenterChange, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()
     if (nextProducts) {
       await tx.delete(demoProducts).where(eq(demoProducts.demoId, row.id))
       await tx.insert(demoProducts).values(nextProducts.map((productId, position) => ({ demoId: row.id, productId, position })))
@@ -1049,8 +1075,8 @@ demosRouter.patch('/:id', async (req, res) => {
       }
     }
   }
-  if (row.activityId && (body.customerPeople !== undefined || body.internalPeople !== undefined)) {
-    await addPeopleToActivity(row.activityId, [...cleanCustomerPeople(updated.customerPeople, updated.roles), ...cleanInternalPeople(updated.internalPeople)])
+  if (row.activityId && (body.customerPeople !== undefined || body.internalPeople !== undefined || body.partnerPeople !== undefined)) {
+    await addPeopleToActivity(row.activityId, [...cleanCustomerPeople(updated.customerPeople, updated.roles), ...cleanPartnerPeople(updated.partnerPeople), ...cleanInternalPeople(updated.internalPeople)])
   }
   const [summary] = await summarize([updated], req.user!.id)
   res.json({ data: summary, error: null, meta: calendar ? { calendar } : {} })

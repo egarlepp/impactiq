@@ -13,7 +13,7 @@ export type PlanPhaseKey = 'setup' | 'audience' | 'shape'
 export const PLAN_PHASES: readonly { key: PlanPhaseKey; steps: readonly DemoPlanSectionKey[] }[] = [
   { key: 'setup', steps: ['meeting', 'products'] },
   { key: 'audience', steps: ['people', 'discovery'] },
-  { key: 'shape', steps: ['pain', 'notes'] },
+  { key: 'shape', steps: ['pain', 'presenters', 'notes'] },
 ]
 
 /** Each phase's icon, beside its name in the stepper and on its heading. */
@@ -43,7 +43,7 @@ export function PlanStepper({ states, focus, onPick }: {
               <span className="flex items-center gap-1.5"><PhaseIcon className={cn('h-3.5 w-3.5 shrink-0', THEME_TEXT)} />{p + 1} · {t(`demos.plan_page.phase_${phase.key}`)}</span>
               <span>{t('demos.plan_page.phase_count', { done, total: phase.steps.length })}</span>
             </div>
-            <ol className="grid grid-cols-2 gap-2">
+            <ol className={cn('grid gap-2', phase.steps.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
               {phase.steps.map((step) => {
                 const n = PLAN_STEP_ORDER.indexOf(step) + 1
                 const state = states[step]
