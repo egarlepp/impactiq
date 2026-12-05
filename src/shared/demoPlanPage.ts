@@ -226,6 +226,19 @@ export function discoveryStepFlags(
   return flags
 }
 
+/**
+ * Where Plan a Demo's Back goes when the page was opened from the Activities
+ * page (v1.532.1): the Plan Demo button hands over the week it was on in
+ * router state. Only an Activities path in this app is taken, never another
+ * host or page, so a crafted state can't send Back anywhere else.
+ */
+export function readPlanReturnTo(state: unknown): string | null {
+  if (!state || typeof state !== 'object') return null
+  const v = (state as { returnTo?: unknown }).returnTo
+  if (typeof v !== 'string' || v.length > 500) return null
+  return /^\/(activities)?(\?[^#\s]*)?$/.test(v) || /^\/activities\/[\w-]*(\?[^#\s]*)?$/.test(v) ? v : null
+}
+
 /** One person on Plan a Demo's "Who is on the call" list. */
 export interface PlanPersonRow {
   /** Stable within the form: the email, else the name, in lower case, with the side. */

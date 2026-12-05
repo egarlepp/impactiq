@@ -5,7 +5,7 @@ import { activities, outlookEvents, teamActivityTypes, teamMembers, userIntegrat
 import { and, eq, gte, inArray, lte, or } from 'drizzle-orm'
 import { fetchCalendarEvents, fetchCalendarEventsAsApp, type GraphAttendee, type GraphCalendarEvent } from '../services/outlook/client.js'
 import { isMicrosoftConfigured } from '../services/auth/microsoft.js'
-import { demoCalendarFor, isDemoCalendarUser } from '../services/demo/generator.js'
+import { demoCalendarFor, isDemoCalendarUser, suggestedCrmColumns } from '../services/demo/generator.js'
 import { isOutlookAppOnlyEnabled, getOutlookSyncSettings } from '../services/config/integrations.js'
 import { syncUserCalendar } from '../services/outlook/sync.js'
 import { isDemosEnabled } from '../services/demos/settings.js'
@@ -291,7 +291,8 @@ outlookRouter.get('/suggestions', async (req, res) => {
   }
 
   let events
-  if (await isDemoCalendarUser(targetUserId)) {
+  const demoCalendar = await isDemoCalendarUser(targetUserId)
+  if (demoCalendar) {
     events = (await demoCalendarFor(targetUserId, startIso, endIso)) ?? []
   } else {
     try {
@@ -339,6 +340,30 @@ outlookRouter.get('/suggestions', async (req, res) => {
     userOverrideCrmWhatName: outlookEvents.userOverrideCrmWhatName,
   }).from(outlookEvents).where(and(eq(outlookEvents.userId, targetUserId), inArray(outlookEvents.id, unlinked.map((e) => e.id)))) : []
   const sfByEvent = new Map(cachedSf.map((r) => [r.id, r]))
+  // v1.532.1: a demo calendar is generated, not synced, so a meeting with no
+  // stored row (the admin's own, or one still ahead) gets the suggestion a
+  // sync would have cached, from the same subject rules Demo Data links by.
+  if (demoCalendar) {
+    for (const e of unlinked) {
+      if (sfByEvent.get(e.id)?.suggestedCrmAccountId) continue
+      const s = suggestedCrmColumns(e.subject ?? '', new Date())
+      if (!s.suggestedCrmAccountId) continue
+      const prev = sfByEvent.get(e.id)
+      sfByEvent.set(e.id, {
+        id: e.id,
+        suggestedCrmAccountId: s.suggestedCrmAccountId ?? null,
+        suggestedCrmAccountName: s.suggestedCrmAccountName ?? null,
+        suggestedCrmOpportunityId: s.suggestedCrmOpportunityId ?? null,
+        suggestedCrmOpportunityName: s.suggestedCrmOpportunityName ?? null,
+        suggestedCrmOpportunityAccountId: s.suggestedCrmOpportunityAccountId ?? null,
+        suggestedCrmOpportunityAccountName: s.suggestedCrmOpportunityAccountName ?? null,
+        crmSuggestionCandidates: prev?.crmSuggestionCandidates ?? null,
+        userOverrideCrmWhatId: prev?.userOverrideCrmWhatId ?? null,
+        userOverrideCrmWhatType: prev?.userOverrideCrmWhatType ?? null,
+        userOverrideCrmWhatName: prev?.userOverrideCrmWhatName ?? null,
+      })
+    }
+  }
 
   // Look up activity type meta for coloring the suggested cards.
   const types = await db.select().from(teamActivityTypes).where(and(eq(teamActivityTypes.teamId, teamId), eq(teamActivityTypes.isActive, true)))

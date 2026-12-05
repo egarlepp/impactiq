@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Flame, MessageCircleQuestion, MousePointerClick, NotebookPen, Package, Save, Target, Users, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Button, buttonVariants } from '../ui/button.js'
@@ -13,7 +13,7 @@ import {
   type DemoActivityLink, type DemoNoteRef, type DemoPlanningOptions, type DemoSummary, type ExpectedOutcomeKey,
 } from '../../../shared/demoRecord.js'
 import {
-  demoCompanyName, discoveryStepFlags, isDemoCrmType, isInternalEmail, peopleWithoutRole, planPeopleBody, planPeopleRows,
+  demoCompanyName, discoveryStepFlags, readPlanReturnTo, isDemoCrmType, isInternalEmail, peopleWithoutRole, planPeopleBody, planPeopleRows,
   type DemoActivityDetails, type DemoCrmLink, type DemoCrmSnapshot, type DemoPlanSectionKey, type PlanPersonRow,
 } from '../../../shared/demoPlanPage.js'
 import { DemoTemplateBar } from './DemoTemplateBar.js'
@@ -99,6 +99,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
   templateId: string | null
 }) {
   const { t } = useTranslation()
+  const location = useLocation()
   const navigate = useNavigate()
   const details = activity?.details ?? null
   const fromActivity = !!activity || !!demo?.activityId
@@ -312,7 +313,11 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
     ...(people.length > 0 && noRole.length === 0 ? [t('demos.plan_page.ready_people', { count: people.length })] : []),
     ...(answered > 0 ? [t('demos.plan_page.focus_count', { answered, total: questions.length })] : []),
   ]
-  const backTo = demo ? `/demos/${demo.id}` : '/demos'
+  // Back (and Cancel) return where Plan a Demo was opened from: the Activities
+  // week its Plan Demo button was on, else the demo being changed, else Demos.
+  const returnTo = demo ? null : readPlanReturnTo(location.state)
+  const backTo = returnTo ?? (demo ? `/demos/${demo.id}` : '/demos')
+  const backLabel = t(returnTo ? 'demos.plan_page.back_to_activities' : demo ? 'demos.plan_page.back_to_demo' : 'demos.plan_page.back_to_demos')
   const selectedPain = pains.find((p) => p.id === painId)?.label ?? (painGone ? demo?.painLabel ?? null : null)
   const minutesText = minutes === null ? t('demos.form.length_none') : t('demos.minutes', { count: minutes })
   const productText = productIds.map((id) => productNames.get(id) ?? '').filter(Boolean).join(', ')
@@ -389,7 +394,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
           <PlanMeetingFields
             teamId={teamId} title={title} onTitle={setTitle}
             activityMeeting={fromActivity ? { subject: details?.meetingSubject ?? null, isPrivate: !!details?.isPrivateMeeting } : null}
-            activityHasCrm={fromActivity} crmPick={crmPick} onCrmPick={pickCrm}
+            activityHasCrm={fromActivity}
             subtypes={subtypes} subtypeValue={subtypeKept ? '__kept' : subtype?.id ?? ''} subtypeRequired={subtypes.length > 0 && !subtypeLocked}
             subtypeLocked={subtypeLocked} keptSubtypeName={subtypeKept ? demo?.subtypeName ?? null : null} showSubtype={subtypes.length > 0 || subtypeKept || subtypeLocked}
             onSubtype={(v) => setSubtypeId(v === '__kept' ? demo?.subtypeId ?? null : v || null)}
@@ -411,26 +416,22 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
     }
   }
 
-  // Back sits in the deal bar (or beside the stepper when there is no deal), not on a row of its own.
+  // Back is a bold icon at the start of the deal bar; its tooltip says where it goes.
   const backLink = (
-    <Link to={backTo} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-      <ArrowLeft className="h-3.5 w-3.5" />{t('common.back')}
+    <Link to={backTo} title={backLabel} aria-label={backLabel} className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700', THEME_TEXT)}>
+      <ArrowLeft className="h-5 w-5" strokeWidth={2.75} />
     </Link>
   )
 
   return (
     <div className="flex w-full flex-col gap-3">
-      {deal ? (
-        <>
-          <PlanDealBar deal={deal} leading={backLink} />
-          <PlanStepper states={states} focus={focus} onPick={pickStep} />
-        </>
-      ) : (
-        <div className="flex items-start gap-2">
-          {backLink}
-          <div className="min-w-0 flex-1"><PlanStepper states={states} focus={focus} onPick={pickStep} /></div>
-        </div>
-      )}
+      <PlanDealBar
+        deal={deal}
+        leading={backLink}
+        picker={fromActivity ? null : { teamId, onPick: pickCrm }}
+        {...(fromActivity ? { emptyText: t('demos.plan_page.deal_none_activity') } : {})}
+      />
+      <PlanStepper states={states} focus={focus} onPick={pickStep} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)_minmax(15rem,1fr)]">
         <div className="flex min-w-0 flex-col gap-3">

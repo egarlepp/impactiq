@@ -105,11 +105,14 @@ interface SfSearchProps {
   // Team whose field mappings shape the default Deal search on HubSpot
   // (the SE-owner properties). Salesforce ignores it.
   teamId?: string | null
+  /** v1.532.1: the tab the results open on (Plan a Demo's "Pick a company" opens on Accounts). */
+  initialTab?: SearchTab
+  autoFocus?: boolean
 }
 
-type SearchTab = 'opportunities' | 'accounts' | 'leads' | 'campaigns'
+export type SearchTab = 'opportunities' | 'accounts' | 'leads' | 'campaigns'
 
-export function SfSearch({ value, onChange, disabled, attendeeEmails, showClosed = false, teamId }: SfSearchProps) {
+export function SfSearch({ value, onChange, disabled, attendeeEmails, showClosed = false, teamId, initialTab = 'opportunities', autoFocus }: SfSearchProps) {
   const { t } = useTranslation()
   const crmCtx = useCrmLabelContext()
   const crmProvider = useCrmProvider()
@@ -118,7 +121,7 @@ export function SfSearch({ value, onChange, disabled, attendeeEmails, showClosed
   // Integrations → CRM features); the tab disappears and the server
   // refuses the search.
   const { campaignsEnabled, leadsEnabled } = useCrmFeatures()
-  const [tab, setTab] = useState<SearchTab>('opportunities')
+  const [tab, setTab] = useState<SearchTab>(initialTab)
   useEffect(() => {
     if ((!campaignsEnabled && tab === 'campaigns') || (!leadsEnabled && tab === 'leads')) setTab('opportunities')
   }, [campaignsEnabled, leadsEnabled, tab])
@@ -243,6 +246,7 @@ export function SfSearch({ value, onChange, disabled, attendeeEmails, showClosed
             onFocus={() => setOpen(true)}
             className="pl-9"
             disabled={disabled}
+            autoFocus={autoFocus}
           />
           {loading && <Spinner className="absolute right-3 top-2.5" />}
         </div>

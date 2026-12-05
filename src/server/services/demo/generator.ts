@@ -47,7 +47,7 @@ import { buildDemoGong, DEMO_GONG_MODEL, removeDemoGong, seedDemoGong } from './
 import { buildDemoAssessmentScores, removeDemoAssessments, seedDemoAssessments, seedDemoAssessmentScores } from './assessmentFixtures.js'
 import { seedDemoNoteProfiles } from './profileFixtures.js'
 import { removeDemoContent, seedDemoContent } from './demoContentFixtures.js'
-import { attachDemoRecordNotes, seedDemoRecords, seedDemoTemplates } from './demoRecordFixtures.js'
+import { attachDemoRecordNotes, seedDemoRecords, seedDemoTemplates, type DemoRecordDeal } from './demoRecordFixtures.js'
 import { seedDemoCoaching } from './demoCoachingFixtures.js'
 import { clearJobPauseCache } from '../jobs/jobPause.js'
 import { getCrmProviderId } from '../crm/providerSetting.js'
@@ -376,6 +376,38 @@ function crmLinkColumns(link: DemoLink | null, now: Date, seName: (oppId: string
     crmAssignedSeName: seName(opp.id),
     crmSnapshotRefreshedAt: now,
   }
+}
+
+// The Account / Opportunity a calendar sync would cache on a demo customer
+// meeting (outlook_events.suggested_crm_*), from the same subject rules that
+// link its logged activity.
+export function suggestedCrmColumns(subject: string, now: Date): Partial<typeof outlookEvents.$inferInsert> {
+  const rule = SUBJECT_LINKS.find((r) => (r.opp || r.account) && subject.includes(r.match))
+  if (!rule) return {}
+  const opp = rule.opp ? OPPS.find((o) => o.id === rule.opp) : undefined
+  const account = ACCOUNTS.find((a) => a.id === (opp?.accountId ?? rule.account))
+  if (!account) return {}
+  return {
+    suggestedCrmAccountId: account.id,
+    suggestedCrmAccountName: account.name,
+    suggestedCrmOpportunityId: opp?.id ?? null,
+    suggestedCrmOpportunityName: opp?.name ?? null,
+    suggestedCrmOpportunityAccountId: opp ? account.id : null,
+    suggestedCrmOpportunityAccountName: opp ? account.name : null,
+    crmSuggestionComputedAt: now,
+  }
+}
+
+// Open Opportunities as an upcoming sample demo keeps them (Stage, Forecast,
+// Amount, Close date), the newest-closing first.
+export function demoRecordDeals(now: Date): DemoRecordDeal[] {
+  return OPPS.filter((o) => !o.isClosed && o.closeInDays > 0)
+    .sort((a, b) => a.closeInDays - b.closeInDays)
+    .map((o) => ({
+      id: o.id, name: o.name, accountName: ACCOUNTS.find((a) => a.id === o.accountId)?.name ?? o.name,
+      salesStage: o.stage, forecastCategory: o.forecast, amount: o.acv,
+      closeDate: isoDate(addDays(now, o.closeInDays)), ownerName: ownerForAccount(o.accountId).name,
+    }))
 }
 
 function evalColumns(opp: OppFixture | undefined, now: Date, seName: (oppId: string) => string | null): Partial<typeof activities.$inferInsert> {
@@ -731,6 +763,9 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
             isCancelled: ev.isCancelled,
             responseStatus: ev.responseStatus,
             sensitivity: ev.sensitivity,
+            // v1.532.1: the record a real calendar sync would suggest for a customer meeting, so a
+            // meeting left to approve carries its Deal (Plan a Demo's deal bar, the card's chips).
+            ...suggestedCrmColumns(ev.subject, now),
           })
           if (!isLoggableDemoEvent(ev) || DEMO_NON_ACTIVITY_SUBJECTS.includes(ev.subject)) continue
           // The rest of the meetings are left for the contributor to approve.
@@ -909,6 +944,7 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
         accountName: row.crmAccountName ?? null, start: row.startDatetime, end: row.endDatetime,
       }] : []
     }),
+    deals: demoRecordDeals(now),
     now,
   })
   // Team templates for Plan a Demo (v1.494.0).

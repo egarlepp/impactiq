@@ -7343,7 +7343,7 @@
       "meeting_not_logged": "Ainda não registrada",
       "meeting_hint": "Da reunião do Outlook. Registre-a como atividade para alterar estes dados.",
       "blank_title": "Nada selecionado ainda",
-      "blank_body": "Escolha o negócio ou a empresa em Preparação e a barra do negócio é preenchida. Para começar de uma reunião ou atividade, use Planejar uma demo nela em Atividades.",
+      "blank_body": "Escolha a empresa ou o negócio na barra superior. Para começar de uma reunião ou atividade, use Planejar uma demo nela em Atividades.",
       "activity_to": "até {{time}}",
       "activity_hours": "{{hours}} h",
       "activity_submitted": "Enviada",
@@ -7359,7 +7359,6 @@
       "who_label": "Para quem é?",
       "who_placeholder": "Prospect, conta ou empresa, ex.: Initech",
       "who_from_activity": "Preenchido com a empresa da atividade. Você pode alterar o texto.",
-      "who_search": "Ou procure no {{crm}} ({{record}}, {{account}}), como ao registrar uma atividade:",
       "meeting_from_activity": "A reunião do Outlook da atividade. O horário e a duração estão preenchidos abaixo.",
       "people_customer_hint": "Todas as pessoas do convite de fora da sua empresa. Dê um papel a cada uma, ou Outro para digitar um.",
       "people_internal": "Nosso lado",
@@ -7414,7 +7413,16 @@
       "timeline_caption_people": "Destacado: a abertura, onde você conhece as pessoas da chamada",
       "timeline_caption_discovery": "Destacado: os minutos reservados para descoberta e as etapas que suas respostas destacam (★) ou ainda decidem (?)",
       "timeline_caption_pain": "Destacado: a abertura e o encerramento, onde a dor e o resultado são retomados",
-      "timeline_caption_notes": "As notas são para você; não mudam o roteiro"
+      "timeline_caption_notes": "As notas são para você; não mudam o roteiro",
+      "back_to_activities": "Voltar para Atividades",
+      "back_to_demos": "Voltar para Demos",
+      "back_to_demo": "Voltar para a demo",
+      "deal_none_activity": "Nenhuma oportunidade ou conta do {{crm}} está vinculada a esta atividade. Vincule uma na atividade para ver aqui o estágio e a previsão.",
+      "deal_pick_company": "Escolher uma empresa",
+      "deal_pick_deal": "Escolher um negócio",
+      "deal_change": "Alterar",
+      "deal_clear": "Remover a empresa e o negócio",
+      "who_pick_in_bar": "Escolha a empresa ou o negócio na barra superior para preencher isto e ver o estágio e a previsão."
     }
   }
 }

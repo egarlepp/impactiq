@@ -143,6 +143,16 @@ describe('demo data', () => {
     expect(fromTemplate.length).toBeGreaterThan(0)
     expect(fromTemplate.length).toBeLessThan(seededDemos.length)
     expect(fromTemplate.every((d) => templates.some((tpl) => tpl.id === d.templateId && tpl.name === d.templateName))).toBe(true)
+    // v1.532.1: upcoming demos with no activity keep an Opportunity's Stage, Forecast, Amount and Close
+    // date, and stored customer meetings carry the record a calendar sync would suggest.
+    const standalone = seededDemos.filter((d) => d.activityId === null)
+    expect(standalone.length).toBeGreaterThan(0)
+    expect(standalone.every((d) => d.crmWhatType === 'Opportunity' && !!d.crmSalesStage && !!d.crmForecastCategory && d.crmAmount !== null && !!d.crmCloseDate)).toBe(true)
+    const customerMeetings = await testDb.select().from(schema.outlookEvents).where(like(schema.outlookEvents.subject, '%BetaCo%'))
+    expect(customerMeetings.length).toBeGreaterThan(0)
+    expect(customerMeetings.every((m) => m.suggestedCrmOpportunityId === 'demo-opp-002' && !!m.suggestedCrmAccountName)).toBe(true)
+    const internalMeetings = await testDb.select().from(schema.outlookEvents).where(eq(schema.outlookEvents.subject, 'Sales weekly'))
+    expect(internalMeetings.every((m) => m.suggestedCrmOpportunityId === null && m.suggestedCrmAccountId === null)).toBe(true)
 
     const removed = await gen.removeDemoData()
     expect(removed.teams).toBe(1)

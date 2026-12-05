@@ -7343,7 +7343,7 @@
       "meeting_not_logged": "Noch nicht erfasst",
       "meeting_hint": "Aus dem Outlook-Meeting. Erfassen Sie es als Aktivität, um dies zu ändern.",
       "blank_title": "Noch nichts ausgewählt",
-      "blank_body": "Wählen Sie unter Einrichten den Deal oder das Unternehmen, dann füllt sich die Deal-Leiste. Um von einem Meeting oder einer Aktivität aus zu starten, nutzen Sie dort in Aktivitäten „Demo planen“.",
+      "blank_body": "Wählen Sie die Firma oder den Deal in der Leiste oben. Um von einem Meeting oder einer Aktivität aus zu starten, nutzen Sie dort in Aktivitäten „Demo planen“.",
       "activity_to": "bis {{time}}",
       "activity_hours": "{{hours}} Std.",
       "activity_submitted": "Eingereicht",
@@ -7359,7 +7359,6 @@
       "who_label": "Für wen ist die Demo?",
       "who_placeholder": "Interessent, Account oder Unternehmen, z. B. Initech",
       "who_from_activity": "Aus dem Unternehmen der Aktivität übernommen. Der Wortlaut kann geändert werden.",
-      "who_search": "Oder in {{crm}} suchen ({{record}}, {{account}}), wie bei „Aktivität erfassen“:",
       "meeting_from_activity": "Das Outlook-Meeting der Aktivität. Uhrzeit und Dauer sind unten eingetragen.",
       "people_customer_hint": "Alle Personen aus der Einladung außerhalb Ihres Unternehmens. Weisen Sie jeder Person eine Rolle zu oder wählen Sie „Andere“, um eine einzugeben.",
       "people_internal": "Unsere Seite",
@@ -7414,7 +7413,16 @@
       "timeline_caption_people": "Hervorgehoben: der Einstieg, in dem Sie die Personen im Call kennenlernen",
       "timeline_caption_discovery": "Hervorgehoben: die Minuten für Discovery und die Schritte, die Ihre Antworten betonen (★) oder noch entscheiden (?)",
       "timeline_caption_pain": "Hervorgehoben: Einstieg und Abschluss, in denen Schmerzpunkt und Ergebnis aufgegriffen werden",
-      "timeline_caption_notes": "Notizen sind für Sie; sie ändern den Ablauf nicht"
+      "timeline_caption_notes": "Notizen sind für Sie; sie ändern den Ablauf nicht",
+      "back_to_activities": "Zurück zu Aktivitäten",
+      "back_to_demos": "Zurück zu Demos",
+      "back_to_demo": "Zurück zur Demo",
+      "deal_none_activity": "Mit dieser Aktivität ist keine {{crm}}-Opportunity und kein Account verknüpft. Verknüpfen Sie einen in der Aktivität, um Phase und Forecast hier zu sehen.",
+      "deal_pick_company": "Firma wählen",
+      "deal_pick_deal": "Deal wählen",
+      "deal_change": "Ändern",
+      "deal_clear": "Firma und Deal entfernen",
+      "who_pick_in_bar": "Wählen Sie oben in der Leiste die Firma oder den Deal, um dies auszufüllen und Phase und Forecast zu sehen."
     }
   }
 }
