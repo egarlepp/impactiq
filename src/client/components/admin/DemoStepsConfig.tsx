@@ -6,6 +6,7 @@ import {
   MousePointerClick, Package, Pencil, Play, Plus, Save, Trash2, X,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
+import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, isApproved, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
 import { Button } from '../ui/button.js'
 import { Dialog } from '../ui/dialog.js'
 import { Input } from '../ui/input.js'
@@ -174,7 +175,8 @@ export function DemoStepsConfig() {
   }, [productId])
 
   const product = products?.find((p) => p.id === productId) ?? null
-  const summary = useMemo(() => summarizeDemoSteps(steps ?? []), [steps])
+  // Totals and warnings count approved steps only: the others are not in any demo yet.
+  const summary = useMemo(() => summarizeDemoSteps((steps ?? []).filter(isApproved)), [steps])
 
   function applySteps(next: DemoStep[]) {
     setSteps(next)
@@ -238,18 +240,91 @@ export function DemoStepsConfig() {
 
   async function move(index: number, delta: -1 | 1) {
     if (!steps) return
+    // Only approved steps are ordered by hand; the ones in User Created keep their place after them.
+    const { approved, userCreated } = splitApproved(steps)
     const target = index + delta
-    if (target < 0 || target >= steps.length) return
-    const next = [...steps]
+    if (target < 0 || target >= approved.length) return
+    const next = [...approved]
     const [moved] = next.splice(index, 1)
     if (!moved) return
     next.splice(target, 0, moved)
     setBusyId(moved.id)
     setError(null)
-    const res = await api.post<DemoStep[]>('/api/playbooks/demo-steps/reorder', { productId, ids: next.map((s) => s.id) })
+    const res = await api.post<DemoStep[]>('/api/playbooks/demo-steps/reorder', { productId, ids: [...next, ...userCreated].map((s) => s.id) })
     setBusyId(null)
     if (!res.data) { setError(res.error); return }
     applySteps(res.data)
+  }
+
+  async function approve(step: DemoStep, approved: boolean) {
+    if (!steps) return
+    setBusyId(step.id)
+    setError(null)
+    const result = await saveApproval('steps', step.id, approved)
+    setBusyId(null)
+    if (typeof result === 'string') { setError(result); return }
+    setSteps(steps.map((s) => (s.id === step.id ? { ...s, approval: result } : s)))
+  }
+
+  const { approved, userCreated } = splitApproved(steps ?? [])
+
+  // One row. `index` is its place among the approved steps; null for a step in User Created, which has no order.
+  const stepRow = (step: DemoStep, index: number | null) => {
+    const RoleIcon = ROLE_ICON[step.role]
+    return (
+      <li key={step.id} className="flex flex-wrap items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 sm:flex-nowrap dark:border-gray-700 dark:bg-gray-900">
+        {index !== null && (
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gray-100 text-xs font-semibold tabular-nums text-gray-700 dark:bg-gray-800 dark:text-gray-200">
+            {index + 1}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            {step.icon && (
+              <DynamicIcon
+                name={step.icon}
+                className={`h-4 w-4 shrink-0 ${step.iconColor ? '' : 'text-indigo-600 dark:text-indigo-400'}`}
+                style={step.iconColor ? { color: step.iconColor } : undefined}
+              />
+            )}
+            <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{step.title}</span>
+            <span className={`${PILL} ${ROLE_CLASS[step.role]}`}><RoleIcon className="h-3 w-3" />{t(`admin.demo_steps.role_${step.role}`)}</span>
+            <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('admin.demo_steps.minutes', { count: step.durationMinutes })}</span>
+            {step.optional && <span className={MUTED_PILL}><CircleDashed className="h-3 w-3" />{t('admin.demo_steps.optional')}</span>}
+            <ApprovalPills item={step} />
+          </div>
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500 dark:text-gray-400">
+            <span className="inline-flex items-center gap-1"><MessageSquareText className="h-3 w-3" />{t('admin.demo_steps.count_talk', { count: step.talkTrack.length })}</span>
+            <span className="inline-flex items-center gap-1"><MousePointerClick className="h-3 w-3" />{t('admin.demo_steps.count_do', { count: step.doSteps.length })}</span>
+            <span className="inline-flex items-center gap-1"><ListChecks className="h-3 w-3" />{t('admin.demo_steps.count_points', { count: step.keyPoints.length })}</span>
+          </p>
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          {busyId === step.id && <Spinner className="h-3.5 w-3.5" />}
+          <ApprovalButton item={step} disabled={busyId !== null} onChange={(next) => { void approve(step, next) }} />
+          {index !== null && (
+            <>
+              <Button size="sm" variant="ghost" disabled={index === 0 || busyId !== null} onClick={() => { void move(index, -1) }} title={t('admin.demo_steps.move_up')} aria-label={t('admin.demo_steps.move_up')}>
+                <ArrowUp className="h-3.5 w-3.5" />
+              </Button>
+              <Button size="sm" variant="ghost" disabled={index === approved.length - 1 || busyId !== null} onClick={() => { void move(index, 1) }} title={t('admin.demo_steps.move_down')} aria-label={t('admin.demo_steps.move_down')}>
+                <ArrowDown className="h-3.5 w-3.5" />
+              </Button>
+            </>
+          )}
+          {canEdit(step) && (
+            <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => openEdit(step)} title={t('common.edit')} aria-label={t('common.edit')}>
+              <Pencil className="h-3.5 w-3.5" />
+            </Button>
+          )}
+          {canDelete(step) && (
+            <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => { void remove(step) }} title={t('common.delete')} aria-label={t('common.delete')}>
+              <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+            </Button>
+          )}
+        </div>
+      </li>
+    )
   }
 
   const header = (
@@ -334,54 +409,15 @@ export function DemoStepsConfig() {
                   {summary.closings > 1 && <span className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.demo_steps.warn_many_closings')}</span>}
                 </div>
               )}
+              {userCreated.length > 0 && <ApprovedHeading count={approved.length} />}
               <ol className="flex flex-col gap-2">
-                {steps.map((step, index) => {
-                  const RoleIcon = ROLE_ICON[step.role]
-                  const busy = busyId === step.id
-                  return (
-                    <li key={step.id} className="flex flex-wrap items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 sm:flex-nowrap dark:border-gray-700 dark:bg-gray-900">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gray-100 text-xs font-semibold tabular-nums text-gray-700 dark:bg-gray-800 dark:text-gray-200">
-                        {index + 1}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          {step.icon && (
-                            <DynamicIcon
-                              name={step.icon}
-                              className={`h-4 w-4 shrink-0 ${step.iconColor ? '' : 'text-indigo-600 dark:text-indigo-400'}`}
-                              style={step.iconColor ? { color: step.iconColor } : undefined}
-                            />
-                          )}
-                          <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{step.title}</span>
-                          <span className={`${PILL} ${ROLE_CLASS[step.role]}`}><RoleIcon className="h-3 w-3" />{t(`admin.demo_steps.role_${step.role}`)}</span>
-                          <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('admin.demo_steps.minutes', { count: step.durationMinutes })}</span>
-                          {step.optional && <span className={MUTED_PILL}><CircleDashed className="h-3 w-3" />{t('admin.demo_steps.optional')}</span>}
-                        </div>
-                        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500 dark:text-gray-400">
-                          <span className="inline-flex items-center gap-1"><MessageSquareText className="h-3 w-3" />{t('admin.demo_steps.count_talk', { count: step.talkTrack.length })}</span>
-                          <span className="inline-flex items-center gap-1"><MousePointerClick className="h-3 w-3" />{t('admin.demo_steps.count_do', { count: step.doSteps.length })}</span>
-                          <span className="inline-flex items-center gap-1"><ListChecks className="h-3 w-3" />{t('admin.demo_steps.count_points', { count: step.keyPoints.length })}</span>
-                        </p>
-                      </div>
-                      <div className="ml-auto flex shrink-0 items-center gap-1">
-                        {busy && <Spinner className="h-3.5 w-3.5" />}
-                        <Button size="sm" variant="ghost" disabled={index === 0 || busyId !== null} onClick={() => { void move(index, -1) }} title={t('admin.demo_steps.move_up')} aria-label={t('admin.demo_steps.move_up')}>
-                          <ArrowUp className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button size="sm" variant="ghost" disabled={index === steps.length - 1 || busyId !== null} onClick={() => { void move(index, 1) }} title={t('admin.demo_steps.move_down')} aria-label={t('admin.demo_steps.move_down')}>
-                          <ArrowDown className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => openEdit(step)} title={t('common.edit')} aria-label={t('common.edit')}>
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => { void remove(step) }} title={t('common.delete')} aria-label={t('common.delete')}>
-                          <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
-                        </Button>
-                      </div>
-                    </li>
-                  )
-                })}
+                {approved.map((step, index) => stepRow(step, index))}
               </ol>
+              <UserCreatedGroup key={productId} count={userCreated.length}>
+                <ul className="flex flex-col gap-2">
+                  {userCreated.map((step) => stepRow(step, null))}
+                </ul>
+              </UserCreatedGroup>
             </>
           )}
         </>

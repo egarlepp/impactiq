@@ -5252,6 +5252,19 @@
       "warn_not_markdown_other": "{{count}} verlinkte Seiten haben keine Markdown-Fassung und wurden ausgelassen.",
       "warn_off_site_one": "{{count}} Link führt zu einer anderen Website und wurde nicht verfolgt.",
       "warn_off_site_other": "{{count}} Links führen zu anderen Websites und wurden nicht verfolgt."
+    },
+    "demo_approval": {
+      "unapproved": "Nicht freigegeben",
+      "approved": "Freigegeben",
+      "approved_by": "Freigegeben von {{name}}",
+      "added_by": "Hinzugefügt von {{name}}",
+      "added_by_you": "Von Ihnen hinzugefügt",
+      "approve": "Freigeben",
+      "unapprove": "Zurück zu „Von Benutzern erstellt“",
+      "approved_heading": "Freigegeben",
+      "user_created": "Von Benutzern erstellt",
+      "user_created_hint": "Von Teammitgliedern hinzugefügt und noch nicht freigegeben.",
+      "none_approved": "Hier ist noch nichts freigegeben. Öffnen Sie unten „Von Benutzern erstellt“, um die Einträge zu prüfen."
     }
   },
   "nudge": {
@@ -5882,7 +5895,9 @@
       "brief_closed": "Diese Demo ist vorbei, ein Vorbereitungs-Briefing kann nicht mehr geschrieben werden.",
       "brief_no_products": "Fügen Sie der Demo mindestens ein Produkt hinzu, bevor Sie ein Briefing schreiben.",
       "brief_invalid": "Diese Anfrage für ein Vorbereitungs-Briefing ist ungültig.",
-      "doc_source_website": "Geben Sie die https-Adresse der Website ein, etwa docs.example.com. Eine Adresse mit Anmeldedaten, Port oder IP-Nummer wird nicht angenommen."
+      "doc_source_website": "Geben Sie die https-Adresse der Website ein, etwa docs.example.com. Eine Adresse mit Anmeldedaten, Port oder IP-Nummer wird nicht angenommen.",
+      "content_not_yours": "Solange dieser Eintrag nicht freigegeben ist, kann nur die Person, die ihn hinzugefügt hat, oder ein Admin ihn ändern oder löschen.",
+      "content_cannot_approve": "Nur App-Admins, Team-Admins und Leiter können Inhalte freigeben."
     },
     "products": {
       "import_invalid": "Wählen Sie mindestens einen Eintrag zum Importieren aus."

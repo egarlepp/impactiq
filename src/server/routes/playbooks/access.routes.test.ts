@@ -76,8 +76,12 @@ describe('decidePlaybooksAccess', () => {
 })
 
 describe('/api/playbooks', () => {
+  it('gives Leaders the page by default (v1.535.0: they approve content)', async () => {
+    for (const path of READS) expect([path, (await call(ids.leader, 'GET', path)).status]).toEqual([path, 200])
+  })
+
   it('turns away everyone without the page key, on every route', async () => {
-    for (const who of [ids.leader, ids.rep, ids.outsider]) {
+    for (const who of [ids.rep, ids.outsider]) {
       for (const path of READS) {
         const res = await call(who, 'GET', path)
         expect([path, res.status, res.json.error]).toEqual([path, 403, 'errors.forbidden'])

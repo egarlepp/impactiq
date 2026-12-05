@@ -1,3 +1,4 @@
+import type { ContentApproval } from './demoApproval.js'
 // Demo steps: the steps of one product's demo, in order (Playbooks → Demo Content
 // → Demo Steps). Each says what to say (talk track), what to do on screen
 // (do steps), the points to land and a question to check in with. The plan
@@ -28,6 +29,8 @@ export interface DemoStep {
   checkIn: string
   icon: string | null
   iconColor: string | null
+  /** Sent by the Playbooks routes only (src/shared/demoApproval.ts). */
+  approval?: ContentApproval
   updatedAt: string
 }
 

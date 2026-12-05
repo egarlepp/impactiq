@@ -5272,6 +5272,19 @@
       "warn_not_markdown_other": "{{count}} pagine collegate non hanno una versione Markdown e sono state escluse.",
       "warn_off_site_one": "{{count}} link punta a un altro sito e non è stato seguito.",
       "warn_off_site_other": "{{count}} link puntano ad altri siti e non sono stati seguiti."
+    },
+    "demo_approval": {
+      "unapproved": "Non approvato",
+      "approved": "Approvato",
+      "approved_by": "Approvato da {{name}}",
+      "added_by": "Aggiunto da {{name}}",
+      "added_by_you": "Aggiunto da te",
+      "approve": "Approva",
+      "unapprove": "Riporta in \"Creati dagli utenti\"",
+      "approved_heading": "Approvati",
+      "user_created": "Creati dagli utenti",
+      "user_created_hint": "Aggiunti da persone del team e non ancora approvati.",
+      "none_approved": "Qui non c'è ancora nulla di approvato. Apri \"Creati dagli utenti\" qui sotto per esaminare quanto aggiunto."
     }
   },
   "nudge": {
@@ -5902,7 +5915,9 @@
       "brief_closed": "Questa demo è terminata, quindi non è più possibile scrivere un brief di preparazione.",
       "brief_no_products": "Aggiungi almeno un prodotto alla demo prima di scrivere un brief.",
       "brief_invalid": "Questa richiesta di brief di preparazione non è valida.",
-      "doc_source_website": "Inserisci l'indirizzo https del sito, ad esempio docs.example.com. Un indirizzo con credenziali, porta o numero IP non è accettato."
+      "doc_source_website": "Inserisci l'indirizzo https del sito, ad esempio docs.example.com. Un indirizzo con credenziali, porta o numero IP non è accettato.",
+      "content_not_yours": "Finché non è approvato, solo chi l'ha aggiunto o un amministratore può modificarlo o eliminarlo.",
+      "content_cannot_approve": "Solo gli amministratori dell'app, gli amministratori del team e i leader possono approvare i contenuti."
     },
     "products": {
       "import_invalid": "Scegli almeno un elemento da importare."

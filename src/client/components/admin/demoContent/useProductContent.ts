@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../../lib/api.js'
 import type { ProductDemoStatus } from '../../../../shared/demos.js'
+import type { ApprovalKind, ContentApproval } from '../../../../shared/demoApproval.js'
+import { saveApproval, splitApproved } from './ContentApproval.js'
 
 // State for a Demo Content page that keeps an ordered list per product
 // (discovery questions, objections): the product picker, the chosen product's
@@ -16,6 +18,7 @@ export interface ProductOption {
 export interface OrderedItem {
   id: string
   position: number
+  approval?: ContentApproval
 }
 
 export interface ProductContent<T extends OrderedItem> {
@@ -31,10 +34,13 @@ export interface ProductContent<T extends OrderedItem> {
   /** Adds (`id` null) or edits an item. Returns the error key, or null when saved. */
   save: (id: string | null, body: object) => Promise<string | null>
   remove: (item: T) => Promise<void>
+  /** Moves an approved item within the approved list; `index` counts approved items only. */
   move: (index: number, delta: -1 | 1) => Promise<void>
+  /** Approves an item or sends it back to User Created. */
+  approve: (item: T, approved: boolean) => Promise<void>
 }
 
-export function useProductContent<T extends OrderedItem>(basePath: string): ProductContent<T> {
+export function useProductContent<T extends OrderedItem>(basePath: string, kind: ApprovalKind): ProductContent<T> {
   const [products, setProducts] = useState<ProductOption[] | null>(null)
   const [counts, setCounts] = useState<Record<string, number>>({})
   const [productId, setProductId] = useState('')
@@ -103,22 +109,34 @@ export function useProductContent<T extends OrderedItem>(basePath: string): Prod
 
   async function move(index: number, delta: -1 | 1) {
     if (!items) return
+    // Only the approved list is ordered by hand; what waits in User Created keeps its place after it.
+    const { approved, userCreated } = splitApproved(items)
     const target = index + delta
-    if (target < 0 || target >= items.length) return
-    const next = [...items]
+    if (target < 0 || target >= approved.length) return
+    const next = [...approved]
     const [moved] = next.splice(index, 1)
     if (!moved) return
     next.splice(target, 0, moved)
     setBusyId(moved.id)
     setError(null)
-    const res = await api.post<T[]>(`${basePath}/reorder`, { productId, ids: next.map((x) => x.id) })
+    const res = await api.post<T[]>(`${basePath}/reorder`, { productId, ids: [...next, ...userCreated].map((x) => x.id) })
     setBusyId(null)
     if (!res.data) { setError(res.error); return }
     apply(res.data)
   }
 
+  async function approve(item: T, approved: boolean) {
+    if (!items) return
+    setBusyId(item.id)
+    setError(null)
+    const result = await saveApproval(kind, item.id, approved)
+    setBusyId(null)
+    if (typeof result === 'string') { setError(result); return }
+    setItems(items.map((x) => (x.id === item.id ? { ...x, approval: result } : x)))
+  }
+
   return {
-    products, counts, productId, setProductId, items, error, busyId, save, remove, move,
+    products, counts, productId, setProductId, items, error, busyId, save, remove, move, approve,
     product: products?.find((p) => p.id === productId) ?? null,
   }
 }

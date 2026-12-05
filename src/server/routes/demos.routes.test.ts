@@ -588,6 +588,13 @@ describe('notes from My Notes attached to a demo', () => {
 })
 
 describe('demo templates', () => {
+  // Leaders hold the Playbooks page by default since v1.535.0, and that key covers system
+  // templates. These tests start from an install where an App Admin took it away again.
+  beforeAll(async () => {
+    const { eq } = await import('drizzle-orm')
+    await testDb.delete(schema.rolePermissions).where(eq(schema.rolePermissions.pageKey, 'playbooks'))
+  })
+
   type T = import('../../shared/demoTemplate.js').DemoTemplate
   beforeAll(async () => {
     // The pain seeded above is deleted by an earlier test.

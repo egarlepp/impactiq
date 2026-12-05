@@ -5,6 +5,8 @@ import { db } from '../../db/index.js'
 import { demoObjections, products } from '../../../../drizzle/schema.js'
 import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
+import { contentWriteGuard } from '../../middleware/playbookContent.js'
+import { newContentFor, stamped, stampedOne } from '../../services/playbooks/approval.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
 import { applyOrder, closeGaps, countForProduct, countsByProduct } from '../../services/demos/ordered.js'
@@ -43,7 +45,7 @@ demoObjectionsRoutes.get('/demo-objections', ...gate, async (req, res) => {
   const rows = await db.select().from(demoObjections)
     .where(eq(demoObjections.productId, productId.data))
     .orderBy(asc(demoObjections.position), asc(demoObjections.createdAt))
-  res.json({ data: rows, error: null, meta: {} })
+  res.json({ data: await stamped(req, rows), error: null, meta: {} })
 })
 
 demoObjectionsRoutes.post('/demo-objections', ...gate, async (req, res) => {
@@ -55,7 +57,7 @@ demoObjectionsRoutes.post('/demo-objections', ...gate, async (req, res) => {
   const count = await countForProduct(demoObjections, productId)
   if (count >= DEMO_CONTENT_PER_PRODUCT_MAX) { res.status(400).json({ data: null, error: 'errors.demos.content_limit', meta: {} }); return }
   const [inserted] = await db.insert(demoObjections)
-    .values({ productId, position: count, question, answer, updatedBy: req.user!.id })
+    .values({ productId, position: count, question, answer, updatedBy: req.user!.id, ...await newContentFor(req) })
     .returning()
   await logAudit(req, {
     action: 'demo_objection.create',
@@ -63,10 +65,10 @@ demoObjectionsRoutes.post('/demo-objections', ...gate, async (req, res) => {
     targetId: inserted!.id,
     meta: { question: inserted!.question, productId, productName: product.name },
   })
-  res.status(201).json({ data: inserted, error: null, meta: {} })
+  res.status(201).json({ data: await stampedOne(req, inserted!), error: null, meta: {} })
 })
 
-demoObjectionsRoutes.patch('/demo-objections/:id', ...gate, async (req, res) => {
+demoObjectionsRoutes.patch('/demo-objections/:id', ...gate, contentWriteGuard(demoObjections, 'edit'), async (req, res) => {
   const id = uuid.safeParse(req.params['id'])
   if (!id.success) { res.status(404).json(notFound); return }
   const parsed = patchSchema.safeParse(req.body)
@@ -83,10 +85,10 @@ demoObjectionsRoutes.patch('/demo-objections/:id', ...gate, async (req, res) => 
     targetId: updated.id,
     meta: { question: updated.question, productId: updated.productId, fields: Object.keys(changes) },
   })
-  res.json({ data: updated, error: null, meta: {} })
+  res.json({ data: await stampedOne(req, updated), error: null, meta: {} })
 })
 
-demoObjectionsRoutes.delete('/demo-objections/:id', ...gate, async (req, res) => {
+demoObjectionsRoutes.delete('/demo-objections/:id', ...gate, contentWriteGuard(demoObjections, 'delete'), async (req, res) => {
   const id = uuid.safeParse(req.params['id'])
   if (!id.success) { res.status(404).json(notFound); return }
   const deleted = await db.transaction(async (tx) => {
@@ -114,5 +116,5 @@ demoObjectionsRoutes.post('/demo-objections/reorder', ...gate, async (req, res) 
   }
   await logAudit(req, { action: 'demo_objection.reorder', targetType: 'product', targetId: productId, meta: { count: ids.length } })
   const rows = await db.select().from(demoObjections).where(eq(demoObjections.productId, productId)).orderBy(asc(demoObjections.position))
-  res.json({ data: rows, error: null, meta: {} })
+  res.json({ data: await stamped(req, rows), error: null, meta: {} })
 })

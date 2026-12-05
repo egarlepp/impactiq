@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, AlertTriangle, Flame, Package, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
+import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
 import { Button } from '../ui/button.js'
 import { Dialog } from '../ui/dialog.js'
 import { Input } from '../ui/input.js'
@@ -94,6 +95,39 @@ export function DemoPainsConfig() {
     setPains(pains.filter((p) => p.id !== item.id))
   }
 
+  async function approve(item: DemoPain, approved: boolean) {
+    if (!pains) return
+    setBusyId(item.id)
+    setError(null)
+    const result = await saveApproval('pains', item.id, approved)
+    setBusyId(null)
+    if (typeof result === 'string') { setError(result); return }
+    setPains(pains.map((x) => (x.id === item.id ? { ...x, approval: result } : x)))
+  }
+
+  const { approved, userCreated } = splitApproved(shown)
+
+  const painRow = (item: DemoPain) => (
+            <li key={item.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+              <span className="min-w-0 text-sm font-medium text-gray-900 dark:text-gray-100">{item.label}</span>
+              <span className="flex flex-wrap items-center gap-1.5"><ProductScopePills value={item} productName={productName} /><ApprovalPills item={item} /></span>
+              <div className="ml-auto flex shrink-0 items-center gap-1">
+                {busyId === item.id && <Spinner className="h-3.5 w-3.5" />}
+                <ApprovalButton item={item} disabled={busyId !== null} onChange={(next) => { void approve(item, next) }} />
+                {canEdit(item) && (
+                  <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => open(item)} title={t('common.edit')} aria-label={t('common.edit')}>
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                )}
+                {canDelete(item) && (
+                  <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => { void remove(item) }} title={t('common.delete')} aria-label={t('common.delete')}>
+                    <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                  </Button>
+                )}
+              </div>
+            </li>
+  )
+
   const header = (
     <>
       <div className="mb-2 flex items-center gap-2">
@@ -153,23 +187,15 @@ export function DemoPainsConfig() {
       ) : shown.length === 0 ? (
         <p className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">{t('admin.demo_pains.no_match')}</p>
       ) : (
-        <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-700 dark:bg-gray-900">
-          {shown.map((item) => (
-            <li key={item.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
-              <span className="min-w-0 text-sm font-medium text-gray-900 dark:text-gray-100">{item.label}</span>
-              <span className="flex flex-wrap items-center gap-1.5"><ProductScopePills value={item} productName={productName} /></span>
-              <div className="ml-auto flex shrink-0 items-center gap-1">
-                {busyId === item.id && <Spinner className="h-3.5 w-3.5" />}
-                <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => open(item)} title={t('common.edit')} aria-label={t('common.edit')}>
-                  <Pencil className="h-3.5 w-3.5" />
-                </Button>
-                <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => { void remove(item) }} title={t('common.delete')} aria-label={t('common.delete')}>
-                  <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <>
+          {userCreated.length > 0 && <ApprovedHeading count={approved.length} />}
+          {approved.length > 0 && (
+            <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-700 dark:bg-gray-900">{approved.map(painRow)}</ul>
+          )}
+          <UserCreatedGroup key={filter} count={userCreated.length}>
+            <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-700 dark:bg-gray-900">{userCreated.map(painRow)}</ul>
+          </UserCreatedGroup>
+        </>
       )}
 
       <Dialog

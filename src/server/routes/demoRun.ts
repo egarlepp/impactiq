@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express'
 import { z } from 'zod'
-import { asc, eq, inArray, sql } from 'drizzle-orm'
+import { asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { demoProducts, demoRescueAnswerProducts, demoRescueAnswers, demos } from '../../../drizzle/schema.js'
 import { canSeeDemo, demosAccess } from '../services/demos/access.js'
@@ -83,7 +83,7 @@ async function rescueFor(productIds: readonly string[]): Promise<DemoRunRescue[]
     db.select({
       id: demoRescueAnswers.id, question: demoRescueAnswers.question, answer: demoRescueAnswers.answer,
       keywords: demoRescueAnswers.keywords, allProducts: demoRescueAnswers.allProducts,
-    }).from(demoRescueAnswers).orderBy(asc(demoRescueAnswers.question)),
+    }).from(demoRescueAnswers).where(isNotNull(demoRescueAnswers.approvedAt)).orderBy(asc(demoRescueAnswers.question)),
     productIds.length === 0 ? [] : db.select().from(demoRescueAnswerProducts).where(inArray(demoRescueAnswerProducts.productId, [...productIds])),
   ])
   const linked = new Map<string, string[]>()

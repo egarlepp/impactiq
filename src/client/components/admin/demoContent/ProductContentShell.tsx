@@ -6,6 +6,7 @@ import { Button } from '../../ui/button.js'
 import { Spinner } from '../../ui/spinner.js'
 import { SingleSelect } from '../../ui/single-select.js'
 import type { OrderedItem, ProductContent } from './useProductContent.js'
+import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, splitApproved } from './ContentApproval.js'
 
 // The page frame shared by Demo Content pages that keep an ordered list per
 // product: heading, product picker, Add button, empty states and the numbered
@@ -40,7 +41,50 @@ export function ProductContentShell<T extends OrderedItem>({
   const { t } = useTranslation()
   // Products are added under Admin → Products by App Admins, so only they get the link there.
   const isAppAdmin = !!useCurrentUser().user?.isAppAdmin
-  const { products, counts, productId, setProductId, product, items, error, busyId, remove, move } = state
+  const { products, counts, productId, setProductId, product, items, error, busyId, remove, move, approve } = state
+  const { approved, userCreated } = splitApproved(items ?? [])
+
+  // One row. `index` is its place in the approved list; null for a row in User Created, which has no order.
+  const row = (item: T, index: number | null) => (
+    <li key={item.id} className="flex flex-wrap items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 sm:flex-nowrap dark:border-gray-700 dark:bg-gray-900">
+      {index !== null && (
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gray-100 text-xs font-semibold tabular-nums text-gray-700 dark:bg-gray-800 dark:text-gray-200">
+          {index + 1}
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        {renderRow(item)}
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 empty:hidden"><ApprovalPills item={item} /></div>
+      </div>
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        {busyId === item.id && <Spinner className="h-3.5 w-3.5" />}
+        <ApprovalButton item={item} disabled={busyId !== null} onChange={(next) => { void approve(item, next) }} />
+        {index !== null && (
+          <>
+            <Button size="sm" variant="ghost" disabled={index === 0 || busyId !== null} onClick={() => { void move(index, -1) }} title={t('admin.demo_steps.move_up')} aria-label={t('admin.demo_steps.move_up')}>
+              <ArrowUp className="h-3.5 w-3.5" />
+            </Button>
+            <Button size="sm" variant="ghost" disabled={index === approved.length - 1 || busyId !== null} onClick={() => { void move(index, 1) }} title={t('admin.demo_steps.move_down')} aria-label={t('admin.demo_steps.move_down')}>
+              <ArrowDown className="h-3.5 w-3.5" />
+            </Button>
+          </>
+        )}
+        {canEdit(item) && (
+          <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => onEdit(item)} title={t('common.edit')} aria-label={t('common.edit')}>
+            <Pencil className="h-3.5 w-3.5" />
+          </Button>
+        )}
+        {canDelete(item) && (
+          <Button
+            size="sm" variant="ghost" disabled={busyId !== null} title={t('common.delete')} aria-label={t('common.delete')}
+            onClick={() => { if (window.confirm(deleteConfirm(item))) void remove(item) }}
+          >
+            <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+          </Button>
+        )}
+      </div>
+    </li>
+  )
 
   const header = (
     <>
@@ -110,34 +154,20 @@ export function ProductContentShell<T extends OrderedItem>({
               <p className="mx-auto mt-1 max-w-prose text-xs text-gray-500 dark:text-gray-400">{emptyHint}</p>
             </div>
           ) : (
-            <ol className="flex flex-col gap-2">
-              {items.map((item, index) => (
-                <li key={item.id} className="flex flex-wrap items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 sm:flex-nowrap dark:border-gray-700 dark:bg-gray-900">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gray-100 text-xs font-semibold tabular-nums text-gray-700 dark:bg-gray-800 dark:text-gray-200">
-                    {index + 1}
-                  </span>
-                  <div className="min-w-0 flex-1">{renderRow(item)}</div>
-                  <div className="ml-auto flex shrink-0 items-center gap-1">
-                    {busyId === item.id && <Spinner className="h-3.5 w-3.5" />}
-                    <Button size="sm" variant="ghost" disabled={index === 0 || busyId !== null} onClick={() => { void move(index, -1) }} title={t('admin.demo_steps.move_up')} aria-label={t('admin.demo_steps.move_up')}>
-                      <ArrowUp className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button size="sm" variant="ghost" disabled={index === items.length - 1 || busyId !== null} onClick={() => { void move(index, 1) }} title={t('admin.demo_steps.move_down')} aria-label={t('admin.demo_steps.move_down')}>
-                      <ArrowDown className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => onEdit(item)} title={t('common.edit')} aria-label={t('common.edit')}>
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      size="sm" variant="ghost" disabled={busyId !== null} title={t('common.delete')} aria-label={t('common.delete')}
-                      onClick={() => { if (window.confirm(deleteConfirm(item))) void remove(item) }}
-                    >
-                      <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <>
+              {userCreated.length > 0 && <ApprovedHeading count={approved.length} />}
+              {approved.length === 0 && (
+                <p className="rounded-lg border border-dashed border-gray-300 bg-white p-4 text-center text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">{t('admin.demo_approval.none_approved')}</p>
+              )}
+              <ol className="flex flex-col gap-2">
+                {approved.map((item, index) => row(item, index))}
+              </ol>
+              <UserCreatedGroup key={productId} count={userCreated.length}>
+                <ul className="flex flex-col gap-2">
+                  {userCreated.map((item) => row(item, null))}
+                </ul>
+              </UserCreatedGroup>
+            </>
           )}
         </>
       )}

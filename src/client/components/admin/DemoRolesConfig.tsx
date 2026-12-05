@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, FolderOpen, Pencil, Plus, Save, Trash2, UsersRound, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
+import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
 import { Button } from '../ui/button.js'
 import { Dialog } from '../ui/dialog.js'
 import { Input } from '../ui/input.js'
@@ -36,7 +37,9 @@ export function DemoRolesConfig() {
     return () => { cancelled = true }
   }, [])
 
-  const groups = useMemo(() => groupDemoRoles(roles ?? []), [roles])
+  // Headings hold approved roles; what other people added waits in User Created.
+  const { approved, userCreated } = useMemo(() => splitApproved(roles ?? []), [roles])
+  const groups = useMemo(() => groupDemoRoles(approved), [approved])
   const headings = groups.map((g) => g.group).filter((g) => g !== '')
 
   function open(item: 'new' | DemoRole, group = '') {
@@ -72,6 +75,36 @@ export function DemoRolesConfig() {
     if (!res.data) { setError(res.error); return }
     setRoles(roles.filter((r) => r.id !== item.id))
   }
+
+  async function approve(item: DemoRole, approved: boolean) {
+    if (!roles) return
+    setBusyId(item.id)
+    setError(null)
+    const result = await saveApproval('roles', item.id, approved)
+    setBusyId(null)
+    if (typeof result === 'string') { setError(result); return }
+    setRoles(roles.map((x) => (x.id === item.id ? { ...x, approval: result } : x)))
+  }
+
+  const roleRow = (item: DemoRole, showGroup = false) => (
+    <li key={item.id} className="flex flex-wrap items-center gap-2 px-3 py-1.5">
+      <span className="min-w-0 flex-1 truncate text-sm text-gray-900 dark:text-gray-100">{item.label}</span>
+      {showGroup && item.groupLabel && <span className={MUTED_PILL}><FolderOpen className="h-3 w-3" />{item.groupLabel}</span>}
+      <ApprovalPills item={item} />
+      {busyId === item.id && <Spinner className="h-3.5 w-3.5" />}
+      <ApprovalButton item={item} disabled={busyId !== null} onChange={(next) => { void approve(item, next) }} />
+      {canEdit(item) && (
+        <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => open(item)} title={t('common.edit')} aria-label={t('common.edit')}>
+          <Pencil className="h-3.5 w-3.5" />
+        </Button>
+      )}
+      {canDelete(item) && (
+        <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => { void remove(item) }} title={t('common.delete')} aria-label={t('common.delete')}>
+          <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+        </Button>
+      )}
+    </li>
+  )
 
   const header = (
     <>
@@ -112,6 +145,8 @@ export function DemoRolesConfig() {
           <p className="mx-auto mt-1 max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.demo_roles.empty_hint')}</p>
         </div>
       ) : (
+        <>
+        {userCreated.length > 0 && <ApprovedHeading count={approved.length} />}
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {groups.map((g) => (
             <div key={g.group} className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
@@ -124,22 +159,17 @@ export function DemoRolesConfig() {
                 </Button>
               </div>
               <ul className="divide-y divide-gray-100 dark:divide-gray-800">
-                {g.roles.map((item) => (
-                  <li key={item.id} className="flex items-center gap-2 px-3 py-1.5">
-                    <span className="min-w-0 flex-1 truncate text-sm text-gray-900 dark:text-gray-100">{item.label}</span>
-                    {busyId === item.id && <Spinner className="h-3.5 w-3.5" />}
-                    <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => open(item)} title={t('common.edit')} aria-label={t('common.edit')}>
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => { void remove(item) }} title={t('common.delete')} aria-label={t('common.delete')}>
-                      <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
-                    </Button>
-                  </li>
-                ))}
+                {g.roles.map((item) => roleRow(item))}
               </ul>
             </div>
           ))}
         </div>
+        <UserCreatedGroup count={userCreated.length}>
+          <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-700 dark:bg-gray-900">
+            {userCreated.map((item) => roleRow(item, true))}
+          </ul>
+        </UserCreatedGroup>
+        </>
       )}
 
       <Dialog

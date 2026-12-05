@@ -5,6 +5,8 @@ import { db } from '../../db/index.js'
 import { demoRoles } from '../../../../drizzle/schema.js'
 import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
+import { contentWriteGuard } from '../../middleware/playbookContent.js'
+import { newContentFor, stampShaped } from '../../services/playbooks/approval.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
 import { DEMO_LABEL_MAX, DEMO_ROLES_MAX, DEMO_ROLE_GROUP_MAX, type DemoRole } from '../../../shared/demoContent.js'
@@ -37,9 +39,9 @@ async function labelTaken(value: string, exceptId?: string): Promise<boolean> {
   return rows.length > 0
 }
 
-demoRolesRoutes.get('/demo-roles', ...gate, async (_req, res) => {
+demoRolesRoutes.get('/demo-roles', ...gate, async (req, res) => {
   const rows = await db.select().from(demoRoles)
-  res.json({ data: rows.map(shape), error: null, meta: {} })
+  res.json({ data: await stampShaped(req, rows, rows.map(shape)), error: null, meta: {} })
 })
 
 demoRolesRoutes.post('/demo-roles', ...gate, async (req, res) => {
@@ -48,12 +50,12 @@ demoRolesRoutes.post('/demo-roles', ...gate, async (req, res) => {
   if (await labelTaken(parsed.data.label)) { res.status(409).json(duplicate); return }
   const [stats] = await db.select({ count: sql<string>`count(*)` }).from(demoRoles)
   if (Number(stats?.count ?? 0) >= DEMO_ROLES_MAX) { res.status(400).json({ data: null, error: 'errors.demos.content_limit', meta: {} }); return }
-  const [row] = await db.insert(demoRoles).values({ ...parsed.data, updatedBy: req.user!.id }).returning()
+  const [row] = await db.insert(demoRoles).values({ ...parsed.data, updatedBy: req.user!.id, ...await newContentFor(req) }).returning()
   await logAudit(req, { action: 'demo_role.create', targetType: 'demo_role', targetId: row!.id, meta: { label: row!.label, groupLabel: row!.groupLabel } })
-  res.status(201).json({ data: shape(row!), error: null, meta: {} })
+  res.status(201).json({ data: (await stampShaped(req, [row!], [shape(row!)]))[0], error: null, meta: {} })
 })
 
-demoRolesRoutes.patch('/demo-roles/:id', ...gate, async (req, res) => {
+demoRolesRoutes.patch('/demo-roles/:id', ...gate, contentWriteGuard(demoRoles, 'edit'), async (req, res) => {
   const id = uuid.safeParse(req.params['id'])
   if (!id.success) { res.status(404).json(notFound); return }
   const parsed = patchSchema.safeParse(req.body)
@@ -66,10 +68,10 @@ demoRolesRoutes.patch('/demo-roles/:id', ...gate, async (req, res) => {
     .returning()
   if (!row) { res.status(404).json(notFound); return }
   await logAudit(req, { action: 'demo_role.update', targetType: 'demo_role', targetId: row.id, meta: { label: row.label, fields: Object.keys(changes) } })
-  res.json({ data: shape(row), error: null, meta: {} })
+  res.json({ data: (await stampShaped(req, [row], [shape(row)]))[0], error: null, meta: {} })
 })
 
-demoRolesRoutes.delete('/demo-roles/:id', ...gate, async (req, res) => {
+demoRolesRoutes.delete('/demo-roles/:id', ...gate, contentWriteGuard(demoRoles, 'delete'), async (req, res) => {
   const id = uuid.safeParse(req.params['id'])
   if (!id.success) { res.status(404).json(notFound); return }
   const [deleted] = await db.delete(demoRoles).where(eq(demoRoles.id, id.data)).returning()

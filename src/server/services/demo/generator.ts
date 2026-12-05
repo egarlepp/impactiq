@@ -913,7 +913,7 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
   // Sample Demos content for four of them (v1.490.0): steps, discovery
   // questions, objections, competitor cards, roles, pains, Rescue Me answers.
   const demoProductIdByName = new Map(insertedProducts.map((p) => [p.name.slice(DEMO_PRODUCT_PREFIX.length), p.id]))
-  await seedDemoContent({ adminUserId, productIdByName: demoProductIdByName, now })
+  await seedDemoContent({ adminUserId, productIdByName: demoProductIdByName, now, contributorIds: demoUserIds })
 
   // Bulk insert in chunks of 500 to keep parameter counts sane. We collect
   // returned IDs so we can distribute product links across them.

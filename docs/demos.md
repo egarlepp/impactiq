@@ -575,7 +575,7 @@ From Eric's review: demo content should not need Admin, so the people who write 
   which the page, the header search and Role Management read. Today there are two groups: Demo Content, with the seven
   pages, and Documentation (v1.509.0); a later playbook that is not demo content gets its own group there, and the entry then drops `needsDemos`.
 - **Permission.** One Role Management key, `playbooks`, covers every section. App Admins and team `admin` members
-  always have it; no role is granted it by default (no migration). The server check is `hasPlaybooksAccess()`
+  always have it; since v1.535.0 `leader` and `team_admin` are granted it by default (migration 0215), because they approve content. The server check is `hasPlaybooksAccess()`
   (`services/playbooks/access.ts`), used by `requirePlaybooks` on every `/api/playbooks` route. The router is not under
   `adminRouter`, whose blanket gate turns away non-admins.
 - **Products for the pickers.** `GET /api/playbooks/products` answers every product's id, name, demo status and active
@@ -586,6 +586,26 @@ From Eric's review: demo content should not need Admin, so the people who write 
   Management keys are gone (the routes were App Admin only, so they never granted anything).
 - The screens themselves did not move: `components/admin/Demo*Config.tsx` and `components/admin/demoContent/`, with
   their `admin.demo_*` strings.
+
+## Content approval (v1.535.0)
+
+From Eric: people who are not admins should be able to add content, and it should be clear what has been approved.
+
+- **State.** Every content table has `created_by`, `approved_at` (null = unapproved) and `approved_by`. `approved_at`
+  defaults to now, so anything not written by a Playbooks route (old rows, Demo Data, a later import) is approved.
+- **Rules** (`src/shared/demoApproval.ts`). Content added by an App Admin, a Team Admin (`team_admin` or `admin` on any
+  team) or a Leader starts approved; anyone else's starts unapproved. An unapproved item is edited by its creator or an
+  approver, and deleted by its creator, an App Admin or a Team Admin. Approved content keeps the Playbooks rules it had.
+- **Server.** `services/playbooks/approval.ts` (`approvalCaller()`, `newContentFor()`, `stamped()` / `stampShaped()`),
+  `contentWriteGuard(table, 'edit' | 'delete')` on every PATCH and DELETE `/:id`, and
+  `POST /api/playbooks/approval/:kind/:id { approved }` (`routes/playbooks/approval.ts`, audited `demo_content.approve` /
+  `.unapprove`). Every item a Playbooks route answers carries `approval` (`ContentApproval`), including what this caller
+  may do. A new content table adds the three columns, a kind in `APPROVAL_KINDS` and the guard.
+- **Where unapproved content shows.** Only in Playbooks, in a folded **User Created** group per page (per product on the
+  product pages), with the creator's name and an Unapproved mark. The Demo Library, Plan a Demo's options, a demo's
+  content, Rescue Me and the prep brief read approved rows only (`isNotNull(approvedAt)`).
+- **Order.** A product's ordered list keeps one run of positions; the pages order approved items by hand and send the
+  unapproved ids after them on a reorder.
 
 ## Phase 5: documentation and AI
 

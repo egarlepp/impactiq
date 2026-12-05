@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.535.0',
+    date: '2026-12-05',
+    highlights: [
+      { category: 'feature', text: 'Playbooks: content now shows who added it and whether it is approved. What an App Admin, Team Admin or Leader adds is approved right away; what anyone else adds waits in a folded User Created group on each page, marked Unapproved with their name' },
+      { category: 'feature', text: 'Playbooks: App Admins, Team Admins and Leaders get an Approve button, which moves an item into the main list. Only approved content shows in the Demo Library, demo plans and the presenter view' },
+      { category: 'security', text: 'Playbooks: an unapproved item can be changed only by the person who added it or an approver, and deleted only by that person, an App Admin or a Team Admin' },
+      { category: 'improvement', text: 'Leaders and Team Admins can open Playbooks by default, so they can approve. An App Admin can change that in Role Management' },
+    ],
+  },
+  {
     version: '1.534.1',
     date: '2026-12-05',
     highlights: [

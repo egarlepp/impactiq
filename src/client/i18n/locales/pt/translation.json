@@ -5252,6 +5252,19 @@
       "warn_not_markdown_other": "{{count}} páginas vinculadas não têm versão em Markdown e foram deixadas de fora.",
       "warn_off_site_one": "{{count}} link aponta para outro site e não foi seguido.",
       "warn_off_site_other": "{{count}} links apontam para outros sites e não foram seguidos."
+    },
+    "demo_approval": {
+      "unapproved": "Não aprovado",
+      "approved": "Aprovado",
+      "approved_by": "Aprovado por {{name}}",
+      "added_by": "Adicionado por {{name}}",
+      "added_by_you": "Adicionado por você",
+      "approve": "Aprovar",
+      "unapprove": "Voltar para \"Criado por usuários\"",
+      "approved_heading": "Aprovado",
+      "user_created": "Criado por usuários",
+      "user_created_hint": "Adicionado por pessoas da equipe e ainda não aprovado.",
+      "none_approved": "Nada aqui foi aprovado ainda. Abra \"Criado por usuários\" abaixo para revisar o que foi adicionado."
     }
   },
   "nudge": {
@@ -5882,7 +5895,9 @@
       "brief_closed": "Esta demo já terminou, então não é mais possível escrever um resumo de preparação.",
       "brief_no_products": "Adicione pelo menos um produto à demo antes de escrever um resumo.",
       "brief_invalid": "Essa solicitação de resumo de preparação não é válida.",
-      "doc_source_website": "Informe o endereço https do site, como docs.example.com. Um endereço com login, porta ou número IP não é aceito."
+      "doc_source_website": "Informe o endereço https do site, como docs.example.com. Um endereço com login, porta ou número IP não é aceito.",
+      "content_not_yours": "Enquanto não for aprovado, somente quem adicionou este item ou um administrador pode alterá-lo ou excluí-lo.",
+      "content_cannot_approve": "Somente administradores do aplicativo, administradores de equipe e líderes podem aprovar conteúdo."
     },
     "products": {
       "import_invalid": "Escolha pelo menos um item para importar."

@@ -5,6 +5,8 @@ import { db } from '../../db/index.js'
 import { demoSteps, products } from '../../../../drizzle/schema.js'
 import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
+import { contentWriteGuard } from '../../middleware/playbookContent.js'
+import { newContentFor, stamped, stampedOne } from '../../services/playbooks/approval.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
 import { STEP_ROLES } from '../../../shared/demoPlan.js'
@@ -105,7 +107,7 @@ demoStepsRoutes.get('/demo-steps', ...gate, async (req, res) => {
   const rows = await db.select().from(demoSteps)
     .where(eq(demoSteps.productId, productId.data))
     .orderBy(asc(demoSteps.position), asc(demoSteps.createdAt))
-  res.json({ data: rows, error: null, meta: {} })
+  res.json({ data: await stamped(req, rows), error: null, meta: {} })
 })
 
 demoStepsRoutes.post('/demo-steps', ...gate, async (req, res) => {
@@ -124,6 +126,7 @@ demoStepsRoutes.post('/demo-steps', ...gate, async (req, res) => {
     durationMinutes: fields.durationMinutes,
     ...stepColumns(fields),
     updatedBy: req.user!.id,
+    ...await newContentFor(req),
   }).returning()
   await logAudit(req, {
     action: 'demo_step.create',
@@ -131,10 +134,10 @@ demoStepsRoutes.post('/demo-steps', ...gate, async (req, res) => {
     targetId: inserted!.id,
     meta: { title: inserted!.title, productId, productName: product.name },
   })
-  res.status(201).json({ data: inserted, error: null, meta: {} })
+  res.status(201).json({ data: await stampedOne(req, inserted!), error: null, meta: {} })
 })
 
-demoStepsRoutes.patch('/demo-steps/:id', ...gate, async (req, res) => {
+demoStepsRoutes.patch('/demo-steps/:id', ...gate, contentWriteGuard(demoSteps, 'edit'), async (req, res) => {
   const id = uuid.safeParse(req.params['id'])
   if (!id.success) { res.status(404).json(notFound); return }
   const parsed = patchSchema.safeParse(req.body)
@@ -150,10 +153,10 @@ demoStepsRoutes.patch('/demo-steps/:id', ...gate, async (req, res) => {
     targetId: updated.id,
     meta: { title: updated.title, productId: updated.productId, fields: Object.keys(stepColumns(parsed.data)) },
   })
-  res.json({ data: updated, error: null, meta: {} })
+  res.json({ data: await stampedOne(req, updated), error: null, meta: {} })
 })
 
-demoStepsRoutes.delete('/demo-steps/:id', ...gate, async (req, res) => {
+demoStepsRoutes.delete('/demo-steps/:id', ...gate, contentWriteGuard(demoSteps, 'delete'), async (req, res) => {
   const id = uuid.safeParse(req.params['id'])
   if (!id.success) { res.status(404).json(notFound); return }
   const deleted = await db.transaction(async (tx) => {
@@ -198,5 +201,5 @@ demoStepsRoutes.post('/demo-steps/reorder', ...gate, async (req, res) => {
   if (!ok) { res.status(409).json({ data: null, error: 'errors.demos.reorder_mismatch', meta: {} }); return }
   await logAudit(req, { action: 'demo_step.reorder', targetType: 'product', targetId: productId, meta: { count: ids.length } })
   const rows = await db.select().from(demoSteps).where(eq(demoSteps.productId, productId)).orderBy(asc(demoSteps.position))
-  res.json({ data: rows, error: null, meta: {} })
+  res.json({ data: await stamped(req, rows), error: null, meta: {} })
 })

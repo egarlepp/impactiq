@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { Router, type NextFunction, type Request, type Response } from 'express'
 import { z } from 'zod'
-import { and, asc, desc, eq, inArray, ne, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, ne, or, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { activities, activityNotes, activityProducts, demoCompetitorCards, demoDiscoveryQuestions, demoNotes, demoObjections, demoPainProducts, demoPains, demoProducts, demoRoles, demoSteps, demos, outlookEvents, productTeams, products, teamActivityTypes, users } from '../../../drizzle/schema.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
@@ -394,12 +394,12 @@ demosRouter.get('/options', async (req, res) => {
     ids.length === 0 ? [] : db.select({
       id: demoSteps.id, productId: demoSteps.productId, position: demoSteps.position, title: demoSteps.title,
       durationMinutes: demoSteps.durationMinutes, optional: demoSteps.optional, role: demoSteps.role,
-    }).from(demoSteps).where(inArray(demoSteps.productId, ids)).orderBy(asc(demoSteps.position)),
-    db.select().from(demoRoles),
-    db.select().from(demoPains),
+    }).from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))).orderBy(asc(demoSteps.position)),
+    db.select().from(demoRoles).where(isNotNull(demoRoles.approvedAt)),
+    db.select().from(demoPains).where(isNotNull(demoPains.approvedAt)),
     db.select().from(demoPainProducts),
     demoSubtypesForTeam(teamId.data),
-    ids.length === 0 ? [] : db.select().from(demoDiscoveryQuestions).where(inArray(demoDiscoveryQuestions.productId, ids))
+    ids.length === 0 ? [] : db.select().from(demoDiscoveryQuestions).where(and(inArray(demoDiscoveryQuestions.productId, ids), isNotNull(demoDiscoveryQuestions.approvedAt)))
       .orderBy(asc(demoDiscoveryQuestions.position)),
     demoInternalDomains(req.user!.email),
   ])
@@ -909,10 +909,10 @@ demosRouter.get('/:id', async (req, res) => {
     [...rows].sort((a, b) => ids.indexOf(a.productId) - ids.indexOf(b.productId) || a.position - b.position)
   const none = ids.length === 0
   const [steps, discovery, objections, competitors, closing, attached] = await Promise.all([
-    none ? [] : db.select().from(demoSteps).where(inArray(demoSteps.productId, ids)),
-    none ? [] : db.select().from(demoDiscoveryQuestions).where(inArray(demoDiscoveryQuestions.productId, ids)),
-    none ? [] : db.select().from(demoObjections).where(inArray(demoObjections.productId, ids)),
-    none ? [] : db.select().from(demoCompetitorCards).where(inArray(demoCompetitorCards.productId, ids)),
+    none ? [] : db.select().from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))),
+    none ? [] : db.select().from(demoDiscoveryQuestions).where(and(inArray(demoDiscoveryQuestions.productId, ids), isNotNull(demoDiscoveryQuestions.approvedAt))),
+    none ? [] : db.select().from(demoObjections).where(and(inArray(demoObjections.productId, ids), isNotNull(demoObjections.approvedAt))),
+    none ? [] : db.select().from(demoCompetitorCards).where(and(inArray(demoCompetitorCards.productId, ids), isNotNull(demoCompetitorCards.approvedAt))),
     none ? [] : db.select({ id: products.id, name: products.name, question: products.closingQuestion }).from(products).where(inArray(products.id, ids)),
     db.select(noteSelect).from(demoNotes)
       .innerJoin(activityNotes, eq(activityNotes.id, demoNotes.noteId))

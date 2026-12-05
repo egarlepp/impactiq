@@ -428,16 +428,24 @@ describe('demo data', () => {
     }
     const publishedIds = new Set(published.map((p) => p.id))
     expect(steps.every((s) => publishedIds.has(s.productId))).toBe(true)
-    expect((await testDb.select().from(schema.demoDiscoveryQuestions)).length).toBe(content.DEMO_PRODUCT_CONTENT.reduce((n, c) => n + c.questions.length, 0))
-    expect((await testDb.select().from(schema.demoObjections)).length).toBe(content.DEMO_PRODUCT_CONTENT.reduce((n, c) => n + c.objections.length, 0))
+    // Approved content, plus what the sample contributors added, which waits unapproved with their name on it.
+    const added = content.DEMO_USER_CREATED.length
+    const questions = await testDb.select().from(schema.demoDiscoveryQuestions)
+    expect(questions.filter((q) => q.approvedAt !== null).length).toBe(content.DEMO_PRODUCT_CONTENT.reduce((n, c) => n + c.questions.length, 0))
+    expect(questions.filter((q) => q.approvedAt === null && q.createdBy !== null).length).toBe(added)
+    const objections = await testDb.select().from(schema.demoObjections)
+    expect(objections.filter((o) => o.approvedAt !== null).length).toBe(content.DEMO_PRODUCT_CONTENT.reduce((n, c) => n + c.objections.length, 0))
+    expect(objections.filter((o) => o.approvedAt === null && o.createdBy !== null).length).toBe(added)
     expect((await testDb.select().from(schema.demoCompetitorCards)).length).toBe(content.DEMO_PRODUCT_CONTENT.reduce((n, c) => n + c.competitors.length, 0))
 
     // The admin's role with the same label is kept as is, not duplicated.
     const roles = await testDb.select().from(schema.demoRoles)
-    expect(roles).toHaveLength(content.DEMO_ROLE_FIXTURES.length)
+    expect(roles).toHaveLength(content.DEMO_ROLE_FIXTURES.length + 1)
+    expect(roles.filter((r) => r.approvedAt === null).map((r) => r.label)).toEqual([content.DEMO_USER_CREATED_ROLE[0]])
     expect(roles.filter((r) => r.label.toLowerCase() === 'security lead')).toEqual([expect.objectContaining({ id: ownRole!.id, groupLabel: 'Mine' })])
     const pains = await testDb.select().from(schema.demoPains)
-    expect(pains).toHaveLength(content.DEMO_PAIN_FIXTURES.length + 1)
+    expect(pains).toHaveLength(content.DEMO_PAIN_FIXTURES.length + 1 + added)
+    expect(pains.filter((p) => p.approvedAt === null).length).toBe(added)
     const painLinks = await testDb.select().from(schema.demoPainProducts)
     expect(painLinks.every((l) => publishedIds.has(l.productId))).toBe(true)
     // Every pain and answer is for every product or has at least one product.

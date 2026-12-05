@@ -12,6 +12,7 @@ import { demoRescueRoutes } from './demoRescue.js'
 import { demoRolesRoutes } from './demoRoles.js'
 import { demoPainsRoutes } from './demoPains.js'
 import { docSourcesRoutes } from './docSources.js'
+import { contentApprovalRoutes } from './approval.js'
 
 // Playbooks (v1.504.0), mounted at /api/playbooks behind requireAuth: the demo
 // content pages that used to sit under Playbooks → Demo Content. Not on
@@ -38,3 +39,4 @@ playbooksRouter.use(demoRescueRoutes)
 playbooksRouter.use(demoRolesRoutes)
 playbooksRouter.use(demoPainsRoutes)
 playbooksRouter.use(docSourcesRoutes)
+playbooksRouter.use(contentApprovalRoutes)

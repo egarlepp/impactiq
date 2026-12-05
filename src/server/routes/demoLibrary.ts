@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import {
   demoCompetitorCards, demoDiscoveryQuestions, demoObjections, demoRescueAnswerProducts, demoRescueAnswers, demoSteps, productTeams, products,
@@ -70,14 +70,14 @@ demoLibraryRouter.get('/', async (req, res) => {
   if (ids.length === 0) { res.json({ data: [], error: null, meta: {} }); return }
 
   const [steps, discovery, objections, competitors, answers, answerLinks, withDocs] = await Promise.all([
-    db.select().from(demoSteps).where(inArray(demoSteps.productId, ids)).orderBy(asc(demoSteps.position)),
-    db.select().from(demoDiscoveryQuestions).where(inArray(demoDiscoveryQuestions.productId, ids)).orderBy(asc(demoDiscoveryQuestions.position)),
-    db.select().from(demoObjections).where(inArray(demoObjections.productId, ids)).orderBy(asc(demoObjections.position)),
-    db.select().from(demoCompetitorCards).where(inArray(demoCompetitorCards.productId, ids)).orderBy(asc(demoCompetitorCards.position)),
+    db.select().from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))).orderBy(asc(demoSteps.position)),
+    db.select().from(demoDiscoveryQuestions).where(and(inArray(demoDiscoveryQuestions.productId, ids), isNotNull(demoDiscoveryQuestions.approvedAt))).orderBy(asc(demoDiscoveryQuestions.position)),
+    db.select().from(demoObjections).where(and(inArray(demoObjections.productId, ids), isNotNull(demoObjections.approvedAt))).orderBy(asc(demoObjections.position)),
+    db.select().from(demoCompetitorCards).where(and(inArray(demoCompetitorCards.productId, ids), isNotNull(demoCompetitorCards.approvedAt))).orderBy(asc(demoCompetitorCards.position)),
     db.select({
       id: demoRescueAnswers.id, question: demoRescueAnswers.question, answer: demoRescueAnswers.answer,
       keywords: demoRescueAnswers.keywords, allProducts: demoRescueAnswers.allProducts,
-    }).from(demoRescueAnswers).orderBy(asc(demoRescueAnswers.question)),
+    }).from(demoRescueAnswers).where(isNotNull(demoRescueAnswers.approvedAt)).orderBy(asc(demoRescueAnswers.question)),
     db.select().from(demoRescueAnswerProducts).where(inArray(demoRescueAnswerProducts.productId, ids)),
     productsWithDocs(ids),
   ])
