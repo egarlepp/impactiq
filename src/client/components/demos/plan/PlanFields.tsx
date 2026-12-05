@@ -1,18 +1,22 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, Plus, Save, Trash2, X } from 'lucide-react'
+import { api } from '../../../lib/api.js'
 import { MAX_DEMO_PRODUCTS } from '../../../../shared/demoPlan.js'
 import {
   DEMO_NOTES_MAX, DEMO_OUTCOME_OTHER_MAX, EXPECTED_OUTCOME_KEYS,
   type DemoNoteRef, type DemoPlanningOptions, type ExpectedOutcomeKey,
 } from '../../../../shared/demoRecord.js'
-import type { DemoPain } from '../../../../shared/demoContent.js'
+import { DEMO_LABEL_MAX, type DemoPain } from '../../../../shared/demoContent.js'
 import { cn } from '../../../lib/utils.js'
 import { FieldLabel } from '../../admin/FormSection.js'
+import { Button } from '../../ui/button.js'
 import { Input } from '../../ui/input.js'
 import { Select } from '../../ui/select.js'
 import { Textarea } from '../../ui/textarea.js'
 import { DemoNotePicker } from '../DemoNotePicker.js'
 import { MUTED_PILL, ProductIcon, WARN_PILL } from '../demoUi.js'
+import { AddedByPill, UnapprovedPill } from './PlanAddQuestion.js'
 import { HINT, THEME_BORDER, THEME_SOFT } from './planUi.js'
 
 // The bodies of Plan a Demo's Products, Pain and outcome, and Notes cards.
@@ -59,18 +63,51 @@ export function PlanProducts({ products, picked, onToggle }: {
   )
 }
 
-export function PlanGoal({ pains, painId, keptPainLabel, onPain, outcomes, onToggleOutcome, outcomeOther, onOutcomeOther }: {
+export function PlanGoal({ pains, painId, keptPainLabel, onPain, teamId, productIds, onPainCreated, onPainDeleted, outcomes, onToggleOutcome, outcomeOther, onOutcomeOther }: {
   pains: DemoPain[]
   painId: string | null
   /** The label of a pain picked earlier and since deleted, kept until another is picked. */
   keptPainLabel: string | null
   onPain: (id: string | null) => void
+  teamId: string
+  /** The picked products: a pain added here is saved for them (Playbooks → Pains). */
+  productIds: string[]
+  onPainCreated: (pain: DemoPain) => void
+  onPainDeleted: (id: string) => void
   outcomes: ExpectedOutcomeKey[]
   onToggleOutcome: (key: ExpectedOutcomeKey) => void
   outcomeOther: string
   onOutcomeOther: (v: string) => void
 }) {
   const { t } = useTranslation()
+  const [adding, setAdding] = useState(false)
+  const [label, setLabel] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const picked = pains.find((p) => p.id === painId) ?? null
+  const unapproved = t('admin.demo_approval.unapproved')
+
+  async function addPain() {
+    if (!label.trim() || busy) return
+    setBusy(true)
+    setError(null)
+    const res = await api.post<DemoPain>('/api/demos/content/pains', { teamId, label: label.trim(), productIds })
+    setBusy(false)
+    if (!res.data) { setError(res.error ?? 'errors.network'); return }
+    onPainCreated(res.data)
+    setLabel('')
+    setAdding(false)
+  }
+
+  async function deletePain(pain: DemoPain) {
+    setBusy(true)
+    setError(null)
+    const res = await api.delete<{ id: string }>(`/api/demos/content/pains/${pain.id}`)
+    setBusy(false)
+    if (!res.data) { setError(res.error ?? 'errors.network'); return }
+    onPainDeleted(pain.id)
+  }
+
   return (
     <div className="flex flex-col gap-3">
       <div>
@@ -78,9 +115,35 @@ export function PlanGoal({ pains, painId, keptPainLabel, onPain, outcomes, onTog
         <Select id="demo-pain" className="mt-1" value={painId ?? ''} onChange={(e) => onPain(e.target.value || null)}>
           <option value="">{t('demos.form.pain_none')}</option>
           {keptPainLabel && <option value={painId ?? ''}>{keptPainLabel}</option>}
-          {pains.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+          {pains.map((p) => <option key={p.id} value={p.id}>{p.approval?.approved === false ? `${p.label} (${unapproved})` : p.label}</option>)}
         </Select>
         <p className={cn(HINT, 'mt-1')}>{t('demos.form.field_pain_hint')}</p>
+        {picked?.approval?.approved === false && (
+          <div className="mt-1 flex flex-wrap items-center gap-1">
+            <UnapprovedPill />
+            <AddedByPill name={picked.approval.createdByName} mine={picked.approval.mine} />
+            {picked.approval.canDelete && (
+              <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void deletePain(picked)} title={t('demos.plan_page.add_pain_delete')} aria-label={t('demos.plan_page.add_pain_delete')}>
+                <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+              </Button>
+            )}
+          </div>
+        )}
+        {adding ? (
+          <div className="mt-2 flex flex-col gap-1.5 rounded-md border border-dashed border-gray-300 p-2 dark:border-gray-600">
+            <Input value={label} maxLength={DEMO_LABEL_MAX} autoFocus aria-label={t('demos.plan_page.add_pain_label')} placeholder={t('demos.plan_page.add_pain_label')} onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void addPain() } }} />
+            <p className={HINT}>{t('demos.plan_page.add_pain_hint')}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" size="sm" disabled={!label.trim() || busy} onClick={() => void addPain()}><Save className="mr-1 h-3.5 w-3.5" />{t('demos.plan_page.add_pain_save')}</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => { setAdding(false); setError(null) }}><X className="mr-1 h-3.5 w-3.5" />{t('demos.plan_page.add_question_close')}</Button>
+            </div>
+          </div>
+        ) : productIds.length > 0 && (
+          <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => setAdding(true)}>
+            <Plus className="mr-1 h-3.5 w-3.5" />{t('demos.plan_page.add_pain')}
+          </Button>
+        )}
+        {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t(error)}</p>}
       </div>
       <fieldset>
         <legend className="mb-1"><FieldLabel optional>{t('demos.form.field_outcomes')}</FieldLabel></legend>

@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.536.0',
+    date: '2026-12-05',
+    highlights: [
+      { category: 'feature', text: 'Plan a Demo: Add a Question under Quick discovery. Write your own discovery question for a picked product (its text and at least two answers), or add one a colleague wrote that is still waiting for approval' },
+      { category: 'feature', text: 'Plan a Demo: Add a Pain under Pain and outcome saves a new pain for the picked products and picks it for the demo' },
+      { category: 'improvement', text: 'What you add is saved to Playbooks: approved at once for App Admins, Team Admins and Leaders, otherwise in the User Created group, marked Unapproved. You can use it in your demo either way, and delete your own while it is unapproved' },
+      { category: 'improvement', text: 'A demo keeps the text of every discovery question it answered, so an answer still shows after its question is deleted' },
+    ],
+  },
+  {
     version: '1.535.0',
     date: '2026-12-05',
     highlights: [

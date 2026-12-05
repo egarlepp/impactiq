@@ -113,6 +113,10 @@ export interface DemoSummary {
   crmLink: DemoCrmLink | null
   /** Quick discovery: question id → the answer picked (src/shared/demoPlanPage.ts). */
   discoveryAnswers: Record<string, string>
+  /** Unapproved questions the owner added to this demo's Quick discovery (ids). */
+  discoveryAdded: string[]
+  /** The text of every answered question, kept so an answer still reads after its question is deleted. */
+  discoveryQuestions: Record<string, string>
   /** The ACV of the Opportunity on the linked activity; null when there is none. */
   pipeline: DemoPipeline | null
   /** When the presenter started running the demo and when they ended it (src/shared/demoRun.ts). */
@@ -311,7 +315,10 @@ export interface DemoPlanningOptions {
   pains: DemoPain[]
   /** Subtypes of the team's demo types; empty when the team has none or has Subtypes turned off. */
   subtypes: DemoSubtypeOption[]
-  /** Quick discovery: the published products' questions, in product then position order. */
+  /**
+   * Quick discovery: the published products' questions, in product then position order. Unapproved ones are
+   * included with `approval.approved` false: the form lists them under Add a Question, never in a demo by default.
+   */
   discovery: DemoDiscoveryQuestion[]
   /** Email domains counted as ours (Admin's Outlook internal domains, else the caller's own), to sort a meeting's invitees. */
   internalDomains: string[]

@@ -24,7 +24,7 @@ import {
   cleanCustomerPeople, cleanInternalPeople, DEMO_CUSTOMER_PEOPLE_MAX, DEMO_INTERNAL_PEOPLE_MAX, DEMO_PERSON_NAME_MAX, DEMO_PERSON_ROLE_MAX,
 } from '../../shared/demoPeople.js'
 import {
-  cleanDiscoveryAnswers, DEMO_CRM_ID_MAX, DEMO_CRM_TEXT_MAX, DEMO_CRM_TYPES, DEMO_DISCOVERY_ANSWER_MAX, DEMO_DISCOVERY_ANSWERS_MAX,
+  cleanDiscoveryAdded, cleanDiscoveryAnswers, DEMO_DISCOVERY_ADDED_MAX, discoveryTextSnapshot, DEMO_CRM_ID_MAX, DEMO_CRM_TEXT_MAX, DEMO_CRM_TYPES, DEMO_DISCOVERY_ANSWER_MAX, DEMO_DISCOVERY_ANSWERS_MAX,
   demoCompanyName, isDemoCrmType, isInternalEmail, readAttendees, withAddedAttendees, type DemoActivityDetails, type DemoCrmLink, type DemoCrmSnapshot,
 } from '../../shared/demoPlanPage.js'
 import { cleanPartnerPeople, cleanPresenters, DEMO_PARTNER_PEOPLE_MAX, DEMO_PERSON_EMAIL_MAX, DEMO_PRESENTERS_MAX } from '../../shared/demoPeople.js'
@@ -35,6 +35,8 @@ import { demoRunRouter } from './demoRun.js'
 import { demoWrapupRouter } from './demoWrapup.js'
 import { demoBriefRouter } from './demoBrief.js'
 import { demoProjectsRouter } from './demoProjects.js'
+import { demoContentAddRouter } from './demoContentAdd.js'
+import { stampShaped } from '../services/playbooks/approval.js'
 import {
   demoCalendarMeta, demosOnMeetings, findDemoMeeting, listDemoMeetings, meetingChoice, removeDemoCalendarBlock, saveDemoCalendarBlock,
 } from '../services/demos/meetings.js'
@@ -68,6 +70,8 @@ demosRouter.use(requireDemosEnabled, requireDemosPage)
 demosRouter.use('/templates', demoTemplatesRouter)
 // The Demo Library: the same switch and page key, also ahead of /:id.
 demosRouter.use('/library', demoLibraryRouter)
+// Adding a question or a pain from Plan a Demo (v1.536.0), also ahead of /:id.
+demosRouter.use('/content', demoContentAddRouter)
 // Running a demo (phase 4): /:id/run and what is under it.
 demosRouter.use('/:id/run', demoRunRouter)
 demosRouter.use('/:id/wrapup', demoWrapupRouter)
@@ -90,6 +94,8 @@ const person = z.object({
 // Quick discovery: question id → the answer picked.
 const discoveryAnswers = z.record(z.string().uuid(), z.string().max(DEMO_DISCOVERY_ANSWER_MAX))
   .refine((v) => Object.keys(v).length <= DEMO_DISCOVERY_ANSWERS_MAX)
+// The unapproved questions added to this demo (Plan a Demo → Add a Question).
+const discoveryAdded = z.array(z.string().uuid()).max(DEMO_DISCOVERY_ADDED_MAX)
 // The CRM record picked on the form, as the search gave it. Only used on a demo with no activity.
 const crmText = z.string().trim().max(DEMO_CRM_TEXT_MAX).nullable().default(null)
 const crmLink = z.object({
@@ -146,11 +152,12 @@ const createSchema = z.object({
   // With no meeting: put a block for the demo on the caller's own calendar.
   calendarBlock: z.boolean().default(false),
   discoveryAnswers: discoveryAnswers.default({}),
+  discoveryAdded: discoveryAdded.default([]),
   crmLink: crmLink.default(null),
 })
 const patchSchema = z.object({
   title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, customerPeople, internalPeople, partnerPeople, presenters, expectedOutcomes, expectedOutcomeOther, notes, noteIds, templateId: uuid.nullable(), subtypeId: uuid.nullable(),
-  outlookEventId, calendarBlock: z.boolean(), discoveryAnswers, crmLink,
+  outlookEventId, calendarBlock: z.boolean(), discoveryAnswers, discoveryAdded, crmLink,
 }).partial()
 
 // What came of the demo (the Review tab). Every field is optional, so ticking
@@ -333,6 +340,8 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     // The record's id goes only to the owner, whose form keeps it.
     crmLink: r.userId === callerId ? picked : null,
     discoveryAnswers: cleanDiscoveryAnswers(r.discoveryAnswers),
+    discoveryAdded: cleanDiscoveryAdded(r.discoveryAdded),
+    discoveryQuestions: r.discoveryQuestions ?? {},
     pipeline: a ? pipelineOf(a) : null,
     runStartedAt: r.runStartedAt ? r.runStartedAt.toISOString() : null,
     runEndedAt: r.runEndedAt ? r.runEndedAt.toISOString() : null,
@@ -351,6 +360,14 @@ async function readableDemo(req: Request, res: Response): Promise<DemoRow | null
   // A demo the caller may not see answers the same as one that does not exist.
   if (!row || !canSeeDemo(accessOf(req), req.user!.id, row)) { res.status(404).json(notFound); return null }
   return row
+}
+
+/** The text to keep with a demo's answers (`discoveryTextSnapshot()`): read from the questions as they are now. */
+async function discoveryTexts(answers: Record<string, string>, before: Record<string, string>): Promise<Record<string, string>> {
+  const ids = Object.keys(answers)
+  const rows = ids.length === 0 ? [] : await db.select({ id: demoDiscoveryQuestions.id, question: demoDiscoveryQuestions.question })
+    .from(demoDiscoveryQuestions).where(inArray(demoDiscoveryQuestions.id, ids))
+  return discoveryTextSnapshot(answers, new Map(rows.map((r) => [r.id, r.question])), before)
 }
 
 async function painLabelFor(painId: string | null): Promise<string | null | 'missing'> {
@@ -396,10 +413,11 @@ demosRouter.get('/options', async (req, res) => {
       durationMinutes: demoSteps.durationMinutes, optional: demoSteps.optional, role: demoSteps.role,
     }).from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))).orderBy(asc(demoSteps.position)),
     db.select().from(demoRoles).where(isNotNull(demoRoles.approvedAt)),
-    db.select().from(demoPains).where(isNotNull(demoPains.approvedAt)),
+    // Pains and questions waiting for approval are offered too, marked Unapproved (v1.536.0).
+    db.select().from(demoPains),
     db.select().from(demoPainProducts),
     demoSubtypesForTeam(teamId.data),
-    ids.length === 0 ? [] : db.select().from(demoDiscoveryQuestions).where(and(inArray(demoDiscoveryQuestions.productId, ids), isNotNull(demoDiscoveryQuestions.approvedAt)))
+    ids.length === 0 ? [] : db.select().from(demoDiscoveryQuestions).where(inArray(demoDiscoveryQuestions.productId, ids))
       .orderBy(asc(demoDiscoveryQuestions.position)),
     demoInternalDomains(req.user!.email),
   ])
@@ -408,12 +426,14 @@ demosRouter.get('/options', async (req, res) => {
   const data: DemoPlanningOptions = {
     products: productRows.map((p) => ({ ...p, steps: stepRows.filter((s) => s.productId === p.id) })),
     roles: roleRows.map((r): DemoRole => ({ id: r.id, label: r.label, groupLabel: r.groupLabel, updatedAt: r.updatedAt.toISOString() })),
-    pains: painRows.map((p): DemoPain => ({
+    pains: await stampShaped(req, painRows, painRows.map((p): DemoPain => ({
       id: p.id, label: p.label, allProducts: p.allProducts,
       productIds: p.allProducts ? [] : linked.get(p.id) ?? [], updatedAt: p.updatedAt.toISOString(),
-    })),
+    }))),
     subtypes,
-    discovery: discoveryRows.map((q): DemoDiscoveryQuestion => ({ ...q, updatedAt: q.updatedAt.toISOString() })),
+    discovery: await stampShaped(req, discoveryRows, discoveryRows.map((q): DemoDiscoveryQuestion => ({
+      id: q.id, productId: q.productId, position: q.position, question: q.question, hint: q.hint, options: q.options, updatedAt: q.updatedAt.toISOString(),
+    }))),
     internalDomains,
     you: { name: req.user!.displayName, email: req.user!.email || null },
   }
@@ -636,6 +656,8 @@ demosRouter.post('/', async (req, res) => {
   if (ids.some((id) => !plannable.has(id))) { res.status(400).json(productUnavailable); return }
   const painLabel = await painLabelFor(body.painId)
   if (painLabel === 'missing') { res.status(400).json(painMissing); return }
+  const answers = cleanDiscoveryAnswers(body.discoveryAnswers)
+  const questionTexts = await discoveryTexts(answers, {})
   if (body.activityId) {
     const [activity] = await db.select({ userId: activities.userId, teamId: activities.teamId }).from(activities)
       .where(eq(activities.id, body.activityId)).limit(1)
@@ -688,7 +710,9 @@ demosRouter.post('/', async (req, res) => {
       templateName: template?.name ?? null,
       subtypeId: subtype?.id ?? null,
       subtypeName: subtype?.name ?? null,
-      discoveryAnswers: cleanDiscoveryAnswers(body.discoveryAnswers),
+      discoveryAnswers: answers,
+      discoveryAdded: cleanDiscoveryAdded(body.discoveryAdded),
+      discoveryQuestions: questionTexts,
       // A demo planned from an activity reads the activity's CRM record instead.
       ...crmColumns(body.activityId ? null : body.crmLink),
     }).returning()
@@ -969,6 +993,8 @@ demosRouter.patch('/:id', async (req, res) => {
     if (found === 'missing') { res.status(400).json(painMissing); return }
     painLabel = found
   }
+  const answers = body.discoveryAnswers === undefined ? undefined : cleanDiscoveryAnswers(body.discoveryAnswers)
+  const questionTexts = answers === undefined ? undefined : await discoveryTexts(answers, row.discoveryQuestions ?? {})
   const attach = body.noteIds === undefined ? null : [...new Set(body.noteIds)]
   if (attach && !(await ownsNotes(req.user!.id, attach))) { res.status(400).json(noteUnavailable); return }
   // Sent only when the form started again from a template, or cleared it.
@@ -1042,7 +1068,9 @@ demosRouter.patch('/:id', async (req, res) => {
     templateName: body.templateId === undefined ? undefined : template?.name ?? null,
     subtypeId: subtype === undefined ? undefined : subtype?.id ?? null,
     subtypeName: subtype === undefined ? undefined : subtype?.name ?? null,
-    discoveryAnswers: body.discoveryAnswers === undefined ? undefined : cleanDiscoveryAnswers(body.discoveryAnswers),
+    discoveryAnswers: answers,
+    discoveryAdded: body.discoveryAdded === undefined ? undefined : cleanDiscoveryAdded(body.discoveryAdded),
+    discoveryQuestions: questionTexts,
   })
   // The CRM record picked on the form; a demo planned from an activity keeps reading the activity's.
   const crmChange = body.crmLink === undefined || row.activityId ? {} : crmColumns(body.crmLink)
