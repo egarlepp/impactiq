@@ -15,6 +15,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.537.1',
+    date: '2026-12-05',
+    highlights: [
+      { category: 'fix', text: 'Plan a Demo: writing a new discovery question now has the same fields as Playbooks. "Why ask it" with its note, the example text in each field, and Good sign / Watch out / Context for every answer' },
+    ],
+  },
+  {
     version: '1.537.0',
     date: '2026-12-05',
     highlights: [
