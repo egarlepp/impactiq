@@ -3,7 +3,7 @@
 // (everyone on the team; its leaders manage it) or system-wide (every team;
 // App Admins manage it). A template never holds the meeting time, the activity
 // or attached notes: those belong to one demo.
-import type { DemoPain } from './demoContent.js'
+import type { DemoCustomOutcome, DemoOutcome, DemoPain } from './demoContent.js'
 import { painsForProducts } from './demoContent.js'
 import { demoSubtypeByName, type DemoProductRef, type DemoSubtypeOption, type ExpectedOutcomeKey } from './demoRecord.js'
 
@@ -30,6 +30,7 @@ export interface DemoTemplate {
   roles: string[]
   expectedOutcomes: ExpectedOutcomeKey[]
   expectedOutcomeOther: string
+  customOutcomes: DemoCustomOutcome[]
   notes: string
   /** A Subtype by name: each team has its own Subtypes, so applying picks the team's one of that name. */
   subtypeName: string | null
@@ -46,6 +47,8 @@ export interface DemoTemplateChoices {
   roles: string[]
   expectedOutcomes: ExpectedOutcomeKey[]
   expectedOutcomeOther: string
+  /** The template's added outcomes that still apply to the products that remain. */
+  customOutcomeIds: string[]
   notes: string
   /** The team's Subtype of the template's name; null when the template names none or the team has no such Subtype. */
   subtypeId: string | null
@@ -62,17 +65,19 @@ export interface DemoTemplateChoices {
  * is matched to them by name.
  */
 export function demoTemplateChoices(
-  template: Pick<DemoTemplate, 'products' | 'meetingMinutes' | 'painId' | 'roles' | 'expectedOutcomes' | 'expectedOutcomeOther' | 'notes'> & { subtypeName?: string | null },
+  template: Pick<DemoTemplate, 'products' | 'meetingMinutes' | 'painId' | 'roles' | 'expectedOutcomes' | 'expectedOutcomeOther' | 'notes'> & { subtypeName?: string | null; customOutcomes?: readonly DemoCustomOutcome[] },
   plannableProductIds: readonly string[],
   pains: readonly DemoPain[],
   maxProducts: number,
   keepMinutes?: number | null,
   subtypes: readonly Pick<DemoSubtypeOption, 'id' | 'name'>[] = [],
+  outcomes: readonly DemoOutcome[] = [],
 ): DemoTemplateChoices {
   const usable = template.products.filter((p) => plannableProductIds.includes(p.id))
   const productIds = usable.slice(0, maxProducts).map((p) => p.id)
   const skippedProducts = template.products.filter((p) => !productIds.includes(p.id)).map((p) => p.name)
   const painOk = template.painId !== null && painsForProducts([...pains], productIds).some((p) => p.id === template.painId)
+  const offered = new Set(painsForProducts([...outcomes], productIds).map((o) => o.id))
   return {
     productIds,
     meetingMinutes: keepMinutes !== undefined ? keepMinutes : template.meetingMinutes,
@@ -80,6 +85,7 @@ export function demoTemplateChoices(
     roles: [...template.roles],
     expectedOutcomes: [...template.expectedOutcomes],
     expectedOutcomeOther: template.expectedOutcomes.includes('other') ? template.expectedOutcomeOther : '',
+    customOutcomeIds: (template.customOutcomes ?? []).map((o) => o.id).filter((id) => offered.has(id)),
     notes: template.notes,
     subtypeId: demoSubtypeByName(subtypes, template.subtypeName)?.id ?? null,
     skippedProducts,

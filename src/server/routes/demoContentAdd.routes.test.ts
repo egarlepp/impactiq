@@ -182,3 +182,54 @@ describe('adding a pain from Plan a Demo', () => {
     expect(kept!.painLabel).toBe('Audits take weeks')
   })
 })
+
+describe('adding an outcome from Plan a Demo (v1.537.0)', () => {
+  it('saves it for the picked products, unapproved for a contributor and approved for a leader', async () => {
+    const res = await call<DemoPain>('rep', 'POST', '/content/outcomes', { teamId, label: 'A workshop with finance', productIds: [productId] })
+    expect(res.status).toBe(201)
+    expect(res.json.data).toMatchObject({ label: 'A workshop with finance', allProducts: false, productIds: [productId] })
+    expect(res.json.data.approval).toMatchObject({ approved: false, mine: true })
+    const leader = await call<DemoPain>('leader', 'POST', '/content/outcomes', { teamId, label: 'Agreement on success criteria', productIds: [productId] })
+    expect(leader.json.data.approval?.approved).toBe(true)
+    const offered = (await options('otherRep')).outcomes
+    expect(offered.find((o) => o.label === 'A workshop with finance')!.approval).toMatchObject({ approved: false, createdByName: 'Riley Rep', canDelete: false })
+    expect(offered.find((o) => o.label === 'Agreement on success criteria')!.approval?.approved).toBe(true)
+  })
+
+  it('refuses a name already used, no product, another team and a product that is not published', async () => {
+    const dup = await call('otherRep', 'POST', '/content/outcomes', { teamId, label: 'a workshop with FINANCE', productIds: [productId] })
+    expect([dup.status, dup.json.error]).toEqual([409, 'errors.demos.outcome_duplicate'])
+    const none = await call('rep', 'POST', '/content/outcomes', { teamId, label: 'No product', productIds: [] })
+    expect([none.status, none.json.error]).toEqual([400, 'errors.demos.outcome_invalid'])
+    expect((await call('outsider', 'POST', '/content/outcomes', { teamId, label: 'From outside', productIds: [productId] })).status).toBe(403)
+    expect((await call('rep', 'POST', '/content/outcomes', { teamId, label: 'Draft only', productIds: [draftProductId] })).status).toBe(400)
+  })
+
+  it('is kept on a demo with its wording, also after it is deleted, until it is unticked', async () => {
+    const list = (await options('rep')).outcomes
+    const mine = list.find((o) => o.label === 'A workshop with finance')!
+    const approved = list.find((o) => o.label === 'Agreement on success criteria')!
+    const demo = await call<DemoSummary>('otherRep', 'POST', '/', {
+      teamId, title: 'Outcome demo', productIds: [productId], meetingMinutes: 30,
+      expectedOutcomes: ['evaluation'], customOutcomeIds: [mine.id, approved.id, mine.id, crypto.randomUUID()],
+    })
+    expect(demo.status).toBe(201)
+    expect(demo.json.data.expectedOutcomes).toEqual(['evaluation'])
+    expect(demo.json.data.customOutcomes).toEqual([{ id: mine.id, label: 'A workshop with finance' }, { id: approved.id, label: 'Agreement on success criteria' }])
+
+    expect((await call('otherRep', 'DELETE', `/content/outcomes/${mine.id}`)).status).toBe(403)
+    expect((await call('leader', 'DELETE', `/content/outcomes/${approved.id}`)).json.error).toBe('errors.demos.content_not_yours')
+    expect((await call('rep', 'DELETE', `/content/outcomes/${mine.id}`)).status).toBe(200)
+
+    // A save that leaves the outcomes alone, then one that still names the deleted one: the wording stays.
+    const untouched = await call<DemoSummary>('otherRep', 'PATCH', `/${demo.json.data.id}`, { title: 'Outcome demo 2' })
+    expect(untouched.json.data.customOutcomes).toHaveLength(2)
+    const again = await call<DemoSummary>('otherRep', 'PATCH', `/${demo.json.data.id}`, { customOutcomeIds: [mine.id, approved.id] })
+    expect(again.json.data.customOutcomes.map((o) => o.label)).toEqual(['A workshop with finance', 'Agreement on success criteria'])
+    const unticked = await call<DemoSummary>('otherRep', 'PATCH', `/${demo.json.data.id}`, { customOutcomeIds: [approved.id] })
+    expect(unticked.json.data.customOutcomes).toEqual([{ id: approved.id, label: 'Agreement on success criteria' }])
+    // Once unticked, a deleted outcome cannot come back.
+    const back = await call<DemoSummary>('otherRep', 'PATCH', `/${demo.json.data.id}`, { customOutcomeIds: [mine.id] })
+    expect(back.json.data.customOutcomes).toEqual([])
+  })
+})

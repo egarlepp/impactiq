@@ -3,13 +3,14 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import { z } from 'zod'
 import { and, asc, desc, eq, inArray, isNotNull, ne, or, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import { activities, activityNotes, activityProducts, demoCompetitorCards, demoDiscoveryQuestions, demoNotes, demoObjections, demoPainProducts, demoPains, demoProducts, demoRoles, demoSteps, demos, outlookEvents, productTeams, products, teamActivityTypes, users } from '../../../drizzle/schema.js'
+import { activities, activityNotes, activityProducts, demoCompetitorCards, demoDiscoveryQuestions, demoNotes, demoObjections, demoOutcomeProducts, demoOutcomes, demoPainProducts, demoPains, demoProducts, demoRoles, demoSteps, demos, outlookEvents, productTeams, products, teamActivityTypes, users } from '../../../drizzle/schema.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
 import { requireDemosEnabled } from '../middleware/demos.js'
 import { canSeeDemo, demosAccess, leadsAnyTeam, readableDemoTeams, seesTeamDemos, type DemosAccess } from '../services/demos/access.js'
 import { definedEntries } from '../lib/records.js'
 import { buildDemoPlan, MAX_DEMO_PRODUCTS, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../shared/demoPlan.js'
-import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoPain, DemoRole } from '../../shared/demoContent.js'
+import { cleanCustomOutcomes, DEMO_CUSTOM_OUTCOMES_PER_DEMO_MAX, type DemoCompetitorCard, type DemoDiscoveryQuestion, type DemoObjection, type DemoOutcome, type DemoPain, type DemoRole } from '../../shared/demoContent.js'
+import { customOutcomesFor } from '../services/demos/customOutcomes.js'
 import type { DemoStep } from '../../shared/demoSteps.js'
 import {
   cleanDemoRoles, cleanExpectedOutcomes, DEMO_ATTACHED_NOTES_MAX, DEMO_LIST_MAX, DEMO_NOTE_CHOICES_MAX, DEMO_NOTE_SNIPPET_MAX, DEMO_NOTES_MAX, DEMO_OUTCOME_OTHER_MAX, DEMO_ROLES_PER_DEMO_MAX,
@@ -120,6 +121,7 @@ const presenters = z.array(z.object({
 })).max(DEMO_PRESENTERS_MAX).nullable()
 const expectedOutcomes = z.array(z.enum(EXPECTED_OUTCOME_KEYS)).max(EXPECTED_OUTCOME_KEYS.length)
 const expectedOutcomeOther = z.string().trim().max(DEMO_OUTCOME_OTHER_MAX)
+const customOutcomeIds = z.array(z.string().uuid()).max(DEMO_CUSTOM_OUTCOMES_PER_DEMO_MAX)
 const notes = z.string().max(DEMO_NOTES_MAX)
 const noteIds = z.array(uuid).max(DEMO_ATTACHED_NOTES_MAX)
 // An Outlook event id is opaque: only its length is checked (CLAUDE.md §7).
@@ -141,6 +143,7 @@ const createSchema = z.object({
   presenters: presenters.default(null),
   expectedOutcomes: expectedOutcomes.default([]),
   expectedOutcomeOther: expectedOutcomeOther.default(''),
+  customOutcomeIds: customOutcomeIds.default([]),
   notes: notes.default(''),
   noteIds: noteIds.default([]),
   // The Demo Template the plan was started from, if any.
@@ -156,7 +159,7 @@ const createSchema = z.object({
   crmLink: crmLink.default(null),
 })
 const patchSchema = z.object({
-  title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, customerPeople, internalPeople, partnerPeople, presenters, expectedOutcomes, expectedOutcomeOther, notes, noteIds, templateId: uuid.nullable(), subtypeId: uuid.nullable(),
+  title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, customerPeople, internalPeople, partnerPeople, presenters, expectedOutcomes, expectedOutcomeOther, customOutcomeIds, notes, noteIds, templateId: uuid.nullable(), subtypeId: uuid.nullable(),
   outlookEventId, calendarBlock: z.boolean(), discoveryAnswers, discoveryAdded, crmLink,
 }).partial()
 
@@ -309,6 +312,7 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     presenters: cleanPresenters(r.presenters, (refs.get(r.id) ?? []).map((p) => p.id), { internal: cleanInternalPeople(r.internalPeople), partner: cleanPartnerPeople(r.partnerPeople) }),
     expectedOutcomes: cleanExpectedOutcomes(r.expectedOutcomes),
     expectedOutcomeOther: r.expectedOutcomeOther,
+    customOutcomes: cleanCustomOutcomes(r.customOutcomes),
     notes: r.notes,
     outcome: isDemoOutcomeKey(r.outcome) ? r.outcome : null,
     outcomeSummary: r.outcomeSummary,
@@ -407,7 +411,7 @@ demosRouter.get('/options', async (req, res) => {
     .where(and(eq(productTeams.teamId, teamId.data), eq(products.demoStatus, 'published')))
     .orderBy(asc(products.name))
   const ids = productRows.map((p) => p.id)
-  const [stepRows, roleRows, painRows, painLinks, subtypes, discoveryRows, internalDomains] = await Promise.all([
+  const [stepRows, roleRows, painRows, painLinks, outcomeRows, outcomeLinks, subtypes, discoveryRows, internalDomains] = await Promise.all([
     ids.length === 0 ? [] : db.select({
       id: demoSteps.id, productId: demoSteps.productId, position: demoSteps.position, title: demoSteps.title,
       durationMinutes: demoSteps.durationMinutes, optional: demoSteps.optional, role: demoSteps.role,
@@ -416,6 +420,8 @@ demosRouter.get('/options', async (req, res) => {
     // Pains and questions waiting for approval are offered too, marked Unapproved (v1.536.0).
     db.select().from(demoPains),
     db.select().from(demoPainProducts),
+    db.select().from(demoOutcomes),
+    db.select().from(demoOutcomeProducts),
     demoSubtypesForTeam(teamId.data),
     ids.length === 0 ? [] : db.select().from(demoDiscoveryQuestions).where(inArray(demoDiscoveryQuestions.productId, ids))
       .orderBy(asc(demoDiscoveryQuestions.position)),
@@ -423,12 +429,18 @@ demosRouter.get('/options', async (req, res) => {
   ])
   const linked = new Map<string, string[]>()
   for (const l of painLinks) linked.set(l.painId, [...(linked.get(l.painId) ?? []), l.productId])
+  const outcomeProducts = new Map<string, string[]>()
+  for (const l of outcomeLinks) outcomeProducts.set(l.outcomeId, [...(outcomeProducts.get(l.outcomeId) ?? []), l.productId])
   const data: DemoPlanningOptions = {
     products: productRows.map((p) => ({ ...p, steps: stepRows.filter((s) => s.productId === p.id) })),
     roles: roleRows.map((r): DemoRole => ({ id: r.id, label: r.label, groupLabel: r.groupLabel, updatedAt: r.updatedAt.toISOString() })),
     pains: await stampShaped(req, painRows, painRows.map((p): DemoPain => ({
       id: p.id, label: p.label, allProducts: p.allProducts,
       productIds: p.allProducts ? [] : linked.get(p.id) ?? [], updatedAt: p.updatedAt.toISOString(),
+    }))),
+    outcomes: await stampShaped(req, outcomeRows, outcomeRows.map((o): DemoOutcome => ({
+      id: o.id, label: o.label, allProducts: o.allProducts,
+      productIds: o.allProducts ? [] : outcomeProducts.get(o.id) ?? [], updatedAt: o.updatedAt.toISOString(),
     }))),
     subtypes,
     discovery: await stampShaped(req, discoveryRows, discoveryRows.map((q): DemoDiscoveryQuestion => ({
@@ -687,6 +699,7 @@ demosRouter.post('/', async (req, res) => {
   const wantsBlock = body.calendarBlock && !body.activityId && !eventId
   if (wantsBlock && (!start || minutes === null)) { res.status(400).json(invalid); return }
   const outcomes = cleanExpectedOutcomes(body.expectedOutcomes)
+  const customOutcomes = await customOutcomesFor(body.customOutcomeIds, [])
   let row = await db.transaction(async (tx) => {
     const [created] = await tx.insert(demos).values({
       userId: req.user!.id,
@@ -705,6 +718,7 @@ demosRouter.post('/', async (req, res) => {
       presenters: cleanPresenters(body.presenters, ids, { internal: cleanInternalPeople(body.internalPeople), partner: cleanPartnerPeople(body.partnerPeople) }),
       expectedOutcomes: outcomes,
       expectedOutcomeOther: outcomes.includes('other') ? body.expectedOutcomeOther : '',
+      customOutcomes,
       notes: body.notes,
       templateId: template?.id ?? null,
       templateName: template?.name ?? null,
@@ -1005,6 +1019,7 @@ demosRouter.patch('/:id', async (req, res) => {
   if (subtype === 'missing') { res.status(400).json(subtypeUnavailable); return }
   const outcomes = body.expectedOutcomes === undefined ? undefined : cleanExpectedOutcomes(body.expectedOutcomes)
   const keepsOther = (outcomes ?? cleanExpectedOutcomes(row.expectedOutcomes)).includes('other')
+  const customOutcomes = body.customOutcomeIds === undefined ? undefined : await customOutcomesFor(body.customOutcomeIds, cleanCustomOutcomes(row.customOutcomes))
   let start: Date | null | undefined = body.scheduledStart === undefined ? undefined : body.scheduledStart ? new Date(body.scheduledStart) : null
   let minutes = body.meetingMinutes
   // The Outlook meeting: undefined leaves it as it is. A demo planned from an activity keeps that activity's meeting.
@@ -1063,6 +1078,7 @@ demosRouter.patch('/:id', async (req, res) => {
     partnerPeople: body.partnerPeople === undefined ? undefined : cleanPartnerPeople(body.partnerPeople),
     expectedOutcomes: outcomes,
     expectedOutcomeOther: keepsOther ? body.expectedOutcomeOther : '',
+    customOutcomes,
     notes: body.notes,
     templateId: body.templateId === undefined ? undefined : template?.id ?? null,
     templateName: body.templateId === undefined ? undefined : template?.name ?? null,

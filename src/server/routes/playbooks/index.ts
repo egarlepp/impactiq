@@ -11,6 +11,7 @@ import { demoCompetitorsRoutes } from './demoCompetitors.js'
 import { demoRescueRoutes } from './demoRescue.js'
 import { demoRolesRoutes } from './demoRoles.js'
 import { demoPainsRoutes } from './demoPains.js'
+import { demoOutcomesRoutes } from './demoOutcomes.js'
 import { docSourcesRoutes } from './docSources.js'
 import { contentApprovalRoutes } from './approval.js'
 
@@ -38,5 +39,6 @@ playbooksRouter.use(demoCompetitorsRoutes)
 playbooksRouter.use(demoRescueRoutes)
 playbooksRouter.use(demoRolesRoutes)
 playbooksRouter.use(demoPainsRoutes)
+playbooksRouter.use(demoOutcomesRoutes)
 playbooksRouter.use(docSourcesRoutes)
 playbooksRouter.use(contentApprovalRoutes)

@@ -7,7 +7,8 @@ import { Button, buttonVariants } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
 import { cn } from '../../lib/utils.js'
 import { buildDemoPlan, MAX_DEMO_PRODUCTS, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../../shared/demoPlan.js'
-import { groupDemoRoles, painsForProducts } from '../../../shared/demoContent.js'
+import { groupDemoRoles, painsForProducts, type DemoCustomOutcome } from '../../../shared/demoContent.js'
+import { PlanOutcomes } from './plan/PlanOutcomes.js'
 import {
   DEMO_TITLE_MAX,
   type DemoActivityLink, type DemoNoteRef, type DemoPlanningOptions, type DemoSummary, type ExpectedOutcomeKey,
@@ -137,6 +138,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
   const [subtypeId, setSubtypeId] = useState<string | null>(demo ? demo.subtypeId : activity?.subtypeId ?? null)
   const [outcomes, setOutcomes] = useState<ExpectedOutcomeKey[]>(demo?.expectedOutcomes ?? [])
   const [outcomeOther, setOutcomeOther] = useState(demo?.expectedOutcomeOther ?? '')
+  const [customOutcomes, setCustomOutcomes] = useState<DemoCustomOutcome[]>(demo?.customOutcomes ?? [])
   const [notes, setNotes] = useState(demo?.notes ?? '')
   const [noteIds, setNoteIds] = useState<string[]>(demo?.attachedNotes?.map((n) => n.id) ?? [])
   const [saving, setSaving] = useState(false)
@@ -237,6 +239,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
   const plan = useMemo(() => buildDemoPlan(productIds, (options?.products ?? []).flatMap((p) => p.steps), minutes), [productIds, options, minutes])
   const productNames = useMemo(() => new Map([...(options?.products ?? []), ...retired].map((p) => [p.id, p.name])), [options, retired])
   const pains = useMemo(() => painsForProducts(options?.pains ?? [], productIds), [options, productIds])
+  const offeredOutcomes = useMemo(() => painsForProducts(options?.outcomes ?? [], productIds), [options, productIds])
   const roleGroups = useMemo(() => groupDemoRoles(options?.roles ?? []).map((g) => ({ group: g.group, labels: g.roles.map((r) => r.label) })), [options])
   // Every question of the picked products, the ones waiting for approval included.
   const productQuestions = useMemo(() => {
@@ -280,6 +283,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
     // A product added later gets you as presenter when you present something already.
     if (adding) setPresenters((list) => (list && list.some((p) => p.kind === 'owner') ? [...list, { productId: id, kind: 'owner', name: '' }] : list))
   }
+  const toggleCustomOutcome = (o: DemoCustomOutcome) => setCustomOutcomes((list) => (list.some((x) => x.id === o.id) ? list.filter((x) => x.id !== o.id) : [...list, o]))
   const toggleOutcome = (key: ExpectedOutcomeKey) => setOutcomes((list) => (list.includes(key) ? list.filter((x) => x !== key) : [...list, key]))
   const peopleBody = planPeopleBody(people, keptRoles)
   const you = options.you
@@ -301,13 +305,14 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
     setTemplateTouched(true)
     setTemplateSkipped([])
     if (!next || !options) return
-    const c = demoTemplateChoices(next, options.products.map((p) => p.id), options.pains, MAX_DEMO_PRODUCTS, activity ? activity.meetingMinutes : meetingId ? minutes : undefined, options.subtypes)
+    const c = demoTemplateChoices(next, options.products.map((p) => p.id), options.pains, MAX_DEMO_PRODUCTS, activity ? activity.meetingMinutes : meetingId ? minutes : undefined, options.subtypes, options.outcomes)
     setProductIds(c.productIds)
     setMinutes(c.meetingMinutes)
     setPainId(c.painId)
     setKeptRoles(c.roles.filter((r) => !people.some((p) => p.side === 'customer' && p.role.toLowerCase() === r.toLowerCase())))
     setOutcomes(c.expectedOutcomes)
     setOutcomeOther(c.expectedOutcomeOther)
+    setCustomOutcomes(c.customOutcomeIds.flatMap((id) => { const o = options.outcomes.find((x) => x.id === id); return o ? [{ id: o.id, label: o.label }] : [] }))
     setNotes(c.notes)
     if (c.subtypeId) setSubtypeId(c.subtypeId)
     setTemplateSkipped(c.skippedProducts)
@@ -346,7 +351,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
     products: productIds.length > 0 ? 'done' : 'todo',
     people: people.length === 0 && keptRoles.length === 0 ? 'todo' : noRole.length > 0 ? 'partial' : 'done',
     discovery: questions.length > 0 && answered === questions.length ? 'done' : answered > 0 ? 'partial' : 'todo',
-    pain: painId || outcomes.length > 0 ? 'done' : 'todo',
+    pain: painId || outcomes.length > 0 || customOutcomes.length > 0 ? 'done' : 'todo',
     presenters: productIds.length > 0 && productsCovered === productIds.length ? 'done' : productsCovered > 0 ? 'partial' : 'todo',
     notes: notes.trim() || noteIds.length > 0 ? 'done' : 'todo',
   }
@@ -369,7 +374,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
     products: productIds.length === 0 ? t('demos.plan_page.summary_no_products') : `${productText} · ${t('demos.plan_page.summary_steps_fit', { count: plan.steps.length })}`,
     people: people.length === 0 ? t('demos.plan_page.summary_no_people') : noRole.length > 0 ? t('demos.plan_page.summary_people_missing', { count: people.length, missing: noRole.length }) : t('demos.plan_page.summary_people', { count: people.length }),
     discovery: questions.length === 0 ? t('demos.plan_page.discovery_empty_short') : t('demos.plan_page.focus_count', { answered, total: questions.length }),
-    pain: [selectedPain, ...outcomes.map((k) => t(`demos.outcome.${k}`))].filter(Boolean).join(' · ') || t('demos.plan_page.summary_nothing'),
+    pain: [selectedPain, ...outcomes.map((k) => t(`demos.outcome.${k}`)), ...customOutcomes.map((o) => o.label)].filter(Boolean).join(' · ') || t('demos.plan_page.summary_nothing'),
     presenters: productIds.length === 0
       ? t('demos.plan_page.summary_no_products')
       : shownPresenters.length === 0
@@ -418,6 +423,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
       presenters: shownPresenters,
       expectedOutcomes: outcomes,
       expectedOutcomeOther: outcomes.includes('other') ? outcomeOther.trim() : '',
+      customOutcomeIds: customOutcomes.map((o) => o.id),
       notes,
       noteIds,
       // Only answers to questions of the products still picked.
@@ -487,7 +493,17 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
           />
         )
       case 'pain':
-        return <PlanGoal pains={pains} painId={painId} keptPainLabel={painGone ? demo?.painLabel ?? null : null} onPain={setPainId} teamId={teamId} productIds={productIds} onPainCreated={(p) => { setOptions((o) => (o ? { ...o, pains: [...o.pains, p] } : o)); setPainId(p.id) }} onPainDeleted={(id) => { setOptions((o) => (o ? { ...o, pains: o.pains.filter((x) => x.id !== id) } : o)); setPainId((cur) => (cur === id ? null : cur)) }} outcomes={outcomes} onToggleOutcome={toggleOutcome} outcomeOther={outcomeOther} onOutcomeOther={setOutcomeOther} />
+        return <PlanGoal pains={pains} painId={painId} keptPainLabel={painGone ? demo?.painLabel ?? null : null} onPain={setPainId} teamId={teamId} productIds={productIds} onPainCreated={(p) => { setOptions((o) => (o ? { ...o, pains: [...o.pains, p] } : o)); setPainId(p.id) }} onPainDeleted={(id) => { setOptions((o) => (o ? { ...o, pains: o.pains.filter((x) => x.id !== id) } : o)); setPainId((cur) => (cur === id ? null : cur)) }} outcomes={outcomes} onToggleOutcome={toggleOutcome} outcomeOther={outcomeOther} onOutcomeOther={setOutcomeOther} addedOutcomes={(
+          <PlanOutcomes
+            offered={offeredOutcomes}
+            picked={customOutcomes}
+            onToggle={toggleCustomOutcome}
+            teamId={teamId}
+            productIds={productIds}
+            onCreated={(o) => { setOptions((cur) => (cur ? { ...cur, outcomes: [...cur.outcomes, o] } : cur)); setCustomOutcomes((list) => [...list, { id: o.id, label: o.label }]) }}
+            onDeleted={(id) => { setOptions((cur) => (cur ? { ...cur, outcomes: cur.outcomes.filter((x) => x.id !== id) } : cur)); setCustomOutcomes((list) => list.filter((x) => x.id !== id)) }}
+          />
+        )} />
       case 'presenters':
         return (
           <PlanPresenters
@@ -540,7 +556,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
             onApply={applyTemplate}
             current={() => ({
               productIds, meetingMinutes: minutesValid ? minutes : null, painId: painGone ? null : painId, roles: peopleBody.roles,
-              expectedOutcomes: outcomes, expectedOutcomeOther: outcomes.includes('other') ? outcomeOther.trim() : '', notes,
+              expectedOutcomes: outcomes, expectedOutcomeOther: outcomes.includes('other') ? outcomeOther.trim() : '', customOutcomeIds: customOutcomes.map((o) => o.id), notes,
               subtypeName: subtype?.name ?? (subtypeKept ? demo?.subtypeName ?? null : null),
             })}
           />

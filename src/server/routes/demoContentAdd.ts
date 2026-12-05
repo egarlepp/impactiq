@@ -2,16 +2,16 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import { demoDiscoveryQuestions, demoPainProducts, demoPains, productTeams, products } from '../../../drizzle/schema.js'
+import { demoDiscoveryQuestions, demoOutcomeProducts, demoOutcomes, demoPainProducts, demoPains, productTeams, products } from '../../../drizzle/schema.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
 import { approvalCaller, newContentColumns, stampShaped } from '../services/playbooks/approval.js'
 import { closeGaps, countForProduct } from '../services/demos/ordered.js'
 import { logAudit } from '../services/audit/log.js'
 import { canDeleteContent } from '../../shared/demoApproval.js'
 import {
-  DEMO_CONTENT_PER_PRODUCT_MAX, DEMO_HINT_MAX, DEMO_LABEL_MAX, DEMO_PAINS_MAX, DEMO_QUESTION_MAX, DISCOVERY_IMPACT_TYPES,
+  DEMO_CONTENT_PER_PRODUCT_MAX, DEMO_HINT_MAX, DEMO_LABEL_MAX, DEMO_OUTCOMES_MAX, DEMO_PAINS_MAX, DEMO_QUESTION_MAX, DISCOVERY_IMPACT_TYPES,
   DISCOVERY_OPTION_IMPACT_MAX, DISCOVERY_OPTION_LABEL_MAX, cleanDiscoveryOptions, discoveryOptionsProblem,
-  type DemoDiscoveryQuestion, type DemoPain,
+  type DemoDiscoveryQuestion, type DemoOutcome, type DemoPain,
 } from '../../shared/demoContent.js'
 import { MAX_DEMO_PRODUCTS } from '../../shared/demoPlan.js'
 
@@ -147,5 +147,49 @@ demoContentAddRouter.delete('/pains/:id', async (req, res) => {
   }
   await db.delete(demoPains).where(eq(demoPains.id, row.id))
   await logAudit(req, { action: 'demo_pain.delete', targetType: 'demo_pain', targetId: row.id, meta: { label: row.label, source: 'plan_a_demo' } })
+  res.json({ data: { id: row.id }, error: null, meta: {} })
+})
+
+// POST /api/demos/content/outcomes — a new outcome (v1.537.0) for the products picked on the form.
+demoContentAddRouter.post('/outcomes', async (req, res) => {
+  const parsed = painSchema.safeParse(req.body)
+  if (!parsed.success) { res.status(400).json(fail('errors.demos.outcome_invalid')); return }
+  const { teamId, label } = parsed.data
+  const ids = [...new Set(parsed.data.productIds)]
+  if (!(await getAccessibleTeamIds(req.user!.id)).includes(teamId)) { res.status(403).json(fail('errors.forbidden')); return }
+  if ((await plannable(teamId, ids)).length !== ids.length) { res.status(400).json(fail('errors.demos.product_not_available')); return }
+  const [same] = await db.select({ id: demoOutcomes.id }).from(demoOutcomes).where(sql`lower(${demoOutcomes.label}) = ${label.toLowerCase()}`).limit(1)
+  if (same) { res.status(409).json(fail('errors.demos.outcome_duplicate')); return }
+  const [stats] = await db.select({ count: sql<string>`count(*)` }).from(demoOutcomes)
+  if (Number(stats?.count ?? 0) >= DEMO_OUTCOMES_MAX) { res.status(400).json(fail('errors.demos.content_limit')); return }
+  const caller = await approvalCaller(req.user!.id)
+  const row = await db.transaction(async (tx) => {
+    const [created] = await tx.insert(demoOutcomes).values({ label, allProducts: false, updatedBy: req.user!.id, ...newContentColumns(caller) }).returning()
+    await tx.insert(demoOutcomeProducts).values(ids.map((productId) => ({ outcomeId: created!.id, productId })))
+    return created!
+  })
+  await logAudit(req, {
+    action: 'demo_outcome.create',
+    targetType: 'demo_outcome',
+    targetId: row.id,
+    meta: { label: row.label, allProducts: false, products: ids.length, source: 'plan_a_demo', approved: row.approvedAt !== null },
+  })
+  const shaped: DemoOutcome = { id: row.id, label: row.label, allProducts: false, productIds: ids, updatedAt: row.updatedAt.toISOString() }
+  const [data] = await stampShaped(req, [row], [shaped])
+  res.status(201).json({ data, error: null, meta: {} })
+})
+
+// DELETE /api/demos/content/outcomes/:id — an unapproved outcome, by its creator, an App Admin or a Team Admin.
+demoContentAddRouter.delete('/outcomes/:id', async (req, res) => {
+  const id = uuid.safeParse(req.params['id'])
+  if (!id.success) { res.status(404).json(notFound); return }
+  const [row] = await db.select().from(demoOutcomes).where(eq(demoOutcomes.id, id.data)).limit(1)
+  if (!row) { res.status(404).json(notFound); return }
+  const caller = await approvalCaller(req.user!.id)
+  if (row.approvedAt !== null || !canDeleteContent(caller, { createdBy: row.createdBy, approved: false })) {
+    res.status(403).json(fail('errors.demos.content_not_yours')); return
+  }
+  await db.delete(demoOutcomes).where(eq(demoOutcomes.id, row.id))
+  await logAudit(req, { action: 'demo_outcome.delete', targetType: 'demo_outcome', targetId: row.id, meta: { label: row.label, source: 'plan_a_demo' } })
   res.json({ data: { id: row.id }, error: null, meta: {} })
 })

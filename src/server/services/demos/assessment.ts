@@ -1,4 +1,5 @@
 import { asc, eq } from 'drizzle-orm'
+import { cleanCustomOutcomes } from '../../../shared/demoContent.js'
 import { db } from '../../db/index.js'
 import { activities, demoAssessments, demoProducts, demos, products, users } from '../../../../drizzle/schema.js'
 import {
@@ -46,7 +47,7 @@ import {
 //   own overall score;
 // - a teammate who can open the demo: nothing.
 
-export type AssessedDemo = Pick<typeof demos.$inferSelect, 'id' | 'userId' | 'teamId' | 'activityId' | 'title' | 'painLabel' | 'roles' | 'expectedOutcomes' | 'expectedOutcomeOther'>
+export type AssessedDemo = Pick<typeof demos.$inferSelect, 'id' | 'userId' | 'teamId' | 'activityId' | 'title' | 'painLabel' | 'roles' | 'customOutcomes' | 'expectedOutcomes' | 'expectedOutcomeOther'>
 
 /** The AI Assessments that run on a demo: its activity's, else those on the team's demo types. */
 export async function rubricsForDemo(demo: Pick<AssessedDemo, 'teamId' | 'activityId'>): Promise<PromptRubric[]> {
@@ -159,7 +160,7 @@ async function promptPlan(demo: AssessedDemo): Promise<DemoPromptPlan> {
     products: names.map((n) => n.name),
     pain: demo.painLabel,
     roles: demo.roles,
-    expectedOutcomes: [...demo.expectedOutcomes.map((k) => k.replace(/_/g, ' ')), ...(demo.expectedOutcomeOther.trim() ? [demo.expectedOutcomeOther.trim()] : [])],
+    expectedOutcomes: [...demo.expectedOutcomes.map((k) => k.replace(/_/g, ' ')), ...(demo.expectedOutcomeOther.trim() ? [demo.expectedOutcomeOther.trim()] : []), ...cleanCustomOutcomes(demo.customOutcomes).map((o) => o.label)],
   }
 }
 

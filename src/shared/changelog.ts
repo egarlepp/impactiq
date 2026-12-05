@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.537.0',
+    date: '2026-12-05',
+    highlights: [
+      { category: 'feature', text: 'Playbooks: a new Outcomes page. Add what your demos lead to beyond the built-in list, for every product or chosen ones, with the same User Created group and approval as the other pages' },
+      { category: 'feature', text: 'Plan a Demo: the outcomes added in Playbooks are listed under the built-in ones for the picked products, and Add an Outcome saves a new one' },
+      { category: 'improvement', text: 'Added outcomes show wherever a demo lists what it should lead to, are kept by Demo Templates, and a demo keeps the wording of one deleted later' },
+      { category: 'improvement', text: 'Demo Data: sample outcomes, one of them waiting for approval' },
+    ],
+  },
+  {
     version: '1.536.0',
     date: '2026-12-05',
     highlights: [

@@ -8,6 +8,7 @@ import {
   type DemoNoteRef, type DemoPlanningOptions, type ExpectedOutcomeKey,
 } from '../../../../shared/demoRecord.js'
 import { DEMO_LABEL_MAX, type DemoPain } from '../../../../shared/demoContent.js'
+import type { ReactNode } from 'react'
 import { cn } from '../../../lib/utils.js'
 import { FieldLabel } from '../../admin/FormSection.js'
 import { Button } from '../../ui/button.js'
@@ -63,7 +64,7 @@ export function PlanProducts({ products, picked, onToggle }: {
   )
 }
 
-export function PlanGoal({ pains, painId, keptPainLabel, onPain, teamId, productIds, onPainCreated, onPainDeleted, outcomes, onToggleOutcome, outcomeOther, onOutcomeOther }: {
+export function PlanGoal({ pains, painId, keptPainLabel, onPain, teamId, productIds, onPainCreated, onPainDeleted, outcomes, onToggleOutcome, outcomeOther, onOutcomeOther, addedOutcomes }: {
   pains: DemoPain[]
   painId: string | null
   /** The label of a pain picked earlier and since deleted, kept until another is picked. */
@@ -78,6 +79,8 @@ export function PlanGoal({ pains, painId, keptPainLabel, onPain, teamId, product
   onToggleOutcome: (key: ExpectedOutcomeKey) => void
   outcomeOther: string
   onOutcomeOther: (v: string) => void
+  /** The outcomes added in Playbooks → Outcomes, under the built-in ones (PlanOutcomes). */
+  addedOutcomes?: ReactNode
 }) {
   const { t } = useTranslation()
   const [adding, setAdding] = useState(false)
@@ -158,6 +161,7 @@ export function PlanGoal({ pains, painId, keptPainLabel, onPain, teamId, product
         {outcomes.includes('other') && (
           <Input className="mt-2" value={outcomeOther} maxLength={DEMO_OUTCOME_OTHER_MAX} aria-label={t('demos.form.outcome_other')} placeholder={t('demos.form.outcome_other')} onChange={(e) => onOutcomeOther(e.target.value)} />
         )}
+        {addedOutcomes}
       </fieldset>
     </div>
   )

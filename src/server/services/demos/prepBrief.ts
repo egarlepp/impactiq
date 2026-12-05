@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray, isNotNull, lt, ne, or } from 'drizzle-orm'
+import { cleanCustomOutcomes } from '../../../shared/demoContent.js'
 import { db } from '../../db/index.js'
 import { activities, activityNotes, demoDiscoveryQuestions, demoNotes, demoProducts, demoSteps, demos, products, teamActivityTypes } from '../../../../drizzle/schema.js'
 import { getAccessibleTeamIds } from '../../middleware/rbac.js'
@@ -178,7 +179,7 @@ export async function briefMaterial(callerId: string, demo: BriefDemo, productId
     products: ids.flatMap((id) => { const p = productRows.find((r) => r.id === id); return p ? [{ name: p.name, tagline: p.tagline }] : [] }),
     pain: demo.painLabel,
     customerSide: demoCustomerSide(demo.roles, cleanCustomerPeople(demo.customerPeople, demo.roles)),
-    expectedOutcomes: [...demo.expectedOutcomes.filter((k) => k !== 'other').map((k) => k.replace(/_/g, ' ')), ...(demo.expectedOutcomeOther.trim() ? [demo.expectedOutcomeOther.trim()] : [])],
+    expectedOutcomes: [...demo.expectedOutcomes.filter((k) => k !== 'other').map((k) => k.replace(/_/g, ' ')), ...(demo.expectedOutcomeOther.trim() ? [demo.expectedOutcomeOther.trim()] : []), ...cleanCustomOutcomes(demo.customOutcomes).map((o) => o.label)],
     presenterNotes: demo.notes,
     steps: plan.steps.slice(0, STEPS_MAX).map((s) => ({ title: s.title, minutes: s.durationMinutes })),
     cutForTime: plan.cut.filter((c) => c.reason === 'time').slice(0, STEPS_MAX).map((c) => c.step.title),

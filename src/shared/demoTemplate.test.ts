@@ -56,3 +56,13 @@ describe('sortDemoTemplates', () => {
     expect(sortDemoTemplates(list).map((t) => `${t.scope}:${t.name}`)).toEqual(['personal:M', 'team:Z', 'system:A', 'system:B'])
   })
 })
+
+describe('demoTemplateChoices and added outcomes (v1.537.0)', () => {
+  it('keeps only the template outcomes still offered for the products that remain', () => {
+    const outcome = (id: string, allProducts: boolean, productIds: string[]) => ({ id, label: id, allProducts, productIds, updatedAt: '' })
+    const outcomes = [outcome('every', true, []), outcome('for-a', false, ['a']), outcome('for-b', false, ['b'])]
+    const withOutcomes = { ...template, customOutcomes: [{ id: 'every', label: 'Every' }, { id: 'for-a', label: 'A' }, { id: 'for-b', label: 'B' }, { id: 'deleted', label: 'Gone' }] }
+    expect(demoTemplateChoices(withOutcomes, ['a'], [], 4, undefined, [], outcomes).customOutcomeIds).toEqual(['every', 'for-a'])
+    expect(demoTemplateChoices(template, ['a'], [], 4).customOutcomeIds).toEqual([])
+  })
+})

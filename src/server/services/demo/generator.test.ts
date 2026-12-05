@@ -446,6 +446,10 @@ describe('demo data', () => {
     const pains = await testDb.select().from(schema.demoPains)
     expect(pains).toHaveLength(content.DEMO_PAIN_FIXTURES.length + 1 + added)
     expect(pains.filter((p) => p.approvedAt === null).length).toBe(added)
+    // Outcomes (v1.537.0): the approved samples plus one a contributor added, waiting for approval.
+    const outcomes = await testDb.select().from(schema.demoOutcomes)
+    expect(outcomes).toHaveLength(content.DEMO_OUTCOME_FIXTURES.length + 1)
+    expect(outcomes.filter((o) => o.approvedAt === null).map((o) => o.label)).toEqual([content.DEMO_USER_CREATED_OUTCOME.label])
     const painLinks = await testDb.select().from(schema.demoPainProducts)
     expect(painLinks.every((l) => publishedIds.has(l.productId))).toBe(true)
     // Every pain and answer is for every product or has at least one product.
@@ -520,6 +524,7 @@ describe('demo data', () => {
     expect(await testDb.select().from(schema.demoRescueAnswers)).toHaveLength(0)
     expect((await testDb.select().from(schema.demoRoles)).map((r) => r.id)).toEqual([ownRole!.id])
     expect((await testDb.select().from(schema.demoPains)).map((p) => p.id)).toEqual([ownPain!.id])
+    expect(await testDb.select().from(schema.demoOutcomes)).toHaveLength(0)
     await testDb.delete(schema.demoRoles)
     await testDb.delete(schema.demoPains)
   })

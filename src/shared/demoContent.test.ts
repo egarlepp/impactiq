@@ -94,3 +94,19 @@ describe('demo roles and pains', () => {
     expect(painsForProducts(pains, []).map((p) => p.label)).toEqual(['Too many tools'])
   })
 })
+
+describe('added outcomes (v1.537.0)', () => {
+  it('reads stored outcomes defensively', async () => {
+    const { cleanCustomOutcomes } = await import('./demoContent.js')
+    expect(cleanCustomOutcomes(null)).toEqual([])
+    expect(cleanCustomOutcomes([{ id: 'a', label: 'Workshop' }, { id: 'a', label: 'Again' }, { id: 'b', label: ' ' }, { id: 3, label: 'x' }, 'c'])).toEqual([{ id: 'a', label: 'Workshop' }])
+  })
+
+  it('takes current wording, keeps a deleted one only while it was saved before, and drops unknown ids', async () => {
+    const { resolveCustomOutcomes } = await import('./demoContent.js')
+    const current = new Map([['a', 'Workshop (renamed)']])
+    const before = [{ id: 'a', label: 'Workshop' }, { id: 'gone', label: 'Budget intro' }]
+    expect(resolveCustomOutcomes(['gone', 'a', 'a', 'unknown'], current, before)).toEqual([{ id: 'gone', label: 'Budget intro' }, { id: 'a', label: 'Workshop (renamed)' }])
+    expect(resolveCustomOutcomes(['gone'], current, [])).toEqual([])
+  })
+})

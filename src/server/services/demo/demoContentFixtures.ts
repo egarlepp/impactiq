@@ -5,6 +5,8 @@ import {
   demoDiscoveryQuestions,
   demoObjections,
   demoPainProducts,
+  demoOutcomeProducts,
+  demoOutcomes,
   demoPains,
   demoRescueAnswerProducts,
   demoRescueAnswers,
@@ -36,6 +38,7 @@ const DEMO_CONTENT_SEED_KEY = 'demo_content_seed'
 interface DemoContentSeed {
   roleIds?: string[]
   painIds?: string[]
+  outcomeIds?: string[]
   rescueIds?: string[]
 }
 
@@ -708,6 +711,13 @@ export const DEMO_USER_CREATED: { product: string; question: QuestionFixture; ob
     pain: 'Nobody trusts the numbers in the weekly review',
   },
 ]
+// Outcomes added in Playbooks → Outcomes (v1.537.0), beside the built-in list. The
+// first two are approved; the last is a contributor's, waiting for approval.
+export const DEMO_OUTCOME_FIXTURES: { label: string; products: string[] | 'all' }[] = [
+  { label: 'Agreement on success criteria', products: 'all' },
+  { label: 'A workshop with the reporting team', products: ['Analytics'] },
+]
+export const DEMO_USER_CREATED_OUTCOME: { label: string; product: string } = { label: 'An introduction to the budget owner', product: 'Core Platform' }
 export const DEMO_USER_CREATED_ROLE: [string, string] = ['Procurement Lead', 'Business']
 
 export interface DemoContentCounts {
@@ -798,7 +808,7 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
     return out.length === names.length ? out : null
   }
   const key = (s: string) => s.trim().toLowerCase()
-  const seed: Required<DemoContentSeed> = { roleIds: [], painIds: [], rescueIds: [] }
+  const seed: Required<DemoContentSeed> = { roleIds: [], painIds: [], outcomeIds: [], rescueIds: [] }
 
   const haveRoles = new Set((await db.select({ label: demoRoles.label }).from(demoRoles)).map((r) => key(r.label)))
   for (const [label, groupLabel] of DEMO_ROLE_FIXTURES) {
@@ -815,6 +825,16 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
     if (!row) continue
     seed.painIds.push(row.id)
     if (productIds.length > 0) await db.insert(demoPainProducts).values(productIds.map((productId) => ({ painId: row.id, productId })))
+  }
+
+  const haveOutcomes = new Set((await db.select({ label: demoOutcomes.label }).from(demoOutcomes)).map((r) => key(r.label)))
+  for (const o of DEMO_OUTCOME_FIXTURES) {
+    const productIds = scope(o.products)
+    if (!productIds || haveOutcomes.has(key(o.label))) continue
+    const [row] = await db.insert(demoOutcomes).values({ label: o.label, allProducts: o.products === 'all', updatedBy: adminUserId }).returning({ id: demoOutcomes.id })
+    if (!row) continue
+    seed.outcomeIds.push(row.id)
+    if (productIds.length > 0) await db.insert(demoOutcomeProducts).values(productIds.map((productId) => ({ outcomeId: row.id, productId })))
   }
 
   const haveAnswers = new Set((await db.select({ question: demoRescueAnswers.question }).from(demoRescueAnswers)).map((r) => key(r.question)))
@@ -859,6 +879,16 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
         }
       }
     }
+    const outcomeProduct = productIdByName.get(DEMO_USER_CREATED_OUTCOME.product)
+    if (outcomeProduct && !haveOutcomes.has(key(DEMO_USER_CREATED_OUTCOME.label))) {
+      const [outcome] = await db.insert(demoOutcomes).values({
+        label: DEMO_USER_CREATED_OUTCOME.label, allProducts: false, updatedBy: author(1), createdBy: author(1), ...waiting,
+      }).returning({ id: demoOutcomes.id })
+      if (outcome) {
+        seed.outcomeIds.push(outcome.id)
+        await db.insert(demoOutcomeProducts).values({ outcomeId: outcome.id, productId: outcomeProduct })
+      }
+    }
     if (!haveRoles.has(key(DEMO_USER_CREATED_ROLE[0]))) {
       const [role] = await db.insert(demoRoles).values({
         label: DEMO_USER_CREATED_ROLE[0], groupLabel: DEMO_USER_CREATED_ROLE[1], updatedBy: author(0), createdBy: author(0), ...waiting,
@@ -880,7 +910,7 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
 }
 
 /**
- * Removes the roles, pains and Rescue Me answers the seed created (by the ids
+ * Removes the roles, pains, outcomes and Rescue Me answers the seed created (by the ids
  * it recorded, so an admin's own rows are never touched). The per-product
  * content goes with the demo products.
  */
@@ -889,8 +919,10 @@ export async function removeDemoContent(): Promise<void> {
   const roleIds = ids(seed.roleIds)
   const painIds = ids(seed.painIds)
   const rescueIds = ids(seed.rescueIds)
+  const outcomeIds = ids(seed.outcomeIds)
   if (roleIds.length > 0) await db.delete(demoRoles).where(inArray(demoRoles.id, roleIds))
   if (painIds.length > 0) await db.delete(demoPains).where(inArray(demoPains.id, painIds))
+  if (outcomeIds.length > 0) await db.delete(demoOutcomes).where(inArray(demoOutcomes.id, outcomeIds))
   if (rescueIds.length > 0) await db.delete(demoRescueAnswers).where(inArray(demoRescueAnswers.id, rescueIds))
   await db.delete(systemSettings).where(eq(systemSettings.key, DEMO_CONTENT_SEED_KEY))
   await removeDemoDocSources()

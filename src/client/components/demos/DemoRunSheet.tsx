@@ -288,7 +288,7 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
   const { t, i18n } = useTranslation()
   const roleLabel = useInternalRoleLabel()
   const timeCut = demo.plan.cut.filter((c) => c.reason === 'time')
-  const outcomes = demo.expectedOutcomes.map((k) => (k === 'other' && demo.expectedOutcomeOther ? demo.expectedOutcomeOther : t(`demos.outcome.${k}`)))
+  const outcomes = [...demo.expectedOutcomes.map((k) => (k === 'other' && demo.expectedOutcomeOther ? demo.expectedOutcomeOther : t(`demos.outcome.${k}`))), ...demo.customOutcomes.map((o) => o.label)]
 
   const facts: { icon: typeof Info; label: string; value: string }[] = [
     { icon: CalendarClock, label: t('demos.sheet.when'), value: demo.scheduledStart ? formatDemoTime(demo.scheduledStart, i18n.language) : t('demos.no_time') },
