@@ -3,7 +3,7 @@ import { HelpCircle, Star, Timer, X } from 'lucide-react'
 import type { CutReason, PlanStepInput } from '../../../../shared/demoPlan.js'
 import { timelinePartsFor, type DemoPlanSectionKey, type DemoTimelinePart, type DiscoveryStepFlag } from '../../../../shared/demoPlanPage.js'
 import { cn } from '../../../lib/utils.js'
-import { HINT, THEME_BORDER, THEME_EDGE_BOTTOM, THEME_TEXT, THEME_TINT } from './planUi.js'
+import { HINT, THEME_BORDER, THEME_EDGE_BOTTOM, THEME_OUTLINE, THEME_TEXT } from './planUi.js'
 
 // The run timeline under Plan a Demo: the minutes kept for discovery and
 // questions, then every step in run order, each as wide as its minutes, and
@@ -72,7 +72,7 @@ export function PlanTimeline({ plan, productIds, productNames, focus, flags, pre
   const { t } = useTranslation()
   const tone = (productId: string) => PRODUCT_TONES[Math.max(0, productIds.indexOf(productId)) % PRODUCT_TONES.length]!
   const segments: Segment[] = [
-    ...(plan.reserveMinutes > 0 ? [{ key: 'reserve', label: t('demos.plan_page.timeline_discovery'), minutes: plan.reserveMinutes, part: 'discovery' as const, tone: 'bg-white/70 dark:bg-gray-700/60', flag: null, productId: null }] : []),
+    ...(plan.reserveMinutes > 0 ? [{ key: 'reserve', label: t('demos.plan_page.timeline_discovery'), minutes: plan.reserveMinutes, part: 'discovery' as const, tone: 'bg-gray-100 dark:bg-gray-700/60', flag: null, productId: null }] : []),
     ...plan.steps.map((s) => ({ key: s.id, label: s.title, minutes: s.durationMinutes, part: s.role, tone: tone(s.productId), flag: flags.get(s.id) ?? null, productId: s.productId })),
     ...plan.cut.filter((c) => c.reason === 'time').map((c) => ({ key: c.step.id, label: c.step.title, minutes: c.step.durationMinutes, part: 'cut' as const, tone: cn(STRIPES, 'bg-gray-50 dark:bg-gray-900'), flag: null, productId: null })),
   ]
@@ -85,7 +85,7 @@ export function PlanTimeline({ plan, productIds, productNames, focus, flags, pre
     if (s.productId && s.part !== 'cut' && !seenProducts.has(s.productId)) { seenProducts.add(s.productId); firstOfProduct.add(s.key) }
   }
   return (
-    <section className={cn('rounded-lg p-4 shadow-sm', THEME_TINT, THEME_EDGE_BOTTOM)}>
+    <section className={cn('rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800', THEME_OUTLINE, THEME_EDGE_BOTTOM)}>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
           <Timer className={cn('h-4 w-4 shrink-0', THEME_TEXT)} />
