@@ -305,7 +305,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
     setTemplateTouched(true)
     setTemplateSkipped([])
     if (!next || !options) return
-    const c = demoTemplateChoices(next, options.products.map((p) => p.id), options.pains, MAX_DEMO_PRODUCTS, activity ? activity.meetingMinutes : meetingId ? minutes : undefined, options.subtypes, options.outcomes)
+    const c = demoTemplateChoices(next, options.products.map((p) => p.id), options.pains, MAX_DEMO_PRODUCTS, activity ? activity.meetingMinutes : meetingId ? minutes : undefined, options.subtypes, options.outcomes, options.discovery)
     setProductIds(c.productIds)
     setMinutes(c.meetingMinutes)
     setPainId(c.painId)
@@ -313,6 +313,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
     setOutcomes(c.expectedOutcomes)
     setOutcomeOther(c.expectedOutcomeOther)
     setCustomOutcomes(c.customOutcomeIds.flatMap((id) => { const o = options.outcomes.find((x) => x.id === id); return o ? [{ id: o.id, label: o.label }] : [] }))
+    setAddedQuestions(c.discoveryAdded)
     setNotes(c.notes)
     if (c.subtypeId) setSubtypeId(c.subtypeId)
     setTemplateSkipped(c.skippedProducts)
@@ -557,6 +558,7 @@ function PlanForm({ teamId, demo, activity, isNew, fromMeeting, templateId }: {
             current={() => ({
               productIds, meetingMinutes: minutesValid ? minutes : null, painId: painGone ? null : painId, roles: peopleBody.roles,
               expectedOutcomes: outcomes, expectedOutcomeOther: outcomes.includes('other') ? outcomeOther.trim() : '', customOutcomeIds: customOutcomes.map((o) => o.id), notes,
+              discoveryAdded: addedQuestions.filter((id) => questions.some((q) => q.id === id)),
               subtypeName: subtype?.name ?? (subtypeKept ? demo?.subtypeName ?? null : null),
             })}
           />

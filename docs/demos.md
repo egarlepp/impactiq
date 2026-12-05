@@ -645,6 +645,9 @@ From Eric: while planning a demo, people add their own discovery questions and p
 - **Kept text.** A save stores the text of every answered question in `demos.discovery_questions`
   (`discoveryTextSnapshot()`), so an answer still reads, read only, after its question is deleted. A pain was already
   kept as `demos.pain_label`.
+- **On a template** *(v1.538.0)*. `demo_templates.discovery_added` holds the same ids, saved from the form by Save as
+  Template. `demoTemplateChoices()` returns only those that still exist for a product that remains, so a deleted
+  question or one for a dropped product is left out. The Library's template view does not list them.
 - The Demo Library, a demo's run sheet, Rescue Me and the prep brief still read approved rows only.
 
 ## Phase 5: documentation and AI
