@@ -938,8 +938,8 @@ from `components/demos/plan/`:
   against the demo's products and people (`cleanPresenters()`); read it through `effectivePresenters()`. The owner starts
   on every product only when on the call (`ownerOnCall()`), and can take themselves off. A product nobody presents gets
   a warning, not a block. Presenters show on the run sheet and as initials on the Run Timeline.
-- **Styling**: the deal bar and Run Timeline use `THEME_TINT` plus a 3px theme edge (`THEME_EDGE_TOP` on the deal bar,
-  `THEME_EDGE_BOTTOM` on the timeline), from `plan/planUi.tsx`.
+- **Styling**: the deal bar uses `THEME_TINT` with a 3px theme edge on top (`THEME_EDGE_TOP`); the Run Timeline is white
+  with the theme outline (`THEME_OUTLINE`) and a 3px edge along the bottom (`THEME_EDGE_BOTTOM`, v1.534.1), from `plan/planUi.tsx`.
 
 ## Phases still to build
 5. **Phase 5:** done with the Website documentation source in v1.522.0 (a site's `llms.txt` / `llms-full.txt`, copied on a schedule into the same search; never a live call during a demo). Not planned unless asked for: Context7, DeepWiki, file upload.

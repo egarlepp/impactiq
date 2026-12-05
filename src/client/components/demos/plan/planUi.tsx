@@ -18,6 +18,8 @@ export const HINT = 'text-xs text-gray-500 dark:text-gray-400'
 // color with a 3px theme edge (top on the deal bar, bottom on the timeline),
 // so the two bars that frame the page follow whatever theme is active.
 export const THEME_TINT = 'border bg-[color-mix(in_srgb,var(--color-primary-light,#2563eb)_15%,white)] border-[color-mix(in_srgb,var(--color-primary-light,#2563eb)_40%,white)] dark:bg-[color-mix(in_srgb,var(--color-primary-dark,#3b82f6)_22%,#1f2937)] dark:border-[color-mix(in_srgb,var(--color-primary-dark,#3b82f6)_50%,#1f2937)]'
+// The tint's border alone, for a white card that keeps the theme outline.
+export const THEME_OUTLINE = 'border border-[color-mix(in_srgb,var(--color-primary-light,#2563eb)_40%,white)] dark:border-[color-mix(in_srgb,var(--color-primary-dark,#3b82f6)_50%,#1f2937)]'
 export const THEME_EDGE_TOP = 'border-t-[3px] border-t-[var(--color-primary-light,#2563eb)] dark:border-t-[var(--color-primary-dark,#3b82f6)]'
 export const THEME_EDGE_BOTTOM = 'border-b-[3px] border-b-[var(--color-primary-light,#2563eb)] dark:border-b-[var(--color-primary-dark,#3b82f6)]'
 

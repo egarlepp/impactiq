@@ -15,6 +15,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.534.1',
+    date: '2026-12-05',
+    highlights: [
+      { category: 'improvement', text: 'Plan a Demo: the Run Timeline card is white again, keeping its theme-colored border and bottom edge; the deal bar keeps the theme tint' },
+    ],
+  },
+  {
     version: '1.534.0',
     date: '2026-12-05',
     highlights: [
