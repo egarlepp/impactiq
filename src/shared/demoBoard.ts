@@ -28,6 +28,29 @@ export function demoNeedsReview(d: Timed, now: Date = new Date()): boolean {
 /** A demo being presented now: its run was started and not ended. */
 export const demoIsRunning = (d: Pick<DemoSummary, 'runStartedAt' | 'runEndedAt'>): boolean => !!d.runStartedAt && !d.runEndedAt
 
+/**
+ * What the Start Demo button in a demo's header shows (v1.544.0): `start` and `resume` are live; once the demo is
+ * over the button stays in place but grayed out, with the reason on hover. `over` is a meeting that ended with
+ * no run (changing the meeting time brings Start back), `presented` a run that was ended, `completed` a reviewed
+ * demo. An abandoned demo shows no button.
+ */
+export type DemoStartState = 'start' | 'resume' | 'over' | 'presented' | 'completed' | 'none'
+
+export function demoStartState(d: Timed, now: Date = new Date()): DemoStartState {
+  if (d.status === 'abandoned') return 'none'
+  if (d.status === 'completed') return 'completed'
+  if (demoIsRunning({ runStartedAt: d.runStartedAt ?? null, runEndedAt: d.runEndedAt ?? null })) return 'resume'
+  if (d.runEndedAt) return 'presented'
+  if (demoNeedsReview(d, now)) return 'over'
+  return d.status === 'planned' ? 'start' : 'none'
+}
+
+/** When the demo's meeting ends: its start plus its length (an hour when none is set). Null with no time. */
+export function demoMeetingEnd(d: Pick<DemoSummary, 'scheduledStart' | 'meetingMinutes'>): Date | null {
+  const ms = startMs(d)
+  return ms === null ? null : new Date(ms + (d.meetingMinutes ?? 60) * 60_000)
+}
+
 /** A demo still to come: not closed, and its meeting has not ended (or has no time yet). */
 export function demoIsUpcoming(d: Timed, now: Date = new Date()): boolean {
   return !isClosed(d) && !demoNeedsReview(d, now)

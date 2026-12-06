@@ -15,6 +15,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.544.0',
+    date: '2026-12-06',
+    highlights: [
+      { category: 'improvement', text: 'Demos: once a demo is over, Start Demo turns gray (Demo Presented after a run, Demo Completed once reviewed) and says why when you point at it' },
+    ],
+  },
+  {
     version: '1.541.0',
     date: '2026-12-06',
     highlights: [

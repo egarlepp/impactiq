@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { demoBoardColumn, demoCardStage, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, previousQuarterBounds, quarterBounds, recentDemos, weekBounds } from './demoBoard.js'
+import { demoBoardColumn, demoCardStage, demoMeetingEnd, demoStartState, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, previousQuarterBounds, quarterBounds, recentDemos, weekBounds } from './demoBoard.js'
 import { cleanFollowUps, followUpProgress } from './demoReview.js'
 import type { DemoPipeline, DemoSummary } from './demoRecord.js'
 
@@ -167,5 +167,31 @@ describe('demoCardStage', () => {
     expect(demoCardStage({ reviewed: false, needsReview: false, start: at(0, 9) }, now)).toBe('ready')
     expect(demoCardStage({ reviewed: false, needsReview: false, start: at(1) }, now)).toBe('planning')
     expect(demoCardStage({ reviewed: false, needsReview: false, start: 'nope' }, now)).toBe('planning')
+  })
+})
+
+describe('demoStartState', () => {
+  const now = new Date('2026-12-06T12:00:00Z')
+  const base = { status: 'planned' as const, scheduledStart: '2026-12-08T15:00:00Z', meetingMinutes: 60, runStartedAt: null, runEndedAt: null }
+  it('offers Start on a planned demo still to come', () => {
+    expect(demoStartState(base, now)).toBe('start')
+  })
+  it('grays Start out once the meeting ended with no run', () => {
+    expect(demoStartState({ ...base, scheduledStart: '2026-12-02T15:00:00Z' }, now)).toBe('over')
+  })
+  it('offers Resume while the run is going, even past the meeting', () => {
+    expect(demoStartState({ ...base, status: 'in_progress', scheduledStart: '2026-12-02T15:00:00Z', runStartedAt: '2026-12-02T15:00:00Z' }, now)).toBe('resume')
+  })
+  it('shows Presented once the run was ended', () => {
+    expect(demoStartState({ ...base, status: 'in_progress', runStartedAt: '2026-12-02T15:00:00Z', runEndedAt: '2026-12-02T15:40:00Z' }, now)).toBe('presented')
+  })
+  it('shows Completed on a reviewed demo and nothing on an abandoned one', () => {
+    expect(demoStartState({ ...base, status: 'completed' }, now)).toBe('completed')
+    expect(demoStartState({ ...base, status: 'abandoned' }, now)).toBe('none')
+  })
+  it('works out the meeting end, an hour by default', () => {
+    expect(demoMeetingEnd({ scheduledStart: '2026-12-02T15:00:00Z', meetingMinutes: 120 })?.toISOString()).toBe('2026-12-02T17:00:00.000Z')
+    expect(demoMeetingEnd({ scheduledStart: '2026-12-02T15:00:00Z', meetingMinutes: null })?.toISOString()).toBe('2026-12-02T16:00:00.000Z')
+    expect(demoMeetingEnd({ scheduledStart: null, meetingMinutes: 60 })).toBeNull()
   })
 })
