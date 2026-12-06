@@ -142,7 +142,7 @@ The API is **unversioned**. Breaking changes will be communicated via the CHANGE
 
 <!-- BEGIN AUTOGEN -->
 
-Total endpoints: **728**. Source: `node scripts/gen-api-routes.mjs --write`.
+Total endpoints: **741**. Source: `node scripts/gen-api-routes.mjs --write`.
 
 ## `index.ts` (3 endpoints)
 
@@ -1192,6 +1192,16 @@ Total endpoints: **728**. Source: `node scripts/gen-api-routes.mjs --write`.
 | POST | `/api/playbooks/demo-objections/reorder` | playbooks | Demos on |
 | GET | `/api/playbooks/demo-objections/summary` | playbooks | Demos on |
 
+## `routes/playbooks/demoOpenQuestions.ts` (5 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| GET | `/api/playbooks/demo-open-questions` | playbooks | Demos on |
+| POST | `/api/playbooks/demo-open-questions` | playbooks | Demos on, caller's own data |
+| DELETE | `/api/playbooks/demo-open-questions/:id` | playbooks | Demos on |
+| PATCH | `/api/playbooks/demo-open-questions/:id` | playbooks | Demos on, caller's own data |
+| POST | `/api/playbooks/demo-open-questions/starter` | playbooks | Demos on, caller's own data |
+
 ## `routes/playbooks/demoOutcomes.ts` (4 endpoints)
 
 | Method | Path | Auth | Also checks |
@@ -1238,6 +1248,24 @@ Total endpoints: **728**. Source: `node scripts/gen-api-routes.mjs --write`.
 | PATCH | `/api/playbooks/demo-steps/:id` | playbooks | Demos on, caller's own data |
 | POST | `/api/playbooks/demo-steps/reorder` | playbooks | Demos on |
 | GET | `/api/playbooks/demo-steps/summary` | playbooks | Demos on |
+
+## `routes/playbooks/demoStories.ts` (4 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| GET | `/api/playbooks/demo-stories` | playbooks | Demos on |
+| POST | `/api/playbooks/demo-stories` | playbooks | Demos on, caller's own data |
+| DELETE | `/api/playbooks/demo-stories/:id` | playbooks | Demos on |
+| PATCH | `/api/playbooks/demo-stories/:id` | playbooks | Demos on, caller's own data |
+
+## `routes/playbooks/demoValueStatements.ts` (4 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| GET | `/api/playbooks/demo-value-statements` | playbooks | Demos on |
+| POST | `/api/playbooks/demo-value-statements` | playbooks | Demos on, caller's own data |
+| DELETE | `/api/playbooks/demo-value-statements/:id` | playbooks | Demos on |
+| PATCH | `/api/playbooks/demo-value-statements/:id` | playbooks | Demos on, caller's own data |
 
 ## `routes/playbooks/docSources.ts` (8 endpoints)
 
