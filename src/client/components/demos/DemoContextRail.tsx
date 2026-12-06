@@ -9,6 +9,7 @@ import { cn } from '../../lib/utils.js'
 import type { DemoDetail, DemoSummary } from '../../../shared/demoRecord.js'
 import { followUpProgress } from '../../../shared/demoReview.js'
 import { demoNeedsReview } from '../../../shared/demoBoard.js'
+import { DeletedActivityCard } from './DeletedActivityCard.js'
 import { ERROR_BOX, MUTED_PILL, OK_PILL, REVIEW_PILL, SIDE_CARD_TONE, formatDemoDay, formatDemoTime, localDay } from './demoUi.js'
 
 // The right pane of the Demos page: what the demo is for (the Opportunity and
@@ -20,7 +21,7 @@ const ROW = 'flex items-start gap-2 text-sm text-gray-800 dark:text-gray-200'
 const ROW_ICON = 'mt-0.5 h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500'
 const MUTED = 'text-xs text-gray-500 dark:text-gray-400'
 
-export function DemoContextRail({ demo, onReview, onSaved }: { demo: DemoDetail; onReview: () => void; onSaved: (saved: DemoSummary) => void }) {
+export function DemoContextRail({ demo, onReview, onSaved, onActivityLinked }: { demo: DemoDetail; onReview: () => void; onSaved: (saved: DemoSummary) => void; onActivityLinked: (saved: DemoSummary) => void }) {
   const { t, i18n } = useTranslation()
   const crmCtx = useCrmLabelContext()
   const [busy, setBusy] = useState(false)
@@ -53,6 +54,10 @@ export function DemoContextRail({ demo, onReview, onSaved }: { demo: DemoDetail;
           </div>
         ) : <p className={MUTED}>{t(demo.activityId ? 'demos.rail.no_record' : 'demos.rail.no_activity')}</p>}
       </section>
+
+      {demo.deletedActivity && (
+        <DeletedActivityCard demoId={demo.id} deleted={demo.deletedActivity} isOwner={demo.isOwner} onLinked={onActivityLinked} />
+      )}
 
       {demo.activity && (
         <section className={RAIL_CARD}>

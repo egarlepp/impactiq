@@ -2160,6 +2160,11 @@ export const demos = pgTable('demos', {
   crmAmount: decimal('crm_amount', { precision: 14, scale: 2 }),
   crmCloseDate: date('crm_close_date'),
   crmOwnerName: text('crm_owner_name'),
+  // v1.542.0 (services/demos/detachActivity.ts): the activity the demo was planned from was deleted. The demo
+  // keeps that activity's record above, its title (null for a private meeting) and start, until the owner links another.
+  deletedActivityTitle: text('deleted_activity_title'),
+  deletedActivityStart: timestamp('deleted_activity_start', { withTimezone: true }),
+  activityDeletedAt: timestamp('activity_deleted_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
