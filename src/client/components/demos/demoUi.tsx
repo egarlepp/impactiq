@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { CalendarClock, CheckCircle2, ClipboardCheck, LayoutTemplate, Package, PlayCircle, XCircle } from 'lucide-react'
 import { DynamicIcon, getIconComponent } from '../ui/icon-picker.js'
-import { demoPhase, type DemoProductRef, type DemoSummary } from '../../../shared/demoRecord.js'
-import { demoNeedsReview } from '../../../shared/demoBoard.js'
+import { type DemoProductRef, type DemoSummary } from '../../../shared/demoRecord.js'
+import { demoCardStatus, type DemoCardStatus } from '../../../shared/demoBoard.js'
 
 // Small pieces shared by the Demos page's list, form and run sheet.
 
@@ -61,16 +61,51 @@ export function formatDemoDay(day: string, language: string): string {
   return new Date(y, m - 1, d).toLocaleDateString(language, { dateStyle: 'medium' })
 }
 
-/** Where a demo stands: reviewed, needs review, starting soon or planned. */
-export function DemoStatusPill({ demo }: { demo: Pick<DemoSummary, 'status' | 'scheduledStart' | 'meetingMinutes'> & Partial<Pick<DemoSummary, 'runStartedAt' | 'runEndedAt'>> }) {
-  const { t } = useTranslation()
-  if (demo.status === 'completed') return <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.status.reviewed')}</span>
-  if (demo.status === 'abandoned') return <span className={MUTED_PILL}><XCircle className="h-3 w-3" />{t('demos.status.abandoned')}</span>
-  if (demoNeedsReview(demo)) return <span className={REVIEW_PILL}><ClipboardCheck className="h-3 w-3" />{t('demos.status.needs_review')}</span>
-  if (demo.status === 'in_progress') return <span className={INFO_PILL}><PlayCircle className="h-3 w-3" />{t('demos.status.in_progress')}</span>
-  if (demoPhase(demo.scheduledStart, demo.meetingMinutes) === 'start') return <span className={WARN_PILL}><PlayCircle className="h-3 w-3" />{t('demos.status.starting_soon')}</span>
-  return <span className={INFO_PILL}><CalendarClock className="h-3 w-3" />{t('demos.status.planned')}</span>
+type DemoStatusInput = Pick<DemoSummary, 'status' | 'scheduledStart' | 'meetingMinutes'> & Partial<Pick<DemoSummary, 'runStartedAt' | 'runEndedAt'>>
+
+// The theme's own color (Admin → Themes), as the Plan a Demo deal bar uses it.
+const THEME_TEXT = 'text-[var(--color-primary-light,#2563eb)] dark:text-[var(--color-primary-dark,#3b82f6)]'
+const THEME_SOFT = 'bg-[color-mix(in_srgb,var(--color-primary-light,#2563eb)_14%,transparent)] dark:bg-[color-mix(in_srgb,var(--color-primary-dark,#3b82f6)_22%,transparent)]'
+const THEME_EDGE = 'border-l-[var(--color-primary-light,#2563eb)] dark:border-l-[var(--color-primary-dark,#3b82f6)]'
+
+/**
+ * How each status looks (v1.544.0): its icon, the pill, the icon's soft circle and the card's left edge. Demos still
+ * to come take the theme color, a demo waiting for its review rose, a reviewed one green, an abandoned one gray.
+ */
+const LOOK: Record<DemoCardStatus, { Icon: typeof CalendarClock; label: string; pill: string; tone: string; edge: string }> = {
+  planned: { Icon: CalendarClock, label: 'demos.status.planned', pill: INFO_PILL, tone: `${THEME_TEXT} ${THEME_SOFT}`, edge: THEME_EDGE },
+  soon: { Icon: PlayCircle, label: 'demos.status.starting_soon', pill: WARN_PILL, tone: `${THEME_TEXT} ${THEME_SOFT}`, edge: THEME_EDGE },
+  running: { Icon: PlayCircle, label: 'demos.status.in_progress', pill: INFO_PILL, tone: `${THEME_TEXT} ${THEME_SOFT}`, edge: THEME_EDGE },
+  review: { Icon: ClipboardCheck, label: 'demos.status.needs_review', pill: REVIEW_PILL, tone: 'bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400', edge: 'border-l-rose-500 dark:border-l-rose-400' },
+  reviewed: { Icon: CheckCircle2, label: 'demos.status.reviewed', pill: OK_PILL, tone: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400', edge: 'border-l-emerald-500 dark:border-l-emerald-400' },
+  abandoned: { Icon: XCircle, label: 'demos.status.abandoned', pill: MUTED_PILL, tone: 'bg-gray-200 text-gray-500 dark:bg-gray-700 dark:text-gray-400', edge: 'border-l-gray-400 dark:border-l-gray-500' },
 }
+
+/** The pills the Demos list keeps (v1.544.0): the ones that ask for something now. Planned and Reviewed show as the icon and edge only. */
+const LIST_PILLS: ReadonlySet<DemoCardStatus> = new Set(['soon', 'running', 'review', 'abandoned'])
+
+/** Where a demo stands: reviewed, needs review, starting soon or planned. `inList` leaves out Planned and Reviewed. */
+export function DemoStatusPill({ demo, inList = false }: { demo: DemoStatusInput; inList?: boolean }) {
+  const { t } = useTranslation()
+  const status = demoCardStatus(demo)
+  if (inList && !LIST_PILLS.has(status)) return null
+  const { Icon, label, pill } = LOOK[status]
+  return <span className={pill}><Icon className="h-3 w-3" />{t(label)}</span>
+}
+
+/** The status icon in a soft circle of its color, where a demo card used to show the plain monitor icon. Named on hover. */
+export function DemoStatusIcon({ status }: { status: DemoCardStatus }) {
+  const { t } = useTranslation()
+  const { Icon, label, tone } = LOOK[status]
+  return (
+    <span role="img" title={t(label)} aria-label={t(label)} className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${tone}`}>
+      <Icon className="h-3 w-3" aria-hidden="true" />
+    </span>
+  )
+}
+
+/** The card's left edge in the status color (Tailwind classes, with `border-l-4`). */
+export const demoStatusEdge = (status: DemoCardStatus): string => `border-l-4 ${LOOK[status].edge}`
 
 /** The mark on a demo planned from a Demo Template; the template's name shows on hover. Nothing when none was used. */
 export function DemoTemplateMark({ demo, className = 'h-3.5 w-3.5' }: { demo: Pick<DemoSummary, 'templateName'>; className?: string }) {
