@@ -15,6 +15,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.544.1',
+    date: '2026-12-06',
+    highlights: [
+      { category: 'improvement', text: 'Activities: the icon buttons beside Weekly capacity no longer sit on a card' },
+    ],
+  },
+  {
     version: '1.542.0',
     date: '2026-12-06',
     highlights: [
