@@ -470,7 +470,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
       case 'products':
         return <PlanProducts products={[...options!.products, ...retired.map((p) => ({ ...p, tagline: '', steps: [] as DemoPlanningOptions['products'][number]['steps'], gone: true }))]} picked={productIds} onToggle={toggleProduct} />
       case 'people':
-        return <PlanPeople rows={people} onChange={setPeople} roleGroups={roleGroups} keptRoles={keptRoles} onDropKeptRole={(r) => setKeptRoles((list) => list.filter((x) => x !== r))} fromActivity={fromActivity} />
+        return <PlanPeople rows={people} onChange={setPeople} roleGroups={roleGroups} personas={options?.roles ?? []} keptRoles={keptRoles} onDropKeptRole={(r) => setKeptRoles((list) => list.filter((x) => x !== r))} fromActivity={fromActivity} />
       case 'discovery':
         return (
           <PlanDiscovery

@@ -9,11 +9,13 @@ import { contentWriteGuard } from '../../middleware/playbookContent.js'
 import { newContentFor, stampShaped } from '../../services/playbooks/approval.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
-import { DEMO_LABEL_MAX, DEMO_ROLES_MAX, DEMO_ROLE_GROUP_MAX, type DemoRole } from '../../../shared/demoContent.js'
+import { DEMO_LABEL_MAX, DEMO_PERSONA_TEXT_MAX, DEMO_ROLES_MAX, DEMO_ROLE_GROUP_MAX } from '../../../shared/demoContent.js'
+import { shapeDemoRole } from '../../services/demos/personas.js'
 
-// Playbooks → Demo Content → Demo Roles (docs/demos.md, phase 2). The people who
-// can be on a demo call, each under an optional heading. Picked when planning
-// a demo. Not tied to a product. Needs the Playbooks page key and is refused while Demos is off.
+// Playbooks → Demo Content → Demo Personas (docs/demos.md, phase 2; Demo Roles before
+// v1.540.0, so the API and table still say "roles"). The people who can be on a demo
+// call, each under an optional heading, with a profile: goals, context, frustrations.
+// Picked when planning a demo. Not tied to a product. Needs the Playbooks page key and is refused while Demos is off.
 // Not ordered by hand: `groupDemoRoles()` sorts headings and roles A to Z.
 export const demoRolesRoutes = Router()
 
@@ -22,15 +24,18 @@ const gate = [requireDemosEnabled, requirePlaybooks]
 const uuid = z.string().uuid()
 const label = z.string().trim().min(1).max(DEMO_LABEL_MAX)
 const groupLabel = z.string().trim().max(DEMO_ROLE_GROUP_MAX)
-const createSchema = z.object({ label, groupLabel: groupLabel.default('') })
-const patchSchema = z.object({ label, groupLabel }).partial()
+const profileText = z.string().trim().max(DEMO_PERSONA_TEXT_MAX)
+const createSchema = z.object({
+  label, groupLabel: groupLabel.default(''),
+  goals: profileText.default(''), context: profileText.default(''), frustrations: profileText.default(''),
+})
+const patchSchema = z.object({ label, groupLabel, goals: profileText, context: profileText, frustrations: profileText }).partial()
 
 const invalid = { data: null, error: 'errors.demos.role_invalid', meta: {} }
 const duplicate = { data: null, error: 'errors.demos.role_duplicate', meta: {} }
 const notFound = { data: null, error: 'errors.not_found', meta: {} }
 
-type RoleRow = typeof demoRoles.$inferSelect
-const shape = (r: RoleRow): DemoRole => ({ id: r.id, label: r.label, groupLabel: r.groupLabel, updatedAt: r.updatedAt.toISOString() })
+const shape = shapeDemoRole
 
 async function labelTaken(value: string, exceptId?: string): Promise<boolean> {
   const same = sql`lower(${demoRoles.label}) = ${value.toLowerCase()}`
@@ -61,7 +66,8 @@ demoRolesRoutes.patch('/demo-roles/:id', ...gate, contentWriteGuard(demoRoles, '
   const parsed = patchSchema.safeParse(req.body)
   if (!parsed.success) { res.status(400).json(invalid); return }
   if (parsed.data.label !== undefined && await labelTaken(parsed.data.label, id.data)) { res.status(409).json(duplicate); return }
-  const changes = definedEntries({ label: parsed.data.label, groupLabel: parsed.data.groupLabel })
+  const { label: newLabel, groupLabel: newGroup, goals, context, frustrations } = parsed.data
+  const changes = definedEntries({ label: newLabel, groupLabel: newGroup, goals, context, frustrations })
   const [row] = await db.update(demoRoles)
     .set({ ...changes, updatedBy: req.user!.id, updatedAt: new Date() })
     .where(eq(demoRoles.id, id.data))

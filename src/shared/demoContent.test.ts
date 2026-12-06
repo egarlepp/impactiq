@@ -66,6 +66,20 @@ describe('Rescue Me answers', () => {
 })
 
 describe('demo roles and pains', () => {
+  it('finds the personas a demo lists, in its order, once each and only with a profile', async () => {
+    const { personasForLabels, personaHasProfile } = await import('./demoContent.js')
+    const blank = { goals: '', context: '', frustrations: '' }
+    const personas = [
+      { label: 'IT Director', ...blank, goals: 'Supportable tools' },
+      { label: 'CISO', ...blank, frustrations: 'Vague answers' },
+      { label: 'Procurement', ...blank },
+    ]
+    expect(personaHasProfile(personas[2]!)).toBe(false)
+    expect(personaHasProfile({ ...blank, context: '  x ' })).toBe(true)
+    expect(personasForLabels(personas, ['ciso', 'Typed role', 'Procurement', ' it director', 'CISO']).map((p) => p.label))
+      .toEqual(['CISO', 'IT Director'])
+  })
+
   it('groups roles under headings, with no-heading roles last', async () => {
     const { groupDemoRoles } = await import('./demoContent.js')
     const groups = groupDemoRoles([

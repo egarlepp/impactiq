@@ -9,7 +9,8 @@ import { requireDemosEnabled } from '../middleware/demos.js'
 import { canSeeDemo, demosAccess, leadsAnyTeam, readableDemoTeams, seesTeamDemos, type DemosAccess } from '../services/demos/access.js'
 import { definedEntries } from '../lib/records.js'
 import { buildDemoPlan, MAX_DEMO_PRODUCTS, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../shared/demoPlan.js'
-import { cleanCustomOutcomes, DEMO_CUSTOM_OUTCOMES_PER_DEMO_MAX, type DemoCompetitorCard, type DemoDiscoveryQuestion, type DemoObjection, type DemoOutcome, type DemoPain, type DemoRole } from '../../shared/demoContent.js'
+import { cleanCustomOutcomes, DEMO_CUSTOM_OUTCOMES_PER_DEMO_MAX, type DemoCompetitorCard, type DemoDiscoveryQuestion, type DemoObjection, type DemoOutcome, type DemoPain, type DemoRole, personasForLabels } from '../../shared/demoContent.js'
+import { shapeDemoRole } from '../services/demos/personas.js'
 import { customOutcomesFor } from '../services/demos/customOutcomes.js'
 import type { DemoStep } from '../../shared/demoSteps.js'
 import {
@@ -433,7 +434,7 @@ demosRouter.get('/options', async (req, res) => {
   for (const l of outcomeLinks) outcomeProducts.set(l.outcomeId, [...(outcomeProducts.get(l.outcomeId) ?? []), l.productId])
   const data: DemoPlanningOptions = {
     products: productRows.map((p) => ({ ...p, steps: stepRows.filter((s) => s.productId === p.id) })),
-    roles: roleRows.map((r): DemoRole => ({ id: r.id, label: r.label, groupLabel: r.groupLabel, updatedAt: r.updatedAt.toISOString() })),
+    roles: roleRows.map((r): DemoRole => shapeDemoRole(r)),
     pains: await stampShaped(req, painRows, painRows.map((p): DemoPain => ({
       id: p.id, label: p.label, allProducts: p.allProducts,
       productIds: p.allProducts ? [] : linked.get(p.id) ?? [], updatedAt: p.updatedAt.toISOString(),
@@ -946,7 +947,7 @@ demosRouter.get('/:id', async (req, res) => {
   const byProduct = <T extends { productId: string; position: number }>(rows: T[]): T[] =>
     [...rows].sort((a, b) => ids.indexOf(a.productId) - ids.indexOf(b.productId) || a.position - b.position)
   const none = ids.length === 0
-  const [steps, discovery, objections, competitors, closing, attached] = await Promise.all([
+  const [steps, discovery, objections, competitors, closing, attached, personaRows] = await Promise.all([
     none ? [] : db.select().from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))),
     none ? [] : db.select().from(demoDiscoveryQuestions).where(and(inArray(demoDiscoveryQuestions.productId, ids), isNotNull(demoDiscoveryQuestions.approvedAt))),
     none ? [] : db.select().from(demoObjections).where(and(inArray(demoObjections.productId, ids), isNotNull(demoObjections.approvedAt))),
@@ -957,6 +958,7 @@ demosRouter.get('/:id', async (req, res) => {
       .innerJoin(activities, eq(activities.id, activityNotes.activityId))
       .where(eq(demoNotes.demoId, row.id))
       .orderBy(asc(demoNotes.position)),
+    row.roles.length === 0 ? [] : db.select().from(demoRoles).where(isNotNull(demoRoles.approvedAt)),
   ])
   // A note marked private stays with its author and App Admins, the same as on My Notes; a leader reading the demo does not get it.
   const seesPrivate = accessOf(req).isAppAdmin
@@ -973,6 +975,8 @@ demosRouter.get('/:id', async (req, res) => {
     discovery: byProduct(discovery).map((r) => iso(r)) satisfies DemoDiscoveryQuestion[],
     objections: byProduct(objections).map((r) => iso(r)) satisfies DemoObjection[],
     competitors: byProduct(competitors).map((r) => iso(r)) satisfies DemoCompetitorCard[],
+    // The profiles of the approved personas this demo lists (v1.540.0), in its order.
+    personas: personasForLabels(personaRows.map((r) => shapeDemoRole(r)), row.roles),
     closingQuestions: ids.flatMap((id) => {
       const p = closing.find((c) => c.id === id)
       return p && p.question.trim() ? [{ productId: p.id, productName: p.name, question: p.question }] : []

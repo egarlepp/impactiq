@@ -448,7 +448,7 @@ describe('demo data', () => {
     // The admin's role with the same label is kept as is, not duplicated.
     const roles = await testDb.select().from(schema.demoRoles)
     expect(roles).toHaveLength(content.DEMO_ROLE_FIXTURES.length + 1)
-    expect(roles.filter((r) => r.approvedAt === null).map((r) => r.label)).toEqual([content.DEMO_USER_CREATED_ROLE[0]])
+    expect(roles.filter((r) => r.approvedAt === null).map((r) => r.label)).toEqual([content.DEMO_USER_CREATED_ROLE.label])
     expect(roles.filter((r) => r.label.toLowerCase() === 'security lead')).toEqual([expect.objectContaining({ id: ownRole!.id, groupLabel: 'Mine' })])
     const pains = await testDb.select().from(schema.demoPains)
     expect(pains).toHaveLength(content.DEMO_PAIN_FIXTURES.length + 1 + added)
@@ -558,7 +558,13 @@ describe('demo data', () => {
       expect(banned.test(JSON.stringify(c))).toBe(false)
     }
     const lower = (list: string[]) => list.map((s) => s.toLowerCase())
-    expect(new Set(lower(content.DEMO_ROLE_FIXTURES.map(([label]) => label))).size).toBe(content.DEMO_ROLE_FIXTURES.length)
+    expect(new Set(lower(content.DEMO_ROLE_FIXTURES.map((p) => p.label))).size).toBe(content.DEMO_ROLE_FIXTURES.length)
+    // Every sample persona has a profile (v1.540.0), within the field limit.
+    for (const p of [...content.DEMO_ROLE_FIXTURES, content.DEMO_USER_CREATED_ROLE]) {
+      for (const text of [p.goals, p.context, p.frustrations]) expect(text.trim().length).toBeGreaterThan(0)
+      for (const text of [p.goals, p.context, p.frustrations]) expect(text.length).toBeLessThanOrEqual(2000)
+      expect(banned.test(JSON.stringify(p))).toBe(false)
+    }
     expect(new Set(lower(content.DEMO_PAIN_FIXTURES.map((p) => p.label))).size).toBe(content.DEMO_PAIN_FIXTURES.length)
     const names = new Set(content.DEMO_PRODUCT_CONTENT.map((c) => c.product))
     for (const row of [...content.DEMO_PAIN_FIXTURES, ...content.DEMO_RESCUE_FIXTURES]) {

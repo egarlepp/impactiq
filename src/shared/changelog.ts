@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.540.0',
+    date: '2026-12-06',
+    highlights: [
+      { category: 'feature', text: 'Playbooks: Demo Roles are now Demo Personas, and each persona has Goals, Context and Frustrations you can edit' },
+      { category: 'feature', text: 'Plan a Demo shows the profile of each persona you pick, and the run sheet opens with the personas on the call' },
+      { category: 'improvement', text: 'The sample personas in Demo Data come with a profile, and the prep brief aims its advice at the personas on the call' },
+    ],
+  },
+  {
     version: '1.539.0',
     date: '2026-12-05',
     highlights: [

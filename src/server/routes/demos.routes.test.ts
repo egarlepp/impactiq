@@ -95,7 +95,7 @@ beforeAll(async () => {
   await testDb.insert(schema.demoCompetitorCards).values({ productId: ids.vault, position: 0, competitor: 'Globex', points: [{ headline: 'Faster restore', detail: '' }] })
   const [pain] = await testDb.insert(schema.demoPains).values({ label: 'Slow restores' }).returning()
   ids.pain = pain!.id
-  await testDb.insert(schema.demoRoles).values({ label: 'CISO', groupLabel: 'Security' })
+  await testDb.insert(schema.demoRoles).values({ label: 'CISO', groupLabel: 'Security', goals: 'Pass the audit', frustrations: 'Vague answers' })
 
   const { demosRouter } = await import('./demos.js')
   const app = express()
@@ -273,6 +273,8 @@ describe('planning a demo', () => {
     expect(d.discovery.map((q) => q.question)).toEqual(['How do you restore today?'])
     expect(d.objections.map((o) => o.question)).toEqual(['Too costly?'])
     expect(d.competitors.map((c) => c.competitor)).toEqual(['Globex'])
+    // The persona profile (v1.540.0): CISO has one; "Backup admin" is typed, so it has none.
+    expect(d.personas.map((p) => [p.label, p.goals, p.context, p.frustrations])).toEqual([['CISO', 'Pass the audit', '', 'Vague answers']])
     expect(d.closingQuestions).toEqual([{ productId: ids.vault, productName: 'Acme Vault', question: 'Does this cover what you need to restore?' }])
   })
 

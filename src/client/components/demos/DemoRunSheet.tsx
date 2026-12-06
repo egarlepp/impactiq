@@ -2,16 +2,17 @@ import { useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Clock, Flame, HelpCircle, Info, LifeBuoy, ListChecks, MessageCircleQuestion,
-  Scissors, ShieldQuestion, Swords, Target, User, Users,
+  Scissors, ShieldQuestion, Swords, Target, User, Users, UsersRound,
   BadgeCheck, Handshake, Presentation,
 } from 'lucide-react'
 import { DynamicIcon } from '../ui/icon-picker.js'
 import { cn } from '../../lib/utils.js'
-import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoRescueAnswer, DiscoveryImpactType } from '../../../shared/demoContent.js'
+import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoRescueAnswer, DemoRole, DiscoveryImpactType } from '../../../shared/demoContent.js'
 import type { DemoDetail, DemoProductRef } from '../../../shared/demoRecord.js'
 import type { DemoStep } from '../../../shared/demoSteps.js'
 import { MarkdownProse } from '../ui/markdown-prose.js'
 import { NoteTitle } from './DemoNotePicker.js'
+import { PersonaProfiles } from './PersonaProfiles.js'
 import { useInternalRoleLabel } from './DemoPeopleCard.js'
 import { demoCustomerSide, demoInternalPeople, effectivePresenters } from '../../../shared/demoPeople.js'
 import { CARD, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL, formatDemoTime } from './demoUi.js'
@@ -35,7 +36,7 @@ const IMPACT: Record<DiscoveryImpactType, { icon: typeof Info; className: string
   info: { icon: Info, className: 'text-sky-600 dark:text-sky-400' },
 }
 
-type SectionKey = 'steps' | 'discovery' | 'closing' | 'objections' | 'competitors' | 'rescue'
+type SectionKey = 'personas' | 'steps' | 'discovery' | 'closing' | 'objections' | 'competitors' | 'rescue'
 const sectionDomId = (key: SectionKey) => `demo-sheet-${key}`
 const ICON_BUTTON = 'inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-600 transition-colors hover:bg-gray-100 hover:text-indigo-700 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-indigo-300'
 
@@ -65,6 +66,8 @@ export interface DemoSheetContent {
   closingQuestions: { productId: string; productName: string; question: string }[]
   objections: DemoObjection[]
   competitors: DemoCompetitorCard[]
+  /** The profiles of the Demo Personas on the call (v1.540.0); only a planned demo has them. */
+  personas?: DemoRole[]
   /** Rescue Me answers; only the Demo Library lists them. */
   rescue?: Pick<DemoRescueAnswer, 'id' | 'question' | 'answer'>[]
 }
@@ -80,6 +83,7 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
   const productName = new Map(content.products.map((p) => [p.id, p.name]))
   const several = content.products.length > 1
   const rescue = content.rescue ?? []
+  const personas = content.personas ?? []
   // Steps the reader has folded, by id.
   const [foldedSteps, setFoldedSteps] = useState<ReadonlySet<string>>(new Set())
   // Sections the reader has folded.
@@ -89,6 +93,7 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
   const showSteps = content.steps.length > 0 || emptySteps !== null
   // The sections this demo has, in page order: the bar on top lists the same ones.
   const sections: { key: SectionKey; icon: ComponentType<{ className?: string }>; title: string }[] = [
+    ...(personas.length > 0 ? [{ key: 'personas' as const, icon: UsersRound, title: t('demos.sheet.personas_title') }] : []),
     ...(showSteps ? [{ key: 'steps' as const, icon: ListChecks, title: t('demos.sheet.steps_title') }] : []),
     ...(content.discovery.length > 0 ? [{ key: 'discovery' as const, icon: MessageCircleQuestion, title: t('demos.sheet.discovery_title') }] : []),
     ...(content.closingQuestions.length > 0 ? [{ key: 'closing' as const, icon: Target, title: t('demos.sheet.closing_title') }] : []),
@@ -125,6 +130,12 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
           {allSectionsFolded ? <ChevronsUpDown className="h-4 w-4" /> : <ChevronsDownUp className="h-4 w-4" />}
         </button>
       </nav>
+
+      {personas.length > 0 && (
+        <Section {...sectionProps('personas')} icon={UsersRound} title={t('demos.sheet.personas_title')}>
+          <PersonaProfiles personas={personas} />
+        </Section>
+      )}
 
       {showSteps && (
       <Section
@@ -350,7 +361,7 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
       </section>
 
       <DemoSheetSections
-        content={{ products: demo.products, steps: demo.plan.steps, discovery: demo.discovery, closingQuestions: demo.closingQuestions, objections: demo.objections, competitors: demo.competitors }}
+        content={{ products: demo.products, personas: demo.personas, steps: demo.plan.steps, discovery: demo.discovery, closingQuestions: demo.closingQuestions, objections: demo.objections, competitors: demo.competitors }}
         stepsHead={(
             <div className="mb-3 flex flex-wrap gap-1">
               <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.plan.steps_minutes', { count: demo.plan.steps.length, minutes: demo.plan.plannedMinutes })}</span>

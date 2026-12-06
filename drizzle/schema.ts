@@ -1957,12 +1957,17 @@ export const demoRescueAnswerProducts = pgTable('demo_rescue_answer_products', {
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
 }, (t) => [primaryKey({ columns: [t.answerId, t.productId] })])
 
-// Demo roles (v1.488.0): who is on the call, grouped under a heading. Picked
-// when planning a demo.
+// Demo Personas (v1.488.0 as Demo Roles; renamed for users in v1.540.0, the table and API keep
+// "roles"): who is on the call, grouped under a heading. Picked when planning a demo.
 export const demoRoles = pgTable('demo_roles', {
   id: uuid('id').primaryKey().defaultRandom(),
   label: text('label').notNull(),
   groupLabel: text('group_label').notNull().default(''),
+  // v1.540.0: shown to users as Demo Personas. What this person is after, the situation they
+  // work in and what gets in their way (src/shared/demoContent.ts, DEMO_PERSONA_TEXT_MAX each).
+  goals: text('goals').notNull().default(''),
+  context: text('context').notNull().default(''),
+  frustrations: text('frustrations').notNull().default(''),
   // v1.535.0 (src/shared/demoApproval.ts): who added it, and whether it is approved. approved_at
   // defaults to now, so only the Playbooks routes ever store an unapproved (null) item.
   createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),

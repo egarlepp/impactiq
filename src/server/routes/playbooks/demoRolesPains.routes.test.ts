@@ -89,14 +89,15 @@ describe('demo roles', () => {
     expect(ciso.status).toBe(201)
     expect(ciso.json.data).toMatchObject({ label: 'CISO', groupLabel: 'Security' })
     cisoId = ciso.json.data.id
-    const buyer = await call<Role>('POST', '/demo-roles', { label: 'Procurement lead' })
-    expect(buyer.json.data.groupLabel).toBe('')
+    const buyer = await call<Role>('POST', '/demo-roles', { label: 'Procurement lead', goals: ' A fair price ' })
+    expect(buyer.json.data).toMatchObject({ groupLabel: '', goals: 'A fair price', context: '', frustrations: '' })
     expect((await call<Role[]>('GET', '/demo-roles')).json.data).toHaveLength(2)
   })
 
   it('refuses a blank, over-long or repeated role', async () => {
     expect((await call('POST', '/demo-roles', { label: '   ' })).json.error).toBe('errors.demos.role_invalid')
     expect((await call('POST', '/demo-roles', { label: 'x'.repeat(201) })).status).toBe(400)
+    expect((await call('POST', '/demo-roles', { label: 'Long', frustrations: 'x'.repeat(2001) })).status).toBe(400)
     const again = await call('POST', '/demo-roles', { label: 'ciso' })
     expect([again.status, again.json.error]).toEqual([409, 'errors.demos.role_duplicate'])
   })
@@ -104,6 +105,10 @@ describe('demo roles', () => {
   it('edits only the fields sent and keeps labels apart', async () => {
     const moved = await call<Role>('PATCH', `/demo-roles/${cisoId}`, { groupLabel: 'Leadership' })
     expect(moved.json.data).toMatchObject({ label: 'CISO', groupLabel: 'Leadership' })
+    // The persona profile (v1.540.0) is edited field by field too.
+    const profiled = await call<Role>('PATCH', `/demo-roles/${cisoId}`, { goals: 'Pass the audit', context: 'Reports to the board', frustrations: 'Vague answers' })
+    expect(profiled.json.data).toMatchObject({ label: 'CISO', groupLabel: 'Leadership', goals: 'Pass the audit', context: 'Reports to the board', frustrations: 'Vague answers' })
+    expect((await call<Role>('PATCH', `/demo-roles/${cisoId}`, { context: '' })).json.data).toMatchObject({ goals: 'Pass the audit', context: '', frustrations: 'Vague answers' })
     expect((await call('PATCH', `/demo-roles/${cisoId}`, { label: 'CISO' })).status).toBe(200)
     expect((await call('PATCH', `/demo-roles/${cisoId}`, { label: 'procurement LEAD' })).status).toBe(409)
     expect((await call('PATCH', `/demo-roles/${crypto.randomUUID()}`, { label: 'Nobody' })).status).toBe(404)
