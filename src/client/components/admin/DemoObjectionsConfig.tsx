@@ -77,7 +77,7 @@ export function DemoObjectionsConfig() {
         className="max-w-2xl"
       >
         <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void save() }}>
-          <p className="text-xs text-gray-500 dark:text-gray-400">{state.product?.name ?? ''}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{state.allProducts ? t('demos.all_products') : state.product?.name ?? ''}</p>
           <div className="flex flex-col gap-1">
             <FieldLabel required htmlFor="demo-objection-question">{t('admin.demo_objections.field_question')}</FieldLabel>
             <Input id="demo-objection-question" value={question} maxLength={DEMO_QUESTION_MAX} onChange={(e) => setQuestion(e.target.value)} placeholder={t('admin.demo_objections.field_question_placeholder')} />

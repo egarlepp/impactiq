@@ -35,11 +35,22 @@ export const PLAYBOOK_SECTION_ICONS: Record<PlaybookSection, ComponentType<{ cla
 }
 
 /** The second-tier menu: group headings with their sections underneath. Section names are the `admin.sections.<key>` strings. */
+// v1.541.0: grouped by when the content is used. A section added later goes in the group it serves.
 export const PLAYBOOK_GROUPS: { key: string; labelKey: string; items: PlaybookSection[] }[] = [
   {
-    key: 'demo_content',
-    labelKey: 'admin.categories.demo_content',
-    items: ['demo_steps', 'demo_discovery', 'demo_objections', 'demo_competitors', 'demo_rescue', 'demo_roles', 'demo_pains', 'demo_outcomes'],
+    key: 'plan_demo',
+    labelKey: 'admin.categories.plan_demo',
+    items: ['demo_roles', 'demo_pains', 'demo_outcomes', 'demo_discovery'],
+  },
+  {
+    key: 'build_script',
+    labelKey: 'admin.categories.build_script',
+    items: ['demo_steps'],
+  },
+  {
+    key: 'in_the_room',
+    labelKey: 'admin.categories.in_the_room',
+    items: ['demo_objections', 'demo_competitors', 'demo_rescue'],
   },
   {
     key: 'documentation',
@@ -48,7 +59,7 @@ export const PLAYBOOK_GROUPS: { key: string; labelKey: string; items: PlaybookSe
   },
 ]
 
-export const DEFAULT_PLAYBOOK_SECTION: PlaybookSection = 'demo_steps'
+export const DEFAULT_PLAYBOOK_SECTION: PlaybookSection = 'demo_roles'
 
 export function isPlaybookSection(value: string | null): value is PlaybookSection {
   return value !== null && Object.prototype.hasOwnProperty.call(PLAYBOOK_SECTION_ICONS, value)

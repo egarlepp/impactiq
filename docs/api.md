@@ -142,7 +142,7 @@ The API is **unversioned**. Breaking changes will be communicated via the CHANGE
 
 <!-- BEGIN AUTOGEN -->
 
-Total endpoints: **727**. Source: `node scripts/gen-api-routes.mjs --write`.
+Total endpoints: **728**. Source: `node scripts/gen-api-routes.mjs --write`.
 
 ## `index.ts` (3 endpoints)
 
@@ -1169,7 +1169,7 @@ Total endpoints: **727**. Source: `node scripts/gen-api-routes.mjs --write`.
 | POST | `/api/playbooks/demo-competitor-cards/reorder` | playbooks | Demos on |
 | GET | `/api/playbooks/demo-competitor-cards/summary` | playbooks | Demos on |
 
-## `routes/playbooks/demoDiscovery.ts` (6 endpoints)
+## `routes/playbooks/demoDiscovery.ts` (7 endpoints)
 
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
@@ -1178,6 +1178,7 @@ Total endpoints: **727**. Source: `node scripts/gen-api-routes.mjs --write`.
 | DELETE | `/api/playbooks/demo-discovery-questions/:id` | playbooks | Demos on |
 | PATCH | `/api/playbooks/demo-discovery-questions/:id` | playbooks | Demos on, caller's own data |
 | POST | `/api/playbooks/demo-discovery-questions/reorder` | playbooks | Demos on |
+| POST | `/api/playbooks/demo-discovery-questions/starter` | playbooks | Demos on, caller's own data |
 | GET | `/api/playbooks/demo-discovery-questions/summary` | playbooks | Demos on |
 
 ## `routes/playbooks/demoObjections.ts` (6 endpoints)

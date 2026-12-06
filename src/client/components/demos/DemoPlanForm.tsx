@@ -250,7 +250,10 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   // Every question of the picked products, the ones waiting for approval included.
   const productQuestions = useMemo(() => {
     const order = new Map(productIds.map((id, i) => [id, i]))
-    return (options?.discovery ?? []).filter((q) => order.has(q.productId)).sort((a, b) => order.get(a.productId)! - order.get(b.productId)! || a.position - b.position)
+    // The picked products' questions in their order, then the ones kept for All products.
+    const rank = (productId: string | null): number | undefined => (productId === null ? productIds.length : order.get(productId))
+    if (productIds.length === 0) return []
+    return (options?.discovery ?? []).filter((q) => rank(q.productId) !== undefined).sort((a, b) => rank(a.productId)! - rank(b.productId)! || a.position - b.position)
   }, [options, productIds])
   const questions = useMemo(() => planDiscoveryQuestions(productQuestions, addedQuestions), [productQuestions, addedQuestions])
   const availableQuestions = useMemo(() => productQuestions.filter((q) => !questions.includes(q)), [productQuestions, questions])

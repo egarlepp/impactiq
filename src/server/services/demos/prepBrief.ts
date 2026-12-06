@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, lt, ne, or } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, or } from 'drizzle-orm'
 import { cleanCustomOutcomes, personasForLabels } from '../../../shared/demoContent.js'
 import { db } from '../../db/index.js'
 import { activities, activityNotes, demoDiscoveryQuestions, demoNotes, demoProducts, demoRoles, demoSteps, demos, products, teamActivityTypes } from '../../../../drizzle/schema.js'
@@ -174,7 +174,8 @@ export async function briefMaterial(callerId: string, demo: BriefDemo, productId
     db.select({ id: products.id, name: products.name, tagline: products.tagline }).from(products).where(inArray(products.id, ids)),
     db.select().from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))),
     db.select({ productId: demoDiscoveryQuestions.productId, position: demoDiscoveryQuestions.position, question: demoDiscoveryQuestions.question })
-      .from(demoDiscoveryQuestions).where(and(inArray(demoDiscoveryQuestions.productId, ids), isNotNull(demoDiscoveryQuestions.approvedAt))),
+      // The questions with answers to pick from (Quick discovery), the products' own and the ones for All products; open questions are for after the demo.
+      .from(demoDiscoveryQuestions).where(and(eq(demoDiscoveryQuestions.kind, 'choice'), or(inArray(demoDiscoveryQuestions.productId, ids), isNull(demoDiscoveryQuestions.productId)), isNotNull(demoDiscoveryQuestions.approvedAt))),
     // The owner's own notes only, private ones included: the brief goes to nobody else.
     db.select({ body: activityNotes.body }).from(demoNotes)
       .innerJoin(activityNotes, eq(activityNotes.id, demoNotes.noteId))
@@ -186,8 +187,9 @@ export async function briefMaterial(callerId: string, demo: BriefDemo, productId
     }).from(demoRoles).where(isNotNull(demoRoles.approvedAt)),
   ])
   const plan = buildDemoPlan(ids, stepRows, demo.meetingMinutes)
-  const order = <T extends { productId: string; position: number }>(rows: T[]): T[] =>
-    [...rows].sort((a, b) => ids.indexOf(a.productId) - ids.indexOf(b.productId) || a.position - b.position)
+  const rank = (productId: string | null): number => (productId === null ? ids.length : ids.indexOf(productId))
+  const order = <T extends { productId: string | null; position: number }>(rows: T[]): T[] =>
+    [...rows].sort((a, b) => rank(a.productId) - rank(b.productId) || a.position - b.position)
 
   const material: BriefMaterial = {
     title: demo.title,

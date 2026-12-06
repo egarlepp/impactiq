@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import {
   demoCompetitorCards, demoDiscoveryQuestions, demoObjections, demoRescueAnswerProducts, demoRescueAnswers, demoSteps, productTeams, products,
@@ -71,9 +71,9 @@ demoLibraryRouter.get('/', async (req, res) => {
 
   const [steps, discovery, objections, competitors, answers, answerLinks, withDocs] = await Promise.all([
     db.select().from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))).orderBy(asc(demoSteps.position)),
-    db.select().from(demoDiscoveryQuestions).where(and(inArray(demoDiscoveryQuestions.productId, ids), isNotNull(demoDiscoveryQuestions.approvedAt))).orderBy(asc(demoDiscoveryQuestions.position)),
-    db.select().from(demoObjections).where(and(inArray(demoObjections.productId, ids), isNotNull(demoObjections.approvedAt))).orderBy(asc(demoObjections.position)),
-    db.select().from(demoCompetitorCards).where(and(inArray(demoCompetitorCards.productId, ids), isNotNull(demoCompetitorCards.approvedAt))).orderBy(asc(demoCompetitorCards.position)),
+    db.select().from(demoDiscoveryQuestions).where(and(or(inArray(demoDiscoveryQuestions.productId, ids), isNull(demoDiscoveryQuestions.productId)), isNotNull(demoDiscoveryQuestions.approvedAt))).orderBy(asc(demoDiscoveryQuestions.position)),
+    db.select().from(demoObjections).where(and(or(inArray(demoObjections.productId, ids), isNull(demoObjections.productId)), isNotNull(demoObjections.approvedAt))).orderBy(asc(demoObjections.position)),
+    db.select().from(demoCompetitorCards).where(and(or(inArray(demoCompetitorCards.productId, ids), isNull(demoCompetitorCards.productId)), isNotNull(demoCompetitorCards.approvedAt))).orderBy(asc(demoCompetitorCards.position)),
     db.select({
       id: demoRescueAnswers.id, question: demoRescueAnswers.question, answer: demoRescueAnswers.answer,
       keywords: demoRescueAnswers.keywords, allProducts: demoRescueAnswers.allProducts,
@@ -92,9 +92,9 @@ demoLibraryRouter.get('/', async (req, res) => {
   const data: DemoLibraryProduct[] = productRows.map((p) => ({
     ...p,
     steps: steps.filter((s) => s.productId === p.id).map((s) => iso(s)),
-    discovery: discovery.filter((q) => q.productId === p.id).map((q) => iso(q)),
-    objections: objections.filter((o) => o.productId === p.id).map((o) => iso(o)),
-    competitors: competitors.filter((c) => c.productId === p.id).map((c) => iso(c)),
+    discovery: [...discovery.filter((q) => q.productId === p.id), ...discovery.filter((q) => q.productId === null)].map((q) => iso(q)),
+    objections: [...objections.filter((o) => o.productId === p.id), ...objections.filter((o) => o.productId === null)].map((o) => iso(o)),
+    competitors: [...competitors.filter((c) => c.productId === p.id), ...competitors.filter((c) => c.productId === null)].map((c) => iso(c)),
     rescue: rescueFor(p.id),
     docs: withDocs.has(p.id),
   }))
