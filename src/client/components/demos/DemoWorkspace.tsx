@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ComponentType } from 'r
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  AlertCircle, ArrowLeft, BarChart3, ClipboardCheck, Eye, FlaskConical, GraduationCap, History, LayoutDashboard, ListChecks, PanelsTopLeft, Pencil, Play, Plus,
+  AlertCircle, ArrowLeft, BarChart3, ClipboardCheck, Eye, FlaskConical, GraduationCap, History, LayoutDashboard, ListChecks, PanelsTopLeft, Pencil, Plus,
   Presentation, Printer, Route, SquareKanban, StickyNote, Trash2, User, Users,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
@@ -12,7 +12,7 @@ import { Button, buttonVariants } from '../ui/button.js'
 import { SingleSelect } from '../ui/single-select.js'
 import { Spinner } from '../ui/spinner.js'
 import { cn } from '../../lib/utils.js'
-import { demoIsRunning, demoMetrics, demoNeedsReview, groupDemosByDate, previousQuarterBounds, recentDemos } from '../../../shared/demoBoard.js'
+import { demoMetrics, demoNeedsReview, groupDemosByDate, previousQuarterBounds, recentDemos } from '../../../shared/demoBoard.js'
 import type { DemoDetail, DemoHistory, DemoSummary } from '../../../shared/demoRecord.js'
 import { EMPTY_DEMO_PROJECTS, type DemoProjects } from '../../../shared/demoProjects.js'
 import { DemoBoard } from './DemoBoard.js'
@@ -23,6 +23,7 @@ import { DemoReviewTab } from './DemoReviewTab.js'
 import { DemoRunSheet } from './DemoRunSheet.js'
 import { DemoSideList, type DemoListGroup } from './DemoSideList.js'
 import { DemoHistoryTab, DemoLifecycleTab, DemoNotesTab, DemoOverviewTab, DemoProjectsTab, isDemoTab, type DemoTab } from './DemoTabs.js'
+import { DemoStartButton } from './DemoStartButton.js'
 import { CARD, DemoStatusPill, DemoTemplateMark, ERROR_BOX, ProductPill } from './demoUi.js'
 
 // The Demos page (v1.495.0): the demos in a list on the left, the chosen demo
@@ -231,11 +232,7 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              {demo.isOwner && (demo.status === 'planned' || demoIsRunning(demo)) && demo.plan.steps.length > 0 && (
-                <Link to={`/demos/${demo.id}/run`} className={buttonVariants({ size: 'sm' })} title={t(demoIsRunning(demo) ? 'demos.run.resume_button_hint' : 'demos.run.start_button_hint')}>
-                  <Play className="h-3.5 w-3.5" />{t(demoIsRunning(demo) ? 'demos.run.resume_button' : 'demos.run.start_button')}
-                </Link>
-              )}
+              {demo.isOwner && demo.plan.steps.length > 0 && <DemoStartButton demo={demo} />}
               <div className="flex items-center gap-0.5">
                 <Button size="sm" variant="ghost" className="w-8 px-0" title={t('demos.sheet.print')} aria-label={t('demos.sheet.print')} onClick={() => { setTab('runsheet'); window.setTimeout(() => window.print(), 200) }}><Printer className="h-4 w-4" /></Button>
                 {demo.isOwner && demo.status === 'planned' && <Link to={`/demos/${demo.id}/edit`} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'w-8 px-0')} title={t('common.edit')} aria-label={t('common.edit')}><Pencil className="h-4 w-4" /></Link>}
