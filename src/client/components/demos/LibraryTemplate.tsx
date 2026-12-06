@@ -96,6 +96,9 @@ export function LibraryTemplate({ template, library, onOpenProduct }: {
             objections: content.objections,
             competitors: content.competitors,
             rescue: content.rescue,
+            valueStatements: content.valueStatements,
+            stories: content.stories,
+            openQuestions: content.openQuestions,
           }}
         />
       )}
