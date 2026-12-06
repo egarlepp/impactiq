@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { eq } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import {
-  demoCompetitorCards, demoDiscoveryQuestions, demoObjections, demoOutcomes, demoPains, demoRescueAnswers, demoRoles, demoSteps,
+  demoCompetitorCards, demoDiscoveryQuestions, demoObjections, demoOpenQuestions, demoOutcomes, demoPains, demoRescueAnswers, demoRoles, demoSteps,
+  demoStories, demoValueStatements,
 } from '../../../../drizzle/schema.js'
 import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
@@ -26,6 +27,9 @@ const TABLES: Record<ApprovalKind, ApprovalTable> = {
   roles: demoRoles,
   pains: demoPains,
   outcomes: demoOutcomes,
+  open_questions: demoOpenQuestions,
+  value_statements: demoValueStatements,
+  stories: demoStories,
 }
 
 const uuid = z.string().uuid()

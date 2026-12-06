@@ -3,9 +3,15 @@
 // types and helpers, shared by the route and the page.
 import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoRescueAnswer } from './demoContent.js'
 import type { DemoProductRef } from './demoRecord.js'
+import type { DemoOpenQuestion, DemoStory, DemoValueStatement } from './demoScriptLibrary.js'
 import type { DemoStep } from './demoSteps.js'
 
 export type DemoLibraryRescue = Pick<DemoRescueAnswer, 'id' | 'question' | 'answer' | 'keywords'>
+
+/** A value statement as the library reads it: with the wording of the pains and added outcomes it is tied to. */
+export type DemoLibraryValueStatement = Pick<DemoValueStatement, 'id' | 'statement' | 'kind' | 'outcomeKeys'> & { painLabels: string[]; outcomeLabels: string[] }
+export type DemoLibraryStory = Pick<DemoStory, 'id' | 'title' | 'customerProfile' | 'situation' | 'approach' | 'result'>
+export type DemoLibraryOpenQuestion = Pick<DemoOpenQuestion, 'id' | 'question' | 'groupLabel'>
 
 /** One published product with all of its demo content. */
 export interface DemoLibraryProduct extends DemoProductRef {
@@ -19,6 +25,10 @@ export interface DemoLibraryProduct extends DemoProductRef {
   competitors: DemoCompetitorCard[]
   /** Rescue Me answers for every product, or linked to this one. */
   rescue: DemoLibraryRescue[]
+  /** Script libraries (v1.543.0): approved items for every product, or naming this one. */
+  valueStatements: DemoLibraryValueStatement[]
+  stories: DemoLibraryStory[]
+  openQuestions: DemoLibraryOpenQuestion[]
   /** Copied documentation covers this product (v1.512.0), so the library's search can be carried into it. */
   docs: boolean
 }
@@ -41,9 +51,10 @@ const stepText = (s: DemoStep): string[] => [
   s.title, s.why, s.checkIn, ...s.talkTrack, ...s.keyPoints, ...s.doSteps.flatMap((d) => [d.action, d.nav, d.tip]),
 ]
 
-/** How many pieces of content a product has (each step, question, objection, card and answer counts once). */
+/** How many pieces of content a product has (each step, question, objection, card, answer, value statement and story counts once). */
 export function libraryItemCount(p: DemoLibraryProduct): number {
-  return p.steps.length + p.discovery.length + p.objections.length + p.competitors.length + p.rescue.length + (p.closingQuestion.trim() ? 1 : 0)
+  return p.steps.length + p.discovery.length + p.objections.length + p.competitors.length + p.rescue.length
+    + p.valueStatements.length + p.stories.length + p.openQuestions.length + (p.closingQuestion.trim() ? 1 : 0)
 }
 
 /**
@@ -64,6 +75,9 @@ export function filterLibraryProduct(p: DemoLibraryProduct, query: string): Demo
     objections: p.objections.filter((o) => matches(words, [o.question, o.answer])),
     competitors: p.competitors.filter((c) => matches(words, [c.competitor, ...c.points.flatMap((x) => [x.headline, x.detail])])),
     rescue: p.rescue.filter((r) => matches(words, [r.question, r.answer, ...r.keywords])),
+    valueStatements: p.valueStatements.filter((v) => matches(words, [v.statement, ...v.painLabels, ...v.outcomeLabels])),
+    stories: p.stories.filter((x) => matches(words, [x.title, x.customerProfile, x.situation, x.approach, x.result])),
+    openQuestions: p.openQuestions.filter((q) => matches(words, [q.question, q.groupLabel])),
   }
 }
 
@@ -157,6 +171,9 @@ export function libraryTemplateContent(template: Pick<DemoLibraryTemplate, 'prod
   objections: DemoObjection[]
   competitors: DemoCompetitorCard[]
   rescue: DemoLibraryRescue[]
+  valueStatements: DemoLibraryValueStatement[]
+  stories: DemoLibraryStory[]
+  openQuestions: DemoLibraryOpenQuestion[]
 } {
   const products = template.products.flatMap((ref) => library.filter((p) => p.id === ref.id))
   const seen = new Set<string>()
@@ -171,5 +188,8 @@ export function libraryTemplateContent(template: Pick<DemoLibraryTemplate, 'prod
     objections: once(products.flatMap((p) => p.objections)),
     competitors: once(products.flatMap((p) => p.competitors)),
     rescue: products.flatMap((p) => p.rescue).filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true))),
+    valueStatements: once(products.flatMap((p) => p.valueStatements)),
+    stories: once(products.flatMap((p) => p.stories)),
+    openQuestions: once(products.flatMap((p) => p.openQuestions)),
   }
 }

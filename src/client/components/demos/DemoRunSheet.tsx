@@ -1,7 +1,7 @@
 import { useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  AlertTriangle, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Clock, Flame, HelpCircle, Info, LifeBuoy, ListChecks, MessageCircleQuestion,
+  AlertTriangle, BookOpenText, Briefcase, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Clock, Cpu, Flame, Gem, HelpCircle, Info, LifeBuoy, ListChecks, MessageCircleQuestion, MessagesSquare,
   Scissors, ShieldQuestion, Swords, Target, User, Users, UsersRound,
   BadgeCheck, Handshake, Presentation,
 } from 'lucide-react'
@@ -10,6 +10,8 @@ import { cn } from '../../lib/utils.js'
 import { groupOpenQuestions, type DemoCompetitorCard, type DemoDiscoveryQuestion, type DemoObjection, type DemoRescueAnswer, type DemoRole, type DiscoveryImpactType } from '../../../shared/demoContent.js'
 import type { DemoDetail, DemoProductRef } from '../../../shared/demoRecord.js'
 import type { DemoStep } from '../../../shared/demoSteps.js'
+import type { DemoLibraryOpenQuestion, DemoLibraryStory, DemoLibraryValueStatement } from '../../../shared/demoLibrary.js'
+import { STORY_FIELDS, VALUE_KINDS, groupByHeading, valueStatementsByKind, type ValueKind } from '../../../shared/demoScriptLibrary.js'
 import { MarkdownProse } from '../ui/markdown-prose.js'
 import { NoteTitle } from './DemoNotePicker.js'
 import { PersonaProfiles } from './PersonaProfiles.js'
@@ -60,7 +62,9 @@ export function OpenQuestionGroups({ groups, className }: { groups: readonly { l
   )
 }
 
-type SectionKey = 'personas' | 'steps' | 'discovery' | 'closing' | 'objections' | 'competitors' | 'rescue'
+export const VALUE_KIND_ICON: Record<ValueKind, ComponentType<{ className?: string }>> = { business: Briefcase, technology: Cpu }
+
+type SectionKey = 'personas' | 'value' | 'steps' | 'stories' | 'engage' | 'discovery' | 'closing' | 'objections' | 'competitors' | 'rescue'
 const sectionDomId = (key: SectionKey) => `demo-sheet-${key}`
 const ICON_BUTTON = 'inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-600 transition-colors hover:bg-gray-100 hover:text-indigo-700 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-indigo-300'
 
@@ -94,6 +98,10 @@ export interface DemoSheetContent {
   personas?: DemoRole[]
   /** Rescue Me answers; only the Demo Library lists them. */
   rescue?: Pick<DemoRescueAnswer, 'id' | 'question' | 'answer'>[]
+  /** Script libraries (v1.543.0); only the Demo Library lists them. */
+  valueStatements?: DemoLibraryValueStatement[]
+  stories?: DemoLibraryStory[]
+  openQuestions?: DemoLibraryOpenQuestion[]
 }
 
 /**
@@ -111,6 +119,10 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
   const several = content.products.length > 1
   const rescue = content.rescue ?? []
   const personas = content.personas ?? []
+  const values = content.valueStatements ?? []
+  const valuesByKind = valueStatementsByKind(values)
+  const stories = content.stories ?? []
+  const engage = groupByHeading(content.openQuestions ?? [])
   // Steps the reader has folded, by id.
   const [foldedSteps, setFoldedSteps] = useState<ReadonlySet<string>>(new Set())
   // Sections the reader has folded.
@@ -121,7 +133,10 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
   // The sections this demo has, in page order: the bar on top lists the same ones.
   const sections: { key: SectionKey; icon: ComponentType<{ className?: string }>; title: string }[] = [
     ...(personas.length > 0 ? [{ key: 'personas' as const, icon: UsersRound, title: t('demos.sheet.personas_title') }] : []),
+    ...(values.length > 0 ? [{ key: 'value' as const, icon: Gem, title: t('demos.sheet.value_title') }] : []),
     ...(showSteps ? [{ key: 'steps' as const, icon: ListChecks, title: t('demos.sheet.steps_title') }] : []),
+    ...(stories.length > 0 ? [{ key: 'stories' as const, icon: BookOpenText, title: t('demos.sheet.stories_title') }] : []),
+    ...(engage.length > 0 ? [{ key: 'engage' as const, icon: MessagesSquare, title: t('demos.sheet.engage_title') }] : []),
     ...(content.discovery.length > 0 ? [{ key: 'discovery' as const, icon: MessageCircleQuestion, title: t('demos.sheet.discovery_title') }] : []),
     ...(content.closingQuestions.length > 0 ? [{ key: 'closing' as const, icon: Target, title: t('demos.sheet.closing_title') }] : []),
     ...(content.objections.length > 0 ? [{ key: 'objections' as const, icon: ShieldQuestion, title: t('demos.sheet.objections_title') }] : []),
@@ -161,6 +176,32 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
       {personas.length > 0 && (
         <Section {...sectionProps('personas')} icon={UsersRound} title={t('demos.sheet.personas_title')}>
           <PersonaProfiles personas={personas} collapsible />
+        </Section>
+      )}
+
+      {values.length > 0 && (
+        <Section {...sectionProps('value')} icon={Gem} title={t('demos.sheet.value_title')}>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {VALUE_KINDS.filter((kind) => valuesByKind[kind].length > 0).map((kind) => {
+              const KindIcon = VALUE_KIND_ICON[kind]
+              return (
+                <div key={kind} className="break-inside-avoid">
+                  <p className={cn(LABEL, 'flex items-center gap-1.5')}><KindIcon className="h-3.5 w-3.5" />{t(`demos.value_kind.${kind}`)}</p>
+                  <ul className="mt-1.5 flex flex-col gap-2">
+                    {valuesByKind[kind].map((v) => {
+                      const ties = [...v.painLabels, ...v.outcomeKeys.map((k) => t(`demos.outcome.${k}`)), ...v.outcomeLabels]
+                      return (
+                        <li key={v.id} className={BODY}>
+                          {v.statement}
+                          {ties.length > 0 && <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{ties.join(' · ')}</span>}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )
+            })}
+          </div>
         </Section>
       )}
 
@@ -234,6 +275,45 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
           </>
         )}
       </Section>
+      )}
+
+      {stories.length > 0 && (
+        <Section {...sectionProps('stories')} icon={BookOpenText} title={t('demos.sheet.stories_title')}>
+          <div className="flex flex-col gap-4">
+            {stories.map((story) => (
+              <article key={story.id} className="break-inside-avoid">
+                <h4 className={cn(BODY, 'font-medium')}>{story.title}</h4>
+                <dl className="mt-1 flex flex-col gap-1.5">
+                  {STORY_FIELDS.filter((f) => story[f].trim() !== '').map((f) => (
+                    <div key={f}>
+                      <dt className={LABEL}>{t(`demos.story.${f}`)}</dt>
+                      <dd className="whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300">{story[f]}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </article>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {engage.length > 0 && (
+        <Section {...sectionProps('engage')} icon={MessagesSquare} title={t('demos.sheet.engage_title')}>
+          <div className="flex flex-col gap-3">
+            {engage.map((g) => (
+              <div key={g.label} className="break-inside-avoid">
+                {g.label && <p className="text-xs font-semibold text-gray-700 dark:text-gray-200">{g.label}</p>}
+                <ul className="mt-1 flex flex-col gap-1">
+                  {g.items.map((q) => (
+                    <li key={q.id} className="flex items-start gap-2 text-sm italic text-gray-800 dark:text-gray-200">
+                      <MessagesSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-gray-500" />{q.question}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </Section>
       )}
 
       {content.discovery.length > 0 && (

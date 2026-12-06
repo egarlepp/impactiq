@@ -165,6 +165,16 @@ describe('the Demo Library', () => {
     // Its products were deleted: kept, but offered for no product.
     const [orphan] = await testDb.insert(schema.demoRescueAnswers).values({ question: 'Left behind?', answer: 'Not offered.', allProducts: false }).returning()
 
+    // Script libraries (v1.543.0): approved items for every product or naming the product; value statements name their pains.
+    const [pain] = await testDb.insert(schema.demoPains).values({ label: 'Restores take days' }).returning()
+    const [value] = await testDb.insert(schema.demoValueStatements).values({ statement: 'A restore takes minutes.', kind: 'technology', allProducts: false }).returning()
+    await testDb.insert(schema.demoValueStatementProducts).values({ valueId: value!.id, productId: ids.vault })
+    await testDb.insert(schema.demoValueStatementLinks).values([{ valueId: value!.id, painId: pain!.id }, { valueId: value!.id, outcomeKey: 'evaluation' }])
+    await testDb.insert(schema.demoValueStatements).values({ statement: 'Waiting for approval.', approvedAt: null })
+    await testDb.insert(schema.demoStories).values({ title: 'A first pilot', result: 'Two more teams joined.' })
+    const [shieldQuestion] = await testDb.insert(schema.demoOpenQuestions).values({ question: 'Who reviews alerts today?', groupLabel: 'Use', allProducts: false }).returning()
+    await testDb.insert(schema.demoOpenQuestionProducts).values({ questionId: shieldQuestion!.id, productId: ids.shield })
+
     const res = await call<DemoLibraryProduct[]>(ids.rep, 'GET', `/library?teamId=${ids.team}`)
     expect(res.status).toBe(200)
     expect(res.json.data.map((p) => p.name)).toEqual(['Acme Shield', 'Acme Vault'])
@@ -180,7 +190,17 @@ describe('the Demo Library', () => {
     expect(vault.rescue.map((r) => r.id)).toEqual([everywhere!.id])
     expect(shield.rescue.map((r) => r.id).sort()).toEqual([everywhere!.id, shieldOnly!.id].sort())
     expect(res.json.data.flatMap((p) => p.rescue).some((r) => r.id === orphan!.id)).toBe(false)
+    expect(vault.valueStatements).toEqual([{ id: value!.id, statement: 'A restore takes minutes.', kind: 'technology', outcomeKeys: ['evaluation'], painLabels: ['Restores take days'], outcomeLabels: [] }])
+    expect(shield.valueStatements).toEqual([])
+    expect(vault.stories.map((x) => x.title)).toEqual(['A first pilot'])
+    expect(shield.stories.map((x) => x.title)).toEqual(['A first pilot'])
+    expect(vault.openQuestions).toEqual([])
+    expect(shield.openQuestions.map((q) => [q.groupLabel, q.question])).toEqual([['Use', 'Who reviews alerts today?']])
     await testDb.delete(schema.demoRescueAnswers)
+    await testDb.delete(schema.demoValueStatements)
+    await testDb.delete(schema.demoStories)
+    await testDb.delete(schema.demoOpenQuestions)
+    await testDb.delete(schema.demoPains).where(eq(schema.demoPains.id, pain!.id))
   })
 
   it('refuses a team the caller is not on, a bad team id, and everything while Demos is off', async () => {

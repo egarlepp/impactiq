@@ -15,10 +15,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.544.1',
+    version: '1.545.1',
     date: '2026-12-06',
     highlights: [
       { category: 'improvement', text: 'Activities: the icon buttons beside Weekly capacity no longer sit on a card' },
+    ],
+  },
+  {
+    version: '1.543.0',
+    date: '2026-12-06',
+    highlights: [
+      { category: 'feature', text: 'Playbooks: a Value Statements page, each one a business or a technology statement that can be tied to the pains it answers and the outcomes it serves' },
+      { category: 'feature', text: 'Playbooks: a Stories page for customer stories told without naming the customer: who they are, the situation, what they did and the result' },
+      { category: 'feature', text: 'Playbooks: an Open-Ended Questions page for questions asked while showing something, under headings, with Add Starter Questions for a short set in your language' },
+      { category: 'improvement', text: 'Demo Library: each product also lists its value statements, stories and open-ended questions, and the search covers them' },
     ],
   },
   {

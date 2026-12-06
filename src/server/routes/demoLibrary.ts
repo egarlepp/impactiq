@@ -8,6 +8,8 @@ import {
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
 import { rateLimit } from '../middleware/rate-limit.js'
 import { productsWithDocs, searchDocs } from '../services/docSources/search.js'
+import { approvedScriptLibrary } from '../services/playbooks/scriptLibrary.js'
+import { libraryItemsForProducts } from '../../shared/demoScriptLibrary.js'
 import { DEMO_LIBRARY_DOC_HITS, DEMO_LIBRARY_QUERY_MAX, type DemoLibraryProduct, type DemoLibraryRescue } from '../../shared/demoLibrary.js'
 
 // The Demo Library (docs/demos.md, phase 3), mounted at /api/demos/library
@@ -69,7 +71,7 @@ demoLibraryRouter.get('/', async (req, res) => {
   const ids = productRows.map((p) => p.id)
   if (ids.length === 0) { res.json({ data: [], error: null, meta: {} }); return }
 
-  const [steps, discovery, objections, competitors, answers, answerLinks, withDocs] = await Promise.all([
+  const [steps, discovery, objections, competitors, answers, answerLinks, withDocs, script] = await Promise.all([
     db.select().from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))).orderBy(asc(demoSteps.position)),
     db.select().from(demoDiscoveryQuestions).where(and(or(inArray(demoDiscoveryQuestions.productId, ids), isNull(demoDiscoveryQuestions.productId)), isNotNull(demoDiscoveryQuestions.approvedAt))).orderBy(asc(demoDiscoveryQuestions.position)),
     db.select().from(demoObjections).where(and(or(inArray(demoObjections.productId, ids), isNull(demoObjections.productId)), isNotNull(demoObjections.approvedAt))).orderBy(asc(demoObjections.position)),
@@ -80,6 +82,7 @@ demoLibraryRouter.get('/', async (req, res) => {
     }).from(demoRescueAnswers).where(isNotNull(demoRescueAnswers.approvedAt)).orderBy(asc(demoRescueAnswers.question)),
     db.select().from(demoRescueAnswerProducts).where(inArray(demoRescueAnswerProducts.productId, ids)),
     productsWithDocs(ids),
+    approvedScriptLibrary(),
   ])
   const iso = <T extends { updatedAt: Date }>(r: T): Omit<T, 'updatedAt'> & { updatedAt: string } => ({ ...r, updatedAt: r.updatedAt.toISOString() })
   const linked = new Map<string, Set<string>>()
@@ -96,6 +99,13 @@ demoLibraryRouter.get('/', async (req, res) => {
     objections: [...objections.filter((o) => o.productId === p.id), ...objections.filter((o) => o.productId === null)].map((o) => iso(o)),
     competitors: [...competitors.filter((c) => c.productId === p.id), ...competitors.filter((c) => c.productId === null)].map((c) => iso(c)),
     rescue: rescueFor(p.id),
+    valueStatements: libraryItemsForProducts(script.valueStatements, [p.id]).map((v) => ({
+      id: v.id, statement: v.statement, kind: v.kind, outcomeKeys: v.outcomeKeys, painLabels: v.painLabels, outcomeLabels: v.outcomeLabels,
+    })),
+    stories: libraryItemsForProducts(script.stories, [p.id]).map((x) => ({
+      id: x.id, title: x.title, customerProfile: x.customerProfile, situation: x.situation, approach: x.approach, result: x.result,
+    })),
+    openQuestions: libraryItemsForProducts(script.openQuestions, [p.id]).map((q) => ({ id: q.id, question: q.question, groupLabel: q.groupLabel })),
     docs: withDocs.has(p.id),
   }))
   res.json({ data, error: null, meta: {} })
