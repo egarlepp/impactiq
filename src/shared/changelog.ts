@@ -19,6 +19,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-06',
     highlights: [
       { category: 'improvement', text: 'Demos: once a demo is over, Start Demo turns gray (Demo Presented after a run, Demo Completed once reviewed) and says why when you point at it' },
+      { category: 'improvement', text: 'Demos list: a colored left edge and status icon on each demo, labels only for Starts soon, In progress, Needs review and Abandoned, and reviewed demos dimmed but still clickable' },
     ],
   },
   {

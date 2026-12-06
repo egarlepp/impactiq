@@ -29,6 +29,23 @@ export function demoNeedsReview(d: Timed, now: Date = new Date()): boolean {
 export const demoIsRunning = (d: Pick<DemoSummary, 'runStartedAt' | 'runEndedAt'>): boolean => !!d.runStartedAt && !d.runEndedAt
 
 /**
+ * Where a demo stands, for its pill, its status icon and its card edge (v1.544.0): one of six, worked out the same
+ * way everywhere. `soon` is a planned demo inside the hour before its start.
+ */
+export type DemoCardStatus = 'planned' | 'soon' | 'running' | 'review' | 'reviewed' | 'abandoned'
+
+export function demoCardStatus(d: Timed, now: Date = new Date()): DemoCardStatus {
+  if (d.status === 'completed') return 'reviewed'
+  if (d.status === 'abandoned') return 'abandoned'
+  if (demoNeedsReview(d, now)) return 'review'
+  if (d.status === 'in_progress') return 'running'
+  return demoPhase(d.scheduledStart, d.meetingMinutes, now) === 'start' ? 'soon' : 'planned'
+}
+
+/** A demo that is over and done with (reviewed or abandoned): the list grays it out. */
+export const demoCardIsDone = (s: DemoCardStatus): boolean => s === 'reviewed' || s === 'abandoned'
+
+/**
  * What the Start Demo button in a demo's header shows (v1.544.0): `start` and `resume` are live; once the demo is
  * over the button stays in place but grayed out, with the reason on hover. `over` is a meeting that ended with
  * no run (changing the meeting time brings Start back), `presented` a run that was ended, `completed` a reviewed

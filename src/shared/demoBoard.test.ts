@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { demoBoardColumn, demoCardStage, demoMeetingEnd, demoStartState, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, previousQuarterBounds, quarterBounds, recentDemos, weekBounds } from './demoBoard.js'
+import { demoBoardColumn, demoCardIsDone, demoCardStage, demoCardStatus, demoMeetingEnd, demoStartState, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, previousQuarterBounds, quarterBounds, recentDemos, weekBounds } from './demoBoard.js'
 import { cleanFollowUps, followUpProgress } from './demoReview.js'
 import type { DemoPipeline, DemoSummary } from './demoRecord.js'
 
@@ -193,5 +193,21 @@ describe('demoStartState', () => {
     expect(demoMeetingEnd({ scheduledStart: '2026-12-02T15:00:00Z', meetingMinutes: 120 })?.toISOString()).toBe('2026-12-02T17:00:00.000Z')
     expect(demoMeetingEnd({ scheduledStart: '2026-12-02T15:00:00Z', meetingMinutes: null })?.toISOString()).toBe('2026-12-02T16:00:00.000Z')
     expect(demoMeetingEnd({ scheduledStart: null, meetingMinutes: 60 })).toBeNull()
+  })
+})
+
+describe('demoCardStatus', () => {
+  const now = new Date('2026-12-06T12:00:00Z')
+  const base = { status: 'planned' as const, scheduledStart: '2026-12-08T15:00:00Z', meetingMinutes: 60, runStartedAt: null, runEndedAt: null }
+  it('names each of the six states', () => {
+    expect(demoCardStatus(base, now)).toBe('planned')
+    expect(demoCardStatus({ ...base, scheduledStart: '2026-12-06T12:30:00Z' }, now)).toBe('soon')
+    expect(demoCardStatus({ ...base, status: 'in_progress', runStartedAt: '2026-12-06T11:50:00Z' }, now)).toBe('running')
+    expect(demoCardStatus({ ...base, scheduledStart: '2026-12-02T15:00:00Z' }, now)).toBe('review')
+    expect(demoCardStatus({ ...base, status: 'completed' }, now)).toBe('reviewed')
+    expect(demoCardStatus({ ...base, status: 'abandoned' }, now)).toBe('abandoned')
+  })
+  it('grays out only reviewed and abandoned demos', () => {
+    expect(['planned', 'soon', 'running', 'review', 'reviewed', 'abandoned'].filter((s) => demoCardIsDone(s as never))).toEqual(['reviewed', 'abandoned'])
   })
 })

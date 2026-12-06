@@ -521,6 +521,10 @@ Not built: picking customer names from the CRM's contacts or from the meeting's 
   stays in place grayed out (`aria-disabled`, reason on hover): Start Demo when the meeting ended with no run, Demo
   Presented after an ended run, Demo Completed once reviewed; none on an abandoned demo. A new meeting time brings
   Start back. The server's start route still accepts any planned demo with no ended run.
+- **The Demos list** (v1.544.0, `DemoSideList.tsx`): each card's status comes from `demoCardStatus()`
+  (`src/shared/demoBoard.ts`) and is drawn as a left edge (`demoStatusEdge()`) and a round icon (`DemoStatusIcon`);
+  the list shows a pill only for Starts soon, In progress, Needs review and Abandoned (`DemoStatusPill inList`).
+  Reviewed and abandoned cards are dimmed until hover, focus or selection and stay clickable.
 - **The Run** card on top of the Review tab (`DemoRunSummary.tsx`, `summarizeRun()`): started, time presented, pauses,
   steps shown, skipped and not reached, competitors mentioned, the presenter's step notes, and Reset Run.
 - The own window and the floating window came in v1.506.0 and the wrap-up into the activity in v1.507.0 (both below).
