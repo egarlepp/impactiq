@@ -133,7 +133,7 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
 
       {personas.length > 0 && (
         <Section {...sectionProps('personas')} icon={UsersRound} title={t('demos.sheet.personas_title')}>
-          <PersonaProfiles personas={personas} />
+          <PersonaProfiles personas={personas} collapsible />
         </Section>
       )}
 

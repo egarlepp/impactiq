@@ -20,7 +20,14 @@ export const CHANGELOG: ChangelogEntry[] = [
     highlights: [
       { category: 'feature', text: 'Playbooks: Demo Roles are now Demo Personas, and each persona has Goals, Context and Frustrations you can edit' },
       { category: 'feature', text: 'Plan a Demo shows the profile of each persona you pick, and the run sheet opens with the personas on the call' },
-      { category: 'improvement', text: 'The sample personas in Demo Data come with a profile, and the prep brief aims its advice at the personas on the call' },
+      { category: 'improvement', text: 'Every install starts with 11 sample personas, each with a profile, and the prep brief aims its advice at the personas on the call' },
+    ],
+  },
+  {
+    version: '1.539.1',
+    date: '2026-12-06',
+    highlights: [
+      { category: 'fix', text: 'How to Use: stray characters removed from the end of "Adding the demo to its activity" in the Demos section' },
     ],
   },
   {

@@ -160,7 +160,7 @@ export function PlanPeople({ rows, onChange, roleGroups, personas, keptRoles, on
               <ChevronRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" />
               <UsersRound className="h-3.5 w-3.5" />{t('demos.plan_page.people_personas', { count: picked.length })}
             </summary>
-            <PersonaProfiles personas={picked} className="mt-2" />
+            <PersonaProfiles personas={picked} collapsible className="mt-2" />
           </details>
         )}
       </div>

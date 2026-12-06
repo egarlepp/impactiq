@@ -95,6 +95,8 @@ beforeAll(async () => {
   await testDb.insert(schema.demoCompetitorCards).values({ productId: ids.vault, position: 0, competitor: 'Globex', points: [{ headline: 'Faster restore', detail: '' }] })
   const [pain] = await testDb.insert(schema.demoPains).values({ label: 'Slow restores' }).returning()
   ids.pain = pain!.id
+  // Only this test's persona, not the base library the migrations add.
+  await testDb.delete(schema.demoRoles)
   await testDb.insert(schema.demoRoles).values({ label: 'CISO', groupLabel: 'Security', goals: 'Pass the audit', frustrations: 'Vague answers' })
 
   const { demosRouter } = await import('./demos.js')

@@ -24,7 +24,7 @@ let adminId = ''
 let vaultId = ''
 let shieldId = ''
 
-interface Role { id: string; label: string; groupLabel: string }
+interface Role { id: string; label: string; groupLabel: string; goals: string; context: string; frustrations: string }
 interface Pain { id: string; label: string; allProducts: boolean; productIds: string[] }
 
 async function call<T = unknown>(method: string, path: string, body?: unknown) {
@@ -83,6 +83,16 @@ describe('demo roles and pains while Demos is off', () => {
 
 describe('demo roles', () => {
   let cisoId = ''
+
+  it('starts every install with the base library personas, approved and with a profile (v1.540.0)', async () => {
+    const { DEMO_BASE_PERSONAS } = await import('../../services/demos/basePersonas.js')
+    const list = (await call<Role[]>('GET', '/demo-roles')).json.data
+    expect(list.map((r) => r.label).sort()).toEqual(DEMO_BASE_PERSONAS.map((p) => p.label).sort())
+    for (const r of list) expect([r.goals, r.context, r.frustrations].every((t) => t.trim() !== '')).toBe(true)
+    expect((await testDb.select().from(schema.demoRoles)).every((r) => r.approvedAt !== null)).toBe(true)
+    // The rest of these tests start from an empty list.
+    await testDb.delete(schema.demoRoles)
+  })
 
   it('adds roles, trimmed, with an optional heading', async () => {
     const ciso = await call<Role>('POST', '/demo-roles', { label: '  CISO ', groupLabel: ' Security ' })

@@ -414,6 +414,8 @@ describe('demo data', () => {
 
   it('fills four demo products with sample demo content and removes only what it seeded', async () => {
     const [admin] = await testDb.insert(schema.users).values({ oktaId: `okta-admin-content-${Date.now()}`, email: `admin-content-${Date.now()}@example.com`, displayName: 'Admin Content', isAppAdmin: true }).returning()
+    // An install whose admin deleted the base library personas (v1.540.0), so Demo Data adds them back.
+    await testDb.delete(schema.demoRoles)
     // Rows an admin made before generating: same label as a sample role, plus a pain of their own.
     const [ownRole] = await testDb.insert(schema.demoRoles).values({ label: 'security lead', groupLabel: 'Mine' }).returning()
     const [ownPain] = await testDb.insert(schema.demoPains).values({ label: 'Our own pain' }).returning()

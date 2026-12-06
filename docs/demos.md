@@ -127,8 +127,11 @@ the `playbooks` page key instead of App Admin. Every route uses `requireDemosEna
   free text up to `DEMO_PERSONA_TEXT_MAX` each, all optional. Plan a Demo shows the profiles of the personas picked for
   the customer side (`demos/PersonaProfiles.tsx`), the run sheet has a Personas on the call section
   (`DemoDetail.personas`, matched to `demos.roles` by name through `personasForLabels()`, approved personas only), and
-  the prep brief sends them to the AI. The Demo Data personas ship with a profile; migration 0219 filled the same
-  text into rows with those names that had none. Not tied to a product and not ordered by hand: `groupDemoRoles()` sorts headings and
+  the prep brief sends them to the AI. **Base library:** every install starts with 11 generic personas with profiles
+  (`DEMO_BASE_PERSONAS`, `services/demos/basePersonas.ts`), added once by migration 0219 as approved content (a deleted
+  one stays deleted). The migration also fills that text into same-named rows with no profile and takes rows Demo Data
+  had added under those names out of its seed, so removing Demo Data no longer deletes them. Demo Data uses the same
+  list and only adds back the ones missing. Not tied to a product and not ordered by hand: `groupDemoRoles()` sorts headings and
   roles A to Z, roles with no heading last. Labels are unique, case ignored. Routes `/api/playbooks/demo-roles`
   (`routes/playbooks/demoRoles.ts`), audited `demo_role.*`.
 - **Pain** (tables `demo_pains`, `demo_pain_products`): the problem a demo is aimed at. Scoped exactly like a Rescue
@@ -151,7 +154,7 @@ Phase 2 is complete with this.
 - **What**: four of the demo products (Core Platform, Analytics, Integrations Hub, Security Add-on) get the product
   demo fields and `demo_status = published`, five steps each (one opening, one closing, one optional), three discovery
   questions, three objections and two competitor cards. Mobile Suite and Professional Services stay drafts, so the
-  Products page shows both states. Plus 11 demo personas (with goals, context and frustrations), 9 pains and 7 Rescue Me answers, some for every product and
+  Products page shows both states. Plus the 11 base library personas where missing, 9 pains and 7 Rescue Me answers, some for every product and
   some for chosen ones. All of it is invented; competitors are placeholder names.
 - **Removal**: per-product rows cascade with the demo product. Roles, pains and Rescue Me answers have no team and (for
   every-product ones) no product to hang on, so the ids the seed created are kept in `system_settings` under
