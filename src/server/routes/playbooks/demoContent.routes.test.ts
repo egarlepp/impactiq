@@ -25,7 +25,7 @@ let vaultId = ''
 let shieldId = ''
 
 interface Row {
-  id: string; productId: string; position: number; question: string; updatedBy: string | null
+  id: string; productId: string | null; position: number; question: string; updatedBy: string | null
   hint?: string; answer?: string; options?: { label: string; impactType: string; impactText: string }[]
 }
 
@@ -214,6 +214,63 @@ describe('objections', () => {
     expect((await call('DELETE', `${path}/${laterId}`)).status).toBe(200)
     expect(await listed(path, vaultId)).toEqual(['0:It costs too much', '1:We can build this'])
     expect(await listed(path, shieldId)).toEqual(['0:Shield objection'])
+  })
+})
+
+describe('content for All products and open questions (v1.541.0)', () => {
+  const path = '/demo-discovery-questions'
+  const starter = [
+    { groupLabel: 'Value / Impact', question: 'Who benefits first?' },
+    { groupLabel: 'Value / Impact', question: 'What is the most valuable part so far?' },
+    { groupLabel: 'Competition', question: 'What else are you evaluating?' },
+  ]
+
+  it('keeps an All products list beside the products\' lists', async () => {
+    const open = await call<Row & { kind: string; groupLabel: string }>('POST', path, { productId: 'all', kind: 'open', groupLabel: 'Compare', question: 'How does this compare to today?' })
+    expect(open.status).toBe(201)
+    expect(open.json.data).toMatchObject({ productId: null, position: 0, kind: 'open', groupLabel: 'Compare', options: [] })
+    // A choice question still needs its answers, for All products too.
+    expect((await call('POST', path, { productId: 'all', question: 'No answers' })).status).toBe(400)
+    const choice = await call<Row>('POST', path, { productId: 'all', question: 'Who owns this today?', options: twoOptions })
+    expect(choice.json.data).toMatchObject({ productId: null, position: 1 })
+    expect(await listed(path, 'all')).toEqual(['0:How does this compare to today?', '1:Who owns this today?'])
+    const summary = await call<{ productId: string; count: number }[]>('GET', `${path}/summary`)
+    expect(summary.json.data.find((r) => r.productId === 'all')?.count).toBe(2)
+    expect((await call('GET', `${path}?productId=everything`)).status).toBe(400)
+
+    // An open question never takes answers; its heading and text can change.
+    const edited = await call<Row & { kind: string; groupLabel: string }>('PATCH', `${path}/${open.json.data.id}`, { groupLabel: 'Compare / Contrast', options: twoOptions })
+    expect(edited.json.data).toMatchObject({ kind: 'open', groupLabel: 'Compare / Contrast', options: [] })
+
+    const reordered = await call<Row[]>('POST', `${path}/reorder`, { productId: 'all', ids: [choice.json.data.id, open.json.data.id] })
+    expect(reordered.json.data.map((r) => r.question)).toEqual(['Who owns this today?', 'How does this compare to today?'])
+    expect((await call('DELETE', `${path}/${choice.json.data.id}`)).status).toBe(200)
+    expect(await listed(path, 'all')).toEqual(['0:How does this compare to today?'])
+    // The products' own lists are untouched.
+    expect((await listed(path, vaultId)).length).toBeGreaterThan(0)
+  })
+
+  it('adds the starter questions once', async () => {
+    const first = await call<(Row & { kind: string; groupLabel: string })[]>('POST', `${path}/starter`, { items: [...starter, { groupLabel: 'Compare', question: 'how does this compare to TODAY?' }] })
+    expect(first.status).toBe(201)
+    expect(first.json.data.map((r) => `${r.position}:${r.kind}:${r.groupLabel}:${r.question}`)).toEqual([
+      '0:open:Compare / Contrast:How does this compare to today?',
+      '1:open:Value / Impact:Who benefits first?',
+      '2:open:Value / Impact:What is the most valuable part so far?',
+      '3:open:Competition:What else are you evaluating?',
+    ])
+    expect(first.json.data.every((r) => r.productId === null)).toBe(true)
+    const again = await call<Row[]>('POST', `${path}/starter`, { items: starter })
+    expect(again.status).toBe(200)
+    expect(again.json.data).toHaveLength(4)
+    expect((await call('POST', `${path}/starter`, { items: [] })).status).toBe(400)
+  })
+
+  it('takes an objection for All products', async () => {
+    const res = await call<Row>('POST', '/demo-objections', { productId: 'all', question: 'No time this quarter', answer: 'Start with one team.' })
+    expect(res.status).toBe(201)
+    expect(res.json.data).toMatchObject({ productId: null, position: 0 })
+    expect(await listed('/demo-objections', 'all')).toEqual(['0:No time this quarter'])
   })
 })
 

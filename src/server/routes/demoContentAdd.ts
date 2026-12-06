@@ -76,7 +76,7 @@ demoContentAddRouter.post('/discovery-questions', async (req, res) => {
     meta: { question: row!.question, productId, productName: product.name, source: 'plan_a_demo', approved: row!.approvedAt !== null },
   })
   const shaped: DemoDiscoveryQuestion = {
-    id: row!.id, productId: row!.productId, position: row!.position, question: row!.question, hint: row!.hint, options: row!.options,
+    id: row!.id, productId: row!.productId, position: row!.position, kind: row!.kind, groupLabel: row!.groupLabel, question: row!.question, hint: row!.hint, options: row!.options,
     updatedAt: row!.updatedAt.toISOString(),
   }
   const [data] = await stampShaped(req, [row!], [shaped])

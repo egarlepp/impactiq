@@ -72,7 +72,7 @@ export function PlanDiscovery({ questions, answers, onAnswer, productNames, kept
         const Impact = picked ? IMPACT_ICON[picked.impactType] : null
         return (
           <li key={q.id}>
-            {showProduct && <p className="mb-1 mt-1 text-[11px] font-semibold text-gray-500 dark:text-gray-400">{productNames.get(q.productId) ?? ''}</p>}
+            {showProduct && <p className="mb-1 mt-1 text-[11px] font-semibold text-gray-500 dark:text-gray-400">{q.productId === null ? t('demos.all_products') : productNames.get(q.productId) ?? ''}</p>}
             <div className={cn('rounded-md border', open ? THEME_BORDER : 'border-gray-200 dark:border-gray-700')}>
               <button type="button" onClick={() => setOpenId(open ? null : q.id)} aria-expanded={open} className="flex w-full items-start gap-2 p-2 text-left">
                 <span className={cn('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold', answer ? THEME_FILL : 'border-2 border-gray-300 text-gray-500 dark:border-gray-600 dark:text-gray-400')}>

@@ -93,6 +93,16 @@ the `playbooks` page key instead of App Admin. Every route uses `requireDemosEna
   demo (`impactType` `ok` | `warn` | `info`, shown as Good sign / Watch out / Context) and a note. Blank answers are
   dropped on save; two answers with the same text (case ignored) are refused.
 - **Objection** (table `demo_objections`): what the buyer says and the answer to give. Both are required.
+- **All products and open questions (v1.541.0, migration 0220).** `product_id` is nullable on discovery questions,
+  objections and competitor cards: null is the list kept for All products, which the pages pick as the first entry of
+  the Product list (`productId: 'all'` on the wire, `parseProductScope()` / `inScope()` in `services/demos/ordered.ts`).
+  All products content is listed after each product's own in the Demo Library, on the run sheet and in the presenter
+  view. A discovery question has a `kind`: `choice` (answers to pick, asked in Quick discovery, read by the prep brief)
+  or `open` (asked aloud after showing something, no answers; listed under its `group_label` heading by
+  `groupOpenQuestions()`). The kind is set when the question is added and cannot change, because Quick discovery
+  answers are stored by question id. **Add Starter Questions** on the All products list posts the validation bank
+  (24 open questions in 8 headings, text from the locale files in the clicker's language) to
+  `POST /api/playbooks/demo-discovery-questions/starter`, which adds only the ones not there yet.
 - **Routes** (`routes/playbooks/demoDiscovery.ts`, `routes/playbooks/demoObjections.ts`): the same six as Demo Steps under
   `/api/playbooks/demo-discovery-questions` and `/api/playbooks/demo-objections`. Audited `demo_discovery.*` and
   `demo_objection.*` (deletes are destructive). At most 100 of each per product (`errors.demos.content_limit`).

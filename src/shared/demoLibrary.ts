@@ -60,7 +60,7 @@ export function filterLibraryProduct(p: DemoLibraryProduct, query: string): Demo
     ...p,
     closingQuestion: matches(words, [p.closingQuestion]) ? p.closingQuestion : '',
     steps: p.steps.filter((s) => matches(words, stepText(s))),
-    discovery: p.discovery.filter((q) => matches(words, [q.question, q.hint, ...q.options.flatMap((o) => [o.label, o.impactText])])),
+    discovery: p.discovery.filter((q) => matches(words, [q.question, q.hint, q.groupLabel, ...q.options.flatMap((o) => [o.label, o.impactText])])),
     objections: p.objections.filter((o) => matches(words, [o.question, o.answer])),
     competitors: p.competitors.filter((c) => matches(words, [c.competitor, ...c.points.flatMap((x) => [x.headline, x.detail])])),
     rescue: p.rescue.filter((r) => matches(words, [r.question, r.answer, ...r.keywords])),
@@ -160,14 +160,16 @@ export function libraryTemplateContent(template: Pick<DemoLibraryTemplate, 'prod
 } {
   const products = template.products.flatMap((ref) => library.filter((p) => p.id === ref.id))
   const seen = new Set<string>()
+  // Content kept for All products is listed under every product, so it is taken once here.
+  const once = <T extends { id: string }>(rows: T[]): T[] => { const had = new Set<string>(); return rows.filter((r) => (had.has(r.id) ? false : (had.add(r.id), true))) }
   return {
     products,
     missing: template.products.filter((ref) => !products.some((p) => p.id === ref.id)).map((ref) => ref.name),
     steps: products.flatMap((p) => p.steps),
-    discovery: products.flatMap((p) => p.discovery),
+    discovery: once(products.flatMap((p) => p.discovery)),
     closingQuestions: products.filter((p) => p.closingQuestion.trim()).map((p) => ({ productId: p.id, productName: p.name, question: p.closingQuestion })),
-    objections: products.flatMap((p) => p.objections),
-    competitors: products.flatMap((p) => p.competitors),
+    objections: once(products.flatMap((p) => p.objections)),
+    competitors: once(products.flatMap((p) => p.competitors)),
     rescue: products.flatMap((p) => p.rescue).filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true))),
   }
 }

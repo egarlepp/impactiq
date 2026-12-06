@@ -77,14 +77,14 @@ export function demoTemplateChoices(
   keepMinutes?: number | null,
   subtypes: readonly Pick<DemoSubtypeOption, 'id' | 'name'>[] = [],
   outcomes: readonly DemoOutcome[] = [],
-  questions: readonly { id: string; productId: string }[] = [],
+  questions: readonly { id: string; productId: string | null }[] = [],
 ): DemoTemplateChoices {
   const usable = template.products.filter((p) => plannableProductIds.includes(p.id))
   const productIds = usable.slice(0, maxProducts).map((p) => p.id)
   const skippedProducts = template.products.filter((p) => !productIds.includes(p.id)).map((p) => p.name)
   const painOk = template.painId !== null && painsForProducts([...pains], productIds).some((p) => p.id === template.painId)
   const offered = new Set(painsForProducts([...outcomes], productIds).map((o) => o.id))
-  const askable = new Set(questions.filter((q) => productIds.includes(q.productId)).map((q) => q.id))
+  const askable = new Set(questions.filter((q) => q.productId === null || productIds.includes(q.productId)).map((q) => q.id))
   return {
     productIds,
     meetingMinutes: keepMinutes !== undefined ? keepMinutes : template.meetingMinutes,

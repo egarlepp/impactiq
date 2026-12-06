@@ -19,12 +19,31 @@ export interface DiscoveryOption {
   impactText: string
 }
 
+/** The `productId` a Playbooks page sends for content kept for every product (stored as a null product). */
+export const ALL_PRODUCTS_ID = 'all'
+
+/**
+ * A choice question has answers to pick from and is asked in Quick discovery.
+ * An open question is asked aloud (to validate what was just shown) and keeps no answer.
+ */
+export const DISCOVERY_KINDS = ['choice', 'open'] as const
+export type DiscoveryKind = (typeof DISCOVERY_KINDS)[number]
+
+export function isDiscoveryKind(v: unknown): v is DiscoveryKind {
+  return typeof v === 'string' && (DISCOVERY_KINDS as readonly string[]).includes(v)
+}
+
 export interface DemoDiscoveryQuestion {
   id: string
-  productId: string
+  /** null = for every product (v1.541.0). */
+  productId: string | null
   position: number
+  kind: DiscoveryKind
+  /** An optional heading the question is listed under ("Value / Impact"). */
+  groupLabel: string
   question: string
   hint: string
+  /** Empty for an open question. */
   options: DiscoveryOption[]
   /** Sent by the Playbooks routes only (src/shared/demoApproval.ts). */
   approval?: ContentApproval
@@ -33,7 +52,8 @@ export interface DemoDiscoveryQuestion {
 
 export interface DemoObjection {
   id: string
-  productId: string
+  /** null = for every product (v1.541.0). */
+  productId: string | null
   position: number
   question: string
   answer: string
@@ -44,6 +64,9 @@ export interface DemoObjection {
 
 export const DEMO_QUESTION_MAX = 500
 export const DEMO_HINT_MAX = 1000
+export const DISCOVERY_GROUP_LABEL_MAX = 80
+/** The most questions one Add Starter Questions click can send. */
+export const DISCOVERY_STARTER_MAX = 60
 export const DISCOVERY_OPTION_LABEL_MAX = 200
 export const DISCOVERY_OPTION_IMPACT_MAX = 1000
 export const DISCOVERY_OPTIONS_MIN = 2
@@ -65,6 +88,19 @@ export function cleanDiscoveryOptions(list: readonly Partial<DiscoveryOption>[])
 
 export type DiscoveryOptionsProblem = 'too_few' | 'too_many' | 'duplicate'
 
+/** Open questions to ask aloud, in their headings: first seen heading first, no heading last. */
+export function groupOpenQuestions<T extends { kind: DiscoveryKind; groupLabel: string }>(questions: readonly T[]): { label: string; items: T[] }[] {
+  const groups = new Map<string, T[]>()
+  for (const q of questions) {
+    if (q.kind !== 'open') continue
+    const label = q.groupLabel.trim()
+    groups.set(label, [...(groups.get(label) ?? []), q])
+  }
+  const named = [...groups.entries()].filter(([label]) => label !== '')
+  const loose = groups.get('')
+  return [...named, ...(loose ? [['', loose] as [string, T[]]] : [])].map(([label, items]) => ({ label, items }))
+}
+
 /** Why a cleaned list of answer options can't be saved, or null when it can. */
 export function discoveryOptionsProblem(options: readonly DiscoveryOption[]): DiscoveryOptionsProblem | null {
   if (options.length < DISCOVERY_OPTIONS_MIN) return 'too_few'
@@ -84,7 +120,8 @@ export interface CompetitorPoint {
 
 export interface DemoCompetitorCard {
   id: string
-  productId: string
+  /** null = for every product (v1.541.0). */
+  productId: string | null
   position: number
   competitor: string
   points: CompetitorPoint[]

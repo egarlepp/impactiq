@@ -1881,11 +1881,16 @@ export const demoSteps = pgTable('demo_steps', {
 // says what it means for the demo. Index in migration 0191.
 export const demoDiscoveryQuestions = pgTable('demo_discovery_questions', {
   id: uuid('id').primaryKey().defaultRandom(),
-  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  // null = All products (v1.541.0).
+  productId: uuid('product_id').references(() => products.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),
   question: text('question').notNull(),
   hint: text('hint').default('').notNull(),
   options: jsonb('options').$type<{ label: string; impactType: 'ok' | 'warn' | 'info'; impactText: string }[]>().default([]).notNull(),
+  // v1.541.0: 'choice' has answers to pick from (Quick discovery); 'open' is asked aloud and keeps no answer.
+  kind: text('kind').$type<'choice' | 'open'>().default('choice').notNull(),
+  // v1.541.0: an optional heading the question is listed under ("Value / Impact").
+  groupLabel: text('group_label').default('').notNull(),
   // v1.535.0 (src/shared/demoApproval.ts): who added it, and whether it is approved. approved_at
   // defaults to now, so only the Playbooks routes ever store an unapproved (null) item.
   createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
@@ -1900,7 +1905,8 @@ export const demoDiscoveryQuestions = pgTable('demo_discovery_questions', {
 // give, in order (Admin → Demo Content → Objections).
 export const demoObjections = pgTable('demo_objections', {
   id: uuid('id').primaryKey().defaultRandom(),
-  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  // null = All products (v1.541.0).
+  productId: uuid('product_id').references(() => products.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),
   question: text('question').notNull(),
   answer: text('answer').notNull(),
@@ -1918,7 +1924,8 @@ export const demoObjections = pgTable('demo_objections', {
 // make against it (Admin → Demo Content → Competitor Cards).
 export const demoCompetitorCards = pgTable('demo_competitor_cards', {
   id: uuid('id').primaryKey().defaultRandom(),
-  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  // null = All products (v1.541.0).
+  productId: uuid('product_id').references(() => products.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),
   competitor: text('competitor').notNull(),
   points: jsonb('points').$type<{ headline: string; detail: string }[]>().default([]).notNull(),

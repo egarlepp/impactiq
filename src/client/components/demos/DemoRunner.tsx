@@ -16,7 +16,8 @@ import { Input } from '../ui/input.js'
 import { Select } from '../ui/select.js'
 import { Spinner } from '../ui/spinner.js'
 import { Textarea } from '../ui/textarea.js'
-import { rescueScore, type DiscoveryImpactType } from '../../../shared/demoContent.js'
+import { OpenQuestionGroups } from './DemoRunSheet.js'
+import { groupOpenQuestions, rescueScore, type DiscoveryImpactType } from '../../../shared/demoContent.js'
 import type { DemoDetail } from '../../../shared/demoRecord.js'
 import type { DemoStep } from '../../../shared/demoSteps.js'
 import type { DocSearchHit } from '../../../shared/docSources.js'
@@ -881,7 +882,7 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
                   return (
                     <Fold
                       key={c.id} open={openId === c.id || isMentioned} onToggle={() => setOpenId(openId === c.id ? null : c.id)}
-                      title={<span className="flex flex-wrap items-center gap-1.5">{c.competitor}{several && <span className="text-xs font-normal text-gray-500 dark:text-gray-400">{productName.get(c.productId)}</span>}{isMentioned && <span className={WARN_PILL}><Flag className="h-3 w-3" />{t('demos.run.mentioned')}</span>}</span>}
+                      title={<span className="flex flex-wrap items-center gap-1.5">{c.competitor}{several && <span className="text-xs font-normal text-gray-500 dark:text-gray-400">{c.productId === null ? t('demos.all_products') : productName.get(c.productId)}</span>}{isMentioned && <span className={WARN_PILL}><Flag className="h-3 w-3" />{t('demos.run.mentioned')}</span>}</span>}
                     >
                       <ul className="flex flex-col gap-2">
                         {c.points.map((p, j) => (
@@ -901,8 +902,9 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
             ))}
 
             {tab === 'discovery' && (demo.discovery.length === 0 ? empty('demos.run.discovery_empty') : (
+              <div>
               <ul className="flex flex-col gap-3">
-                {demo.discovery.map((q) => (
+                {demo.discovery.filter((q) => q.kind !== 'open').map((q) => (
                   <li key={q.id}>
                     <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{q.question}</p>
                     {q.hint && <p className="text-xs text-gray-500 dark:text-gray-400">{q.hint}</p>}
@@ -920,6 +922,8 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
                   </li>
                 ))}
               </ul>
+              <OpenQuestionGroups groups={groupOpenQuestions(demo.discovery)} className="mt-3" />
+              </div>
             ))}
           </div>
         </aside>
