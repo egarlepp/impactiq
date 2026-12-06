@@ -15,6 +15,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.539.1',
+    date: '2026-12-06',
+    highlights: [
+      { category: 'fix', text: 'How to Use: stray characters removed from the end of "Adding the demo to its activity" in the Demos section' },
+    ],
+  },
+  {
     version: '1.539.0',
     date: '2026-12-05',
     highlights: [
