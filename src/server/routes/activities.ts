@@ -1101,6 +1101,8 @@ activitiesRouter.delete('/outlook-deleted', async (req, res) => {
   await db.delete(an).where(inArray(an.activityId, targetIds))
   await db.delete(activityCrmTickets).where(inArray(activityCrmTickets.activityId, targetIds))
   await db.delete(activitySyncAudit).where(inArray(activitySyncAudit.activityId, targetIds))
+  // A demo planned from one of these keeps its record and asks for a new activity (v1.542.0).
+  await (await import('../services/demos/detachActivity.js')).detachDemosFromActivities(targetIds)
   await db.delete(activities).where(inArray(activities.id, targetIds))
 
   await logAudit(req, {
@@ -1614,6 +1616,8 @@ activitiesRouter.delete('/:id', async (req, res) => {
     }
   }
 
+  // A demo planned from this activity keeps its record and asks for a new activity (v1.542.0).
+  await (await import('../services/demos/detachActivity.js')).detachDemosFromActivities([id])
   await db.update(activities).set({ isArchived: true, updatedAt: new Date() }).where(eq(activities.id, id))
 
   res.json({ data: { id, sfDeleted: !!row.crmRecordId && !sfError, notesDeleted, outlookDeleted }, error: sfError, meta: {} })

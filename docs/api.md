@@ -142,7 +142,7 @@ The API is **unversioned**. Breaking changes will be communicated via the CHANGE
 
 <!-- BEGIN AUTOGEN -->
 
-Total endpoints: **741**. Source: `node scripts/gen-api-routes.mjs --write`.
+Total endpoints: **743**. Source: `node scripts/gen-api-routes.mjs --write`.
 
 ## `index.ts` (3 endpoints)
 
@@ -1015,7 +1015,7 @@ Total endpoints: **741**. Source: `node scripts/gen-api-routes.mjs --write`.
 | POST | `/api/demos/:id/wrapup` | session | Demos on, own records |
 | POST | `/api/demos/:id/wrapup/fill` | session | Demos on, own records |
 
-## `routes/demos.ts` (15 endpoints)
+## `routes/demos.ts` (17 endpoints)
 
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
@@ -1024,6 +1024,8 @@ Total endpoints: **741**. Source: `node scripts/gen-api-routes.mjs --write`.
 | DELETE | `/api/demos/:id` | session | Demos on, own records, canSeeDemo() |
 | GET | `/api/demos/:id` | session | Demos on, own records, app admin rule, canSeeDemo() |
 | PATCH | `/api/demos/:id` | session | Demos on, own records, canSeeDemo() |
+| PUT | `/api/demos/:id/activity` | session | Demos on, own records, canSeeDemo() |
+| GET | `/api/demos/:id/activity-candidates` | session | Demos on, own records, canSeeDemo() |
 | GET | `/api/demos/:id/assessment` | session | Demos on, canSeeDemo(), own records |
 | PATCH | `/api/demos/:id/assessment/leader` | session | Demos on, canSeeDemo(), own records |
 | POST | `/api/demos/:id/assessment/run` | session | Demos on, own records, canSeeDemo() |
