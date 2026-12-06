@@ -112,8 +112,20 @@ the `playbooks` page key instead of App Admin. Every route uses `requireDemosEna
   **Stories** (`demo_stories`: title, who the customer is without naming them, situation, what they did, result; a
   story needs its title and a situation or a result). Add Starter Questions on Open-Ended Questions adds seven
   questions under three headings for every product, from the locale files, skipping any already there. The Demo
-  Library lists the approved items of each product and searches them. Use Cases (next) pick from these lists; until
-  then nothing on Plan a Demo, the run sheet or the presenter view reads them.
+  Library lists the approved items of each product and searches them. Use Cases (v1.546.0, below) pick from these lists; nothing on Plan a Demo, the run sheet or
+  the presenter view reads them yet.
+- **Use Cases (v1.546.0, migration 0224).** Playbooks → Build The Script → Use Cases replaces the Demo Steps page
+  (same section key, `demo_steps`). A product's demo is written as use cases, each told in five parts: **Goal** (the
+  goal in the buyer's words, the outcomes it serves, and "you'll know it worked when"), **Value** (value statements),
+  **Show** (the demo steps, which now belong to a use case through `demo_steps.use_case_id`), **Story** and
+  **Engage & Validate** (open-ended questions). `demo_use_cases` holds the goal; `demo_use_case_links` holds what it
+  draws on, and a deleted library item takes its tie with it. A use case's typical time is the sum of its steps
+  (`useCaseTime()`). A use case belongs to one product. The migration puts each product's existing steps into one
+  use case titled "Main demo". The server keeps a product's step positions grouped by use case (`regroupSteps()`), so
+  the plan builder, the run sheet and the presenter view read steps as before; a step in no use case runs last. A use
+  case that still has steps is not deleted. Use cases follow the approval rule; the Demo Library lists the approved
+  ones first for each product. Plan a Demo and the run of a demo do not read use cases yet (that is the Deliver The
+  Demo work, not started).
 - **Routes** (`routes/playbooks/demoDiscovery.ts`, `routes/playbooks/demoObjections.ts`): the same six as Demo Steps under
   `/api/playbooks/demo-discovery-questions` and `/api/playbooks/demo-objections`. Audited `demo_discovery.*` and
   `demo_objection.*` (deletes are destructive). At most 100 of each per product (`errors.demos.content_limit`).

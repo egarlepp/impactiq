@@ -2,11 +2,12 @@ import { Router, type Request } from 'express'
 import { z } from 'zod'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
-import { demoSteps, products } from '../../../../drizzle/schema.js'
+import { demoSteps, demoUseCases, products } from '../../../../drizzle/schema.js'
 import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
 import { contentWriteGuard } from '../../middleware/playbookContent.js'
 import { newContentFor, stamped, stampedOne } from '../../services/playbooks/approval.js'
+import { regroupSteps } from '../../services/playbooks/useCases.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
 import { STEP_ROLES } from '../../../shared/demoPlan.js'
@@ -45,6 +46,8 @@ const stepFields = {
 }
 const createSchema = z.object({
   productId: uuid,
+  // The use case the step shows (v1.546.0). Left out, the step is in no use case.
+  useCaseId: uuid.nullable().default(null),
   title: stepFields.title,
   durationMinutes: stepFields.durationMinutes,
   optional: stepFields.optional.default(false),
@@ -57,12 +60,12 @@ const createSchema = z.object({
   icon: stepFields.icon.default(null),
   iconColor: stepFields.iconColor.default(null),
 })
-const patchSchema = z.object(stepFields).partial()
+const patchSchema = z.object({ ...stepFields, useCaseId: uuid.nullable() }).partial()
 
 type StepInput = z.infer<typeof patchSchema>
 
 // The columns a request sets; a field the request left out is left alone.
-function stepColumns(input: StepInput): Record<string, unknown> {
+function stepColumns(input: Omit<StepInput, 'useCaseId'>): Record<string, unknown> {
   return definedEntries({
     title: input.title,
     durationMinutes: input.durationMinutes,
@@ -79,6 +82,14 @@ function stepColumns(input: StepInput): Record<string, unknown> {
 }
 
 const invalid = { data: null, error: 'errors.demos.step_invalid', meta: {} }
+const useCaseMissing = { data: null, error: 'errors.demos.use_case_not_found', meta: {} }
+
+/** Whether the use case exists and belongs to the product. A step never points at another product's use case. */
+async function useCaseOf(productId: string, useCaseId: string): Promise<boolean> {
+  const rows = await db.select({ id: demoUseCases.id }).from(demoUseCases)
+    .where(and(eq(demoUseCases.id, useCaseId), eq(demoUseCases.productId, productId))).limit(1)
+  return rows.length > 0
+}
 const notFound = { data: null, error: 'errors.not_found', meta: {} }
 
 function queryString(req: Request, key: string): string | undefined {
@@ -113,21 +124,30 @@ demoStepsRoutes.get('/demo-steps', ...gate, async (req, res) => {
 demoStepsRoutes.post('/demo-steps', ...gate, async (req, res) => {
   const parsed = createSchema.safeParse(req.body)
   if (!parsed.success) { res.status(400).json(invalid); return }
-  const { productId, ...fields } = parsed.data
+  const { productId, useCaseId, ...fields } = parsed.data
   const [product] = await db.select({ id: products.id, name: products.name }).from(products).where(eq(products.id, productId)).limit(1)
   if (!product) { res.status(404).json({ data: null, error: 'errors.demos.product_not_found', meta: {} }); return }
+  if (useCaseId !== null && !await useCaseOf(productId, useCaseId)) { res.status(404).json(useCaseMissing); return }
   const [stats] = await db.select({ count: sql<string>`count(*)` }).from(demoSteps).where(eq(demoSteps.productId, productId))
   const count = Number(stats?.count ?? 0)
   if (count >= DEMO_STEPS_PER_PRODUCT_MAX) { res.status(400).json({ data: null, error: 'errors.demos.step_limit', meta: {} }); return }
-  const [inserted] = await db.insert(demoSteps).values({
-    productId,
-    position: count,
-    title: fields.title,
-    durationMinutes: fields.durationMinutes,
-    ...stepColumns(fields),
-    updatedBy: req.user!.id,
-    ...await newContentFor(req),
-  }).returning()
+  const approval = await newContentFor(req)
+  // Added last, then put at the end of its use case.
+  const [inserted] = await db.transaction(async (tx) => {
+    const [row] = await tx.insert(demoSteps).values({
+      productId,
+      useCaseId,
+      position: count,
+      title: fields.title,
+      durationMinutes: fields.durationMinutes,
+      ...stepColumns(fields),
+      updatedBy: req.user!.id,
+      ...approval,
+    }).returning()
+    await regroupSteps(tx, productId)
+    const [placed] = await tx.select().from(demoSteps).where(eq(demoSteps.id, row!.id)).limit(1)
+    return [placed ?? row!]
+  })
   await logAudit(req, {
     action: 'demo_step.create',
     targetType: 'demo_step',
@@ -142,16 +162,30 @@ demoStepsRoutes.patch('/demo-steps/:id', ...gate, contentWriteGuard(demoSteps, '
   if (!id.success) { res.status(404).json(notFound); return }
   const parsed = patchSchema.safeParse(req.body)
   if (!parsed.success) { res.status(400).json(invalid); return }
-  const [updated] = await db.update(demoSteps)
-    .set({ ...stepColumns(parsed.data), updatedBy: req.user!.id, updatedAt: new Date() })
-    .where(eq(demoSteps.id, id.data))
-    .returning()
+  const { useCaseId, ...rest } = parsed.data
+  if (useCaseId !== undefined && useCaseId !== null) {
+    const [current] = await db.select({ productId: demoSteps.productId }).from(demoSteps).where(eq(demoSteps.id, id.data)).limit(1)
+    if (!current) { res.status(404).json(notFound); return }
+    if (!await useCaseOf(current.productId, useCaseId)) { res.status(404).json(useCaseMissing); return }
+  }
+  const updated = await db.transaction(async (tx) => {
+    const [row] = await tx.update(demoSteps)
+      .set({ ...stepColumns(rest), ...(useCaseId === undefined ? {} : { useCaseId }), updatedBy: req.user!.id, updatedAt: new Date() })
+      .where(eq(demoSteps.id, id.data))
+      .returning()
+    if (!row || useCaseId === undefined) return row
+    // Moved to another use case: it goes to the end of that one.
+    await tx.update(demoSteps).set({ position: DEMO_STEPS_PER_PRODUCT_MAX + 1 }).where(eq(demoSteps.id, row.id))
+    await regroupSteps(tx, row.productId)
+    const [placed] = await tx.select().from(demoSteps).where(eq(demoSteps.id, row.id)).limit(1)
+    return placed ?? row
+  })
   if (!updated) { res.status(404).json(notFound); return }
   await logAudit(req, {
     action: 'demo_step.update',
     targetType: 'demo_step',
     targetId: updated.id,
-    meta: { title: updated.title, productId: updated.productId, fields: Object.keys(stepColumns(parsed.data)) },
+    meta: { title: updated.title, productId: updated.productId, fields: [...Object.keys(stepColumns(rest)), ...(useCaseId === undefined ? [] : ['useCaseId'])] },
   })
   res.json({ data: await stampedOne(req, updated), error: null, meta: {} })
 })
@@ -196,6 +230,8 @@ demoStepsRoutes.post('/demo-steps/reorder', ...gate, async (req, res) => {
       await tx.update(demoSteps).set({ position: index })
         .where(and(eq(demoSteps.id, stepId), eq(demoSteps.productId, productId)))
     }
+    // An order that mixes use cases is pulled back into use case order.
+    await regroupSteps(tx, productId)
     return true
   })
   if (!ok) { res.status(409).json({ data: null, error: 'errors.demos.reorder_mismatch', meta: {} }); return }

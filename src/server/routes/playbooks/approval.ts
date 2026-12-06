@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import {
   demoCompetitorCards, demoDiscoveryQuestions, demoObjections, demoOpenQuestions, demoOutcomes, demoPains, demoRescueAnswers, demoRoles, demoSteps,
-  demoStories, demoValueStatements,
+  demoStories, demoUseCases, demoValueStatements,
 } from '../../../../drizzle/schema.js'
 import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
@@ -30,6 +30,7 @@ const TABLES: Record<ApprovalKind, ApprovalTable> = {
   open_questions: demoOpenQuestions,
   value_statements: demoValueStatements,
   stories: demoStories,
+  use_cases: demoUseCases,
 }
 
 const uuid = z.string().uuid()

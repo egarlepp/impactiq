@@ -142,6 +142,7 @@ export default function DemoLibrary() {
                 emptySteps={searching ? null : t('demos.library.no_steps')}
                 content={{
                   products: [selected],
+                  useCases: selected.useCases,
                   steps: selected.steps,
                   discovery: selected.discovery,
                   closingQuestions: selected.closingQuestion.trim() ? [{ productId: selected.id, productName: selected.name, question: selected.closingQuestion }] : [],

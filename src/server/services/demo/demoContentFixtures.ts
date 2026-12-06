@@ -22,6 +22,7 @@ import type { DemoDoStep } from '../../../shared/demoSteps.js'
 import type { CompetitorPoint, DiscoveryOption } from '../../../shared/demoContent.js'
 import { removeDemoDocSources, seedDemoDocSources } from './docSourceFixtures.js'
 import { removeScriptLibraries, seedScriptLibraries } from './scriptLibraryFixtures.js'
+import { seedDemoUseCases } from './useCaseFixtures.js'
 
 // Sample Demos content (v1.490.0): four of the demo products get a full demo
 // (product fields, steps, discovery questions, objections, competitor cards),
@@ -938,6 +939,8 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
 
   // Open-Ended Questions, Value Statements and Stories (v1.543.0), after the pains and outcomes they are tied to.
   Object.assign(seed, await seedScriptLibraries({ adminUserId, productIdByName, scope, contributorId: author(2) }))
+  // Use Cases (v1.546.0), after the steps and the libraries they tie together. They go with the demo products.
+  await seedDemoUseCases({ adminUserId, productIdByName, contributorId: author(3), now })
 
   counts.roles = seed.roleIds.length
   counts.pains = seed.painIds.length

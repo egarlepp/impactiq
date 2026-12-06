@@ -1866,6 +1866,8 @@ export const demoSteps = pgTable('demo_steps', {
   checkIn: text('check_in').default('').notNull(),
   icon: text('icon'),
   iconColor: text('icon_color'),
+  // v1.546.0: the use case the step shows (demo_use_cases, below). Null = not in a use case yet.
+  useCaseId: uuid('use_case_id').references((): AnyPgColumn => demoUseCases.id, { onDelete: 'set null' }),
   // v1.535.0 (src/shared/demoApproval.ts): who added it, and whether it is approved. approved_at
   // defaults to now, so only the Playbooks routes ever store an unapproved (null) item.
   createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
@@ -1874,7 +1876,7 @@ export const demoSteps = pgTable('demo_steps', {
   updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [index('demo_steps_use_case_idx').on(t.useCaseId)])
 
 // v1.486.0: discovery questions for one product's demo, in order (Admin → Demo
 // Content → Discovery Questions, src/shared/demoContent.ts). Each answer option
@@ -2758,3 +2760,35 @@ export const announcementDismissals = pgTable('announcement_dismissals', {
   // tomorrow, not a fixed UTC cutoff.
   dismissedLocalDate: text('dismissed_local_date').notNull(),
 }, (t) => [unique().on(t.userId, t.announcementId)])
+
+// v1.546.0: Use Cases (Playbooks → Build The Script, src/shared/demoUseCases.ts). A product's
+// demo told goal first: what the buyer wants to reach, then the value, the steps that show it
+// (demo_steps.use_case_id), a story and the questions to engage with. Ordered per product.
+export const demoUseCases = pgTable('demo_use_cases', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+  title: text('title').notNull(),
+  goal: text('goal').notNull().default(''),
+  // "You'll know it worked when ..."
+  successSignal: text('success_signal').notNull().default(''),
+  createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }).defaultNow(),
+  approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index('demo_use_cases_product_idx').on(t.productId, t.position)])
+
+// What a use case draws on: one row per outcome served (added or built-in key), value statement,
+// story or open-ended question, in the order picked.
+export const demoUseCaseLinks = pgTable('demo_use_case_links', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  useCaseId: uuid('use_case_id').notNull().references(() => demoUseCases.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull().default(0),
+  outcomeId: uuid('outcome_id').references(() => demoOutcomes.id, { onDelete: 'cascade' }),
+  outcomeKey: text('outcome_key'),
+  valueId: uuid('value_id').references(() => demoValueStatements.id, { onDelete: 'cascade' }),
+  storyId: uuid('story_id').references(() => demoStories.id, { onDelete: 'cascade' }),
+  questionId: uuid('question_id').references(() => demoOpenQuestions.id, { onDelete: 'cascade' }),
+}, (t) => [index('demo_use_case_links_use_case_idx').on(t.useCaseId)])
