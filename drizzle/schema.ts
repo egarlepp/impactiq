@@ -2172,6 +2172,10 @@ export const demos = pgTable('demos', {
   deletedActivityTitle: text('deleted_activity_title'),
   deletedActivityStart: timestamp('deleted_activity_start', { withTimezone: true }),
   activityDeletedAt: timestamp('activity_deleted_at', { withTimezone: true }),
+  // v1.545.0: the nightly deleted-record check (detect_disconnected_links / hubspot_link_health) found the
+  // snapshot's record above gone. Only ever set from a successful check; the Orphaned Demos dashboard reads it.
+  crmWhatDeleted: boolean('crm_what_deleted').default(false).notNull(),
+  crmDisconnectCheckedAt: timestamp('crm_disconnect_checked_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })

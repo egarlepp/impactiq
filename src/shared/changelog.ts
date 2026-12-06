@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.545.0',
+    date: '2026-12-06',
+    highlights: [
+      { category: 'feature', text: 'Dashboard → Demos → Orphaned Demos: demos whose activity was deleted and not replaced, or whose Opportunity, Account, Deal or Company was deleted in the CRM' },
+      { category: 'improvement', text: 'The nightly deleted-record check also checks the record a demo keeps without an activity' },
+    ],
+  },
+  {
     version: '1.542.0',
     date: '2026-12-06',
     highlights: [

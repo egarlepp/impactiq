@@ -74,6 +74,7 @@ beforeEach(async () => {
   leadsStatus = 'ok'
   configured = true
   await testDb.delete(schema.oppReviewDismissals)
+  await testDb.delete(schema.demos)
   await testDb.delete(schema.activities)
   await testDb.delete(schema.auditEvents)
   await testDb.delete(schema.jobRuns)
@@ -224,6 +225,27 @@ describe('detectHubspotDisconnectedLinks', () => {
     expect(sent).not.toContain('006000000000001AAA')
     const runs = await testDb.select().from(schema.jobRuns)
     expect(runs.map((r) => [r.jobKey, r.status, r.message])).toEqual([['hubspot_detect_disconnected_links', 'ok', '1/3 links flagged disconnected, 1 merged (1 activities moved)']])
+  })
+
+  it('checks a demo\'s own record snapshot too: flags a gone one and moves a merged one', async () => {
+    await base()
+    const mkDemo = async (crmWhatId: string, crmWhatType: string) => (await testDb.insert(schema.demos)
+      .values({ userId, teamId, title: 'D', crmWhatId, crmWhatType }).returning())[0]!
+    const gone = await mkDemo('201', 'Opportunity')
+    const merged = await mkDemo('202', 'Opportunity')
+    const company = await mkDemo('201', 'Account')
+    hubspot({
+      deals: { results: [{ id: '203', properties: { hs_merged_object_ids: '202' } }], notFound: ['201'] },
+      companies: { results: [{ id: '201', properties: {} }] },
+    })
+    const result = await lh.detectHubspotDisconnectedLinks({ source: 'manual' })
+    expect(result).toMatchObject({ scanned: 3, goneFound: 1, mergedFound: 1, errors: [] })
+    const demo = async (id: string) => (await testDb.select().from(schema.demos).where(orm.eq(schema.demos.id, id)))[0]!
+    expect(await demo(gone.id)).toMatchObject({ crmWhatDeleted: true })
+    expect(await demo(merged.id)).toMatchObject({ crmWhatId: '203', crmWhatDeleted: false })
+    // Same id, other object: the Company '201' was found.
+    expect(await demo(company.id)).toMatchObject({ crmWhatDeleted: false })
+    expect((await demo(company.id)).crmDisconnectCheckedAt).not.toBeNull()
   })
 
   it('writes nothing for a failed batch and keeps checking the others', async () => {

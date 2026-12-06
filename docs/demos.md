@@ -937,6 +937,16 @@ decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API t
   never sent for a demo of the caller's own. Keep both rules in any change. The screen says it is not a performance
   review.
 - **Not built**: a compare period, a drill-in from a row to the demos behind it, and scores by rubric criterion.
+- **Orphaned Demos** (v1.545.0): Dashboard → Demos → Orphaned Demos (`components/leader/DemosOrphaned.tsx`, tab
+  `demosOrphaned` in `DEMO_TABS`, grant `dashboard.demosOrphaned`, migration 0223). `GET /api/dashboards/demos-orphaned`
+  lists the scope's demos whose activity was deleted and not replaced (`activity_deleted_at`, no activity), or whose record
+  is flagged deleted: the activity's `crm_what_deleted` when the activity has a record, else the demo's own
+  `crm_what_deleted`. Reasons come from `demoOrphanReasons()` (`src/shared/demoOrphans.ts`). Someone else's draft activity
+  is never read; the deleted activity's title goes to the demo's owner only, a record id to nobody. No date window and no
+  AI, CRM or calendar call. The demo flag is set by the nightly Salesforce `detect_disconnected_links` and HubSpot link
+  health jobs, which add `demoSnapshotWhatLinks()` to their What batches and write through `writeDemoWhatFlags()` only
+  after a successful check (`services/demos/crmLinkHealth.ts`); a HubSpot merge moves the snapshot with
+  `repointDemoWhat()`. Only the linked record is checked, not an Account behind a live Opportunity.
 
 ## Phase 7: demo event webhooks (v1.529.0)
 
