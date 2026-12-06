@@ -17,7 +17,7 @@ const product = (extra: Partial<DemoLibraryProduct> = {}): DemoLibraryProduct =>
     step('s1', 'Welcome', { talkTrack: ['Thank them for the time'] }),
     step('s2', 'Run a restore', { durationMinutes: 10, doSteps: [{ action: 'Open the catalog', nav: 'Settings → Snapshots', tip: '' }], keyPoints: ['Restores in minutes'] }),
   ],
-  discovery: [{ id: 'd1', productId: 'p1', position: 0, question: 'How do you back up today?', hint: '', options: [{ label: 'Tape', impactType: 'warn', impactText: 'Lead with speed' }], updatedAt: '' }],
+  discovery: [{ id: 'd1', productId: 'p1', position: 0, kind: 'choice', groupLabel: '', question: 'How do you back up today?', hint: '', options: [{ label: 'Tape', impactType: 'warn', impactText: 'Lead with speed' }], updatedAt: '' }],
   objections: [{ id: 'o1', productId: 'p1', position: 0, question: 'Is it expensive?', answer: 'Priced per site.', updatedAt: '' }],
   competitors: [{ id: 'c1', productId: 'p1', position: 0, competitor: 'Globex', points: [{ headline: 'No agents', detail: 'Nothing to install' }], updatedAt: '' }],
   rescue: [{ id: 'r1', question: 'Does it work offline?', answer: 'It syncs later.', keywords: ['air gap'] }],

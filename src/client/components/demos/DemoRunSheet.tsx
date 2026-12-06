@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import { DynamicIcon } from '../ui/icon-picker.js'
 import { cn } from '../../lib/utils.js'
-import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoRescueAnswer, DemoRole, DiscoveryImpactType } from '../../../shared/demoContent.js'
+import { groupOpenQuestions, type DemoCompetitorCard, type DemoDiscoveryQuestion, type DemoObjection, type DemoRescueAnswer, type DemoRole, type DiscoveryImpactType } from '../../../shared/demoContent.js'
 import type { DemoDetail, DemoProductRef } from '../../../shared/demoRecord.js'
 import type { DemoStep } from '../../../shared/demoSteps.js'
 import { MarkdownProse } from '../ui/markdown-prose.js'
@@ -34,6 +34,30 @@ const IMPACT: Record<DiscoveryImpactType, { icon: typeof Info; className: string
   ok: { icon: CheckCircle2, className: 'text-emerald-600 dark:text-emerald-400' },
   warn: { icon: AlertTriangle, className: 'text-amber-600 dark:text-amber-400' },
   info: { icon: Info, className: 'text-sky-600 dark:text-sky-400' },
+}
+
+/** Open questions to ask aloud after showing something, listed under their headings. Shared with the presenter view. */
+export function OpenQuestionGroups({ groups, className }: { groups: readonly { label: string; items: readonly DemoDiscoveryQuestion[] }[]; className?: string | undefined }) {
+  const { t } = useTranslation()
+  if (groups.length === 0) return null
+  return (
+    <div className={cn('flex flex-col gap-3', className)}>
+      <p className={LABEL}>{t('demos.sheet.open_questions')}</p>
+      {groups.map((g) => (
+        <div key={g.label} className="break-inside-avoid">
+          {g.label && <p className="text-xs font-semibold text-gray-700 dark:text-gray-200">{g.label}</p>}
+          <ul className="mt-1 flex flex-col gap-1">
+            {g.items.map((q) => (
+              <li key={q.id} className="flex items-start gap-2 text-sm text-gray-800 dark:text-gray-200">
+                <MessageCircleQuestion className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-gray-500" />
+                <span><span className="italic">{q.question}</span>{q.hint && <span className="block text-xs text-gray-500 dark:text-gray-400">{q.hint}</span>}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
 }
 
 type SectionKey = 'personas' | 'steps' | 'discovery' | 'closing' | 'objections' | 'competitors' | 'rescue'
@@ -81,6 +105,9 @@ export interface DemoSheetContent {
 export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }: { content: DemoSheetContent; stepsHead?: ReactNode; stepsFoot?: ReactNode; emptySteps?: string | null }) {
   const { t } = useTranslation()
   const productName = new Map(content.products.map((p) => [p.id, p.name]))
+  // Questions with answers to pick from, then the open ones to ask aloud, under their headings (v1.541.0).
+  const choiceQuestions = content.discovery.filter((q) => q.kind !== 'open')
+  const openGroups = groupOpenQuestions(content.discovery)
   const several = content.products.length > 1
   const rescue = content.rescue ?? []
   const personas = content.personas ?? []
@@ -211,10 +238,11 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
 
       {content.discovery.length > 0 && (
         <Section {...sectionProps('discovery')} icon={MessageCircleQuestion} title={t('demos.sheet.discovery_title')}>
+          {choiceQuestions.length > 0 && (
           <ul className="flex flex-col gap-3">
-            {content.discovery.map((q) => (
+            {choiceQuestions.map((q) => (
               <li key={q.id} className="break-inside-avoid">
-                <p className={cn(BODY, 'font-medium')}>{q.question}{several && <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">{productName.get(q.productId)}</span>}</p>
+                <p className={cn(BODY, 'font-medium')}>{q.question}{several && <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">{q.productId === null ? t('demos.all_products') : productName.get(q.productId)}</span>}</p>
                 {q.hint && <p className="text-xs text-gray-500 dark:text-gray-400">{q.hint}</p>}
                 <ul className="mt-1 flex flex-col gap-1">
                   {q.options.map((o) => {
@@ -230,6 +258,8 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
               </li>
             ))}
           </ul>
+          )}
+          <OpenQuestionGroups groups={openGroups} className={choiceQuestions.length > 0 ? 'mt-4' : undefined} />
         </Section>
       )}
 
@@ -251,7 +281,7 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
           <dl className="flex flex-col gap-3">
             {content.objections.map((o) => (
               <div key={o.id} className="break-inside-avoid">
-                <dt className={cn(BODY, 'font-medium')}>{o.question}{several && <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">{productName.get(o.productId)}</span>}</dt>
+                <dt className={cn(BODY, 'font-medium')}>{o.question}{several && <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">{o.productId === null ? t('demos.all_products') : productName.get(o.productId)}</span>}</dt>
                 <dd className="mt-0.5 whitespace-pre-wrap text-sm text-gray-600 dark:text-gray-300">{o.answer}</dd>
               </div>
             ))}
@@ -264,7 +294,7 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {content.competitors.map((c) => (
               <div key={c.id} className="break-inside-avoid rounded-md border border-gray-200 p-3 dark:border-gray-700">
-                <p className={cn(BODY, 'font-semibold')}>{c.competitor}{several && <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">{productName.get(c.productId)}</span>}</p>
+                <p className={cn(BODY, 'font-semibold')}>{c.competitor}{several && <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">{c.productId === null ? t('demos.all_products') : productName.get(c.productId)}</span>}</p>
                 <ul className="mt-1 flex flex-col gap-1">
                   {c.points.map((p, j) => (
                     <li key={j} className="text-sm text-gray-700 dark:text-gray-300">

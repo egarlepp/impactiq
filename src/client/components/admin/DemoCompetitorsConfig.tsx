@@ -87,7 +87,7 @@ export function DemoCompetitorsConfig() {
         className="max-w-2xl"
       >
         <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void save() }}>
-          <p className="text-xs text-gray-500 dark:text-gray-400">{state.product?.name ?? ''}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{state.allProducts ? t('demos.all_products') : state.product?.name ?? ''}</p>
           <div className="flex flex-col gap-1">
             <FieldLabel required htmlFor="demo-competitor-name">{t('admin.demo_competitors.field_competitor')}</FieldLabel>
             <Input id="demo-competitor-name" value={competitor} maxLength={COMPETITOR_NAME_MAX} onChange={(e) => setCompetitor(e.target.value)} placeholder={t('admin.demo_competitors.field_competitor_placeholder')} />

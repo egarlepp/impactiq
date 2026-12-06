@@ -844,3 +844,29 @@ describe('reviewing a demo and its history', () => {
     expect(cleared.json.data).toMatchObject({ status: 'planned', outcome: null, reviewedAt: null })
   })
 })
+
+describe('content kept for All products (v1.541.0)', () => {
+  it('goes with every product in the library and only its choice questions into Quick discovery', async () => {
+    const added = await testDb.insert(schema.demoDiscoveryQuestions).values([
+      { productId: null, position: 0, kind: 'open', groupLabel: 'Value / Impact', question: 'Who benefits first?', options: [] },
+      { productId: null, position: 1, kind: 'choice', question: 'Who owns this today?', options: [{ label: 'IT', impactType: 'ok', impactText: '' }, { label: 'Nobody', impactType: 'warn', impactText: '' }] },
+      { productId: null, position: 2, kind: 'open', question: 'Waiting for approval', options: [], approvedAt: null },
+    ]).returning()
+    const [objection] = await testDb.insert(schema.demoObjections).values({ productId: null, position: 0, question: 'No time this quarter', answer: 'Start with one team.' }).returning()
+    try {
+      const library = await call<DemoLibraryProduct[]>(ids.rep, 'GET', `/library?teamId=${ids.team}`)
+      for (const p of library.json.data) {
+        // The product's own questions first, then the All products ones; nothing unapproved.
+        expect(p.discovery.slice(-2).map((q) => [q.question, q.productId, q.kind])).toEqual([['Who benefits first?', null, 'open'], ['Who owns this today?', null, 'choice']])
+        expect(p.objections.at(-1)?.question).toBe('No time this quarter')
+      }
+      const options = await call<DemoPlanningOptions>(ids.rep, 'GET', `/options?teamId=${ids.team}`)
+      const general = options.json.data.discovery.filter((q) => q.productId === null)
+      expect(general.map((q) => q.question)).toEqual(['Who owns this today?'])
+      expect(options.json.data.discovery.every((q) => q.kind === 'choice')).toBe(true)
+    } finally {
+      for (const row of added) await testDb.delete(schema.demoDiscoveryQuestions).where(eq(schema.demoDiscoveryQuestions.id, row.id))
+      await testDb.delete(schema.demoObjections).where(eq(schema.demoObjections.id, objection!.id))
+    }
+  })
+})

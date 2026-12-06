@@ -1,7 +1,8 @@
 import { useCurrentUser } from '../../../hooks/useCurrentUser.js'
 import type { ComponentType, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertCircle, ArrowDown, ArrowUp, CircleDashed, Package, Pencil, Plus, Trash2 } from 'lucide-react'
+import { AlertCircle, ArrowDown, ArrowUp, Boxes, CircleDashed, Package, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ALL_PRODUCTS_ID } from '../../../../shared/demoContent.js'
 import { Button } from '../../ui/button.js'
 import { Spinner } from '../../ui/spinner.js'
 import { SingleSelect } from '../../ui/single-select.js'
@@ -32,16 +33,18 @@ interface Props<T extends OrderedItem> {
   onEdit: (item: T) => void
   deleteConfirm: (item: T) => string
   renderRow: (item: T) => ReactNode
+  /** Extra buttons beside Add (shown for the list on screen). */
+  actions?: ReactNode
   children?: ReactNode
 }
 
 export function ProductContentShell<T extends OrderedItem>({
-  state, icon: Icon, title, description, addLabel, noProductsText, emptyText, emptyHint, max, onAdd, onEdit, deleteConfirm, renderRow, children,
+  state, icon: Icon, title, description, addLabel, noProductsText, emptyText, emptyHint, max, onAdd, onEdit, deleteConfirm, renderRow, actions, children,
 }: Props<T>) {
   const { t } = useTranslation()
   // Products are added under Admin → Products by App Admins, so only they get the link there.
   const isAppAdmin = !!useCurrentUser().user?.isAppAdmin
-  const { products, counts, productId, setProductId, product, items, error, busyId, remove, move, approve } = state
+  const { products, counts, productId, setProductId, product, allProducts, items, error, busyId, remove, move, approve } = state
   const { approved, userCreated } = splitApproved(items ?? [])
 
   // One row. `index` is its place in the approved list; null for a row in User Created, which has no order.
@@ -109,17 +112,20 @@ export function ProductContentShell<T extends OrderedItem>({
         </div>
       )}
 
-      {products.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center dark:border-gray-700 dark:bg-gray-900">
-          <Package className="mx-auto mb-2 h-6 w-6 text-gray-400 dark:text-gray-500" />
-          <p className="text-sm text-gray-600 dark:text-gray-300">{noProductsText}</p>
+      {products.length === 0 && (
+        // No products yet: content for All products can still be written.
+        <p className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-gray-300 bg-white px-3 py-2 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
+          <Package className="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" />
+          <span>{noProductsText}</span>
           {isAppAdmin && (
-            <a href="/admin?section=products" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+            <a href="/admin?section=products" className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:underline dark:text-indigo-400">
               <Package className="h-3.5 w-3.5" />{t('admin.demo_steps.open_products')}
             </a>
           )}
-        </div>
-      ) : (
+        </p>
+      )}
+
+      {(
         <>
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <SingleSelect
@@ -127,18 +133,28 @@ export function ProductContentShell<T extends OrderedItem>({
               labelIcon={Package}
               value={productId}
               onChange={setProductId}
-              options={products.map((p) => ({
-                value: p.id,
-                label: t('admin.demo_steps.product_option', { name: p.name, count: counts[p.id] ?? 0 }),
-              }))}
+              options={[
+                // Content for every product, listed first (v1.541.0).
+                { value: ALL_PRODUCTS_ID, label: t('admin.demo_steps.product_option', { name: t('demos.all_products'), count: counts[ALL_PRODUCTS_ID] ?? 0 }) },
+                ...products.map((p) => ({
+                  value: p.id,
+                  label: t('admin.demo_steps.product_option', { name: p.name, count: counts[p.id] ?? 0 }),
+                })),
+              ]}
             />
+            {allProducts && (
+              <span className={MUTED_PILL}>
+                <Boxes className="h-3 w-3" />{t('admin.demo_content.all_products_hint')}
+              </span>
+            )}
             {product && (
               <span className={MUTED_PILL}>
                 <CircleDashed className="h-3 w-3" />
                 {t('admin.demo_steps.product_status', { status: t(`admin.products.demo_status_${product.demoStatus}`) })}
               </span>
             )}
-            <div className="ml-auto">
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {actions}
               <Button size="sm" onClick={onAdd} disabled={!items || items.length >= max}>
                 <Plus className="mr-1 h-3.5 w-3.5" />{addLabel}
               </Button>
@@ -150,7 +166,7 @@ export function ProductContentShell<T extends OrderedItem>({
           ) : items.length === 0 ? (
             <div className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center dark:border-gray-700 dark:bg-gray-900">
               <Icon className="mx-auto mb-2 h-6 w-6 text-gray-400 dark:text-gray-500" />
-              <p className="text-sm text-gray-600 dark:text-gray-300">{emptyText(product?.name ?? '')}</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">{emptyText(allProducts ? t('demos.all_products') : product?.name ?? '')}</p>
               <p className="mx-auto mt-1 max-w-prose text-xs text-gray-500 dark:text-gray-400">{emptyHint}</p>
             </div>
           ) : (

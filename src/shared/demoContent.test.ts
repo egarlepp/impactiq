@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  cleanCompetitorPoints, cleanDiscoveryOptions, cleanRescueKeywords, discoveryOptionsProblem, isDiscoveryImpactType, parseRescueKeywords,
+  cleanCompetitorPoints, cleanDiscoveryOptions, groupOpenQuestions, cleanRescueKeywords, discoveryOptionsProblem, isDiscoveryImpactType, parseRescueKeywords,
   rescueScore, searchRescueAnswers,
 } from './demoContent.js'
 
@@ -122,5 +122,16 @@ describe('added outcomes (v1.537.0)', () => {
     const before = [{ id: 'a', label: 'Workshop' }, { id: 'gone', label: 'Budget intro' }]
     expect(resolveCustomOutcomes(['gone', 'a', 'a', 'unknown'], current, before)).toEqual([{ id: 'gone', label: 'Budget intro' }, { id: 'a', label: 'Workshop (renamed)' }])
     expect(resolveCustomOutcomes(['gone'], current, [])).toEqual([])
+  })
+})
+
+describe('open questions under their headings (v1.541.0)', () => {
+  it('groups open questions by heading, first seen first, and leaves choice questions out', () => {
+    const q = (id: string, kind: 'choice' | 'open', groupLabel: string) => ({ id, kind, groupLabel })
+    const groups = groupOpenQuestions([
+      q('a', 'open', ''), q('b', 'open', 'Value'), q('c', 'choice', 'Value'), q('d', 'open', 'Compare'), q('e', 'open', ' Value '),
+    ])
+    expect(groups.map((g) => [g.label, g.items.map((i) => i.id)])).toEqual([['Value', ['b', 'e']], ['Compare', ['d']], ['', ['a']]])
+    expect(groupOpenQuestions([q('c', 'choice', '')])).toEqual([])
   })
 })

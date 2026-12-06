@@ -1,4 +1,5 @@
-import { eq, inArray } from 'drizzle-orm'
+import { eq, inArray, isNull } from 'drizzle-orm'
+import { closeGaps } from '../demos/ordered.js'
 import { DEMO_BASE_PERSONAS, type DemoPersonaFixture } from '../demos/basePersonas.js'
 import { db } from '../../db/index.js'
 import {
@@ -41,6 +42,9 @@ interface DemoContentSeed {
   painIds?: string[]
   outcomeIds?: string[]
   rescueIds?: string[]
+  /** v1.541.0: the All products discovery questions and objections (no product to go with). */
+  questionIds?: string[]
+  objectionIds?: string[]
 }
 
 interface StepFixture {
@@ -653,6 +657,20 @@ function doStep([action, nav, tip]: [string, string, string]): DemoDoStep {
   return { action, nav, tip }
 }
 
+// v1.541.0: content kept for All products. Open questions to ask aloud after
+// showing something, under their headings, and one objection any product meets.
+export const DEMO_ALL_PRODUCTS_QUESTIONS: { group: string; question: string }[] = [
+  { group: 'Compare / Contrast', question: "How does this compare to what you're doing today?" },
+  { group: 'Compare / Contrast', question: 'What would you stop doing if this worked as shown?' },
+  { group: 'Value / Impact', question: 'Who benefits first, and by how much?' },
+  { group: 'Value / Impact', question: "What's the most valuable part so far?" },
+  { group: 'Decision / Process', question: 'What meetings or gates sit between a pilot and an order?' },
+  { group: 'Decision / Process', question: "Who signs, and what's their one hot button?" },
+]
+export const DEMO_ALL_PRODUCTS_OBJECTIONS: [string, string][] = [
+  ['We do not have the time to roll out something new this quarter.', 'Agree that timing matters, then ask what the current way costs each week. Offer a small first step with one team, so the decision is about a pilot and not a rollout.'],
+]
+
 function option([label, impactType, impactText]: QuestionFixture['options'][number]): DiscoveryOption {
   return { label, impactType, impactText }
 }
@@ -804,7 +822,27 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
     return out.length === names.length ? out : null
   }
   const key = (s: string) => s.trim().toLowerCase()
-  const seed: Required<DemoContentSeed> = { roleIds: [], painIds: [], outcomeIds: [], rescueIds: [] }
+  const seed: Required<DemoContentSeed> = { roleIds: [], painIds: [], outcomeIds: [], rescueIds: [], questionIds: [], objectionIds: [] }
+
+  // All products content (v1.541.0): added after what is already there, never twice.
+  const allQuestions = await db.select({ question: demoDiscoveryQuestions.question }).from(demoDiscoveryQuestions).where(isNull(demoDiscoveryQuestions.productId))
+  const haveQuestions = new Set(allQuestions.map((q) => key(q.question)))
+  const newQuestions = DEMO_ALL_PRODUCTS_QUESTIONS.filter((q) => !haveQuestions.has(key(q.question)))
+  if (newQuestions.length > 0) {
+    const rows = await db.insert(demoDiscoveryQuestions).values(newQuestions.map((q, i) => ({
+      productId: null, position: allQuestions.length + i, kind: 'open' as const, groupLabel: q.group, question: q.question, options: [], updatedBy: adminUserId,
+    }))).returning({ id: demoDiscoveryQuestions.id })
+    seed.questionIds.push(...rows.map((row) => row.id))
+  }
+  const allObjections = await db.select({ question: demoObjections.question }).from(demoObjections).where(isNull(demoObjections.productId))
+  const haveObjections = new Set(allObjections.map((o) => key(o.question)))
+  const newObjections = DEMO_ALL_PRODUCTS_OBJECTIONS.filter(([question]) => !haveObjections.has(key(question)))
+  if (newObjections.length > 0) {
+    const rows = await db.insert(demoObjections).values(newObjections.map(([question, answer], i) => ({
+      productId: null, position: allObjections.length + i, question, answer, updatedBy: adminUserId,
+    }))).returning({ id: demoObjections.id })
+    seed.objectionIds.push(...rows.map((row) => row.id))
+  }
 
   const haveRoles = new Set((await db.select({ label: demoRoles.label }).from(demoRoles)).map((r) => key(r.label)))
   for (const persona of DEMO_ROLE_FIXTURES) {
@@ -906,7 +944,7 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
 }
 
 /**
- * Removes the roles, pains, outcomes and Rescue Me answers the seed created (by the ids
+ * Removes the roles, pains, outcomes, Rescue Me answers and All products questions and objections the seed created (by the ids
  * it recorded, so an admin's own rows are never touched). The per-product
  * content goes with the demo products.
  */
@@ -920,6 +958,21 @@ export async function removeDemoContent(): Promise<void> {
   if (painIds.length > 0) await db.delete(demoPains).where(inArray(demoPains.id, painIds))
   if (outcomeIds.length > 0) await db.delete(demoOutcomes).where(inArray(demoOutcomes.id, outcomeIds))
   if (rescueIds.length > 0) await db.delete(demoRescueAnswers).where(inArray(demoRescueAnswers.id, rescueIds))
+  // The All products questions and objections the seed added; what is left is renumbered.
+  const questionIds = ids(seed.questionIds)
+  const objectionIds = ids(seed.objectionIds)
+  if (questionIds.length > 0) {
+    await db.transaction(async (tx) => {
+      await tx.delete(demoDiscoveryQuestions).where(inArray(demoDiscoveryQuestions.id, questionIds))
+      await closeGaps(tx, demoDiscoveryQuestions, null)
+    })
+  }
+  if (objectionIds.length > 0) {
+    await db.transaction(async (tx) => {
+      await tx.delete(demoObjections).where(inArray(demoObjections.id, objectionIds))
+      await closeGaps(tx, demoObjections, null)
+    })
+  }
   await db.delete(systemSettings).where(eq(systemSettings.key, DEMO_CONTENT_SEED_KEY))
   await removeDemoDocSources()
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, ListChecks, MessageCircleQuestion, Plus, Save, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, CheckCircle2, Heading, Info, ListChecks, ListPlus, MessageCircleQuestion, MessagesSquare, Plus, Save, X } from 'lucide-react'
 import { Button } from '../ui/button.js'
 import { Dialog } from '../ui/dialog.js'
 import { Input } from '../ui/input.js'
@@ -9,16 +9,22 @@ import { Spinner } from '../ui/spinner.js'
 import { Textarea } from '../ui/textarea.js'
 import {
   DEMO_CONTENT_PER_PRODUCT_MAX, DEMO_HINT_MAX, DEMO_QUESTION_MAX, DISCOVERY_IMPACT_TYPES, DISCOVERY_OPTIONS_MAX, DISCOVERY_OPTIONS_MIN,
-  DISCOVERY_OPTION_IMPACT_MAX, DISCOVERY_OPTION_LABEL_MAX, cleanDiscoveryOptions, discoveryOptionsProblem, isDiscoveryImpactType,
-  type DemoDiscoveryQuestion, type DiscoveryImpactType, type DiscoveryOption,
+  DISCOVERY_GROUP_LABEL_MAX, DISCOVERY_KINDS, DISCOVERY_OPTION_IMPACT_MAX, DISCOVERY_OPTION_LABEL_MAX, cleanDiscoveryOptions, discoveryOptionsProblem, isDiscoveryImpactType,
+  type DemoDiscoveryQuestion, type DiscoveryImpactType, type DiscoveryKind, type DiscoveryOption,
 } from '../../../shared/demoContent.js'
 import { FieldLabel, FormSaveBar } from './FormSection.js'
 import { MUTED_PILL, PILL, ProductContentShell } from './demoContent/ProductContentShell.js'
 import { useProductContent } from './demoContent/useProductContent.js'
+import { api } from '../../lib/api.js'
+import { cn } from '../../lib/utils.js'
+import { discoveryStarterItems } from '../../lib/discoveryStarter.js'
 
 // Playbooks → Demo Content → Discovery Questions (docs/demos.md, phase 2). The
 // questions a presenter asks before a product's demo. Each has the answers to
-// pick from, and each answer says what it means for the demo.
+// pick from, and each answer says what it means for the demo. v1.541.0: a
+// question can also be open-ended (asked aloud, no answers), sit under a
+// heading, and be kept for All products; Add Starter Questions fills the All
+// products list with a bank of open validation questions.
 
 const IMPACT_ICON: Record<DiscoveryImpactType, typeof Info> = { ok: CheckCircle2, warn: AlertTriangle, info: Info }
 const IMPACT_CLASS: Record<DiscoveryImpactType, string> = {
@@ -30,6 +36,8 @@ const IMPACT_CLASS: Record<DiscoveryImpactType, string> = {
 const blankOption = (): DiscoveryOption => ({ label: '', impactType: 'info', impactText: '' })
 
 interface QuestionForm {
+  kind: DiscoveryKind
+  groupLabel: string
   question: string
   hint: string
   options: DiscoveryOption[]
@@ -40,20 +48,26 @@ export function DemoDiscoveryConfig() {
   const state = useProductContent<DemoDiscoveryQuestion>('/api/playbooks/demo-discovery-questions', 'discovery')
   // null = closed, 'new' = adding, otherwise the question being edited.
   const [editing, setEditing] = useState<'new' | DemoDiscoveryQuestion | null>(null)
-  const [form, setForm] = useState<QuestionForm>({ question: '', hint: '', options: [] })
+  const [form, setForm] = useState<QuestionForm>({ kind: 'choice', groupLabel: '', question: '', hint: '', options: [] })
+  const [starterBusy, setStarterBusy] = useState(false)
+  // What the last Add Starter Questions click did: how many were added (0 = all there already).
+  const [starterAdded, setStarterAdded] = useState<number | null>(null)
+  const [starterError, setStarterError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
   function open(item: 'new' | DemoDiscoveryQuestion) {
     setForm(item === 'new'
-      ? { question: '', hint: '', options: [blankOption(), blankOption()] }
-      : { question: item.question, hint: item.hint, options: item.options.length > 0 ? item.options : [blankOption(), blankOption()] })
+      ? { kind: 'choice', groupLabel: '', question: '', hint: '', options: [blankOption(), blankOption()] }
+      : { kind: item.kind, groupLabel: item.groupLabel, question: item.question, hint: item.hint, options: item.options.length > 0 ? item.options : [blankOption(), blankOption()] })
     setFormError(null)
     setEditing(item)
   }
 
-  const cleaned = cleanDiscoveryOptions(form.options)
-  const problem = discoveryOptionsProblem(cleaned)
+  const isOpen = form.kind === 'open'
+  // An open question has no answers to pick from, so nothing to check.
+  const cleaned = isOpen ? [] : cleanDiscoveryOptions(form.options)
+  const problem = isOpen ? null : discoveryOptionsProblem(cleaned)
   const missing = [
     ...(form.question.trim() ? [] : [t('admin.demo_discovery.field_question')]),
     ...(problem === 'too_few' ? [t('admin.demo_discovery.field_options')] : []),
@@ -65,10 +79,26 @@ export function DemoDiscoveryConfig() {
     if (!editing || !form.question.trim() || problem) return
     setSaving(true)
     setFormError(null)
-    const failed = await state.save(editing === 'new' ? null : editing.id, { question: form.question.trim(), hint: form.hint.trim(), options: cleaned })
+    const failed = await state.save(editing === 'new' ? null : editing.id, {
+      // The type is set when a question is added and does not change afterwards.
+      ...(editing === 'new' ? { kind: form.kind } : {}),
+      groupLabel: form.groupLabel.trim(), question: form.question.trim(), hint: form.hint.trim(), options: cleaned,
+    })
     setSaving(false)
     if (failed) { setFormError(failed); return }
     setEditing(null)
+  }
+
+  async function addStarter() {
+    setStarterBusy(true)
+    setStarterError(null)
+    setStarterAdded(null)
+    const before = state.items?.length ?? 0
+    const res = await api.post<DemoDiscoveryQuestion[]>('/api/playbooks/demo-discovery-questions/starter', { items: discoveryStarterItems((key) => t(key)) })
+    setStarterBusy(false)
+    if (!res.data) { setStarterError(res.error ?? 'errors.network'); return }
+    state.replace(res.data)
+    setStarterAdded(Math.max(0, res.data.length - before))
   }
 
   return (
@@ -82,6 +112,11 @@ export function DemoDiscoveryConfig() {
       emptyText={(name) => t('admin.demo_discovery.empty', { name })}
       emptyHint={t('admin.demo_discovery.empty_hint')}
       max={DEMO_CONTENT_PER_PRODUCT_MAX}
+      actions={state.allProducts ? (
+        <Button size="sm" variant="outline" onClick={() => { void addStarter() }} disabled={starterBusy || !state.items} title={t('admin.demo_discovery.starter_hint')}>
+          {starterBusy ? <Spinner className="mr-1 h-3 w-3" /> : <ListPlus className="mr-1 h-3.5 w-3.5" />}{t('admin.demo_discovery.starter_add')}
+        </Button>
+      ) : undefined}
       onAdd={() => open('new')}
       onEdit={open}
       deleteConfirm={(item) => t('admin.demo_discovery.delete_confirm', { question: item.question })}
@@ -90,6 +125,8 @@ export function DemoDiscoveryConfig() {
           <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{item.question}</p>
           {item.hint && <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{item.hint}</p>}
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {item.groupLabel && <span className={MUTED_PILL}><Heading className="h-3 w-3" />{item.groupLabel}</span>}
+            {item.kind === 'open' && <span className={MUTED_PILL}><MessagesSquare className="h-3 w-3" />{t('admin.demo_discovery.kind_open')}</span>}
             {item.options.map((o) => {
               const ImpactIcon = IMPACT_ICON[o.impactType]
               return (
@@ -98,11 +135,17 @@ export function DemoDiscoveryConfig() {
                 </span>
               )
             })}
-            {item.options.length === 0 && <span className={MUTED_PILL}><ListChecks className="h-3 w-3" />{t('admin.demo_discovery.no_options')}</span>}
+            {item.kind !== 'open' && item.options.length === 0 && <span className={MUTED_PILL}><ListChecks className="h-3 w-3" />{t('admin.demo_discovery.no_options')}</span>}
           </div>
         </>
       )}
     >
+      {state.allProducts && (starterAdded !== null || starterError) && (
+        <p role="status" className={cn('mt-3 flex items-start gap-1.5 text-xs', starterError ? 'text-red-700 dark:text-red-300' : 'text-gray-600 dark:text-gray-300')}>
+          {starterError ? <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> : <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />}
+          {starterError ? t(starterError, { defaultValue: starterError }) : starterAdded === 0 ? t('admin.demo_discovery.starter_none') : t('admin.demo_discovery.starter_added', { count: starterAdded ?? 0 })}
+        </p>
+      )}
       <Dialog
         open={editing !== null}
         onClose={() => { if (!saving) setEditing(null) }}
@@ -111,7 +154,14 @@ export function DemoDiscoveryConfig() {
         className="max-w-2xl"
       >
         <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void save() }}>
-          <p className="text-xs text-gray-500 dark:text-gray-400">{state.product?.name ?? ''}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{state.allProducts ? t('demos.all_products') : state.product?.name ?? ''}</p>
+          <div className="flex flex-col gap-1">
+            <FieldLabel htmlFor="demo-discovery-kind">{t('admin.demo_discovery.kind_label')}</FieldLabel>
+            <Select id="demo-discovery-kind" value={form.kind} disabled={editing !== 'new'} onChange={(e) => { const k = DISCOVERY_KINDS.find((x) => x === e.target.value); if (k) setForm({ ...form, kind: k }) }}>
+              {DISCOVERY_KINDS.map((k) => <option key={k} value={k}>{t(`admin.demo_discovery.kind_${k}`)}</option>)}
+            </Select>
+            <p className="text-[11px] text-gray-500 dark:text-gray-400">{t(`admin.demo_discovery.kind_${form.kind}_hint`)}</p>
+          </div>
           <div className="flex flex-col gap-1">
             <FieldLabel required htmlFor="demo-discovery-question">{t('admin.demo_discovery.field_question')}</FieldLabel>
             <Input id="demo-discovery-question" value={form.question} maxLength={DEMO_QUESTION_MAX} onChange={(e) => setForm({ ...form, question: e.target.value })} placeholder={t('admin.demo_discovery.field_question_placeholder')} />
@@ -122,6 +172,13 @@ export function DemoDiscoveryConfig() {
             <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.demo_discovery.field_hint_hint')}</p>
           </div>
 
+          <div className="flex flex-col gap-1">
+            <FieldLabel optional htmlFor="demo-discovery-group">{t('admin.demo_discovery.field_group')}</FieldLabel>
+            <Input id="demo-discovery-group" value={form.groupLabel} maxLength={DISCOVERY_GROUP_LABEL_MAX} onChange={(e) => setForm({ ...form, groupLabel: e.target.value })} placeholder={t('admin.demo_discovery.field_group_placeholder')} />
+            <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.demo_discovery.field_group_hint')}</p>
+          </div>
+
+          {!isOpen && (
           <div className="flex flex-col gap-2">
             <FieldLabel required>{t('admin.demo_discovery.field_options')}</FieldLabel>
             <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.demo_discovery.field_options_hint', { min: DISCOVERY_OPTIONS_MIN, max: DISCOVERY_OPTIONS_MAX })}</p>
@@ -159,6 +216,7 @@ export function DemoDiscoveryConfig() {
               </p>
             )}
           </div>
+          )}
 
           {formError && (
             <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">

@@ -100,7 +100,7 @@ export function PlanAddQuestion({ teamId, products, available, onAdd, onCreated,
                   <div className="mt-1 flex flex-wrap items-center gap-1">
                     <UnapprovedPill />
                     <AddedByPill name={q.approval?.createdByName} mine={q.approval?.mine} />
-                    {products.length > 1 && <span className={BY_PILL}>{nameOf.get(q.productId) ?? ''}</span>}
+                    {products.length > 1 && <span className={BY_PILL}>{q.productId === null ? t('demos.all_products') : nameOf.get(q.productId) ?? ''}</span>}
                   </div>
                 </div>
                 <Button type="button" size="sm" variant="outline" onClick={() => onAdd(q.id)}>

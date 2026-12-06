@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.541.0',
+    date: '2026-12-06',
+    highlights: [
+      { category: 'feature', text: 'Playbooks: Discovery Questions, Objections and Competitor Cards can be written for All products, and that content goes with every product in the Demo Library and on every run sheet' },
+      { category: 'feature', text: 'Discovery Questions: a question can be open-ended (asked aloud, no answers to pick) and sit under a heading; open questions are listed on the run sheet and in the presenter view' },
+      { category: 'feature', text: 'Discovery Questions: Add Starter Questions adds 24 open validation questions for All products, in your language, to edit as you like' },
+      { category: 'improvement', text: 'Playbooks menu grouped by when the content is used: Plan The Demo, Build The Script, In The Room, Documentation' },
+    ],
+  },
+  {
     version: '1.540.0',
     date: '2026-12-06',
     highlights: [

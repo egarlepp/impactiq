@@ -440,10 +440,14 @@ describe('demo data', () => {
     // Approved content, plus what the sample contributors added, which waits unapproved with their name on it.
     const added = content.DEMO_USER_CREATED.length
     const questions = await testDb.select().from(schema.demoDiscoveryQuestions)
-    expect(questions.filter((q) => q.approvedAt !== null).length).toBe(content.DEMO_PRODUCT_CONTENT.reduce((n, c) => n + c.questions.length, 0))
+    expect(questions.filter((q) => q.approvedAt !== null && q.productId !== null).length).toBe(content.DEMO_PRODUCT_CONTENT.reduce((n, c) => n + c.questions.length, 0))
+    // v1.541.0: open questions kept for All products, in order, under their headings.
+    const general = questions.filter((q) => q.productId === null).sort((a, b) => a.position - b.position)
+    expect(general.map((q) => [q.position, q.kind, q.groupLabel, q.question])).toEqual(content.DEMO_ALL_PRODUCTS_QUESTIONS.map((q, i) => [i, 'open', q.group, q.question]))
     expect(questions.filter((q) => q.approvedAt === null && q.createdBy !== null).length).toBe(added)
     const objections = await testDb.select().from(schema.demoObjections)
-    expect(objections.filter((o) => o.approvedAt !== null).length).toBe(content.DEMO_PRODUCT_CONTENT.reduce((n, c) => n + c.objections.length, 0))
+    expect(objections.filter((o) => o.approvedAt !== null && o.productId !== null).length).toBe(content.DEMO_PRODUCT_CONTENT.reduce((n, c) => n + c.objections.length, 0))
+    expect(objections.filter((o) => o.productId === null).map((o) => o.question)).toEqual(content.DEMO_ALL_PRODUCTS_OBJECTIONS.map(([question]) => question))
     expect(objections.filter((o) => o.approvedAt === null && o.createdBy !== null).length).toBe(added)
     expect((await testDb.select().from(schema.demoCompetitorCards)).length).toBe(content.DEMO_PRODUCT_CONTENT.reduce((n, c) => n + c.competitors.length, 0))
 

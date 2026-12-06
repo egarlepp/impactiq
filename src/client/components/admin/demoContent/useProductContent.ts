@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../../../lib/api.js'
 import type { ProductDemoStatus } from '../../../../shared/demos.js'
 import type { ApprovalKind, ContentApproval } from '../../../../shared/demoApproval.js'
+import { ALL_PRODUCTS_ID } from '../../../../shared/demoContent.js'
 import { saveApproval, splitApproved } from './ContentApproval.js'
 
 // State for a Demo Content page that keeps an ordered list per product
@@ -24,7 +25,10 @@ export interface OrderedItem {
 export interface ProductContent<T extends OrderedItem> {
   products: ProductOption[] | null
   counts: Record<string, number>
+  /** A product's id, or ALL_PRODUCTS_ID for the list kept for every product. */
   productId: string
+  /** True while the All products list is the one shown. */
+  allProducts: boolean
   setProductId: (id: string) => void
   product: ProductOption | null
   /** null while the chosen product's list is loading. */
@@ -38,6 +42,8 @@ export interface ProductContent<T extends OrderedItem> {
   move: (index: number, delta: -1 | 1) => Promise<void>
   /** Approves an item or sends it back to User Created. */
   approve: (item: T, approved: boolean) => Promise<void>
+  /** Replaces the shown list (after the server added several items at once). */
+  replace: (items: T[]) => void
 }
 
 export function useProductContent<T extends OrderedItem>(basePath: string, kind: ApprovalKind): ProductContent<T> {
@@ -62,8 +68,8 @@ export function useProductContent<T extends OrderedItem>(basePath: string, kind:
       const sorted = [...list.data].sort((a, b) => a.name.localeCompare(b.name))
       setProducts(sorted)
       setCounts(byId)
-      // Open on a product that already has content, else the first one.
-      setProductId((sorted.find((p) => (byId[p.id] ?? 0) > 0) ?? sorted[0])?.id ?? '')
+      // Open on a product that already has content, else All products when it has some, else the first product.
+      setProductId(sorted.find((p) => (byId[p.id] ?? 0) > 0)?.id ?? ((byId[ALL_PRODUCTS_ID] ?? 0) > 0 ? ALL_PRODUCTS_ID : sorted[0]?.id ?? ALL_PRODUCTS_ID))
     })
     return () => { cancelled = true }
   }, [basePath])
@@ -136,7 +142,8 @@ export function useProductContent<T extends OrderedItem>(basePath: string, kind:
   }
 
   return {
-    products, counts, productId, setProductId, items, error, busyId, save, remove, move, approve,
+    products, counts, productId, setProductId, items, error, busyId, save, remove, move, approve, replace: apply,
+    allProducts: productId === ALL_PRODUCTS_ID,
     product: products?.find((p) => p.id === productId) ?? null,
   }
 }

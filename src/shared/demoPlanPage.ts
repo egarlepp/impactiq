@@ -238,7 +238,7 @@ function flagWords(text: string): Set<string> {
 
 export function discoveryStepFlags(
   steps: readonly { id: string; productId: string; title: string }[],
-  questions: readonly { id: string; productId: string; options: readonly { label: string; impactText: string }[] }[],
+  questions: readonly { id: string; productId: string | null; options: readonly { label: string; impactText: string }[] }[],
   answers: Readonly<Record<string, string>>,
 ): Map<string, DiscoveryStepFlag> {
   const flags = new Map<string, DiscoveryStepFlag>()
@@ -248,7 +248,8 @@ export function discoveryStepFlags(
     const names = (text: string) => [...flagWords(text)].some((w) => words.has(w))
     let flag: DiscoveryStepFlag | null = null
     for (const q of questions) {
-      if (q.productId !== step.productId) continue
+      // A question kept for All products (no product) speaks to every product's steps.
+      if (q.productId !== null && q.productId !== step.productId) continue
       const answer = answers[q.id]
       const picked = answer ? q.options.find((o) => o.label === answer) : undefined
       if (picked) {
