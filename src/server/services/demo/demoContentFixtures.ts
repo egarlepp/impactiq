@@ -1,4 +1,5 @@
 import { eq, inArray } from 'drizzle-orm'
+import { DEMO_BASE_PERSONAS, type DemoPersonaFixture } from '../demos/basePersonas.js'
 import { db } from '../../db/index.js'
 import {
   demoCompetitorCards,
@@ -587,19 +588,9 @@ export const DEMO_PRODUCT_CONTENT: DemoProductContent[] = [
 ]
 
 /** [label, heading] */
-export const DEMO_ROLE_FIXTURES: [string, string][] = [
-  ['Chief Information Officer', 'Executive'],
-  ['Chief Operating Officer', 'Executive'],
-  ['VP Operations', 'Executive'],
-  ['IT Director', 'IT'],
-  ['System Administrator', 'IT'],
-  ['Integration Developer', 'IT'],
-  ['Security Lead', 'Security'],
-  ['Compliance Officer', 'Security'],
-  ['Operations Manager', 'Business'],
-  ['Business Analyst', 'Business'],
-  ['Procurement', ''],
-]
+// The base library personas (v1.540.0) are on every install; Demo Data re-adds any
+// that were deleted, and removes only the ones it added.
+export const DEMO_ROLE_FIXTURES: DemoPersonaFixture[] = DEMO_BASE_PERSONAS
 
 export const DEMO_PAIN_FIXTURES: { label: string; products: string[] | 'all' }[] = [
   { label: 'Too many tools that do not talk to each other', products: 'all' },
@@ -718,7 +709,12 @@ export const DEMO_OUTCOME_FIXTURES: { label: string; products: string[] | 'all' 
   { label: 'A workshop with the reporting team', products: ['Analytics'] },
 ]
 export const DEMO_USER_CREATED_OUTCOME: { label: string; product: string } = { label: 'An introduction to the budget owner', product: 'Core Platform' }
-export const DEMO_USER_CREATED_ROLE: [string, string] = ['Procurement Lead', 'Business']
+export const DEMO_USER_CREATED_ROLE: DemoPersonaFixture = {
+  label: 'Procurement Lead', groupLabel: 'Business',
+  goals: 'Compare vendors on the same terms and get the purchase approved this quarter.',
+  context: 'Added by a presenter for a deal where procurement joined the second demo.',
+  frustrations: 'Quotes that cannot be compared line by line.',
+}
 
 export interface DemoContentCounts {
   products: number
@@ -811,9 +807,9 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
   const seed: Required<DemoContentSeed> = { roleIds: [], painIds: [], outcomeIds: [], rescueIds: [] }
 
   const haveRoles = new Set((await db.select({ label: demoRoles.label }).from(demoRoles)).map((r) => key(r.label)))
-  for (const [label, groupLabel] of DEMO_ROLE_FIXTURES) {
-    if (haveRoles.has(key(label))) continue
-    const [row] = await db.insert(demoRoles).values({ label, groupLabel, updatedBy: adminUserId }).returning({ id: demoRoles.id })
+  for (const persona of DEMO_ROLE_FIXTURES) {
+    if (haveRoles.has(key(persona.label))) continue
+    const [row] = await db.insert(demoRoles).values({ ...persona, updatedBy: adminUserId }).returning({ id: demoRoles.id })
     if (row) seed.roleIds.push(row.id)
   }
 
@@ -889,9 +885,9 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
         await db.insert(demoOutcomeProducts).values({ outcomeId: outcome.id, productId: outcomeProduct })
       }
     }
-    if (!haveRoles.has(key(DEMO_USER_CREATED_ROLE[0]))) {
+    if (!haveRoles.has(key(DEMO_USER_CREATED_ROLE.label))) {
       const [role] = await db.insert(demoRoles).values({
-        label: DEMO_USER_CREATED_ROLE[0], groupLabel: DEMO_USER_CREATED_ROLE[1], updatedBy: author(0), createdBy: author(0), ...waiting,
+        ...DEMO_USER_CREATED_ROLE, updatedBy: author(0), createdBy: author(0), ...waiting,
       }).returning({ id: demoRoles.id })
       if (role) seed.roleIds.push(role.id)
     }

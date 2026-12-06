@@ -1534,6 +1534,13 @@
       "when": 1796509134931,
       "tag": "0218_demo_template_discovery_added",
       "breakpoints": true
+    },
+    {
+      "idx": 219,
+      "version": "7",
+      "when": 1796600000000,
+      "tag": "0219_demo_personas",
+      "breakpoints": true
     }
   ]
 }

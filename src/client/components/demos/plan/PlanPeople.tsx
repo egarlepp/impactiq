@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BadgeCheck, Building2, Handshake, Info, Plus, Trash2, UserPlus, X } from 'lucide-react'
+import { BadgeCheck, Building2, ChevronRight, Handshake, Info, Plus, Trash2, UserPlus, UsersRound, X } from 'lucide-react'
 import { DEMO_CUSTOMER_PEOPLE_MAX, DEMO_INTERNAL_PEOPLE_MAX, DEMO_PARTNER_PEOPLE_MAX, DEMO_PERSON_EMAIL_MAX, DEMO_PERSON_NAME_MAX, DEMO_PERSON_ROLE_MAX } from '../../../../shared/demoPeople.js'
 import { movePlanPersonRow, newPlanPersonRow, PLAN_PERSON_SIDES, type PlanPersonRow, type PlanPersonSide } from '../../../../shared/demoPlanPage.js'
+import { personasForLabels, type DemoRole } from '../../../../shared/demoContent.js'
 import { cn } from '../../../lib/utils.js'
+import { PersonaProfiles } from '../PersonaProfiles.js'
 import { Button } from '../../ui/button.js'
 import { Input } from '../../ui/input.js'
 import { Select } from '../../ui/select.js'
@@ -12,17 +14,19 @@ import { HINT } from './planUi.js'
 
 // Who is on the call: everyone on the activity's meeting invite, split by
 // email domain into the customer side, partners (v1.534.0: any other outside
-// company) and ours. Each customer gets one of the team's demo roles or a role
-// typed under Other; partners and ours get a free-text role. People added here
+// company) and ours. Each customer gets one of the Demo Personas or a role
+// typed under Other (v1.540.0: the picked personas' profiles show underneath); partners and ours get a free-text role. People added here
 // go on the activity only: never on the Outlook meeting, and nobody gets an email.
 
 const OTHER = '__other'
 const SIDE_HEAD = 'mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-gray-600 dark:text-gray-300'
 
-export function PlanPeople({ rows, onChange, roleGroups, keptRoles, onDropKeptRole, fromActivity }: {
+export function PlanPeople({ rows, onChange, roleGroups, personas, keptRoles, onDropKeptRole, fromActivity }: {
   rows: PlanPersonRow[]
   onChange: (rows: PlanPersonRow[]) => void
   roleGroups: { group: string; labels: string[] }[]
+  /** The Demo Personas with their profiles, to show the ones picked. */
+  personas: DemoRole[]
   /** Roles from earlier with nobody in them, kept until removed. */
   keptRoles: string[]
   onDropKeptRole: (role: string) => void
@@ -39,6 +43,7 @@ export function PlanPeople({ rows, onChange, roleGroups, keptRoles, onDropKeptRo
   const customers = rows.filter((r) => r.side === 'customer')
   const partners = rows.filter((r) => r.side === 'partner')
   const ours = rows.filter((r) => r.side === 'internal')
+  const picked = personasForLabels(personas, [...customers.map((r) => r.role), ...keptRoles])
   const update = (key: string, patch: Partial<PlanPersonRow>) => onChange(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)))
   const remove = (key: string) => onChange(rows.filter((r) => r.key !== key))
   const full = (s: PlanPersonSide) => (s === 'customer' ? customers.length >= DEMO_CUSTOMER_PEOPLE_MAX : s === 'partner' ? partners.length >= DEMO_PARTNER_PEOPLE_MAX : ours.length >= DEMO_INTERNAL_PEOPLE_MAX)
@@ -148,6 +153,15 @@ export function PlanPeople({ rows, onChange, roleGroups, keptRoles, onDropKeptRo
               </span>
             ))}
           </div>
+        )}
+        {picked.length > 0 && (
+          <details open className="group mt-3 rounded-md border border-gray-200 bg-gray-50/60 p-2 dark:border-gray-700 dark:bg-gray-800/40">
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-gray-600 dark:text-gray-300">
+              <ChevronRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" />
+              <UsersRound className="h-3.5 w-3.5" />{t('demos.plan_page.people_personas', { count: picked.length })}
+            </summary>
+            <PersonaProfiles personas={picked} collapsible className="mt-2" />
+          </details>
         )}
       </div>
 

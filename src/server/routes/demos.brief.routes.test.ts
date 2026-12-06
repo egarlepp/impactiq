@@ -133,6 +133,8 @@ describe('the prep brief', () => {
 
   it('writes the brief with one AI call from what ImpactIQ holds, and keeps it', async () => {
     const { owner, demo } = await seed()
+    // The persona on the call has a profile (v1.540.0), which the brief reads.
+    await testDb.insert(schema.demoRoles).values({ label: 'Operations Manager', groupLabel: 'Business', goals: 'Know who owns each request', context: 'Runs the intake team', frustrations: 'Chasing status updates' })
     callProvider.mockResolvedValueOnce(ok(BRIEF))
     const res = await write(owner.id, demo.id, { language: 'de' })
     expect(res.status).toBe(200)
@@ -146,6 +148,7 @@ describe('the prep brief', () => {
       'No clear owner for requests', 'Operations Manager: Morgan Hale', 'evaluation', 'One place for requests', 'Request intake walk-through (8 min)',
       'Keep it on intake.', 'Hooli discovery call', 'outcome landed well', 'Audit reports resonated.', 'A deeper session on intake.',
       'They want fewer handoffs.', 'Budget is tight this year.', 'How do requests reach you today?',
+      'Goals: Know who owns each request', 'Context: Runs the intake team', 'Frustrations: Chasing status updates',
     ]) expect(prompt.user).toContain(part)
     // A private meeting's subject, a teammate's draft and a teammate's note are never read.
     expect(prompt.user).not.toContain('Board prep')

@@ -414,6 +414,8 @@ describe('demo data', () => {
 
   it('fills four demo products with sample demo content and removes only what it seeded', async () => {
     const [admin] = await testDb.insert(schema.users).values({ oktaId: `okta-admin-content-${Date.now()}`, email: `admin-content-${Date.now()}@example.com`, displayName: 'Admin Content', isAppAdmin: true }).returning()
+    // An install whose admin deleted the base library personas (v1.540.0), so Demo Data adds them back.
+    await testDb.delete(schema.demoRoles)
     // Rows an admin made before generating: same label as a sample role, plus a pain of their own.
     const [ownRole] = await testDb.insert(schema.demoRoles).values({ label: 'security lead', groupLabel: 'Mine' }).returning()
     const [ownPain] = await testDb.insert(schema.demoPains).values({ label: 'Our own pain' }).returning()
@@ -448,7 +450,7 @@ describe('demo data', () => {
     // The admin's role with the same label is kept as is, not duplicated.
     const roles = await testDb.select().from(schema.demoRoles)
     expect(roles).toHaveLength(content.DEMO_ROLE_FIXTURES.length + 1)
-    expect(roles.filter((r) => r.approvedAt === null).map((r) => r.label)).toEqual([content.DEMO_USER_CREATED_ROLE[0]])
+    expect(roles.filter((r) => r.approvedAt === null).map((r) => r.label)).toEqual([content.DEMO_USER_CREATED_ROLE.label])
     expect(roles.filter((r) => r.label.toLowerCase() === 'security lead')).toEqual([expect.objectContaining({ id: ownRole!.id, groupLabel: 'Mine' })])
     const pains = await testDb.select().from(schema.demoPains)
     expect(pains).toHaveLength(content.DEMO_PAIN_FIXTURES.length + 1 + added)
@@ -558,7 +560,13 @@ describe('demo data', () => {
       expect(banned.test(JSON.stringify(c))).toBe(false)
     }
     const lower = (list: string[]) => list.map((s) => s.toLowerCase())
-    expect(new Set(lower(content.DEMO_ROLE_FIXTURES.map(([label]) => label))).size).toBe(content.DEMO_ROLE_FIXTURES.length)
+    expect(new Set(lower(content.DEMO_ROLE_FIXTURES.map((p) => p.label))).size).toBe(content.DEMO_ROLE_FIXTURES.length)
+    // Every sample persona has a profile (v1.540.0), within the field limit.
+    for (const p of [...content.DEMO_ROLE_FIXTURES, content.DEMO_USER_CREATED_ROLE]) {
+      for (const text of [p.goals, p.context, p.frustrations]) expect(text.trim().length).toBeGreaterThan(0)
+      for (const text of [p.goals, p.context, p.frustrations]) expect(text.length).toBeLessThanOrEqual(2000)
+      expect(banned.test(JSON.stringify(p))).toBe(false)
+    }
     expect(new Set(lower(content.DEMO_PAIN_FIXTURES.map((p) => p.label))).size).toBe(content.DEMO_PAIN_FIXTURES.length)
     const names = new Set(content.DEMO_PRODUCT_CONTENT.map((c) => c.product))
     for (const row of [...content.DEMO_PAIN_FIXTURES, ...content.DEMO_RESCUE_FIXTURES]) {

@@ -63,7 +63,7 @@ export function demoAssessmentUserPrompt(input: { plan: DemoPromptPlan; rubrics:
     `Demo: ${plan.title}`,
     plan.products.length > 0 ? `Products planned: ${plan.products.join(', ')}` : null,
     plan.pain ? `Customer pain the demo was planned around: ${plan.pain}` : null,
-    plan.roles.length > 0 ? `Audience roles expected: ${plan.roles.join(', ')}` : null,
+    plan.roles.length > 0 ? `Audience personas expected: ${plan.roles.join(', ')}` : null,
     plan.expectedOutcomes.length > 0 ? `Outcomes the presenter wanted: ${plan.expectedOutcomes.join('; ')}` : null,
   ].filter((l): l is string => l !== null)
   return [

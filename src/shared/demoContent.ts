@@ -184,13 +184,20 @@ export function searchRescueAnswers<T extends Pick<DemoRescueAnswer, 'keywords' 
     .slice(0, limit)
 }
 
-// --- Demo roles and pains (v1.488.0) -----------------------------------------
+// --- Demo personas and pains (v1.488.0) --------------------------------------
 
-/** Who is on the call. Picked when planning a demo; `groupLabel` is the heading it is listed under ('' = none). */
+/**
+ * A Demo Persona (v1.540.0; Demo Role before, and still `role` in the API and database): a
+ * typical person on the call. Picked when planning a demo; `groupLabel` is the heading it is
+ * listed under ('' = none). `goals`, `context` and `frustrations` are its profile ('' = not written).
+ */
 export interface DemoRole {
   id: string
   label: string
   groupLabel: string
+  goals: string
+  context: string
+  frustrations: string
   /** Sent by the Playbooks routes only (src/shared/demoApproval.ts). */
   approval?: ContentApproval
   updatedAt: string
@@ -260,6 +267,35 @@ export function resolveCustomOutcomes(ids: readonly string[], current: ReadonlyM
 
 export const DEMO_LABEL_MAX = 200
 export const DEMO_ROLE_GROUP_MAX = 100
+/** The longest goals, context or frustrations text on a persona. */
+export const DEMO_PERSONA_TEXT_MAX = 2000
+/** The three profile fields of a persona, in the order they are shown. */
+export const DEMO_PERSONA_FIELDS = ['goals', 'context', 'frustrations'] as const
+export type DemoPersonaField = (typeof DEMO_PERSONA_FIELDS)[number]
+
+/** True when the persona has any profile text. */
+export function personaHasProfile(p: Pick<DemoRole, DemoPersonaField>): boolean {
+  return DEMO_PERSONA_FIELDS.some((f) => p[f].trim() !== '')
+}
+
+/**
+ * The personas named by a demo's role labels, in the demo's order, matched by name without
+ * case. Labels with no persona (typed under Other, or since deleted) and personas with no
+ * profile are left out.
+ */
+export function personasForLabels<T extends Pick<DemoRole, 'label' | DemoPersonaField>>(personas: readonly T[], labels: readonly string[]): T[] {
+  const byLabel = new Map(personas.map((p) => [p.label.trim().toLowerCase(), p]))
+  const seen = new Set<string>()
+  const out: T[] = []
+  for (const label of labels) {
+    const key = label.trim().toLowerCase()
+    const p = byLabel.get(key)
+    if (!p || seen.has(key) || !personaHasProfile(p)) continue
+    seen.add(key)
+    out.push(p)
+  }
+  return out
+}
 export const DEMO_ROLES_MAX = 300
 export const DEMO_PAINS_MAX = 500
 export const DEMO_OUTCOMES_MAX = 500

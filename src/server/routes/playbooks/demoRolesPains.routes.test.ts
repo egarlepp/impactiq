@@ -24,7 +24,7 @@ let adminId = ''
 let vaultId = ''
 let shieldId = ''
 
-interface Role { id: string; label: string; groupLabel: string }
+interface Role { id: string; label: string; groupLabel: string; goals: string; context: string; frustrations: string }
 interface Pain { id: string; label: string; allProducts: boolean; productIds: string[] }
 
 async function call<T = unknown>(method: string, path: string, body?: unknown) {
@@ -84,19 +84,30 @@ describe('demo roles and pains while Demos is off', () => {
 describe('demo roles', () => {
   let cisoId = ''
 
+  it('starts every install with the base library personas, approved and with a profile (v1.540.0)', async () => {
+    const { DEMO_BASE_PERSONAS } = await import('../../services/demos/basePersonas.js')
+    const list = (await call<Role[]>('GET', '/demo-roles')).json.data
+    expect(list.map((r) => r.label).sort()).toEqual(DEMO_BASE_PERSONAS.map((p) => p.label).sort())
+    for (const r of list) expect([r.goals, r.context, r.frustrations].every((t) => t.trim() !== '')).toBe(true)
+    expect((await testDb.select().from(schema.demoRoles)).every((r) => r.approvedAt !== null)).toBe(true)
+    // The rest of these tests start from an empty list.
+    await testDb.delete(schema.demoRoles)
+  })
+
   it('adds roles, trimmed, with an optional heading', async () => {
     const ciso = await call<Role>('POST', '/demo-roles', { label: '  CISO ', groupLabel: ' Security ' })
     expect(ciso.status).toBe(201)
     expect(ciso.json.data).toMatchObject({ label: 'CISO', groupLabel: 'Security' })
     cisoId = ciso.json.data.id
-    const buyer = await call<Role>('POST', '/demo-roles', { label: 'Procurement lead' })
-    expect(buyer.json.data.groupLabel).toBe('')
+    const buyer = await call<Role>('POST', '/demo-roles', { label: 'Procurement lead', goals: ' A fair price ' })
+    expect(buyer.json.data).toMatchObject({ groupLabel: '', goals: 'A fair price', context: '', frustrations: '' })
     expect((await call<Role[]>('GET', '/demo-roles')).json.data).toHaveLength(2)
   })
 
   it('refuses a blank, over-long or repeated role', async () => {
     expect((await call('POST', '/demo-roles', { label: '   ' })).json.error).toBe('errors.demos.role_invalid')
     expect((await call('POST', '/demo-roles', { label: 'x'.repeat(201) })).status).toBe(400)
+    expect((await call('POST', '/demo-roles', { label: 'Long', frustrations: 'x'.repeat(2001) })).status).toBe(400)
     const again = await call('POST', '/demo-roles', { label: 'ciso' })
     expect([again.status, again.json.error]).toEqual([409, 'errors.demos.role_duplicate'])
   })
@@ -104,6 +115,10 @@ describe('demo roles', () => {
   it('edits only the fields sent and keeps labels apart', async () => {
     const moved = await call<Role>('PATCH', `/demo-roles/${cisoId}`, { groupLabel: 'Leadership' })
     expect(moved.json.data).toMatchObject({ label: 'CISO', groupLabel: 'Leadership' })
+    // The persona profile (v1.540.0) is edited field by field too.
+    const profiled = await call<Role>('PATCH', `/demo-roles/${cisoId}`, { goals: 'Pass the audit', context: 'Reports to the board', frustrations: 'Vague answers' })
+    expect(profiled.json.data).toMatchObject({ label: 'CISO', groupLabel: 'Leadership', goals: 'Pass the audit', context: 'Reports to the board', frustrations: 'Vague answers' })
+    expect((await call<Role>('PATCH', `/demo-roles/${cisoId}`, { context: '' })).json.data).toMatchObject({ goals: 'Pass the audit', context: '', frustrations: 'Vague answers' })
     expect((await call('PATCH', `/demo-roles/${cisoId}`, { label: 'CISO' })).status).toBe(200)
     expect((await call('PATCH', `/demo-roles/${cisoId}`, { label: 'procurement LEAD' })).status).toBe(409)
     expect((await call('PATCH', `/demo-roles/${crypto.randomUUID()}`, { label: 'Nobody' })).status).toBe(404)

@@ -1,19 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertCircle, FolderOpen, Pencil, Plus, Save, Trash2, UsersRound, X } from 'lucide-react'
+import { AlertCircle, ChevronDown, ChevronRight, CircleDashed, FolderOpen, Pencil, Plus, Save, Trash2, UsersRound, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
 import { Button } from '../ui/button.js'
 import { Dialog } from '../ui/dialog.js'
 import { Input } from '../ui/input.js'
+import { Textarea } from '../ui/textarea.js'
 import { Spinner } from '../ui/spinner.js'
-import { DEMO_LABEL_MAX, DEMO_ROLES_MAX, DEMO_ROLE_GROUP_MAX, groupDemoRoles, type DemoRole } from '../../../shared/demoContent.js'
+import { DEMO_LABEL_MAX, DEMO_PERSONA_FIELDS, DEMO_PERSONA_TEXT_MAX, DEMO_ROLES_MAX, DEMO_ROLE_GROUP_MAX, groupDemoRoles, personaHasProfile, type DemoPersonaField, type DemoRole } from '../../../shared/demoContent.js'
 import { FieldLabel, FormSaveBar } from './FormSection.js'
 import { MUTED_PILL } from './demoContent/ProductContentShell.js'
+import { PersonaProfiles } from '../demos/PersonaProfiles.js'
 
-// Playbooks → Demo Content → Demo Roles (docs/demos.md, phase 2). The people who
-// can be on a demo call, listed under optional headings. A presenter ticks the
-// ones attending when planning a demo. Not tied to a product.
+// Playbooks → Demo Content → Demo Personas (docs/demos.md, phase 2; Demo Roles
+// before v1.540.0, so the API, table and i18n keys still say "roles"). The people
+// who can be on a demo call, listed under optional headings, each with a profile:
+// goals, context and frustrations. A presenter picks the ones attending when
+// planning a demo. Not tied to a product.
+
+const EMPTY_PROFILE: Record<DemoPersonaField, string> = { goals: '', context: '', frustrations: '' }
 
 export function DemoRolesConfig() {
   const { t } = useTranslation()
@@ -24,6 +30,9 @@ export function DemoRolesConfig() {
   const [editing, setEditing] = useState<'new' | DemoRole | null>(null)
   const [label, setLabel] = useState('')
   const [groupLabel, setGroupLabel] = useState('')
+  const [profile, setProfile] = useState<Record<DemoPersonaField, string>>(EMPTY_PROFILE)
+  // Personas whose profile is open in the list, by id.
+  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set())
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -45,6 +54,7 @@ export function DemoRolesConfig() {
   function open(item: 'new' | DemoRole, group = '') {
     setLabel(item === 'new' ? '' : item.label)
     setGroupLabel(item === 'new' ? group : item.groupLabel)
+    setProfile(item === 'new' ? EMPTY_PROFILE : { goals: item.goals, context: item.context, frustrations: item.frustrations })
     setFormError(null)
     setEditing(item)
   }
@@ -55,7 +65,7 @@ export function DemoRolesConfig() {
     if (!editing || !roles || missing.length > 0) return
     setSaving(true)
     setFormError(null)
-    const body = { label: label.trim(), groupLabel: groupLabel.trim() }
+    const body = { label: label.trim(), groupLabel: groupLabel.trim(), goals: profile.goals.trim(), context: profile.context.trim(), frustrations: profile.frustrations.trim() }
     const res = editing === 'new'
       ? await api.post<DemoRole>('/api/playbooks/demo-roles', body)
       : await api.patch<DemoRole>(`/api/playbooks/demo-roles/${editing.id}`, body)
@@ -86,9 +96,28 @@ export function DemoRolesConfig() {
     setRoles(roles.map((x) => (x.id === item.id ? { ...x, approval: result } : x)))
   }
 
-  const roleRow = (item: DemoRole, showGroup = false) => (
-    <li key={item.id} className="flex flex-wrap items-center gap-2 px-3 py-1.5">
-      <span className="min-w-0 flex-1 truncate text-sm text-gray-900 dark:text-gray-100">{item.label}</span>
+  const toggleOpen = (id: string) => setOpenIds((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next })
+
+  const roleRow = (item: DemoRole, showGroup = false) => {
+    const hasProfile = personaHasProfile(item)
+    const isOpen = hasProfile && openIds.has(item.id)
+    const toggleLabel = t(isOpen ? 'admin.demo_roles.hide_profile' : 'admin.demo_roles.show_profile', { label: item.label })
+    return (
+    <li key={item.id} className="px-3 py-1.5">
+     <div className="flex flex-wrap items-center gap-2">
+      {hasProfile ? (
+        <button type="button" onClick={() => toggleOpen(item.id)} aria-expanded={isOpen} title={toggleLabel} aria-label={toggleLabel}
+          className="flex min-w-0 flex-1 items-center gap-1 text-left text-sm text-gray-900 hover:text-indigo-700 dark:text-gray-100 dark:hover:text-indigo-300">
+          {isOpen ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-400" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-400" />}
+          <span className="truncate">{item.label}</span>
+        </button>
+      ) : (
+        <span className="flex min-w-0 flex-1 items-center gap-1 text-sm text-gray-900 dark:text-gray-100">
+          <span className="w-3.5 shrink-0" />
+          <span className="truncate">{item.label}</span>
+          <span className={MUTED_PILL}><CircleDashed className="h-3 w-3" />{t('admin.demo_roles.no_profile')}</span>
+        </span>
+      )}
       {showGroup && item.groupLabel && <span className={MUTED_PILL}><FolderOpen className="h-3 w-3" />{item.groupLabel}</span>}
       <ApprovalPills item={item} />
       {busyId === item.id && <Spinner className="h-3.5 w-3.5" />}
@@ -103,8 +132,11 @@ export function DemoRolesConfig() {
           <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
         </Button>
       )}
+     </div>
+      {isOpen && <PersonaProfiles personas={[item]} showLabel={false} className="mb-1 mt-1.5 lg:grid-cols-1" />}
     </li>
-  )
+    )
+  }
 
   const header = (
     <>
@@ -177,7 +209,7 @@ export function DemoRolesConfig() {
         onClose={() => { if (!saving) setEditing(null) }}
         title={editing === 'new' ? t('admin.demo_roles.add_title') : t('admin.demo_roles.edit_title')}
         titleIcon={UsersRound}
-        className="max-w-lg"
+        className="max-w-2xl"
       >
         <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void save() }}>
           <div className="flex flex-col gap-1">
@@ -192,6 +224,16 @@ export function DemoRolesConfig() {
             </datalist>
             <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.demo_roles.field_group_hint')}</p>
           </div>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{t('admin.demo_roles.profile_hint')}</p>
+          {DEMO_PERSONA_FIELDS.map((f) => (
+            <div key={f} className="flex flex-col gap-1">
+              <FieldLabel optional htmlFor={`demo-role-${f}`}>{t(`admin.demo_roles.field_${f}`)}</FieldLabel>
+              <Textarea id={`demo-role-${f}`} rows={3} value={profile[f]} maxLength={DEMO_PERSONA_TEXT_MAX}
+                onChange={(e) => { const v = e.target.value; setProfile((p) => ({ ...p, [f]: v })) }}
+                placeholder={t(`admin.demo_roles.field_${f}_placeholder`)} />
+              <p className="text-[11px] text-gray-500 dark:text-gray-400">{t(`admin.demo_roles.field_${f}_hint`)}</p>
+            </div>
+          ))}
 
           {formError && (
             <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">

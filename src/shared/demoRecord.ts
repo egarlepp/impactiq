@@ -345,6 +345,8 @@ export interface DemoDetail extends DemoSummary {
   competitors: DemoCompetitorCard[]
   /** My Notes notes attached as prep material, in the order attached. Private ones only for their author and App Admins. */
   attachedNotes: DemoNoteRef[]
+  /** The profiles of the approved Demo Personas the demo lists (v1.540.0), in its order; personas with no profile are left out. */
+  personas: DemoRole[]
   /** Each product's closing question, for products that have one. */
   closingQuestions: { productId: string; productName: string; question: string }[]
   /** The activity the demo was planned from, for readers who may see that activity's team. */
