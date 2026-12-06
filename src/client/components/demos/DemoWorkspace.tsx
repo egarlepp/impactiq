@@ -86,6 +86,8 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
     return () => { cancelled = true }
   }, [listScope])
 
+  // Bumped after a demo whose activity was deleted is linked to another, so its activity card is read again.
+  const [detailReads, setDetailReads] = useState(0)
   useEffect(() => {
     setDemo(null)
     setDemoError(null)
@@ -97,7 +99,7 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
       else setDemoError(res.error ?? 'errors.network')
     })
     return () => { cancelled = true }
-  }, [selectedId])
+  }, [selectedId, detailReads])
 
   useEffect(() => {
     if (!selectedId || tab !== 'history') return
@@ -148,6 +150,7 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
   }
 
   const onRailSaved = (saved: DemoSummary) => { onSaved(saved); setRailSaves((n) => n + 1) }
+  const onActivityLinked = (saved: DemoSummary) => { onSaved(saved); setDetailReads((n) => n + 1) }
 
   async function remove() {
     if (!demo || !window.confirm(t('demos.sheet.delete_confirm', { title: demo.title }))) return
@@ -272,7 +275,7 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
           {tab === 'coaching' && <DemoCoachingTab demo={demo} />}
           {tab === 'notes' && <DemoNotesTab demo={demo} />}
         </div>
-        <div className="xl:hidden"><DemoContextRail demo={demo} onReview={() => setTab('review')} onSaved={onRailSaved} /></div>
+        <div className="xl:hidden"><DemoContextRail demo={demo} onReview={() => setTab('review')} onSaved={onRailSaved} onActivityLinked={onActivityLinked} /></div>
       </div>
     )
   }
@@ -299,7 +302,7 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
           <div className="grid gap-3 md:min-h-0 md:flex-1 md:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_280px] print:block!">
             <aside className="pr-1 md:min-h-0 md:overflow-y-auto print:hidden">{list}</aside>
             <main className="pr-1 md:min-h-0 md:overflow-y-auto print:overflow-visible! print:pr-0">{middle}</main>
-            {demo && !demoError && <aside className="hidden pr-1 xl:block xl:min-h-0 xl:overflow-y-auto print:hidden!"><DemoContextRail demo={demo} onReview={() => setTab('review')} onSaved={onRailSaved} /></aside>}
+            {demo && !demoError && <aside className="hidden pr-1 xl:block xl:min-h-0 xl:overflow-y-auto print:hidden!"><DemoContextRail demo={demo} onReview={() => setTab('review')} onSaved={onRailSaved} onActivityLinked={onActivityLinked} /></aside>}
           </div>
         )}
     </div>

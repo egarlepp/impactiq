@@ -27,6 +27,7 @@ import { PlanCard, PlanPhase, PlanToolbar, THEME_TEXT, usePlanOpen, type PlanSte
 import { PHASE_ICON, PLAN_PHASES, PLAN_STEP_ORDER, PlanStepper, phaseOf } from './plan/PlanStepper.js'
 import { PlanDealBar, type PlanDealInfo } from './plan/PlanDealBar.js'
 import { PlanActivityPanel } from './plan/PlanActivityPanel.js'
+import { DeletedActivityCard } from './DeletedActivityCard.js'
 import { PlanActivityEdit } from './plan/PlanActivityEdit.js'
 import { PlanTimeline } from './plan/PlanTimeline.js'
 import { PlanFocus, PlanReady } from './plan/PlanFocus.js'
@@ -118,6 +119,8 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   const details = activity?.details ?? null
   const initialDetails = activityProp?.details ?? null
   const [editingActivity, setEditingActivity] = useState(false)
+  // v1.542.0: the activity this demo was planned from was deleted; the owner can link another here.
+  const [deletedActivity, setDeletedActivity] = useState(demo?.deletedActivity ?? null)
   const fromActivity = !!activity || !!demo?.activityId
   // Opened from a meeting suggested on the Activities page: what its card showed.
   const meetingContext = isNew && !activity ? fromMeeting?.context ?? null : null
@@ -412,7 +415,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
     ? { companyName: details?.companyName ?? null, recordType: actCrm.type, recordName: actCrm.name, salesStage: actCrm.salesStage, forecastCategory: actCrm.forecastCategory, amount: actCrm.amount, closeDate: actCrm.closeDate, source: 'activity' }
     : crmLink
       ? { companyName: demoCompanyName(crmLink), recordType: crmLink.type, recordName: crmLink.name, salesStage: crmLink.salesStage, forecastCategory: crmLink.forecastCategory, amount: crmLink.amount, closeDate: crmLink.closeDate, source: 'demo' }
-      : !details && demo?.crm?.whatName
+      : demo?.crm?.whatName
         ? { companyName: demo.crm.accountName, recordType: demo.crm.whatType, recordName: demo.crm.whatName, salesStage: demo.crm.salesStage, forecastCategory: demo.crm.forecastCategory, amount: demo.crm.amount, closeDate: demo.crm.closeDate, source: demo.crm.source }
         : null
 
@@ -571,7 +574,20 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
             />
           )}
           {meetingDetails && fromMeeting && <PlanActivityPanel kind="meeting" title={fromMeeting.title ?? t('demos.meeting.private')} details={meetingDetails} />}
-          {!details && !meetingDetails && !demo?.activityId && (
+          {deletedActivity && demo && !activity && (
+            <DeletedActivityCard
+              demoId={demo.id}
+              deleted={deletedActivity}
+              isOwner
+              onLinked={(saved) => {
+                if (!saved.activityId) return
+                void api.get<DemoActivityLink>(`/api/demos/activity/${encodeURIComponent(saved.activityId)}`).then((res) => {
+                  if (res.data) { setActivity(res.data); setDeletedActivity(null) }
+                })
+              }}
+            />
+          )}
+          {!details && !meetingDetails && !demo?.activityId && !deletedActivity && (
             <section className={cn(CARD, 'flex flex-col gap-1.5')}>
               <p className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100"><MousePointerClick className={cn('h-4 w-4 shrink-0', THEME_TEXT)} />{t('demos.plan_page.blank_title')}</p>
               <p className="text-xs text-gray-500 dark:text-gray-400">{t('demos.plan_page.blank_body')}</p>

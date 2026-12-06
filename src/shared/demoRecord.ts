@@ -50,6 +50,8 @@ export const DEMO_NOTE_CHOICES_MAX = 200
 export const DEMO_NOTE_SNIPPET_MAX = 240
 /** The most demos one list request returns. */
 export const DEMO_LIST_MAX = 200
+/** The most activities offered when linking a demo whose activity was deleted (v1.542.0). */
+export const DEMO_ACTIVITY_CANDIDATES_MAX = 50
 
 export interface DemoProductRef {
   id: string
@@ -113,6 +115,8 @@ export interface DemoSummary {
   crm: DemoCrmContext | null
   /** The CRM record picked on Plan a Demo for a demo with no activity, with its id. Owner only; null otherwise. */
   crmLink: DemoCrmLink | null
+  /** The activity the demo was planned from was deleted and no other is linked yet (v1.542.0); null otherwise. */
+  deletedActivity: DemoDeletedActivity | null
   /** Quick discovery: question id → the answer picked (src/shared/demoPlanPage.ts). */
   discoveryAnswers: Record<string, string>
   /** Unapproved questions the owner added to this demo's Quick discovery (ids). */
@@ -171,6 +175,31 @@ export interface DemoProjectRef {
   type: string | null
   startDate: string | null
   endDate: string | null
+}
+
+/**
+ * A demo's deleted activity (v1.542.0). The demo keeps the activity's Account and Opportunity as its own record.
+ * The title goes only to the owner and is null for a private meeting.
+ */
+export interface DemoDeletedActivity {
+  title: string | null
+  start: string | null
+  deletedAt: string
+}
+
+/** One of the owner's activities that a demo with a deleted activity can be linked to (v1.542.0). */
+export interface DemoActivityCandidate {
+  id: string
+  /** Null for a private meeting. */
+  title: string | null
+  start: string
+  typeName: string | null
+  typeColor: string | null
+  status: 'draft' | 'submitted'
+  crmName: string | null
+  accountName: string | null
+  /** On the same Opportunity (or Account) the demo keeps. */
+  sameRecord: boolean
 }
 
 /** The activity a demo was planned from. A private meeting's name is never sent. */

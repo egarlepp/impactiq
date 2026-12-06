@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.542.0',
+    date: '2026-12-06',
+    highlights: [
+      { category: 'improvement', text: 'Demos: when the activity a demo was planned from is deleted, the demo keeps its Opportunity and Account and says which activity was deleted' },
+      { category: 'feature', text: 'Demos: Link an activity picks another of your activities for that demo, those on the same Opportunity first' },
+    ],
+  },
+  {
     version: '1.541.0',
     date: '2026-12-06',
     highlights: [
