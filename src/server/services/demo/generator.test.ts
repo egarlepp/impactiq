@@ -7,6 +7,7 @@ import type { TestDb } from '../../db/testDb.js'
 import { SCRIPTS } from './gongFixtures.js'
 import { DEMO_CUSTOM_SECTIONS } from './profileFixtures.js'
 import * as content from './demoContentFixtures.js'
+import * as library from './scriptLibraryFixtures.js'
 import { DEMO_STEP_DO_ACTION_MAX, DEMO_STEP_KEY_POINT_MAX, DEMO_STEP_MAX_MINUTES, DEMO_STEP_TITLE_MAX } from '../../../shared/demoSteps.js'
 import { COMPETITOR_POINTS_MAX, DEMO_QUESTION_MAX, RESCUE_KEYWORDS_MAX, cleanRescueKeywords, discoveryOptionsProblem } from '../../../shared/demoContent.js'
 import { PRODUCT_RESONATED_ITEM_MAX, PRODUCT_TAGLINE_MAX } from '../../../shared/demos.js'
@@ -463,6 +464,20 @@ describe('demo data', () => {
     const outcomes = await testDb.select().from(schema.demoOutcomes)
     expect(outcomes).toHaveLength(content.DEMO_OUTCOME_FIXTURES.length + 1)
     expect(outcomes.filter((o) => o.approvedAt === null).map((o) => o.label)).toEqual([content.DEMO_USER_CREATED_OUTCOME.label])
+    // Script libraries (v1.543.0): the samples plus one unapproved item a contributor added on each page.
+    const openQuestions = await testDb.select().from(schema.demoOpenQuestions)
+    expect(openQuestions).toHaveLength(library.DEMO_OPEN_QUESTION_FIXTURES.length + 1)
+    expect(openQuestions.filter((q) => q.approvedAt === null).map((q) => q.question)).toEqual([library.DEMO_USER_CREATED_OPEN_QUESTION.question])
+    const values = await testDb.select().from(schema.demoValueStatements)
+    expect(values).toHaveLength(library.DEMO_VALUE_STATEMENT_FIXTURES.length + 1)
+    expect(values.filter((v) => v.approvedAt === null).map((v) => v.statement)).toEqual([library.DEMO_USER_CREATED_VALUE_STATEMENT.statement])
+    // Every tie the fixtures name was found: pains and added outcomes by their wording, built-in outcomes by key.
+    const ties = await testDb.select().from(schema.demoValueStatementLinks)
+    const wanted = library.DEMO_VALUE_STATEMENT_FIXTURES.reduce((n, v) => n + v.pains.length + v.outcomes.length + (v.addedOutcomes?.length ?? 0), 0)
+    expect(ties).toHaveLength(wanted)
+    const stories = await testDb.select().from(schema.demoStories)
+    expect(stories).toHaveLength(library.DEMO_STORY_FIXTURES.length + 1)
+    expect(stories.filter((x) => x.approvedAt === null).map((x) => x.title)).toEqual([library.DEMO_USER_CREATED_STORY.title])
     const painLinks = await testDb.select().from(schema.demoPainProducts)
     expect(painLinks.every((l) => publishedIds.has(l.productId))).toBe(true)
     // Every pain and answer is for every product or has at least one product.
@@ -538,6 +553,9 @@ describe('demo data', () => {
     expect((await testDb.select().from(schema.demoRoles)).map((r) => r.id)).toEqual([ownRole!.id])
     expect((await testDb.select().from(schema.demoPains)).map((p) => p.id)).toEqual([ownPain!.id])
     expect(await testDb.select().from(schema.demoOutcomes)).toHaveLength(0)
+    expect(await testDb.select().from(schema.demoOpenQuestions)).toHaveLength(0)
+    expect(await testDb.select().from(schema.demoValueStatements)).toHaveLength(0)
+    expect(await testDb.select().from(schema.demoStories)).toHaveLength(0)
     await testDb.delete(schema.demoRoles)
     await testDb.delete(schema.demoPains)
   })

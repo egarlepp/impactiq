@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { Router, type NextFunction, type Request, type Response } from 'express'
 import { z } from 'zod'
-import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, notInArray, or, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { activities, activityNotes, activityProducts, demoCompetitorCards, demoDiscoveryQuestions, demoNotes, demoObjections, demoOutcomeProducts, demoOutcomes, demoPainProducts, demoPains, demoProducts, demoRoles, demoSteps, demos, outlookEvents, productTeams, products, teamActivityTypes, users } from '../../../drizzle/schema.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
@@ -15,8 +15,8 @@ import { customOutcomesFor } from '../services/demos/customOutcomes.js'
 import type { DemoStep } from '../../shared/demoSteps.js'
 import {
   cleanDemoRoles, cleanExpectedOutcomes, DEMO_ATTACHED_NOTES_MAX, DEMO_LIST_MAX, DEMO_NOTE_CHOICES_MAX, DEMO_NOTE_SNIPPET_MAX, DEMO_NOTES_MAX, DEMO_OUTCOME_OTHER_MAX, DEMO_ROLES_PER_DEMO_MAX,
-  DEMO_HISTORY_MAX, DEMO_TITLE_MAX, EXPECTED_OUTCOME_KEYS,
-  type DemoActivityLink, type DemoActivityRef, type DemoDetail, type DemoHistory, type DemoHistoryGroup, type DemoNoteRef, type DemoPipeline, type DemoPlanningOptions, type DemoProductRef, type DemoProjectRef, type DemoSummary,
+  DEMO_ACTIVITY_CANDIDATES_MAX, DEMO_HISTORY_MAX, DEMO_TITLE_MAX, EXPECTED_OUTCOME_KEYS,
+  type DemoActivityCandidate, type DemoActivityLink, type DemoActivityRef, type DemoDetail, type DemoHistory, type DemoHistoryGroup, type DemoNoteRef, type DemoPipeline, type DemoPlanningOptions, type DemoProductRef, type DemoProjectRef, type DemoSummary,
 } from '../../shared/demoRecord.js'
 import {
   cleanFollowUps, DEMO_FOLLOW_UP_TEXT_MAX, DEMO_FOLLOW_UPS_MAX, DEMO_NEXT_STEP_MAX, DEMO_OUTCOME_KEYS, DEMO_OUTCOME_SUMMARY_MAX, isDemoOutcomeKey,
@@ -254,9 +254,12 @@ function crmColumns(link: DemoCrmLink | null) {
   }
 }
 
-/** The CRM record picked on the form for a demo with no activity, read back from its columns. */
+/**
+ * The CRM record kept on the demo, read back from its columns: picked on the form for a demo with no activity, or
+ * kept from a deleted activity (v1.542.0). A linked activity with its own record wins over it.
+ */
 function crmLinkOf(r: DemoRow): DemoCrmLink | null {
-  if (r.activityId || !r.crmWhatId || !r.crmWhatName || !isDemoCrmType(r.crmWhatType)) return null
+  if (!r.crmWhatId || !r.crmWhatName || !isDemoCrmType(r.crmWhatType)) return null
   const amount = r.crmAmount === null ? null : Number(r.crmAmount)
   return {
     type: r.crmWhatType, id: r.crmWhatId, name: r.crmWhatName, accountName: r.crmAccountName,
@@ -326,8 +329,7 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     subtypeName: a?.subtypeName ?? r.subtypeName,
     subtypeFromActivity: !!a?.subtypeName,
     effortHours: a ? Number(a.effortHours) : null,
-    crm: a
-      ? (a.whatName || a.accountName
+    crm: a && (a.whatName || a.accountName)
         ? {
           whatType: a.whatType, whatName: a.whatName, accountName: a.accountName, repName: onOpp ? a.repName : null,
           salesStage: onOpp ? a.salesStage : null, forecastCategory: onOpp ? a.forecastCategory : null,
@@ -335,15 +337,17 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
           closeDate: onOpp ? (a.closeDate ?? a.formCloseDate)?.slice(0, 10) ?? null : null,
           source: 'activity' as const,
         }
-        : null)
       : picked
         ? {
           whatType: picked.type, whatName: picked.name, accountName: demoCompanyName(picked), repName: picked.type === 'Opportunity' ? picked.ownerName : null,
           salesStage: picked.salesStage, forecastCategory: picked.forecastCategory, amount: picked.amount, closeDate: picked.closeDate, source: 'demo' as const,
         }
         : null,
-    // The record's id goes only to the owner, whose form keeps it.
-    crmLink: r.userId === callerId ? picked : null,
+    // The record's id goes only to the owner, whose form keeps it (on a demo with no activity).
+    crmLink: r.userId === callerId && !r.activityId ? picked : null,
+    deletedActivity: !r.activityId && r.activityDeletedAt
+      ? { title: r.userId === callerId ? r.deletedActivityTitle : null, start: r.deletedActivityStart ? r.deletedActivityStart.toISOString() : null, deletedAt: r.activityDeletedAt.toISOString() }
+      : null,
     discoveryAnswers: cleanDiscoveryAnswers(r.discoveryAnswers),
     discoveryAdded: cleanDiscoveryAdded(r.discoveryAdded),
     discoveryQuestions: r.discoveryQuestions ?? {},
@@ -987,6 +991,68 @@ demosRouter.get('/:id', async (req, res) => {
     }),
   }
   res.json({ data, error: null, meta: {} })
+})
+
+// GET /api/demos/:id/activity-candidates — the owner's activities a demo whose activity was deleted can be
+// linked to (v1.542.0): in the demo's team, not deleted, with no demo of their own. Those on the record the demo
+// keeps come first, then the nearest to the demo's time.
+demosRouter.get('/:id/activity-candidates', async (req, res) => {
+  const row = await readableDemo(req, res)
+  if (!row) return
+  if (row.userId !== req.user!.id) { res.status(403).json(forbidden); return }
+  if (row.activityId) { res.json({ data: [] as DemoActivityCandidate[], error: null, meta: {} }); return }
+  const taken = db.select({ id: demos.activityId }).from(demos).where(isNotNull(demos.activityId))
+  const around = row.scheduledStart ?? row.deletedActivityStart ?? new Date()
+  const found = await db.select({
+    id: activities.id, title: activities.title, isPrivateMeeting: activities.isPrivateMeeting, start: activities.startDatetime, status: activities.status,
+    whatId: activities.crmWhatId, whatName: activities.crmWhatName, accountName: activities.crmAccountName,
+    typeName: teamActivityTypes.name, typeColor: teamActivityTypes.color,
+  }).from(activities)
+    .leftJoin(teamActivityTypes, eq(teamActivityTypes.id, activities.activityTypeId))
+    .where(and(
+      eq(activities.userId, row.userId), eq(activities.teamId, row.teamId), eq(activities.isArchived, false),
+      notInArray(activities.id, taken),
+    ))
+    .orderBy(sql`(${activities.crmWhatId} IS NOT NULL AND ${activities.crmWhatId} = ${row.crmWhatId ?? ''}) DESC`, sql`abs(extract(epoch from (${activities.startDatetime} - ${around.toISOString()}::timestamptz)))`)
+    .limit(DEMO_ACTIVITY_CANDIDATES_MAX)
+  const data: DemoActivityCandidate[] = found.map((f) => ({
+    id: f.id, title: f.isPrivateMeeting ? null : f.title, start: f.start.toISOString(), status: f.status,
+    typeName: f.typeName, typeColor: f.typeColor, crmName: f.whatName, accountName: f.accountName,
+    sameRecord: !!row.crmWhatId && f.whatId === row.crmWhatId,
+  }))
+  res.json({ data, error: null, meta: {} })
+})
+
+// PUT /api/demos/:id/activity { activityId } — the owner links a demo whose activity was deleted to another of
+// their activities (v1.542.0). The demo takes the activity's time; its kept record stays as the fallback when the
+// new activity has no record of its own.
+demosRouter.put('/:id/activity', async (req, res) => {
+  const row = await readableDemo(req, res)
+  if (!row) return
+  if (row.userId !== req.user!.id) { res.status(403).json(forbidden); return }
+  if (row.activityId) { res.status(409).json({ data: null, error: 'errors.demos.demo_has_activity', meta: {} }); return }
+  const parsed = z.object({ activityId: uuid }).safeParse(req.body)
+  if (!parsed.success) { res.status(400).json(invalid); return }
+  const [activity] = await db.select({
+    userId: activities.userId, teamId: activities.teamId, isArchived: activities.isArchived, whatId: activities.crmWhatId,
+    start: activities.startDatetime, end: activities.endDatetime,
+  }).from(activities).where(eq(activities.id, parsed.data.activityId)).limit(1)
+  if (!activity || activity.userId !== row.userId || activity.teamId !== row.teamId || activity.isArchived) { res.status(400).json(activityUnavailable); return }
+  const [existing] = await db.select({ id: demos.id }).from(demos).where(eq(demos.activityId, parsed.data.activityId)).limit(1)
+  if (existing) { res.status(409).json({ data: null, error: 'errors.demos.activity_has_demo', meta: { demoId: existing.id } }); return }
+  const [saved] = await db.update(demos).set({
+    activityId: parsed.data.activityId,
+    // The activity's own record wins from now on; the kept one stays only when it has none.
+    ...(activity.whatId ? crmColumns(null) : {}),
+    deletedActivityTitle: null, deletedActivityStart: null, activityDeletedAt: null,
+    // A calendar block ImpactIQ made stays where it is; the demo is on the activity's meeting now.
+    ...(row.outlookBlock ? {} : { outlookEventId: null }),
+    scheduledStart: activity.start,
+    meetingMinutes: meetingMinutesBetween(activity.start, activity.end),
+    updatedAt: new Date(),
+  }).where(eq(demos.id, row.id)).returning()
+  const [summary] = await summarize([saved!], req.user!.id)
+  res.json({ data: summary, error: null, meta: {} })
 })
 
 // PATCH /api/demos/:id — the owner changes a demo that has not been run yet.

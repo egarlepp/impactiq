@@ -2025,6 +2025,76 @@ export const demoOutcomeProducts = pgTable('demo_outcome_products', {
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
 }, (t) => [primaryKey({ columns: [t.outcomeId, t.productId] }), index('demo_outcome_products_product_idx').on(t.productId)])
 
+// Script libraries (v1.543.0, src/shared/demoScriptLibrary.ts): Open-Ended
+// Questions to ask while showing something, Value Statements (business or
+// technology, tied to pains and outcomes) and Stories. Written once in
+// Playbooks and picked by a Use Case later. Scoped and approved like pains.
+export const demoOpenQuestions = pgTable('demo_open_questions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  question: text('question').notNull(),
+  groupLabel: text('group_label').notNull().default(''),
+  allProducts: boolean('all_products').notNull().default(true),
+  createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }).defaultNow(),
+  approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+export const demoOpenQuestionProducts = pgTable('demo_open_question_products', {
+  questionId: uuid('question_id').notNull().references(() => demoOpenQuestions.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+}, (t) => [primaryKey({ columns: [t.questionId, t.productId] }), index('demo_open_question_products_product_idx').on(t.productId)])
+
+export const demoValueStatements = pgTable('demo_value_statements', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  statement: text('statement').notNull(),
+  kind: text('kind').notNull().default('business'),
+  allProducts: boolean('all_products').notNull().default(true),
+  createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }).defaultNow(),
+  approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+export const demoValueStatementProducts = pgTable('demo_value_statement_products', {
+  valueId: uuid('value_id').notNull().references(() => demoValueStatements.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+}, (t) => [primaryKey({ columns: [t.valueId, t.productId] }), index('demo_value_statement_products_product_idx').on(t.productId)])
+
+// What a value statement is tied to: one row per pain, added outcome or built-in outcome key.
+export const demoValueStatementLinks = pgTable('demo_value_statement_links', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  valueId: uuid('value_id').notNull().references(() => demoValueStatements.id, { onDelete: 'cascade' }),
+  painId: uuid('pain_id').references(() => demoPains.id, { onDelete: 'cascade' }),
+  outcomeId: uuid('outcome_id').references(() => demoOutcomes.id, { onDelete: 'cascade' }),
+  outcomeKey: text('outcome_key'),
+}, (t) => [index('demo_value_statement_links_value_idx').on(t.valueId)])
+
+export const demoStories = pgTable('demo_stories', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  title: text('title').notNull(),
+  customerProfile: text('customer_profile').notNull().default(''),
+  situation: text('situation').notNull().default(''),
+  approach: text('approach').notNull().default(''),
+  result: text('result').notNull().default(''),
+  allProducts: boolean('all_products').notNull().default(true),
+  createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }).defaultNow(),
+  approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+export const demoStoryProducts = pgTable('demo_story_products', {
+  storyId: uuid('story_id').notNull().references(() => demoStories.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+}, (t) => [primaryKey({ columns: [t.storyId, t.productId] }), index('demo_story_products_product_idx').on(t.productId)])
+
 // Documentation Sources (v1.508.0, src/shared/docSources.ts): a GitHub
 // repository of product documentation copied into doc_pages and cut into
 // searchable sections (doc_chunks). Scoped like Rescue Me answers: every
@@ -2167,6 +2237,11 @@ export const demos = pgTable('demos', {
   crmAmount: decimal('crm_amount', { precision: 14, scale: 2 }),
   crmCloseDate: date('crm_close_date'),
   crmOwnerName: text('crm_owner_name'),
+  // v1.542.0 (services/demos/detachActivity.ts): the activity the demo was planned from was deleted. The demo
+  // keeps that activity's record above, its title (null for a private meeting) and start, until the owner links another.
+  deletedActivityTitle: text('deleted_activity_title'),
+  deletedActivityStart: timestamp('deleted_activity_start', { withTimezone: true }),
+  activityDeletedAt: timestamp('activity_deleted_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })

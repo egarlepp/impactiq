@@ -103,6 +103,17 @@ the `playbooks` page key instead of App Admin. Every route uses `requireDemosEna
   answers are stored by question id. **Add Starter Questions** on the All products list posts the validation bank
   (24 open questions in 8 headings, text from the locale files in the clicker's language) to
   `POST /api/playbooks/demo-discovery-questions/starter`, which adds only the ones not there yet.
+- **Script libraries (v1.543.0, migration 0222).** Three lists under Playbooks → Build The Script that a demo script
+  draws on, each scoped like a pain (every product, or the products it names) and under the approval rule:
+  **Open-Ended Questions** (`demo_open_questions`: the question and an optional heading; asked while showing
+  something, not the same list as open Discovery Questions, which validate after), **Value Statements**
+  (`demo_value_statements`: the statement and its `kind`, `business` or `technology`; `demo_value_statement_links`
+  ties it to pains, added outcomes and built-in outcome keys, and a deleted pain or outcome takes its tie with it) and
+  **Stories** (`demo_stories`: title, who the customer is without naming them, situation, what they did, result; a
+  story needs its title and a situation or a result). Add Starter Questions on Open-Ended Questions adds seven
+  questions under three headings for every product, from the locale files, skipping any already there. The Demo
+  Library lists the approved items of each product and searches them. Use Cases (next) pick from these lists; until
+  then nothing on Plan a Demo, the run sheet or the presenter view reads them.
 - **Routes** (`routes/playbooks/demoDiscovery.ts`, `routes/playbooks/demoObjections.ts`): the same six as Demo Steps under
   `/api/playbooks/demo-discovery-questions` and `/api/playbooks/demo-objections`. Audited `demo_discovery.*` and
   `demo_objection.*` (deletes are destructive). At most 100 of each per product (`errors.demos.content_limit`).
@@ -1024,6 +1035,13 @@ from `components/demos/plan/`:
   Partners are `demos.partner_people` (migration 0214, same shape as `internal_people`) and go on the activity flagged
   `addedInImpactIQ`, like our side, so they are never invited or emailed.
 - **Editing the activity** (v1.539): the pencil at the top right of the activity card opens the activity's own edit drawer (`PlanActivityEdit`, the Activities page's `ActivityForm`) over Plan a Demo, so the plan stays on screen. A save reads the card again (`GET /api/demos/activity/:id`); what was typed on the form is kept. A suggested meeting has no pencil (it is not an activity yet).
+- **A deleted activity** (v1.542): deleting the activity a demo was planned from (its Delete, or Delete on the Outlook
+  deleted queue) runs `detachDemosFromActivities()` first. The demo copies the activity's record into its `crm_*` snapshot,
+  keeps `deleted_activity_title` (null for a private meeting), `deleted_activity_start` and `activity_deleted_at`, and is
+  unlinked. `DeletedActivityCard` shows it on Plan a Demo and the demo page (title to the owner only) with **Link an
+  activity**: `GET /api/demos/:id/activity-candidates` (the owner's unarchived activities in the team with no demo, same
+  record first) and `PUT /api/demos/:id/activity`. The new activity's record wins; when it has none the demo keeps its
+  snapshot. Projects and History read only the linked activity, so they are empty until one is linked.
 - **Presenters** is step 4, in Audience after Who is on the call (v1.537.2; it was step 6 of Shape The Demo in v1.534). `demos.presenters` is null until changed: the owner presents
   every product. Once changed it is `{ productId, kind: owner | internal | partner, name }[]`, cleaned on the server
   against the demo's products and people (`cleanPresenters()`); read it through `effectivePresenters()`. The owner starts

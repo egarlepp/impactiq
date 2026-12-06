@@ -21,6 +21,7 @@ import type { StepRole } from '../../../shared/demoPlan.js'
 import type { DemoDoStep } from '../../../shared/demoSteps.js'
 import type { CompetitorPoint, DiscoveryOption } from '../../../shared/demoContent.js'
 import { removeDemoDocSources, seedDemoDocSources } from './docSourceFixtures.js'
+import { removeScriptLibraries, seedScriptLibraries } from './scriptLibraryFixtures.js'
 
 // Sample Demos content (v1.490.0): four of the demo products get a full demo
 // (product fields, steps, discovery questions, objections, competitor cards),
@@ -45,6 +46,10 @@ interface DemoContentSeed {
   /** v1.541.0: the All products discovery questions and objections (no product to go with). */
   questionIds?: string[]
   objectionIds?: string[]
+  /** v1.543.0: the script libraries (scriptLibraryFixtures.ts). */
+  openQuestionIds?: string[]
+  valueStatementIds?: string[]
+  storyIds?: string[]
 }
 
 interface StepFixture {
@@ -822,7 +827,7 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
     return out.length === names.length ? out : null
   }
   const key = (s: string) => s.trim().toLowerCase()
-  const seed: Required<DemoContentSeed> = { roleIds: [], painIds: [], outcomeIds: [], rescueIds: [], questionIds: [], objectionIds: [] }
+  const seed: Required<DemoContentSeed> = { roleIds: [], painIds: [], outcomeIds: [], rescueIds: [], questionIds: [], objectionIds: [], openQuestionIds: [], valueStatementIds: [], storyIds: [] }
 
   // All products content (v1.541.0): added after what is already there, never twice.
   const allQuestions = await db.select({ question: demoDiscoveryQuestions.question }).from(demoDiscoveryQuestions).where(isNull(demoDiscoveryQuestions.productId))
@@ -931,6 +936,9 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
     }
   }
 
+  // Open-Ended Questions, Value Statements and Stories (v1.543.0), after the pains and outcomes they are tied to.
+  Object.assign(seed, await seedScriptLibraries({ adminUserId, productIdByName, scope, contributorId: author(2) }))
+
   counts.roles = seed.roleIds.length
   counts.pains = seed.painIds.length
   counts.rescueAnswers = seed.rescueIds.length
@@ -958,6 +966,7 @@ export async function removeDemoContent(): Promise<void> {
   if (painIds.length > 0) await db.delete(demoPains).where(inArray(demoPains.id, painIds))
   if (outcomeIds.length > 0) await db.delete(demoOutcomes).where(inArray(demoOutcomes.id, outcomeIds))
   if (rescueIds.length > 0) await db.delete(demoRescueAnswers).where(inArray(demoRescueAnswers.id, rescueIds))
+  await removeScriptLibraries(seed)
   // The All products questions and objections the seed added; what is left is renumbered.
   const questionIds = ids(seed.questionIds)
   const objectionIds = ids(seed.objectionIds)
