@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { CalendarClock, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, ListChecks, MonitorPlay, Presentation } from 'lucide-react'
 import { cn } from '../../lib/utils.js'
-import { groupDemosByDate, groupDemosByStatus, type DemoQuarterConfig } from '../../../shared/demoBoard.js'
+import { demoCardIsDone, demoCardStatus, groupDemosByDate, groupDemosByStatus, type DemoQuarterConfig } from '../../../shared/demoBoard.js'
 import type { DemoSummary } from '../../../shared/demoRecord.js'
-import { DemoStatusPill, DemoTemplateMark, SIDE_CARD_TONE, formatDemoTime } from './demoUi.js'
+import { DemoStatusIcon, DemoStatusPill, DemoTemplateMark, SIDE_CARD_TONE, demoStatusEdge, formatDemoTime } from './demoUi.js'
 
 // The left pane of the Demos page: the demos, grouped by date (Today, This
 // week, This quarter month by month, Last quarter, Other) or by status (Upcoming, Needs
@@ -18,21 +18,26 @@ const TOGGLE = 'inline-flex h-7 items-center justify-center gap-1 rounded-md bor
 const TOGGLE_OFF = 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
 const TOGGLE_ON = 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300'
 
+// Each card (v1.544.0): a left edge and an icon in its status color, a pill only where the status asks for something
+// (Starting soon, In progress, Needs review, Abandoned), and demos that are done grayed out until hovered or opened.
 function Item({ demo, selected, showOwner, href }: { demo: DemoSummary; selected: boolean; showOwner: boolean; href: string }) {
   const { t, i18n } = useTranslation()
+  const status = demoCardStatus(demo)
   return (
     <Link
       to={href}
       aria-current={selected ? 'true' : undefined}
       className={cn(
-        'flex flex-col gap-1 rounded-md border px-2.5 py-2 text-left transition-colors',
+        'flex flex-col gap-1 rounded-md border px-2.5 py-2 text-left transition',
         selected
           ? 'border-indigo-300 bg-indigo-50 dark:border-indigo-700 dark:bg-indigo-950/40'
           : SIDE_CARD_TONE + ' hover:border-indigo-300 dark:hover:border-indigo-800',
+        demoStatusEdge(status),
+        demoCardIsDone(status) && !selected && 'opacity-60 hover:opacity-100 focus-visible:opacity-100',
       )}
     >
       <span className="flex items-start gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
-        <Presentation className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" /><span className="min-w-0 flex-1 break-words">{demo.title}</span><span className="mt-0.5"><DemoTemplateMark demo={demo} /></span>
+        <DemoStatusIcon status={status} /><span className="min-w-0 flex-1 break-words">{demo.title}</span><span className="mt-0.5"><DemoTemplateMark demo={demo} /></span>
       </span>
       <span className="flex min-w-0 items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
         {demo.subtypeName && (
@@ -44,7 +49,7 @@ function Item({ demo, selected, showOwner, href }: { demo: DemoSummary; selected
         <span className="shrink-0 whitespace-nowrap">{demo.scheduledStart ? formatDemoTime(demo.scheduledStart, i18n.language) : t('demos.no_time')}</span>
         {showOwner && !demo.isOwner && <span className="min-w-0 truncate">· {demo.ownerName}</span>}
       </span>
-      <span><DemoStatusPill demo={demo} /></span>
+      <span className="empty:hidden"><DemoStatusPill demo={demo} inList /></span>
     </Link>
   )
 }
