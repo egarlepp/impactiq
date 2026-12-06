@@ -103,6 +103,17 @@ the `playbooks` page key instead of App Admin. Every route uses `requireDemosEna
   answers are stored by question id. **Add Starter Questions** on the All products list posts the validation bank
   (24 open questions in 8 headings, text from the locale files in the clicker's language) to
   `POST /api/playbooks/demo-discovery-questions/starter`, which adds only the ones not there yet.
+- **Script libraries (v1.543.0, migration 0222).** Three lists under Playbooks → Build The Script that a demo script
+  draws on, each scoped like a pain (every product, or the products it names) and under the approval rule:
+  **Open-Ended Questions** (`demo_open_questions`: the question and an optional heading; asked while showing
+  something, not the same list as open Discovery Questions, which validate after), **Value Statements**
+  (`demo_value_statements`: the statement and its `kind`, `business` or `technology`; `demo_value_statement_links`
+  ties it to pains, added outcomes and built-in outcome keys, and a deleted pain or outcome takes its tie with it) and
+  **Stories** (`demo_stories`: title, who the customer is without naming them, situation, what they did, result; a
+  story needs its title and a situation or a result). Add Starter Questions on Open-Ended Questions adds seven
+  questions under three headings for every product, from the locale files, skipping any already there. The Demo
+  Library lists the approved items of each product and searches them. Use Cases (next) pick from these lists; until
+  then nothing on Plan a Demo, the run sheet or the presenter view reads them.
 - **Routes** (`routes/playbooks/demoDiscovery.ts`, `routes/playbooks/demoObjections.ts`): the same six as Demo Steps under
   `/api/playbooks/demo-discovery-questions` and `/api/playbooks/demo-objections`. Audited `demo_discovery.*` and
   `demo_objection.*` (deletes are destructive). At most 100 of each per product (`errors.demos.content_limit`).

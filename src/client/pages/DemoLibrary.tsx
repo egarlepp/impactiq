@@ -148,6 +148,9 @@ export default function DemoLibrary() {
                   objections: selected.objections,
                   competitors: selected.competitors,
                   rescue: selected.rescue,
+                  valueStatements: selected.valueStatements,
+                  stories: selected.stories,
+                  openQuestions: selected.openQuestions,
                 }}
               />
               {searching && teamId && whole?.docs && <LibraryDocs teamId={teamId} productId={selected.id} productName={selected.name} query={query} trigger={docsTrigger} />}

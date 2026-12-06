@@ -16,6 +16,9 @@ import { DemoCompetitorsConfig } from '../components/admin/DemoCompetitorsConfig
 import { DemoRescueConfig } from '../components/admin/DemoRescueConfig.js'
 import { DemoRolesConfig } from '../components/admin/DemoRolesConfig.js'
 import { DemoPainsConfig } from '../components/admin/DemoPainsConfig.js'
+import { DemoOpenQuestionsConfig } from '../components/admin/DemoOpenQuestionsConfig.js'
+import { DemoStoriesConfig } from '../components/admin/DemoStoriesConfig.js'
+import { DemoValueStatementsConfig } from '../components/admin/DemoValueStatementsConfig.js'
 import { DemoOutcomesConfig } from '../components/admin/DemoOutcomesConfig.js'
 import { DocSourcesConfig } from '../components/admin/DocSourcesConfig.js'
 
@@ -117,6 +120,9 @@ export default function Playbooks() {
               {section === 'demo_roles' && <DemoRolesConfig />}
               {section === 'demo_pains' && <DemoPainsConfig />}
               {section === 'demo_outcomes' && <DemoOutcomesConfig />}
+              {section === 'demo_value_statements' && <DemoValueStatementsConfig />}
+              {section === 'demo_stories' && <DemoStoriesConfig />}
+              {section === 'demo_open_questions' && <DemoOpenQuestionsConfig />}
               {section === 'doc_sources' && <DocSourcesConfig />}
             </div>
           </div>
