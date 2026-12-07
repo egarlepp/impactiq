@@ -89,6 +89,7 @@ const PAGE_TREE: PageGroup[] = [
         labelKey: 'leader.group.demos',
         pages: [
           { key: 'dashboard.demos', labelKey: 'admin.role_mgmt.page.dashboard_demos' },
+          { key: 'dashboard.demosOrphaned', labelKey: 'admin.role_mgmt.page.dashboard_demos_orphaned' },
         ],
       },
       {
