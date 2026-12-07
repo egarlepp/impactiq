@@ -6,6 +6,7 @@
 // calls the AI: a page with no Markdown version is counted and left out.
 import { createHash } from 'node:crypto'
 import { safeFetch } from '../net/safeFetch.js'
+import { recordDocResponse, recordDocUnreachable } from './callHealth.js'
 import { websiteLocationIsFile, type DocSyncError } from '../../../shared/docSources.js'
 
 const USER_AGENT = 'ImpactIQ-DocSync'
@@ -80,7 +81,9 @@ export async function fetchSiteText(rawUrl: string, maxBytes: number): Promise<O
         headers: { 'User-Agent': USER_AGENT, Accept: 'text/markdown, text/plain;q=0.9, */*;q=0.1' },
         signal: AbortSignal.timeout(TIMEOUT_MS),
       })
+      recordDocResponse(res.status)
     } catch (err) {
+      recordDocUnreachable(err)
       throw new WebsiteDocsError('unreachable', err instanceof Error ? err.message : String(err))
     }
     if (res.status >= 300 && res.status < 400) {
