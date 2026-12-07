@@ -4177,7 +4177,8 @@
         "gong": "Aguardando o Gong ser conectado e escolhido como provedor (Admin → Integrações → Transcrições de chamadas).",
         "granola": "Aguardando o Granola ser conectado e escolhido como provedor (Admin → Integrações → Transcrições de chamadas).",
         "teams_transcripts": "Aguardando a integração da Microsoft ser configurada e o Microsoft Teams ser escolhido como provedor (Admin → Integrações → Transcrições de chamadas).",
-        "kaia": "Aguardando a configuração do armazenamento de exportação do Kaia e a escolha do Kaia como provedor (Admin → Integrações → Transcrições de chamadas)."
+        "kaia": "Aguardando a configuração do armazenamento de exportação do Kaia e a escolha do Kaia como provedor (Admin → Integrações → Transcrições de chamadas).",
+        "doc_sources": "Aguardando que Demos esteja ativado e uma fonte de documentação seja adicionada (Playbooks → Fontes de documentação)."
       },
       "col_job": "Tarefa",
       "col_cadence": "Cadência",

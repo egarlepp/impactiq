@@ -4177,7 +4177,8 @@
         "gong": "Wartet darauf, dass Gong verbunden und als Anbieter gewählt wird (Admin → Integrationen → Gesprächstranskripte).",
         "granola": "Wartet darauf, dass Granola verbunden und als Anbieter gewählt wird (Admin → Integrationen → Gesprächstranskripte).",
         "teams_transcripts": "Wartet darauf, dass die Microsoft-Integration eingerichtet und Microsoft Teams als Anbieter gewählt wird (Admin → Integrationen → Gesprächstranskripte).",
-        "kaia": "Wartet darauf, dass der Exportspeicher von Kaia eingerichtet und Kaia als Anbieter gewählt wird (Admin → Integrationen → Gesprächstranskripte)."
+        "kaia": "Wartet darauf, dass der Exportspeicher von Kaia eingerichtet und Kaia als Anbieter gewählt wird (Admin → Integrationen → Gesprächstranskripte).",
+        "doc_sources": "Wartet darauf, dass Demos aktiviert sind und eine Dokumentationsquelle hinzugefügt wird (Playbooks → Dokumentationsquellen)."
       },
       "col_job": "Job",
       "col_cadence": "Frequenz",

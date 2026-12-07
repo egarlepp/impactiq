@@ -21,6 +21,7 @@ export const JOB_SETUP_NEEDS = [
   'github_updates',
   'email_or_slack',
   'event_webhooks',
+  'doc_sources',
 ] as const
 export type JobSetupNeed = typeof JOB_SETUP_NEEDS[number]
 
@@ -56,6 +57,9 @@ export const JOB_NEEDS: Readonly<Record<string, JobSetupNeed>> = {
   weekly_recap_worker: 'email_or_slack',
   event_webhook_worker: 'event_webhooks',
   anomaly_webhook_scan: 'event_webhooks',
+  // v1.553.0: Demos on and at least one enabled Documentation Source of the
+  // admin's own (Demo Data's sample sources are never copied).
+  doc_source_sync: 'doc_sources',
 }
 
 export function jobSetupNeed(jobKey: string): JobSetupNeed | null {
@@ -128,6 +132,16 @@ async function isSetUp(need: Exclude<JobSetupNeed, 'crm_admin'>): Promise<boolea
       const { eventWebhooks } = await import('../../../../drizzle/schema.js')
       const { eq } = await import('drizzle-orm')
       const [row] = await db.select({ id: eventWebhooks.id }).from(eventWebhooks).where(eq(eventWebhooks.isActive, true)).limit(1)
+      return !!row
+    }
+    case 'doc_sources': {
+      const { isDemosEnabled } = await import('../demos/settings.js')
+      if (!(await isDemosEnabled())) return false
+      const { db } = await import('../../db/index.js')
+      const { docSources } = await import('../../../../drizzle/schema.js')
+      const { and, eq } = await import('drizzle-orm')
+      const [row] = await db.select({ id: docSources.id }).from(docSources)
+        .where(and(eq(docSources.enabled, true), eq(docSources.isSample, false))).limit(1)
       return !!row
     }
   }
