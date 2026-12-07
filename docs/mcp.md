@@ -171,6 +171,35 @@ The live state of one Opportunity/Deal or Account/Company, the same read the hov
 #### `salesforce.search_opportunities` (deprecated)
 An alias of `crm.search_opportunities`, kept so existing agent setups keep working; it runs on HubSpot too. Before v1.402 it ran on Salesforce only and its errors were `sf_not_connected` and `crm_provider_mismatch`; it now returns the `{ crm, data, count, error }` shape above with the error codes in the table. Use `crm.search_opportunities` in new setups.
 
+### Demos, Playbooks and documentation *(v1.556+)*
+
+Four read-only tools in `routes/mcpDemos.ts`. They answer only while Demos is on (Admin → Integrations → Demo Settings) and the caller holds the `demos` page key, and they read through the same helpers as the Demos page and the Demo Library, so an MCP client sees exactly what the caller sees in the app. No AI call, no transcript, and never notes, step notes, review text, people on the call, the prep brief, coaching or scores (the same rule as the demo event webhooks). Errors come back in `error`: `demos_off`, `no_access`, `team_not_accessible` or `not_found`.
+
+#### `demos.list`
+Demos the caller can read: their own (`scope: 'mine'`) or their teams' (`'team'`, default; a teammate's demo is readable, an outside team's is not).
+
+- Input: `{ scope?: 'mine' | 'team', state?: 'any' | 'in_progress' | 'upcoming' | 'needs_review' | 'reviewed', from?, to?, limit: 1–100 (default 25) }` (`from`/`to` on the meeting time, else the creation time)
+- Output `data`: array of `{ id, title, status, ownerName, isOwner, teamId, scheduledStart, meetingMinutes, products, subtypeName, crm, live, runStartedAt, runEndedAt, needsReview, outcome, reviewedAt, wrappedUpAt }`. `live` is `{ state: 'live' | 'paused', seconds }` while the demo is being presented (`demoLiveState()`), else null. `crm` carries the linked deal's names, stage, forecast, amount and close date, under the page's rule (a teammate's linked activity only once it is submitted).
+
+#### `demos.get`
+One demo the caller can read, as `demos.list` shows it, plus `personas`, `painLabel`, `expectedOutcomes`, `customOutcomes` and its run `plan` (`steps` with product, minutes, role and optional; `cut` steps with the reason). A demo the caller can't read answers `not_found`, the same as one that doesn't exist.
+
+- Input: `{ id: uuid }`
+
+#### `playbooks.search`
+The Demo Library's search (`filterLibraryProduct()`): approved content of the published products of the caller's teams (or one `teamId`), every word of `q` in the same item. Kinds: `use_cases`, `steps` (plus a matching closing question), `discovery`, `objections`, `competitors`, `rescue`, `value_statements`, `stories`, `open_questions`, `personas`.
+
+- Input: `{ q: string (2–200 chars), teamId?, kinds?: kind[], limit: 1–50 per kind (default 10) }`
+- Output `data`: `{ products: [{ productId, product, <kind>: item[] }], personas: [{ label, groupLabel, goals, context, frustrations }] }`.
+
+#### `docs.search`
+Full-text search of the copied documentation (Playbooks → Documentation Sources, `searchDocs()`) for the published products of the caller's teams, one `teamId` or one `productId`. A draft, retired or other team's product answers `not_found`.
+
+- Input: `{ q: string (2–200 chars), teamId?, productId?, limit: 1–20 (default 6) }`
+- Output `data`: array of `{ source, title, heading, url, snippet }`, matched words in `**bold**`.
+
+The server's `serverInfo.version` is the app's own version (`APP_VERSION`) since v1.556; before it always said `1.0.0`.
+
 ## Rate limiting
 
 | Limit | Default | Env override |

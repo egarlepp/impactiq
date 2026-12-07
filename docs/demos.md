@@ -1094,5 +1094,5 @@ from `components/demos/plan/`:
 ## Phases still to build
 5. **Phase 5:** done with the Website documentation source in v1.522.0 (a site's `llms.txt` / `llms-full.txt`, copied on a schedule into the same search; never a live call during a demo). Not planned unless asked for: Context7, DeepWiki, file upload.
 6. **Call Transcripts:** done. The provider switch and Granola shipped in v1.517.0, Microsoft Teams in v1.519.0 and Kaia in v1.521.0 (see the three "Call Transcripts" sections above). Left out on purpose: Kaia exports sent to an SFTP server.
-7. **Demos dashboard:** done in v1.525.0 (above). Demo event webhooks: done in v1.529.0 (above). Demo MCP tools are handled with the other MCP work.
+7. **Demos dashboard:** done in v1.525.0 (above). Demo event webhooks: done in v1.529.0 (above). Demo MCP tools: done in v1.556.0 (`demos.list`, `demos.get`, `playbooks.search`, `docs.search`, read-only, `routes/mcpDemos.ts`; docs/mcp.md).
 8. **Presenter extras:** the privacy key is done in v1.530.0 (above). Phone companion and offline queue: only if asked for (listed in the README as possible future features).

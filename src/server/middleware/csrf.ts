@@ -50,7 +50,10 @@ export function csrf(req: Request, res: Response, next: NextFunction): void {
     req.path === '/api/v1/effort/project-counts' ||
     req.path === '/api/v1/effort/project-activities' ||
     // activities:log Bearer keys only (v1.481.0, routes/activityLogApi.ts); no session cookie is read.
-    req.path === '/api/v1/activities/log'
+    req.path === '/api/v1/activities/log' ||
+    // The MCP server (v1.556.0 fix): mcp:read Bearer keys only (routes/mcp.ts authAndGate), no session cookie is read.
+    // MCP clients never send a CSRF token, so without this every tools call was refused.
+    req.path === '/api/mcp'
   ) {
     next(); return
   }
