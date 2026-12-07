@@ -305,7 +305,7 @@ Phase 2 is complete with this.
   *(v1.505.0)* The list holds only demos from the start of the previous fiscal quarter onward (`recentDemos()`): older
   ones leave it, except one that still needs its review; a demo with no time or in a later quarter stays. The metric
   cards and the board still count every demo. List and rail cards use `SIDE_CARD_TONE` (light gray), the middle stays white.
-  *(v1.549.0)* Demos being presented (run started, not ended: `runningDemos()`) are listed once, in an **In progress**
+  *(v1.550.0)* Demos being presented (run started, not ended: `runningDemos()`) are listed once, in an **In progress**
   group at the top of the date and status groupings, with **Resume** for the owner; a group button (`'live'`) lists only
   them, theme-filled with a count while one runs. `recentDemos()` keeps a running demo however old its meeting.
 - **Needs review** is never stored: `demoNeedsReview()` (`src/shared/demoBoard.ts`) is a demo that is not completed or

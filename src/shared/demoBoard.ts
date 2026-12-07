@@ -29,7 +29,7 @@ export function demoNeedsReview(d: Timed, now: Date = new Date()): boolean {
 export const demoIsRunning = (d: Pick<DemoSummary, 'runStartedAt' | 'runEndedAt'>): boolean => !!d.runStartedAt && !d.runEndedAt
 
 /**
- * The demos being presented now (v1.549.0), the run started last first. The Demos list keeps them in their own In
+ * The demos being presented now (v1.550.0), the run started last first. The Demos list keeps them in their own In
  * progress group, so a presenter who left the presenter view can find the demo again.
  */
 export function runningDemos<T extends Timed>(demos: readonly T[]): T[] {

@@ -9,7 +9,7 @@ import { DemoStatusIcon, DemoStatusPill, DemoTemplateMark, SIDE_CARD_TONE, demoS
 
 // The left pane of the Demos page: the demos, grouped by date (Today, This
 // week, This quarter month by month, Last quarter, Other) or by status (Upcoming, Needs
-// review, Reviewed), or only the ones waiting for a review. v1.549.0: demos
+// review, Reviewed), or only the ones waiting for a review. v1.550.0: demos
 // being presented sit in their own In progress group at the top of every
 // grouping, with Resume for their owner, and the In progress button lists only them.
 
