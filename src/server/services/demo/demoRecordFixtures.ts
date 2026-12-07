@@ -1,7 +1,9 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 import { db } from '../../db/index.js'
-import { activities, activityNotes, demoNotes, demoPains, demoProducts, demos, demoTemplateProducts, demoTemplates, teamActivityTypes, teamActivityTypeSubtypes } from '../../../../drizzle/schema.js'
-import { MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../../shared/demoPlan.js'
+import { activities, activityNotes, demoCompetitorCards, demoNotes, demoPains, demoProducts, demos, demoSteps, demoTemplateProducts, demoTemplates, products, teamActivityTypes, teamActivityTypeSubtypes } from '../../../../drizzle/schema.js'
+import { buildDemoPlan, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../../shared/demoPlan.js'
+import { formatRunClock, summarizeRun, type DemoRunState } from '../../../shared/demoRun.js'
+import { applyWrapupToNotes, buildWrapupText } from '../../../shared/demoWrapup.js'
 import type { ExpectedOutcomeKey } from '../../../shared/demoRecord.js'
 import type { DemoBriefContent } from '../../../shared/demoBrief.js'
 import type { DemoFollowUp, DemoOutcomeKey } from '../../../shared/demoReview.js'
@@ -105,7 +107,7 @@ export const DEMO_RECORD_FIXTURES: DemoRecordFixture[] = [
   },
 ]
 
-interface DemoReviewFixture {
+export interface DemoReviewFixture {
   outcome: DemoOutcomeKey
   summary: string
   nextStep: string
@@ -199,6 +201,108 @@ const UPCOMING: { inHours: number; minutes: number | null }[] = [
 const clampMinutes = (start: Date, end: Date): number =>
   Math.min(MAX_MEETING_MINUTES, Math.max(MIN_MEETING_MINUTES, Math.round((end.getTime() - start.getTime()) / 60_000)))
 
+/** How a sample demo was presented (v1.557.0): run to the end, being presented now, or paused part way. */
+export type SampleRunKind = 'finished' | 'live' | 'paused'
+
+/** A plan step as the sample runs read it. */
+export interface SampleRunStep { id: string; title: string; durationMinutes: number; optional: boolean; role: string }
+
+/** The presenter's own note on the first core step of a finished run (step notes go only to the presenter). */
+export const SAMPLE_STEP_NOTE = 'They asked how approvals are delegated during leave. Answer in writing.'
+
+/**
+ * The run columns of a sample demo, built from its plan the way the presenter view fills them. A finished run shows
+ * every step but the first optional one, which is skipped, with one short pause. A live run started 18 minutes ago
+ * and a paused one 70 minutes ago (paused 12 minutes ago): each is on the step its time has reached.
+ */
+export function sampleRunColumns(args: {
+  kind: SampleRunKind
+  steps: readonly SampleRunStep[]
+  /** When a finished run's meeting started. */
+  start: Date | null
+  competitorId: string | null
+  now: Date
+}): Partial<typeof demos.$inferInsert> {
+  const { kind, steps, now } = args
+  const skipped = kind === 'finished' ? steps.find((x) => x.optional) ?? null : null
+  const shown = steps.filter((x) => x !== skipped)
+  const pause = kind === 'finished' ? 120 : 0
+  const startedAt = kind === 'finished'
+    ? new Date((args.start ?? now).getTime() + 3 * 60_000)
+    : new Date(now.getTime() - (kind === 'live' ? 18 : 70) * 60_000)
+  // A paused run stopped 12 minutes ago, so its time presented ends there.
+  const presentedUntil = kind === 'paused' ? now.getTime() - 12 * 60_000 : now.getTime()
+  const budget = kind === 'finished' ? Number.POSITIVE_INFINITY : Math.round((presentedUntil - startedAt.getTime()) / 1000)
+  const stepSeconds: Record<string, number> = {}
+  let used = 0
+  let current: string | null = null
+  for (const [i, x] of shown.entries()) {
+    // A step takes a little more or less than planned, the same every time for the same step.
+    const planned = Math.round(x.durationMinutes * 60 * (i % 3 === 0 ? 1.1 : i % 3 === 1 ? 0.9 : 1))
+    const take = Math.min(planned, budget - used)
+    if (take <= 0) break
+    stepSeconds[x.id] = take
+    used += take
+    current = x.id
+  }
+  const firstCore = shown.find((x) => x.role === 'core') ?? null
+  const state: DemoRunState = {
+    currentStepId: current,
+    stepSeconds,
+    skippedStepIds: skipped ? [skipped.id] : [],
+    stepNotes: kind === 'finished' && firstCore ? { [firstCore.id]: SAMPLE_STEP_NOTE } : {},
+    competitorIds: kind === 'finished' && args.competitorId ? [args.competitorId] : [],
+  }
+  const ended = kind === 'finished' ? new Date(Math.min(now.getTime(), startedAt.getTime() + (used + pause) * 1000)) : null
+  return {
+    runStartedAt: startedAt,
+    runEndedAt: ended,
+    runPausedAt: kind === 'paused' ? new Date(presentedUntil) : null,
+    runPausedSeconds: pause,
+    runPauseCount: kind === 'live' ? 0 : 1,
+    runState: state as unknown as Record<string, unknown>,
+  }
+}
+
+/** The wrap-up a presenter adds to the activity after a reviewed demo, in the English the sample data is written in. */
+export function sampleWrapupText(args: {
+  title: string
+  products: readonly string[]
+  review: DemoReviewFixture
+  dueDays: readonly (string | null)[]
+  steps: readonly SampleRunStep[]
+  run: Partial<typeof demos.$inferInsert>
+  competitor: string | null
+}): string {
+  const state = args.run.runState as unknown as DemoRunState
+  const sum = summarizeRun(args.steps, state)
+  const presented = args.run.runStartedAt && args.run.runEndedAt
+    ? Math.round((args.run.runEndedAt.getTime() - args.run.runStartedAt.getTime()) / 1000) - (args.run.runPausedSeconds ?? 0)
+    : 0
+  const names = (list: readonly { title: string }[]) => list.map((x) => x.title).join(', ')
+  return buildWrapupText({
+    heading: `Demo wrap-up: ${args.title}`,
+    lines: [
+      { label: 'Products', value: args.products.join(', ') },
+      { label: 'Outcome', value: OUTCOME_LABEL[args.review.outcome] },
+      { label: 'Summary', value: args.review.summary },
+      { label: 'Next step', value: args.review.nextStep },
+      { label: 'Competitors mentioned', value: state.competitorIds.length > 0 ? args.competitor ?? '' : '' },
+    ],
+    blocks: [[
+      `Presented: ${formatRunClock(presented)} of ${sum.plannedMinutes} min planned`,
+      sum.shown.length > 0 ? `Steps shown: ${names(sum.shown)}` : '',
+      sum.skipped.length > 0 ? `Steps skipped: ${names(sum.skipped)}` : '',
+      sum.notReached.length > 0 ? `Not reached: ${names(sum.notReached)}` : '',
+    ].filter(Boolean).join('\n')],
+    lists: [{ label: 'Follow-ups', items: args.review.followUps.map((f, i) => `${f.done ? '✓ ' : ''}${f.text}${args.dueDays[i] ? ` (${args.dueDays[i]})` : ''}`) }],
+  })
+}
+
+const OUTCOME_LABEL: Record<DemoOutcomeKey, string> = {
+  landed_well: 'Landed well', mixed: 'Mixed', did_not_land: 'Did not land', no_show: 'No-show', rescheduled: 'Rescheduled',
+}
+
 /**
  * Marks the demo team's Demo type as a demo type and plans sample demos:
  * a couple from each of the first few people's past Demo activities (those
@@ -237,7 +341,19 @@ export async function seedDemoRecords(opts: {
 
   let reviewTurn = 0
 
-  async function plan(args: { userId: string; title: (audience: string) => string; start: Date | null; minutes: number | null; activityId: string | null; reviewed?: boolean; brief?: boolean; deal?: DemoRecordDeal | null }): Promise<void> {
+  /** The approved plan steps of a demo's products and the first competitor card for them, as a run reads them. */
+  async function runMaterial(productIds: string[], minutes: number | null): Promise<{ steps: SampleRunStep[]; competitor: { id: string; name: string } | null }> {
+    const rows = await db.select({
+      id: demoSteps.id, productId: demoSteps.productId, title: demoSteps.title, durationMinutes: demoSteps.durationMinutes,
+      optional: demoSteps.optional, role: demoSteps.role, position: demoSteps.position,
+    }).from(demoSteps).where(and(inArray(demoSteps.productId, productIds), isNotNull(demoSteps.approvedAt)))
+    const [card] = await db.select({ id: demoCompetitorCards.id, name: demoCompetitorCards.competitor }).from(demoCompetitorCards)
+      .where(and(or(inArray(demoCompetitorCards.productId, productIds), isNull(demoCompetitorCards.productId)), isNotNull(demoCompetitorCards.approvedAt)))
+      .orderBy(asc(demoCompetitorCards.position)).limit(1)
+    return { steps: buildDemoPlan(productIds, rows, minutes).steps, competitor: card ?? null }
+  }
+
+  async function plan(args: { userId: string; title: (audience: string) => string; start: Date | null; minutes: number | null; activityId: string | null; reviewed?: boolean; brief?: boolean; deal?: DemoRecordDeal | null; run?: SampleRunKind; wrapup?: boolean }): Promise<void> {
     const fixture = DEMO_RECORD_FIXTURES[turn % DEMO_RECORD_FIXTURES.length]!
     turn += 1
     const productIds = fixture.products.map((n) => productIdByName.get(n)).filter((id): id is string => !!id)
@@ -245,11 +361,16 @@ export async function seedDemoRecords(opts: {
     const pain = fixture.pain ? painByLabel.get(fixture.pain.toLowerCase()) ?? null : null
     const fromActivity = args.activityId ? activitySubtype.get(args.activityId) : null
     const subtype = subtypes.find((st) => st.id === fromActivity) ?? subtypes[made % Math.max(subtypes.length, 1)] ?? null
+    const review = args.reviewed === true && args.start ? reviewOf(args.start, args.minutes) : null
+    // v1.557.0: past demos were run in the presenter view, and two are being presented now.
+    const material = args.run ? await runMaterial(productIds, args.minutes) : null
+    const run = args.run && material ? sampleRunColumns({ kind: args.run, steps: material.steps, start: args.start, competitorId: material.competitor?.id ?? null, now }) : {}
+    const title = args.title(fixture.audience)
     const [row] = await db.insert(demos).values({
       userId: args.userId,
       teamId,
       activityId: args.activityId,
-      title: args.title(fixture.audience),
+      title,
       scheduledStart: args.start,
       meetingMinutes: args.minutes,
       painId: pain?.id ?? null,
@@ -263,13 +384,29 @@ export async function seedDemoRecords(opts: {
       subtypeId: subtype?.id ?? null,
       subtypeName: subtype?.name ?? null,
       ...dealColumns(args.activityId ? null : args.deal ?? null),
-      ...reviewOf(args.reviewed === true && args.start ? args.start : null, args.minutes),
+      ...(review?.columns ?? {}),
+      ...run,
       // A sample brief, so the Overview shows one without an AI request (Demo Data never makes one).
       ...(args.brief ? { prepBrief: { ...fixture.brief }, prepBriefAt: new Date(now.getTime() - HOUR) } : {}),
     }).returning({ id: demos.id })
     if (!row) return
     await db.insert(demoProducts).values(productIds.map((productId, position) => ({ demoId: row.id, productId, position })))
     made += 1
+    // The owner added the wrap-up to the activity after the review, as the Wrap-up card does.
+    if (args.wrapup && review && material && args.activityId && run.runEndedAt) {
+      const [activity] = await db.select({ notes: activityRows.notes }).from(activityRows).where(eq(activityRows.id, args.activityId)).limit(1)
+      // The products by the names the demo shows ("[Demo] Core Platform"), in the demo's order.
+      const named = new Map((await db.select({ id: products.id, name: products.name }).from(products).where(inArray(products.id, productIds))).map((x) => [x.id, x.name]))
+      const text = sampleWrapupText({
+        title, products: productIds.map((id) => named.get(id) ?? ''), review: review.fixture, dueDays: review.dueDays, steps: material.steps, run, competitor: material.competitor?.name ?? null,
+      })
+      const merged = activity ? applyWrapupToNotes(activity.notes ?? '', '', text) : null
+      if (merged !== null) {
+        await db.update(activityRows).set({ notes: merged }).where(eq(activityRows.id, args.activityId))
+        const at = new Date(Math.min(now.getTime(), (review.columns.reviewedAt as Date).getTime() + HOUR))
+        await db.update(demos).set({ wrapupAt: at, wrapupText: text }).where(eq(demos.id, row.id))
+      }
+    }
   }
 
   /** The CRM snapshot a demo with no activity keeps, the same columns a record picked on Plan a Demo fills. */
@@ -282,9 +419,8 @@ export async function seedDemoRecords(opts: {
     }
   }
 
-  /** The review columns of a demo reviewed the day after its meeting; nothing for one still waiting. */
-  function reviewOf(start: Date | null, minutes: number | null): Partial<typeof demos.$inferInsert> {
-    if (!start) return {}
+  /** The review columns of a demo reviewed the day after its meeting, with the fixture they came from. */
+  function reviewOf(start: Date, minutes: number | null): { columns: Partial<typeof demos.$inferInsert>; fixture: DemoReviewFixture; dueDays: (string | null)[] } {
     const review = DEMO_REVIEW_FIXTURES[reviewTurn % DEMO_REVIEW_FIXTURES.length]!
     reviewTurn += 1
     const ended = start.getTime() + (minutes ?? 60) * 60_000
@@ -292,8 +428,12 @@ export async function seedDemoRecords(opts: {
       id: `demo-follow-up-${reviewTurn}-${i + 1}`, text: f.text, done: f.done, due: f.dueInDays === null ? null : dayOf(new Date(ended + f.dueInDays * DAY)),
     }))
     return {
-      status: 'completed', outcome: review.outcome, outcomeSummary: review.summary, nextStep: review.nextStep, followUps,
-      reviewedAt: new Date(Math.min(now.getTime(), ended + DAY)),
+      columns: {
+        status: 'completed', outcome: review.outcome, outcomeSummary: review.summary, nextStep: review.nextStep, followUps,
+        reviewedAt: new Date(Math.min(now.getTime(), ended + DAY)),
+      },
+      fixture: review,
+      dueDays: followUps.map((f) => f.due),
     }
   }
 
@@ -313,6 +453,9 @@ export async function seedDemoRecords(opts: {
     for (const [i, a] of byPerson.get(userId)!.slice(0, LINKED_PER_PERSON).entries()) {
       await plan({
         reviewed: i > 0,
+        // Every past demo was run to the end; the reviewed ones also have their wrap-up in the activity.
+        run: 'finished',
+        wrapup: i > 0,
         userId,
         title: (audience) => `${a.accountName ?? a.title}, ${audience}`,
         start: a.start,
@@ -324,6 +467,24 @@ export async function seedDemoRecords(opts: {
 
   // Upcoming demos for the generating admin, named after accounts in the demo data.
   const accounts = [...new Set(activities.map((a) => a.accountName).filter((n): n is string => !!n))]
+
+  // v1.557.0: two demos being presented now, so the Demos list has its In progress group with Live and Paused.
+  // The admin's is live (Resume is theirs); a teammate's is paused. A paused run ends on its own after 6 hours
+  // (demo_run_auto_end), and a live one stays live until it is ended, as a real one would.
+  const pausedOwner = owners.find((u) => u !== adminUserId) ?? adminUserId
+  for (const [i, kind] of (['live', 'paused'] as const).entries()) {
+    const deal = deals.length > 0 ? deals[(UPCOMING.length + i) % deals.length]! : null
+    const account = deal?.accountName ?? accounts[(UPCOMING.length + i) % Math.max(accounts.length, 1)] ?? 'Acme Corp'
+    await plan({
+      deal,
+      run: kind,
+      userId: kind === 'live' ? adminUserId : pausedOwner,
+      title: (audience) => `${account}, ${audience}`,
+      start: new Date(now.getTime() - (kind === 'live' ? 20 : 75) * 60_000),
+      minutes: 60,
+      activityId: null,
+    })
+  }
   for (const [i, slot] of UPCOMING.entries()) {
     // v1.532.1: each is planned for an open Opportunity, so Plan a Demo's deal bar shows its Stage, Forecast and Amount.
     const deal = deals.length > 0 ? deals[i % deals.length]! : null

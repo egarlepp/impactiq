@@ -261,7 +261,12 @@ Phase 2 is complete with this.
 - **Demo Data** (`services/demo/demoRecordFixtures.ts`): marks the demo team's Demo type, plans a demo from up to two
   past Demo activities of up to four people, plans four upcoming ones for the generating admin (one inside the hour,
   one with no time), and attaches up to two of each owner's shared notes. All in the demo team, so Remove takes them.
-  Demo Data does not turn the Demos switch on.
+  *(v1.557+)* Generate can turn the Demos switch on (the **Turn on Demos** box, shown while Demos is off, ticked by
+  default; audited as `demos.settings.update` with `source: 'demo_data'`); it stays on after Remove. Demos from a past
+  activity were run in the presenter view (`sampleRunColumns()`: one optional step skipped, one short pause, a step
+  note, a competitor), and the reviewed ones carry their wrap-up in the activity's notes (`sampleWrapupText()`, through
+  `applyWrapupToNotes()`). Two demos are in progress: the admin's Live and a teammate's Paused. The Paused one ends on
+  its own after 6 hours (`demo_run_auto_end`); the Live one stays live until someone ends it or Reseed runs.
 - **Sidebar:** Work is Activities, Demos, Scheduling, My Notes.
 
 ### Demo Templates (v1.494.0)
