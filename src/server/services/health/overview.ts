@@ -391,7 +391,7 @@ function integrationForJob(jobKey: string, crm: CrmProviderId): string | null {
   const resolved = resolveSetupNeed(need, crm)
   if (resolved === null) return null
   if (resolved === 'salesforce_app' || resolved === 'salesforce_admin') return 'salesforce'
-  if (resolved === 'email_or_slack' || resolved === 'event_webhooks' || resolved === 'github_updates') return null
+  if (resolved === 'email_or_slack' || resolved === 'event_webhooks' || resolved === 'github_updates' || resolved === 'doc_sources') return null
   return resolved
 }
 

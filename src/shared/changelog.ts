@@ -23,6 +23,13 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    version: '1.553.0',
+    date: '2026-12-07',
+    highlights: [
+      { category: 'fix', text: 'Admin → Scheduling: the Documentation Sources sync shows Not set up until Demos is on and a Documentation Source has been added, instead of Active with nothing to copy' },
+    ],
+  },
+  {
     version: '1.552.0',
     date: '2026-12-07',
     highlights: [
