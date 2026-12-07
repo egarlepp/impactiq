@@ -4765,7 +4765,7 @@
       "intro_included": "Un backup è una copia completa del database dell'applicazione: tutti i team, gli utenti, le attività, le impostazioni, i temi (compresi i loghi e l'immagine della schermata di accesso), le configurazioni delle integrazioni e gli storici. Usalo per conservare una copia di sicurezza o per spostare ImpactIQ su una nuova installazione.",
       "intro_excluded": "Le variabili d'ambiente e i segreti del server (DATABASE_URL, TOKEN_ENCRYPTION_KEY, SESSION_SECRET, APP_URL e gli altri) non sono inclusi; ogni installazione mantiene i propri. Non sono incluse nemmeno le sessioni di accesso, e questa installazione mantiene la propria impostazione dell'URL pubblico.",
       "intro_key": "Le connessioni Salesforce e Outlook salvate, i segreti MFA e i segreti delle integrazioni sono cifrati con TOKEN_ENCRYPTION_KEY. Dopo un ripristino funzionano solo se la nuova installazione usa la stessa chiave; altrimenti gli utenti si ricollegano e gli amministratori reinseriscono i segreti delle integrazioni.",
-      "intro_sensitive": "Il file di backup contiene hash delle password e credenziali cifrate. Conservalo in un luogo accessibile solo agli amministratori.",
+      "intro_sensitive": "Il file di backup contiene hash delle password e credenziali cifrate, oltre ai testi scritti dalle tue persone: note private, note IA, note delle demo e brief di preparazione, trascrizioni delle chiamate in cache e documentazione copiata. Conservalo in un luogo accessibile solo agli amministratori.",
       "export_title": "Esporta un backup",
       "export_body": "Scarica l'intero database come un unico file compresso. L'app continua a funzionare durante l'esportazione e il file rispecchia un unico momento coerente.",
       "export_summary": "Versione {{version}} · schema {{schema}} · {{tables}} tabelle · {{rows}} righe",
@@ -4794,7 +4794,8 @@
         "unknown_tables": "Il backup contiene tabelle che questa installazione non ha: {{tables}}",
         "no_admin": "Il backup non contiene alcun account App Admin, quindi dopo il ripristino nessuno potrebbe amministrare l'app.",
         "key_mismatch": "Questo backup è stato creato con una TOKEN_ENCRYPTION_KEY diversa. Le connessioni Salesforce e Outlook salvate, i segreti MFA e i segreti delle integrazioni non potranno essere decifrati qui: gli utenti si ricollegheranno e gli amministratori reinseriranno i segreti delle integrazioni, a meno che tu non imposti la chiave di questa installazione sul valore originale prima del ripristino.",
-        "importer_missing": "Il tuo account non è presente in questo backup. Dopo il ripristino, accedi con uno degli account App Admin del backup elencati sotto."
+        "importer_missing": "Il tuo account non è presente in questo backup. Dopo il ripristino, accedi con uno degli account App Admin del backup elencati sotto.",
+        "left_out_transcripts": "Questo backup esclude le trascrizioni delle chiamate in cache. Dopo il ripristino vengono recuperate di nuovo dal fornitore delle trascrizioni quando qualcuno ne apre una. Le trascrizioni di un provider non più attivo non possono essere recuperate di nuovo."
       },
       "last_backup": "Ultimo backup: {{time}}",
       "last_backup_never": "Nessun backup ancora scaricato",
@@ -4805,7 +4806,9 @@
         "14": "14 giorni",
         "30": "30 giorni",
         "90": "90 giorni"
-      }
+      },
+      "leave_out_transcripts": "Escludi le trascrizioni delle chiamate in cache",
+      "leave_out_transcripts_hint": "Rende il file più piccolo e ne esclude le trascrizioni delle chiamate. Vengono recuperate di nuovo dal fornitore delle trascrizioni quando qualcuno ne apre una. Le trascrizioni di esempio dei dati demo vengono mantenute. Le trascrizioni di un provider non più attivo non possono essere recuperate di nuovo."
     },
     "terminology": {
       "title": "Terminologia",
