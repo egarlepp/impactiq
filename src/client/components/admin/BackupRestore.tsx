@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  DatabaseBackup, Download, Upload, BellRing, History, AlertTriangle, XCircle, CheckCircle2, ShieldAlert, X, RotateCcw, Info, KeyRound, LogIn,
+  DatabaseBackup, Download, Upload, BellRing, History, AlertTriangle, XCircle, CheckCircle2, ShieldAlert, X, RotateCcw, Info, KeyRound, LogIn, FileX2,
 } from 'lucide-react'
 import { api, localizeError, readCsrfCookie, type ApiResponse } from '../../lib/api.js'
 import { Button } from '../ui/button.js'
@@ -49,6 +49,8 @@ export function BackupRestore() {
   const [restoreError, setRestoreError] = useState<string | null>(null)
   const [restored, setRestored] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  // v1.555.0: cached call transcripts can stay out of the file.
+  const [leaveOutTranscripts, setLeaveOutTranscripts] = useState(false)
 
   const loadInfo = useCallback(async () => {
     const res = await api.get<Info>('/api/admin/backup/info')
@@ -60,7 +62,7 @@ export function BackupRestore() {
   const onExport = () => {
     // A plain navigation lets the browser stream the download to disk
     // instead of buffering the whole database in page memory.
-    window.location.assign('/api/admin/backup/export')
+    window.location.assign(leaveOutTranscripts ? '/api/admin/backup/export?leaveOut=transcripts' : '/api/admin/backup/export')
     // The server records the time once the file is written; pick it up.
     const before = info?.lastBackupAt ?? null
     let tries = 0
@@ -180,6 +182,21 @@ export function BackupRestore() {
             {t('admin.backup.export_summary', { version: info.appVersion, schema: info.schema.lastMigration, tables: fmt(info.tableCount), rows: fmt(info.totalRows) })}
           </p>
         )}
+        <label className="flex cursor-pointer items-start gap-2 text-sm text-gray-700 dark:text-gray-200">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 rounded border-gray-300 dark:border-gray-600 dark:bg-gray-800"
+            checked={leaveOutTranscripts}
+            onChange={(e) => setLeaveOutTranscripts(e.target.checked)}
+          />
+          <span>
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <FileX2 className="h-3.5 w-3.5 text-gray-500 dark:text-gray-400" />
+              {t('admin.backup.leave_out_transcripts')}
+            </span>
+            <span className="block text-xs text-gray-500 dark:text-gray-400">{t('admin.backup.leave_out_transcripts_hint')}</span>
+          </span>
+        </label>
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={onExport}>
             <DatabaseBackup className="mr-1.5 h-4 w-4" />
