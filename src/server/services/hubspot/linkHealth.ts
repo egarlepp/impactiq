@@ -10,6 +10,7 @@ import { writeRun } from '../jobs/writeRun.js'
 import { HubspotError, hubspotJson } from './client.js'
 import { getHubspotConfig } from './config.js'
 import type { HubspotObject } from './search.js'
+import { demoSnapshotWhatLinks, repointDemoWhat, writeDemoWhatFlags } from '../demos/crmLinkHealth.js'
 
 // Link health on HubSpot (HubSpot plan, phase 7): the counterpart of
 // Salesforce's detect_disconnected_links job and the drawer's live check
@@ -146,6 +147,8 @@ export async function repointMergedLinks(slot: LinkSlot, objectType: string, mer
       }
       return rowCount(rows)
     })
+    // v1.545.0: a demo's own snapshot of the record follows it too.
+    if (slot === 'what') await repointDemoWhat(linkType, fromId, toId)
     total += moved
     if (moved > 0) {
       await logSystemAudit({
@@ -178,6 +181,7 @@ async function writeFlags(slot: LinkSlot, objectType: string, rows: Array<{ id: 
     FROM (VALUES ${values}) AS v(link_id, deleted)
     WHERE a.${sql.raw(cols.type)} = ${linkTypeFor(slot, objectType)} AND a.${sql.raw(cols.id)} = v.link_id
   `)
+  if (slot === 'what') await writeDemoWhatFlags(rows, linkTypeFor(slot, objectType))
 }
 
 export interface CheckOutcome { checked: number; gone: number; merged: number; moved: number }
@@ -215,14 +219,19 @@ async function linkGroups(skipLeads: boolean): Promise<Array<{ slot: LinkSlot; o
     ['who', activities.crmWhoType, activities.crmWhoId],
     ['related', activities.crmRelatedType, activities.crmRelatedId],
   ]
+  const seen = new Set<string>()
   for (const [slot, typeCol, idCol] of sources) {
-    const rows = await db.selectDistinct({ type: typeCol, id: idCol }).from(activities)
+    const rows: Array<{ type: string | null; id: string | null }> = await db.selectDistinct({ type: typeCol, id: idCol }).from(activities)
       .where(and(eq(activities.isArchived, false), isNotNull(idCol), isNotNull(typeCol)))
+    // v1.545.0: What also checks the record a demo keeps as its own snapshot.
+    if (slot === 'what') rows.push(...await demoSnapshotWhatLinks())
     for (const r of rows) {
       const objectType = hubspotObjectForLink(slot, r.type)
       if (!objectType || !r.id || !HUBSPOT_ID_RX.test(r.id)) continue
       if (skipLeads && objectType === 'leads') continue
       const key = `${slot}:${objectType}`
+      if (seen.has(`${key}:${r.id}`)) continue
+      seen.add(`${key}:${r.id}`)
       const g = groups.get(key) ?? { slot, objectType, ids: [] }
       g.ids.push(r.id)
       groups.set(key, g)

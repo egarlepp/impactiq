@@ -978,7 +978,7 @@ export default function WeeklyView() {
                   />
                 </div>
                 {/* Toolbar cluster: five icon-only toggles, close together
-                    with no card behind them (v1.544.1), ordered so the most-used (Show Non-Activities,
+                    with no card behind them (v1.546.1), ordered so the most-used (Show Non-Activities,
                     the attendee filter, sort) sit leftmost. Each remembers its
                     state across refresh + login/logout via localStorage
                     above. */}
