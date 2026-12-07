@@ -50,6 +50,8 @@ const step = (productId: string, position: number, title: string, durationMinute
 beforeAll(async () => {
   schema = await import('../../../drizzle/schema.js')
   testDb = (await import('../db/index.js')).db as unknown as TestDb
+  // The base library questions every install starts with (migration 0225) are not what these tests are about.
+  await testDb.delete(schema.demoOpenQuestions)
   const [team] = await testDb.insert(schema.teams).values({ name: 'Field Team', slug: `field-${crypto.randomUUID()}` }).returning()
   const [otherTeam] = await testDb.insert(schema.teams).values({ name: 'Other Team', slug: `other-${crypto.randomUUID()}` }).returning()
   ids.team = team!.id

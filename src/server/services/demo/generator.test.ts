@@ -12,6 +12,7 @@ import * as useCaseFixtures from './useCaseFixtures.js'
 import { DEMO_STEP_DO_ACTION_MAX, DEMO_STEP_KEY_POINT_MAX, DEMO_STEP_MAX_MINUTES, DEMO_STEP_TITLE_MAX } from '../../../shared/demoSteps.js'
 import { COMPETITOR_POINTS_MAX, DEMO_QUESTION_MAX, RESCUE_KEYWORDS_MAX, cleanRescueKeywords, discoveryOptionsProblem } from '../../../shared/demoContent.js'
 import { PRODUCT_RESONATED_ITEM_MAX, PRODUCT_TAGLINE_MAX } from '../../../shared/demos.js'
+import { DEMO_BASE_OPEN_QUESTIONS } from '../demos/baseOpenQuestions.js'
 
 vi.mock('../../db/index.js', async () => {
   const actual = await vi.importActual<typeof import('../../db/index.js')>('../../db/index.js')
@@ -488,7 +489,11 @@ describe('demo data', () => {
     expect(outcomes.filter((o) => o.approvedAt === null).map((o) => o.label)).toEqual([content.DEMO_USER_CREATED_OUTCOME.label])
     // Script libraries (v1.543.0): the samples plus one unapproved item a contributor added on each page.
     const openQuestions = await testDb.select().from(schema.demoOpenQuestions)
-    expect(openQuestions).toHaveLength(library.DEMO_OPEN_QUESTION_FIXTURES.length + 1)
+    // The base library (v1.548.0) is there already; a sample with the same text is not added twice.
+    const baseQuestions = new Set(DEMO_BASE_OPEN_QUESTIONS.map((q) => q.question.toLowerCase()))
+    const sampleOnly = library.DEMO_OPEN_QUESTION_FIXTURES.filter((q) => !baseQuestions.has(q.question.toLowerCase()))
+    expect(sampleOnly.length).toBeLessThan(library.DEMO_OPEN_QUESTION_FIXTURES.length)
+    expect(openQuestions).toHaveLength(DEMO_BASE_OPEN_QUESTIONS.length + sampleOnly.length + 1)
     expect(openQuestions.filter((q) => q.approvedAt === null).map((q) => q.question)).toEqual([library.DEMO_USER_CREATED_OPEN_QUESTION.question])
     const values = await testDb.select().from(schema.demoValueStatements)
     expect(values).toHaveLength(library.DEMO_VALUE_STATEMENT_FIXTURES.length + 1)
@@ -575,7 +580,8 @@ describe('demo data', () => {
     expect((await testDb.select().from(schema.demoRoles)).map((r) => r.id)).toEqual([ownRole!.id])
     expect((await testDb.select().from(schema.demoPains)).map((p) => p.id)).toEqual([ownPain!.id])
     expect(await testDb.select().from(schema.demoOutcomes)).toHaveLength(0)
-    expect(await testDb.select().from(schema.demoOpenQuestions)).toHaveLength(0)
+    // Removing Demo Data keeps the base library questions.
+    expect((await testDb.select().from(schema.demoOpenQuestions)).map((q) => q.question).sort()).toEqual(DEMO_BASE_OPEN_QUESTIONS.map((q) => q.question).sort())
     expect(await testDb.select().from(schema.demoValueStatements)).toHaveLength(0)
     expect(await testDb.select().from(schema.demoStories)).toHaveLength(0)
     await testDb.delete(schema.demoRoles)

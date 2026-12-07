@@ -39,6 +39,8 @@ async function call<T = unknown>(who: Who, method: string, path: string, body?: 
 beforeAll(async () => {
   schema = await import('../../../../drizzle/schema.js')
   testDb = (await import('../../db/index.js')).db as unknown as TestDb
+  // The base library questions every install starts with (migration 0225) are not what these tests are about.
+  await testDb.delete(schema.demoOpenQuestions)
   const [team] = await testDb.insert(schema.teams).values({ name: 'Sales Engineering', slug: 'se' }).returning()
   const [admin] = await testDb.insert(schema.users).values({ oktaId: `okta-${crypto.randomUUID()}`, email: 'admin@example.com', displayName: 'Admin', isAppAdmin: true }).returning()
   const [rep] = await testDb.insert(schema.users).values({ oktaId: `okta-${crypto.randomUUID()}`, email: 'rep@example.com', displayName: 'Riley Rep' }).returning()
