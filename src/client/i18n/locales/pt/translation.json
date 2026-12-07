@@ -3718,7 +3718,9 @@
       "activity_names_placeholder": "Um por linha, ex.: Workshop de Zero Trust",
       "activity_names_hint": "Opcional. Os nomes que sua equipe realmente usa. Cerca de metade das reuniões com clientes e das atividades registradas sem reunião recebe um deles, seguido da conta ou da oportunidade. Até 50 nomes.",
       "gong_note": "Inclui chamadas do Gong de exemplo com transcrições de reuniões recentes com clientes, algumas com notas de IA aguardando revisão ou já revisadas. Elas aparecem sem conexão com o Gong, e nada é enviado ao Gong nem à IA.",
-      "demos_note": "Inclui conteúdo de demo de exemplo para quatro dos produtos de demonstração: etapas de demo, perguntas de descoberta, objeções, cartões de concorrentes, personas de demo, dores do cliente e respostas do Resgate. Aparece em Playbooks enquanto Demos está ativado, e é removido junto com os dados de demonstração. Também são adicionadas duas fontes de documentação de exemplo; elas podem ser pesquisadas e nunca são copiadas do GitHub."
+      "demos_note": "Inclui conteúdo de demo de exemplo para quatro dos produtos de demonstração: etapas de demo, perguntas de descoberta, objeções, cartões de concorrentes, personas de demo, dores do cliente e respostas do Resgate. Aparece em Playbooks enquanto Demos está ativado, e é removido junto com os dados de demonstração. Também são adicionadas duas fontes de documentação de exemplo; elas podem ser pesquisadas e nunca são copiadas do GitHub.",
+      "enable_demos_label": "Ativar Demos",
+      "enable_demos_hint": "Demos está desativado. Marque para ativá-lo (Admin → Integrações → Configurações de demos) e mostrar as demos de exemplo, os Playbooks e a biblioteca de demos. Continua ativado depois de Remover."
     },
     "calendars": {
       "library_title": "Biblioteca de calendários",

@@ -49,6 +49,8 @@ calendarsRoutes.post('/demo-data/generate', requireAppAdmin, async (req, res) =>
     oooPct: demoSettingsShape.oooPct.optional(),
     ptoDaysPerPerson: demoSettingsShape.ptoDaysPerPerson.optional(),
     activityNames: demoSettingsShape.activityNames.optional(),
+    // v1.557.0: turn Demos on too, so the sample demos show.
+    enableDemos: z.boolean().default(false),
   })
   const parsed = schema.safeParse(req.body)
   if (!parsed.success) { res.status(400).json({ data: null, error: parsed.error.message, meta: {} }); return }
@@ -63,8 +65,10 @@ calendarsRoutes.post('/demo-data/generate', requireAppAdmin, async (req, res) =>
         action: 'demo_data.generate',
         targetType: 'team',
         targetId: result.teamId,
-        meta: { users: result.usersCreated, activities: result.activitiesCreated, leaderLogin: result.leaderLogin?.email ?? null, timezone: parsed.data.timezone ?? null },
+        meta: { users: result.usersCreated, activities: result.activitiesCreated, leaderLogin: result.leaderLogin?.email ?? null, timezone: parsed.data.timezone ?? null, demosTurnedOn: result.demosTurnedOn },
       })
+      // The same audit row the Demo Settings switch writes, so the change shows where admins look for it.
+      if (result.demosTurnedOn) await logAudit(req, { action: 'demos.settings.update', targetType: 'system_setting', targetId: 'demos_settings', meta: { before: { enabled: false }, after: { enabled: true }, source: 'demo_data' } })
       res.json({ data: result, error: null, meta: {} })
     } catch (err) {
       if (err instanceof DemoDataExistsError) { res.status(409).json({ data: null, error: err.message, meta: {} }); return }

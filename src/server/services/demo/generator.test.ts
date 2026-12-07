@@ -524,13 +524,14 @@ describe('demo data', () => {
     expect(planned.every((d) => d.teamId === demoTeam.id && d.roles.length > 0 && d.painLabel)).toBe(true)
     // A reviewed demo has an outcome, a past review time and follow-ups; every other demo is still planned.
     const reviewed = planned.filter((d) => d.status === 'completed')
-    expect(planned.every((d) => d.status === 'completed' || (d.status === 'planned' && d.outcome === null && d.reviewedAt === null))).toBe(true)
+    // v1.557.0: a demo that was run is in progress (ended or not) until reviewed; one never run is planned.
+    expect(planned.every((d) => d.status === 'completed' || (d.status === (d.runStartedAt ? 'in_progress' : 'planned') && d.outcome === null && d.reviewedAt === null))).toBe(true)
     expect(reviewed.every((d) => d.activityId && d.outcome && d.outcomeSummary && d.followUps.length > 0 && d.reviewedAt && d.reviewedAt.getTime() <= Date.now())).toBe(true)
     // Each owner's newest demo from a past activity is left waiting for its review.
     const fromActivity = planned.filter((d) => d.activityId)
     for (const userId of new Set(fromActivity.map((d) => d.userId))) {
       const own = fromActivity.filter((d) => d.userId === userId).sort((a, b) => b.scheduledStart!.getTime() - a.scheduledStart!.getTime())
-      expect(own[0]!.status).toBe('planned')
+      expect(own[0]!.status).toBe('in_progress')
       expect(own.slice(1).every((d) => d.status === 'completed')).toBe(true)
     }
     const mine = planned.filter((d) => d.userId === admin!.id)
@@ -586,6 +587,55 @@ describe('demo data', () => {
     expect(await testDb.select().from(schema.demoStories)).toHaveLength(0)
     await testDb.delete(schema.demoRoles)
     await testDb.delete(schema.demoPains)
+  })
+
+  it('runs past demos, keeps two in progress, adds wrap-ups and can turn Demos on (v1.557.0)', async () => {
+    const settings = await import('../demos/settings.js')
+    const { demoLiveState } = await import('../../../shared/demoBoard.js')
+    await settings.setDemosSettings({ enabled: false })
+    const [admin] = await testDb.insert(schema.users).values({ oktaId: `okta-admin-runs-${Date.now()}`, email: `admin-runs-${Date.now()}@example.com`, displayName: 'Admin Runs', isAppAdmin: true }).returning()
+    const result = await gen.generateDemoData({ contributorCount: 3, weeksBack: 3, includeAdmin: false, adminUserId: admin!.id, enableDemos: true })
+    expect(result.demosTurnedOn).toBe(true)
+    expect(await settings.isDemosEnabled()).toBe(true)
+
+    const all = await testDb.select().from(schema.demos)
+    const now = new Date()
+    // Every demo from a past activity was run to the end, one optional step skipped.
+    const finished = all.filter((d) => d.activityId)
+    expect(finished.length).toBeGreaterThan(0)
+    for (const d of finished) {
+      expect(d.runStartedAt && d.runEndedAt && d.runEndedAt.getTime() > d.runStartedAt.getTime() && d.runEndedAt.getTime() <= now.getTime()).toBeTruthy()
+      expect(d.runPausedAt).toBeNull()
+      const state = d.runState as { stepSeconds: Record<string, number> }
+      expect(Object.keys(state.stepSeconds).length).toBeGreaterThan(0)
+    }
+    // Two in progress: the admin's live, a teammate's paused.
+    const inProgress = all.filter((d) => d.runStartedAt && !d.runEndedAt)
+    expect(inProgress).toHaveLength(2)
+    const live = inProgress.find((d) => !d.runPausedAt)!
+    const paused = inProgress.find((d) => d.runPausedAt)!
+    expect(inProgress.every((d) => d.status === 'in_progress')).toBe(true)
+    expect(live.userId).toBe(admin!.id)
+    expect(paused.userId).not.toBe(admin!.id)
+    expect(demoLiveState({ runStartedAt: live.runStartedAt!.toISOString(), runEndedAt: null, runPausedAt: null, runPausedSeconds: live.runPausedSeconds }, now)?.state).toBe('live')
+    expect(demoLiveState({ runStartedAt: paused.runStartedAt!.toISOString(), runEndedAt: null, runPausedAt: paused.runPausedAt!.toISOString(), runPausedSeconds: paused.runPausedSeconds }, now)?.state).toBe('paused')
+    // Reviewed demos carry their wrap-up, and it is in the linked activity's notes.
+    const wrapped = all.filter((d) => d.wrapupAt)
+    expect(wrapped.length).toBeGreaterThan(0)
+    expect(wrapped.every((d) => d.status === 'completed' && d.wrapupText?.startsWith('Demo wrap-up: '))).toBe(true)
+    const acts = await testDb.select().from(schema.activities)
+    for (const d of wrapped) {
+      const notes = acts.find((a) => a.id === d.activityId)!.notes ?? ''
+      expect(notes).toContain(d.wrapupText!)
+      expect(d.wrapupText).toContain('Steps shown: ')
+    }
+
+    // Already on: nothing to turn on.
+    await gen.removeDemoData()
+    expect(await settings.isDemosEnabled()).toBe(true)
+    const again = await gen.generateDemoData({ contributorCount: 1, weeksBack: 1, includeAdmin: false, adminUserId: admin!.id, enableDemos: true })
+    expect(again.demosTurnedOn).toBe(false)
+    await settings.setDemosSettings({ enabled: false })
   })
 
   it('keeps the sample demo content inside the limits the admin pages enforce', () => {

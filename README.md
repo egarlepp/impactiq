@@ -158,6 +158,7 @@ Guided demos, built into ImpactIQ. An App Admin turns the feature on or off unde
 - Scoped API tokens: `mcp:read` tokens can only call MCP tools; `rest:full` tokens can only call REST endpoints
 - Admin → Integrations → MCP Server for the on/off kill switch + copy-paste config snippets — n8n, Claude Desktop, and (v1.350+) **claude.ai web (Connectors)**, with a documented caveat that its dialog has no field for a Bearer token so a `mcp:read` key can't be reliably connected through it today — plus the MCP activity KPIs + audit log of every tool call (retained 30 days) with per-token stats + revoke (the former standalone "MCP Activity" monitoring page was merged in here in v1.146)
 - Per-token rate limits (60/min, 1000/hr) + tenant daily cap (5000/day), env-configurable
+- *(v1.556+)* Demos tools while Demos is on: `demos.list` / `demos.get` (Live or Paused, needs review, run plan; never notes, review text or people), `playbooks.search` (approved Demo Library content and personas) and `docs.search` (copied documentation), all read-only with no AI call
 - Full docs: [docs/mcp.md](docs/mcp.md)
 
 ## Tech Stack
