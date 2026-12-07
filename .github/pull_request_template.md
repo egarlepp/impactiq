@@ -13,5 +13,5 @@
 - [ ] New user-facing strings are in all seven locales (`python3 scripts/check-i18n-parity.py`)
 - [ ] `python3 scripts/check-banned-terms.py` passes
 - [ ] Works in light and dark mode (UI changes)
-- [ ] Version bump, changelog entry and `docs/history.md` bullet (if releasing)
+- [ ] One release file `src/shared/changelog/<version>.ts` and `docs/history/<version>.md`, version from `npm run changelog:next` (CLAUDE.md §20b)
 - [ ] No secrets, tokens or customer data in code, tests or screenshots
