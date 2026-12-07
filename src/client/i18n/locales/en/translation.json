@@ -6920,6 +6920,10 @@
       "planned": "Planned",
       "starting_soon": "Starts soon",
       "in_progress": "In progress",
+      "live": "Live",
+      "paused": "Paused",
+      "live_hint": "Presenting for {{time}}, not counting pauses",
+      "paused_hint": "Paused for {{time}}",
       "abandoned": "Abandoned",
       "needs_review": "Needs review",
       "reviewed": "Reviewed"

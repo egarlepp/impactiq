@@ -308,6 +308,7 @@ Phase 2 is complete with this.
   *(v1.550.0)* Demos being presented (run started, not ended: `runningDemos()`) are listed once, in an **In progress**
   group at the top of the date and status groupings, with **Resume** for the owner; a group button (`'live'`) lists only
   them, theme-filled with a count while one runs. `recentDemos()` keeps a running demo however old its meeting.
+  *(v1.551.0)* A demo in progress shows **Live** or **Paused** with the time in that state (`demoLiveState()`, `DemoLivePill`), in the list and at the top right of the open demo. Live counts time presented, less pauses; Paused counts from the pause.
 - **Needs review** is never stored: `demoNeedsReview()` (`src/shared/demoBoard.ts`) is a demo that is not completed or
   abandoned and whose meeting has ended. That file also holds the grouping, the board columns and `demoMetrics()`; all
   of it runs on the client over the list the page already has, in the reader's timezone.

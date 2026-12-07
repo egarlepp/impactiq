@@ -6920,6 +6920,10 @@
       "planned": "計画済み",
       "starting_soon": "まもなく開始",
       "in_progress": "進行中",
+      "live": "ライブ",
+      "paused": "一時停止中",
+      "live_hint": "発表時間 {{time}}（一時停止を除く）",
+      "paused_hint": "一時停止して {{time}}",
       "abandoned": "中止",
       "needs_review": "レビューが必要",
       "reviewed": "レビュー済み"

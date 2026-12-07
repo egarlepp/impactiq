@@ -6920,6 +6920,10 @@
       "planned": "Planejada",
       "starting_soon": "Começa em breve",
       "in_progress": "Em andamento",
+      "live": "Ao vivo",
+      "paused": "Pausada",
+      "live_hint": "Apresentando há {{time}}, sem contar as pausas",
+      "paused_hint": "Pausada há {{time}}",
       "abandoned": "Abandonada",
       "needs_review": "Precisa de revisão",
       "reviewed": "Revisada"

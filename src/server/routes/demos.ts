@@ -356,6 +356,8 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     pipeline: a ? pipelineOf(a) : null,
     runStartedAt: r.runStartedAt ? r.runStartedAt.toISOString() : null,
     runEndedAt: r.runEndedAt ? r.runEndedAt.toISOString() : null,
+    runPausedAt: r.runPausedAt ? r.runPausedAt.toISOString() : null,
+    runPausedSeconds: r.runPausedSeconds,
     wrappedUpAt: r.wrapupAt ? r.wrapupAt.toISOString() : null,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
