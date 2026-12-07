@@ -1,7 +1,7 @@
 import { useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  AlertTriangle, BookOpenText, Briefcase, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Clock, Cpu, Flame, Gem, HelpCircle, Info, LifeBuoy, ListChecks, MessageCircleQuestion, MessagesSquare,
+  AlertTriangle, BookOpenText, Briefcase, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Clock, Cpu, Flame, Gem, Goal, HelpCircle, Info, LifeBuoy, ListChecks, MessageCircleQuestion, MessagesSquare,
   Scissors, ShieldQuestion, Swords, Target, User, Users, UsersRound,
   BadgeCheck, Handshake, Presentation,
 } from 'lucide-react'
@@ -10,8 +10,9 @@ import { cn } from '../../lib/utils.js'
 import { groupOpenQuestions, type DemoCompetitorCard, type DemoDiscoveryQuestion, type DemoObjection, type DemoRescueAnswer, type DemoRole, type DiscoveryImpactType } from '../../../shared/demoContent.js'
 import type { DemoDetail, DemoProductRef } from '../../../shared/demoRecord.js'
 import type { DemoStep } from '../../../shared/demoSteps.js'
-import type { DemoLibraryOpenQuestion, DemoLibraryStory, DemoLibraryValueStatement } from '../../../shared/demoLibrary.js'
+import type { DemoLibraryOpenQuestion, DemoLibraryStory, DemoLibraryUseCase, DemoLibraryValueStatement } from '../../../shared/demoLibrary.js'
 import { STORY_FIELDS, VALUE_KINDS, groupByHeading, valueStatementsByKind, type ValueKind } from '../../../shared/demoScriptLibrary.js'
+import { useCaseTime } from '../../../shared/demoUseCases.js'
 import { MarkdownProse } from '../ui/markdown-prose.js'
 import { NoteTitle } from './DemoNotePicker.js'
 import { PersonaProfiles } from './PersonaProfiles.js'
@@ -64,7 +65,7 @@ export function OpenQuestionGroups({ groups, className }: { groups: readonly { l
 
 export const VALUE_KIND_ICON: Record<ValueKind, ComponentType<{ className?: string }>> = { business: Briefcase, technology: Cpu }
 
-type SectionKey = 'personas' | 'value' | 'steps' | 'stories' | 'engage' | 'discovery' | 'closing' | 'objections' | 'competitors' | 'rescue'
+type SectionKey = 'personas' | 'useCases' | 'value' | 'steps' | 'stories' | 'engage' | 'discovery' | 'closing' | 'objections' | 'competitors' | 'rescue'
 const sectionDomId = (key: SectionKey) => `demo-sheet-${key}`
 const ICON_BUTTON = 'inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-600 transition-colors hover:bg-gray-100 hover:text-indigo-700 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-indigo-300'
 
@@ -98,6 +99,8 @@ export interface DemoSheetContent {
   personas?: DemoRole[]
   /** Rescue Me answers; only the Demo Library lists them. */
   rescue?: Pick<DemoRescueAnswer, 'id' | 'question' | 'answer'>[]
+  /** Use cases (v1.547.0): the demo told goal first; only the Demo Library lists them. */
+  useCases?: DemoLibraryUseCase[]
   /** Script libraries (v1.543.0); only the Demo Library lists them. */
   valueStatements?: DemoLibraryValueStatement[]
   stories?: DemoLibraryStory[]
@@ -122,6 +125,7 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
   const values = content.valueStatements ?? []
   const valuesByKind = valueStatementsByKind(values)
   const stories = content.stories ?? []
+  const useCases = content.useCases ?? []
   const engage = groupByHeading(content.openQuestions ?? [])
   // Steps the reader has folded, by id.
   const [foldedSteps, setFoldedSteps] = useState<ReadonlySet<string>>(new Set())
@@ -133,6 +137,7 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
   // The sections this demo has, in page order: the bar on top lists the same ones.
   const sections: { key: SectionKey; icon: ComponentType<{ className?: string }>; title: string }[] = [
     ...(personas.length > 0 ? [{ key: 'personas' as const, icon: UsersRound, title: t('demos.sheet.personas_title') }] : []),
+    ...(useCases.length > 0 ? [{ key: 'useCases' as const, icon: Goal, title: t('demos.sheet.use_cases_title') }] : []),
     ...(values.length > 0 ? [{ key: 'value' as const, icon: Gem, title: t('demos.sheet.value_title') }] : []),
     ...(showSteps ? [{ key: 'steps' as const, icon: ListChecks, title: t('demos.sheet.steps_title') }] : []),
     ...(stories.length > 0 ? [{ key: 'stories' as const, icon: BookOpenText, title: t('demos.sheet.stories_title') }] : []),
@@ -176,6 +181,51 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
       {personas.length > 0 && (
         <Section {...sectionProps('personas')} icon={UsersRound} title={t('demos.sheet.personas_title')}>
           <PersonaProfiles personas={personas} collapsible />
+        </Section>
+      )}
+
+      {useCases.length > 0 && (
+        <Section {...sectionProps('useCases')} icon={Goal} title={t('demos.sheet.use_cases_title')}>
+          <ol className="flex flex-col gap-3">
+            {useCases.map((u, i) => {
+              const time = useCaseTime(u.id, content.steps)
+              const outcomes = [...u.outcomeKeys.map((k) => t(`demos.outcome.${k}`)), ...u.outcomeLabels]
+              const picked = <T extends { id: string }>(ids: readonly string[], list: readonly T[]): T[] => ids.flatMap((id) => list.filter((x) => x.id === id))
+              const parts: { key: string; icon: ComponentType<{ className?: string }>; lines: string[] }[] = [
+                { key: 'value', icon: Gem, lines: picked(u.valueIds, values).map((v) => v.statement) },
+                { key: 'show', icon: ListChecks, lines: content.steps.filter((x) => x.useCaseId === u.id).map((x) => `${x.title} · ${t('demos.minutes', { count: x.durationMinutes })}`) },
+                { key: 'story', icon: BookOpenText, lines: picked(u.storyIds, stories).map((x) => x.title) },
+                { key: 'engage', icon: MessagesSquare, lines: picked(u.questionIds, content.openQuestions ?? []).map((q) => q.question) },
+              ].filter((part) => part.lines.length > 0)
+              return (
+                <li key={u.id} className="break-inside-avoid rounded-md border border-gray-200 p-3 dark:border-gray-700">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="min-w-0 break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{i + 1}. {u.title}</span>
+                    {time.steps > 0 && <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('demos.minutes', { count: time.totalMinutes })}</span>}
+                  </div>
+                  {u.goal && (
+                    <div className="mt-2">
+                      <p className={cn(LABEL, 'flex items-center gap-1.5')}><Goal className="h-3.5 w-3.5" />{t('demos.use_case.goal')}</p>
+                      <p className={cn(BODY, 'mt-1 whitespace-pre-wrap')}>{u.goal}</p>
+                    </div>
+                  )}
+                  {outcomes.length > 0 && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('demos.use_case.outcomes', { list: outcomes.join(' · ') })}</p>}
+                  {u.successSignal && (
+                    <div className="mt-2">
+                      <p className={LABEL}>{t('demos.use_case.success')}</p>
+                      <p className={cn(BODY, 'mt-1 italic')}>{u.successSignal}</p>
+                    </div>
+                  )}
+                  {parts.map((part) => (
+                    <div key={part.key} className="mt-2">
+                      <p className={cn(LABEL, 'flex items-center gap-1.5')}><part.icon className="h-3.5 w-3.5" />{t(`demos.use_case.${part.key}`)}</p>
+                      <ul className={cn(BODY, 'mt-1 list-disc space-y-1 pl-5')}>{part.lines.map((line, j) => <li key={j}>{line}</li>)}</ul>
+                    </div>
+                  ))}
+                </li>
+              )
+            })}
+          </ol>
         </Section>
       )}
 

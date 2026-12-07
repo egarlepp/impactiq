@@ -1,0 +1,188 @@
+import { and, eq, inArray, isNotNull } from 'drizzle-orm'
+import { db } from '../../db/index.js'
+import {
+  demoOpenQuestions, demoSteps, demoStories, demoUseCaseLinks, demoUseCases, demoValueStatements,
+} from '../../../../drizzle/schema.js'
+import type { ExpectedOutcomeKey } from '../../../shared/demoRecord.js'
+import { stepsInUseCaseOrder } from '../../../shared/demoUseCases.js'
+
+// Sample Use Cases for the Demo Data products (v1.547.0). Each one names, by
+// their text, the sample steps it shows and the sample value statements, story
+// and open-ended questions it draws on. The rows belong to the demo products
+// and are removed with them, so no ids are kept in the seed record.
+
+export interface DemoUseCaseFixture {
+  /** The demo product's name without the "[Demo] " prefix. */
+  product: string
+  title: string
+  goal: string
+  successSignal: string
+  outcomes: ExpectedOutcomeKey[]
+  /** Titles of the product's sample steps, in order. */
+  steps: string[]
+  /** Value statements, by statement. */
+  values: string[]
+  /** Stories, by title. */
+  stories: string[]
+  /** Open-ended questions, by question. */
+  questions: string[]
+}
+
+export const DEMO_USE_CASE_FIXTURES: DemoUseCaseFixture[] = [
+  {
+    product: 'Core Platform', title: 'Every request has an owner',
+    goal: 'Requests stop getting lost: each one has an owner, a due date and a status the requester can see.',
+    successSignal: 'They describe one of their own request types and ask how it would be routed.',
+    outcomes: ['evaluation'],
+    steps: ['Set the scene', 'A request from intake to done'],
+    values: ['Every request has a named owner and a due date, so nothing waits in a shared inbox.', 'One place to work means less time lost moving between tools and fewer things dropped on the way.'],
+    stories: ['No more requests lost in a shared inbox'],
+    questions: ['How is this better or worse than what you do today?', 'How would this impact your team?'],
+  },
+  {
+    product: 'Core Platform', title: 'Change the process yourself',
+    goal: 'The team that owns a process changes it the same day, with a record of who changed what.',
+    successSignal: 'They ask who on their side would own the workflow editor.',
+    outcomes: ['deep_dive'],
+    steps: ['Change a workflow without a developer', 'Audit trail and permissions', 'Recap and next step'],
+    values: ['Process changes are made in a visual editor by the team that owns the process, with no code release.'],
+    stories: ['Starting small and proving it'],
+    questions: ['Anything you would want to change?'],
+  },
+  {
+    product: 'Analytics', title: 'Know why a number moved',
+    goal: 'A leader who sees a number move can find the reason in the same meeting.',
+    successSignal: 'They name a figure from their last review and ask to trace it.',
+    outcomes: ['deep_dive'],
+    steps: ['The question behind the report', 'From a number to the reason'],
+    values: ['Every number on a dashboard opens to the rows behind it, so a change can be traced in two clicks.'],
+    stories: [],
+    questions: ['What could you do with this data that you cannot do now?'],
+  },
+  {
+    product: 'Analytics', title: 'A monthly report that builds itself',
+    goal: 'The monthly pack is ready without anyone copying figures by hand.',
+    successSignal: 'They ask how long it would take to rebuild their own monthly pack.',
+    outcomes: ['evaluation'],
+    steps: ['Build a view in a few minutes', 'Scheduled reports', 'Recap and next step'],
+    values: ['The monthly report builds itself, so the reporting team spends the first week of the month on answers instead of spreadsheets.'],
+    stories: ['Month-end in two days instead of eight'],
+    questions: ['How would you use this, and how often?'],
+  },
+  {
+    product: 'Integrations Hub', title: 'Stop re-keying between systems',
+    goal: 'Data entered once reaches every system that needs it.',
+    successSignal: 'They list the systems they would connect first.',
+    outcomes: ['evaluation'],
+    steps: ['Where the re-keying happens', 'Connect and map'],
+    values: ['One place to work means less time lost moving between tools and fewer things dropped on the way.'],
+    stories: ['Starting small and proving it'],
+    questions: ['Which of your systems would you connect first?'],
+  },
+  {
+    product: 'Integrations Hub', title: 'Find a failed sync before a customer does',
+    goal: 'When a sync fails, the team knows which record and why before anyone outside notices.',
+    successSignal: 'They ask who on their side would get the alert.',
+    outcomes: ['evaluation', 'deep_dive'],
+    steps: ['When a sync fails', 'Build a custom connector', 'Recap and next step'],
+    values: ['A failed sync raises an alert with the record and the reason, before a customer notices.'],
+    // No story yet, so the page shows what a use case with a gap looks like.
+    stories: [],
+    questions: ['What problem would this solve for you?'],
+  },
+  {
+    product: 'Security Add-on', title: 'Access ends when someone leaves',
+    goal: 'Access is given by role and ends the day someone leaves, with no ticket to chase.',
+    successSignal: 'They ask how the leaver feed would connect to their HR system.',
+    outcomes: ['security_review'],
+    steps: ['What the security review asks for', 'Sign-in and user lifecycle'],
+    values: ['Access ends the day someone leaves, and the review that proves it is ready for the auditor.'],
+    stories: ['An access review the auditor accepted first time'],
+    questions: ['How is this better or worse than what you do today?'],
+  },
+  {
+    product: 'Security Add-on', title: 'Proof ready for the auditor',
+    goal: 'The evidence an auditor asks for is an export, not a project.',
+    successSignal: 'They ask to send the export to their audit team.',
+    outcomes: ['security_review', 'proposal'],
+    steps: ['Roles and access reviews', 'Audit log export', 'Recap and next step'],
+    values: ['Access ends the day someone leaves, and the review that proves it is ready for the auditor.'],
+    stories: ['An access review the auditor accepted first time'],
+    questions: ['What stands out the most so far?'],
+  },
+]
+
+/** A contributor's own use case, waiting for approval, so the page has a User Created group. */
+export const DEMO_USER_CREATED_USE_CASE = {
+  product: 'Core Platform',
+  title: 'Onboard a new team member',
+  goal: 'A new joiner handles their first request on day one, because the steps are in the product.',
+  successSignal: 'They ask how long their last new hire took to get up to speed.',
+}
+
+/**
+ * Adds the sample use cases and puts each product's sample steps in them.
+ * Runs after the script libraries are seeded; a library item that is not
+ * there (or not approved) is simply not tied in. Returns how many were added.
+ */
+export async function seedDemoUseCases(opts: {
+  adminUserId: string
+  productIdByName: ReadonlyMap<string, string>
+  /** A sample contributor for the unapproved use case; null adds none. */
+  contributorId: string | null
+  now?: Date
+}): Promise<number> {
+  const { adminUserId, productIdByName, contributorId } = opts
+  const now = opts.now ?? new Date()
+  const key = (s: string) => s.trim().toLowerCase()
+  const byText = <T extends { id: string }>(rows: T[], text: (r: T) => string) => new Map(rows.map((r) => [key(text(r)), r.id]))
+
+  // Read everything first: nothing below queries inside a transaction.
+  const values = byText(await db.select({ id: demoValueStatements.id, text: demoValueStatements.statement }).from(demoValueStatements).where(isNotNull(demoValueStatements.approvedAt)), (r) => r.text)
+  const stories = byText(await db.select({ id: demoStories.id, text: demoStories.title }).from(demoStories).where(isNotNull(demoStories.approvedAt)), (r) => r.text)
+  const questions = byText(await db.select({ id: demoOpenQuestions.id, text: demoOpenQuestions.question }).from(demoOpenQuestions).where(isNotNull(demoOpenQuestions.approvedAt)), (r) => r.text)
+  const found = (map: Map<string, string>, texts: string[]) => texts.flatMap((x) => { const id = map.get(key(x)); return id ? [id] : [] })
+
+  let added = 0
+  for (const [product, productId] of productIdByName) {
+    const fixtures = DEMO_USE_CASE_FIXTURES.filter((f) => f.product === product)
+    if (fixtures.length === 0) continue
+    const steps = await db.select({ id: demoSteps.id, title: demoSteps.title, position: demoSteps.position }).from(demoSteps).where(eq(demoSteps.productId, productId))
+    const useCaseIds: string[] = []
+    const stepUseCase = new Map<string, string>()
+    for (const [position, f] of fixtures.entries()) {
+      const [row] = await db.insert(demoUseCases).values({
+        productId, position, title: f.title, goal: f.goal, successSignal: f.successSignal,
+        createdBy: adminUserId, approvedAt: now, approvedBy: adminUserId, updatedBy: adminUserId,
+      }).returning({ id: demoUseCases.id })
+      if (!row) continue
+      added += 1
+      useCaseIds.push(row.id)
+      const links = [
+        ...f.outcomes.map((outcomeKey) => ({ outcomeKey })),
+        ...found(values, f.values).map((valueId) => ({ valueId })),
+        ...found(stories, f.stories).map((storyId) => ({ storyId })),
+        ...found(questions, f.questions).map((questionId) => ({ questionId })),
+      ]
+      if (links.length > 0) await db.insert(demoUseCaseLinks).values(links.map((l, i) => ({ useCaseId: row.id, position: i, ...l })))
+      const mine = steps.filter((s) => f.steps.some((title) => key(title) === key(s.title))).map((s) => s.id)
+      for (const id of mine) stepUseCase.set(id, row.id)
+      if (mine.length > 0) await db.update(demoSteps).set({ useCaseId: row.id }).where(and(eq(demoSteps.productId, productId), inArray(demoSteps.id, mine)))
+    }
+    // The product's steps run use case by use case, the order every reader expects.
+    const ordered = stepsInUseCaseOrder(steps.map((s) => ({ ...s, useCaseId: stepUseCase.get(s.id) ?? null })).sort((a, b) => a.position - b.position), useCaseIds)
+    for (const [index, step] of ordered.entries()) {
+      if (step.position !== index) await db.update(demoSteps).set({ position: index }).where(eq(demoSteps.id, step.id))
+    }
+  }
+
+  const ownProduct = productIdByName.get(DEMO_USER_CREATED_USE_CASE.product)
+  if (contributorId && ownProduct) {
+    const position = DEMO_USE_CASE_FIXTURES.filter((f) => f.product === DEMO_USER_CREATED_USE_CASE.product).length
+    await db.insert(demoUseCases).values({
+      productId: ownProduct, position, title: DEMO_USER_CREATED_USE_CASE.title, goal: DEMO_USER_CREATED_USE_CASE.goal,
+      successSignal: DEMO_USER_CREATED_USE_CASE.successSignal, createdBy: contributorId, updatedBy: contributorId, approvedAt: null, approvedBy: null,
+    })
+  }
+  return added
+}

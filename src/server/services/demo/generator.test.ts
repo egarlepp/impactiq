@@ -8,6 +8,7 @@ import { SCRIPTS } from './gongFixtures.js'
 import { DEMO_CUSTOM_SECTIONS } from './profileFixtures.js'
 import * as content from './demoContentFixtures.js'
 import * as library from './scriptLibraryFixtures.js'
+import * as useCaseFixtures from './useCaseFixtures.js'
 import { DEMO_STEP_DO_ACTION_MAX, DEMO_STEP_KEY_POINT_MAX, DEMO_STEP_MAX_MINUTES, DEMO_STEP_TITLE_MAX } from '../../../shared/demoSteps.js'
 import { COMPETITOR_POINTS_MAX, DEMO_QUESTION_MAX, RESCUE_KEYWORDS_MAX, cleanRescueKeywords, discoveryOptionsProblem } from '../../../shared/demoContent.js'
 import { PRODUCT_RESONATED_ITEM_MAX, PRODUCT_TAGLINE_MAX } from '../../../shared/demos.js'
@@ -438,6 +439,27 @@ describe('demo data', () => {
     }
     const publishedIds = new Set(published.map((p) => p.id))
     expect(steps.every((s) => publishedIds.has(s.productId))).toBe(true)
+    // Use Cases (v1.547.0): every sample step sits in a use case, the steps still run opening to closing,
+    // and every value statement, story and question a fixture names was found.
+    const useCases = await testDb.select().from(schema.demoUseCases)
+    expect(useCases.filter((u) => u.approvedAt !== null)).toHaveLength(useCaseFixtures.DEMO_USE_CASE_FIXTURES.length)
+    expect(useCases.filter((u) => u.approvedAt === null).map((u) => u.title)).toEqual([useCaseFixtures.DEMO_USER_CREATED_USE_CASE.title])
+    expect(steps.every((s) => useCases.some((u) => u.id === s.useCaseId && u.productId === s.productId && u.approvedAt !== null))).toBe(true)
+    for (const p of published) {
+      const order = useCases.filter((u) => u.productId === p.id).sort((a, b) => a.position - b.position).map((u) => u.id)
+      const mine = steps.filter((s) => s.productId === p.id).sort((a, b) => a.position - b.position)
+      expect(mine.map((s) => order.indexOf(s.useCaseId!))).toEqual(mine.map((s) => order.indexOf(s.useCaseId!)).sort((a, b) => a - b))
+    }
+    const useCaseLinks = await testDb.select().from(schema.demoUseCaseLinks)
+    expect(useCaseLinks).toHaveLength(useCaseFixtures.DEMO_USE_CASE_FIXTURES.reduce((n, f) => n + f.outcomes.length + f.values.length + f.stories.length + f.questions.length, 0))
+    for (const f of useCaseFixtures.DEMO_USE_CASE_FIXTURES) {
+      const c = content.DEMO_PRODUCT_CONTENT.find((x) => x.product === f.product)!
+      expect(f.steps.every((title) => c.steps.some((s) => s.title === title))).toBe(true)
+    }
+    for (const c of content.DEMO_PRODUCT_CONTENT) {
+      const named = useCaseFixtures.DEMO_USE_CASE_FIXTURES.filter((f) => f.product === c.product).flatMap((f) => f.steps)
+      expect(named).toEqual(c.steps.map((s) => s.title))
+    }
     // Approved content, plus what the sample contributors added, which waits unapproved with their name on it.
     const added = content.DEMO_USER_CREATED.length
     const questions = await testDb.select().from(schema.demoDiscoveryQuestions)

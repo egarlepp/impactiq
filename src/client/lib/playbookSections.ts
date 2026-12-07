@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { BookOpenCheck, BookOpenText, Flame, Gem, LibraryBig, LifeBuoy, ListOrdered, MessageCircleQuestion, MessagesSquare, ShieldQuestion, Swords, Target, UsersRound } from 'lucide-react'
+import { BookOpenCheck, BookOpenText, Flame, Gem, Goal, LibraryBig, LifeBuoy, MessageCircleQuestion, MessagesSquare, ShieldQuestion, Swords, Target, UsersRound } from 'lucide-react'
 
 // Playbooks (v1.504.0): the sidebar page that holds the demo content, moved
 // out of Playbooks → Demo Content. One sidebar link opens a second-tier menu, like
@@ -26,7 +26,8 @@ export type PlaybookSection =
   | 'doc_sources'
 
 export const PLAYBOOK_SECTION_ICONS: Record<PlaybookSection, ComponentType<{ className?: string }>> = {
-  demo_steps: ListOrdered,
+  // v1.547.0: the Use Cases page (the key stays, so links to ?section=demo_steps keep working).
+  demo_steps: Goal,
   demo_discovery: MessageCircleQuestion,
   demo_objections: ShieldQuestion,
   demo_competitors: Swords,

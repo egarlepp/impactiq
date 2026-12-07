@@ -90,6 +90,7 @@ export function LibraryTemplate({ template, library, onOpenProduct }: {
           emptySteps={t('demos.library.no_steps')}
           content={{
             products: content.products,
+            useCases: content.useCases,
             steps: content.steps,
             discovery: content.discovery,
             closingQuestions: content.closingQuestions,

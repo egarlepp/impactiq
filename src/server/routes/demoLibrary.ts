@@ -3,12 +3,13 @@ import { z } from 'zod'
 import { and, asc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import {
-  demoCompetitorCards, demoDiscoveryQuestions, demoObjections, demoRescueAnswerProducts, demoRescueAnswers, demoSteps, productTeams, products,
+  demoCompetitorCards, demoDiscoveryQuestions, demoObjections, demoOutcomes, demoRescueAnswerProducts, demoRescueAnswers, demoSteps, productTeams, products,
 } from '../../../drizzle/schema.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
 import { rateLimit } from '../middleware/rate-limit.js'
 import { productsWithDocs, searchDocs } from '../services/docSources/search.js'
 import { approvedScriptLibrary } from '../services/playbooks/scriptLibrary.js'
+import { approvedUseCases } from '../services/playbooks/useCases.js'
 import { libraryItemsForProducts } from '../../shared/demoScriptLibrary.js'
 import { DEMO_LIBRARY_DOC_HITS, DEMO_LIBRARY_QUERY_MAX, type DemoLibraryProduct, type DemoLibraryRescue } from '../../shared/demoLibrary.js'
 
@@ -71,7 +72,7 @@ demoLibraryRouter.get('/', async (req, res) => {
   const ids = productRows.map((p) => p.id)
   if (ids.length === 0) { res.json({ data: [], error: null, meta: {} }); return }
 
-  const [steps, discovery, objections, competitors, answers, answerLinks, withDocs, script] = await Promise.all([
+  const [steps, discovery, objections, competitors, answers, answerLinks, withDocs, script, useCases, addedOutcomes] = await Promise.all([
     db.select().from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))).orderBy(asc(demoSteps.position)),
     db.select().from(demoDiscoveryQuestions).where(and(or(inArray(demoDiscoveryQuestions.productId, ids), isNull(demoDiscoveryQuestions.productId)), isNotNull(demoDiscoveryQuestions.approvedAt))).orderBy(asc(demoDiscoveryQuestions.position)),
     db.select().from(demoObjections).where(and(or(inArray(demoObjections.productId, ids), isNull(demoObjections.productId)), isNotNull(demoObjections.approvedAt))).orderBy(asc(demoObjections.position)),
@@ -83,7 +84,10 @@ demoLibraryRouter.get('/', async (req, res) => {
     db.select().from(demoRescueAnswerProducts).where(inArray(demoRescueAnswerProducts.productId, ids)),
     productsWithDocs(ids),
     approvedScriptLibrary(),
+    approvedUseCases(ids),
+    db.select({ id: demoOutcomes.id, label: demoOutcomes.label }).from(demoOutcomes).where(isNotNull(demoOutcomes.approvedAt)),
   ])
+  const outcomeLabel = new Map(addedOutcomes.map((o) => [o.id, o.label]))
   const iso = <T extends { updatedAt: Date }>(r: T): Omit<T, 'updatedAt'> & { updatedAt: string } => ({ ...r, updatedAt: r.updatedAt.toISOString() })
   const linked = new Map<string, Set<string>>()
   for (const l of answerLinks) linked.set(l.productId, (linked.get(l.productId) ?? new Set()).add(l.answerId))
@@ -92,21 +96,33 @@ demoLibraryRouter.get('/', async (req, res) => {
     .filter((a) => a.allProducts || linked.get(productId)?.has(a.id))
     .map((a) => ({ id: a.id, question: a.question, answer: a.answer, keywords: a.keywords }))
 
-  const data: DemoLibraryProduct[] = productRows.map((p) => ({
-    ...p,
-    steps: steps.filter((s) => s.productId === p.id).map((s) => iso(s)),
-    discovery: [...discovery.filter((q) => q.productId === p.id), ...discovery.filter((q) => q.productId === null)].map((q) => iso(q)),
-    objections: [...objections.filter((o) => o.productId === p.id), ...objections.filter((o) => o.productId === null)].map((o) => iso(o)),
-    competitors: [...competitors.filter((c) => c.productId === p.id), ...competitors.filter((c) => c.productId === null)].map((c) => iso(c)),
-    rescue: rescueFor(p.id),
-    valueStatements: libraryItemsForProducts(script.valueStatements, [p.id]).map((v) => ({
-      id: v.id, statement: v.statement, kind: v.kind, outcomeKeys: v.outcomeKeys, painLabels: v.painLabels, outcomeLabels: v.outcomeLabels,
-    })),
-    stories: libraryItemsForProducts(script.stories, [p.id]).map((x) => ({
-      id: x.id, title: x.title, customerProfile: x.customerProfile, situation: x.situation, approach: x.approach, result: x.result,
-    })),
-    openQuestions: libraryItemsForProducts(script.openQuestions, [p.id]).map((q) => ({ id: q.id, question: q.question, groupLabel: q.groupLabel })),
-    docs: withDocs.has(p.id),
-  }))
+  const data: DemoLibraryProduct[] = productRows.map((p) => {
+    const valueStatements = libraryItemsForProducts(script.valueStatements, [p.id])
+    const stories = libraryItemsForProducts(script.stories, [p.id])
+    const openQuestions = libraryItemsForProducts(script.openQuestions, [p.id])
+    // A use case names only what the library shows for this product: approved, and offered for it.
+    const offered = (ids: readonly string[], list: readonly { id: string }[]) => ids.filter((id) => list.some((x) => x.id === id))
+    return {
+      ...p,
+      useCases: useCases.filter((u) => u.productId === p.id).map((u) => ({
+        id: u.id, title: u.title, goal: u.goal, successSignal: u.successSignal, outcomeKeys: u.outcomeKeys,
+        outcomeLabels: u.outcomeIds.flatMap((id) => { const l = outcomeLabel.get(id); return l === undefined ? [] : [l] }),
+        valueIds: offered(u.valueIds, valueStatements), storyIds: offered(u.storyIds, stories), questionIds: offered(u.questionIds, openQuestions),
+      })),
+      steps: steps.filter((s) => s.productId === p.id).map((s) => iso(s)),
+      discovery: [...discovery.filter((q) => q.productId === p.id), ...discovery.filter((q) => q.productId === null)].map((q) => iso(q)),
+      objections: [...objections.filter((o) => o.productId === p.id), ...objections.filter((o) => o.productId === null)].map((o) => iso(o)),
+      competitors: [...competitors.filter((c) => c.productId === p.id), ...competitors.filter((c) => c.productId === null)].map((c) => iso(c)),
+      rescue: rescueFor(p.id),
+      valueStatements: valueStatements.map((v) => ({
+        id: v.id, statement: v.statement, kind: v.kind, outcomeKeys: v.outcomeKeys, painLabels: v.painLabels, outcomeLabels: v.outcomeLabels,
+      })),
+      stories: stories.map((x) => ({
+        id: x.id, title: x.title, customerProfile: x.customerProfile, situation: x.situation, approach: x.approach, result: x.result,
+      })),
+      openQuestions: openQuestions.map((q) => ({ id: q.id, question: q.question, groupLabel: q.groupLabel })),
+      docs: withDocs.has(p.id),
+    }
+  })
   res.json({ data, error: null, meta: {} })
 })

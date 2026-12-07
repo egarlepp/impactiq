@@ -104,6 +104,10 @@ export const AUDIT_ACTIONS = [
   'demo_story.create',
   'demo_story.update',
   'demo_story.delete',
+  'demo_use_case.create',
+  'demo_use_case.update',
+  'demo_use_case.delete',
+  'demo_use_case.reorder',
   // v1.535.0: approving Playbooks content (src/shared/demoApproval.ts).
   'demo_content.approve',
   'demo_content.unapprove',
@@ -290,6 +294,7 @@ export const DESTRUCTIVE_AUDIT_ACTIONS: readonly AuditAction[] = [
   'demo_open_question.delete',
   'demo_value_statement.delete',
   'demo_story.delete',
+  'demo_use_case.delete',
   'doc_source.delete',
   'user.delete',
   'user.disable',

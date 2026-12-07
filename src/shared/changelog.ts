@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.547.0',
+    date: '2026-12-07',
+    highlights: [
+      { category: 'feature', text: 'Playbooks: Demo Steps is now Use Cases. A product\'s demo is written as use cases that start with the goal and how you will know it worked, then tie in value statements, the steps that show it, a story and the questions to ask' },
+      { category: 'improvement', text: 'Existing demo steps are kept: each product\'s steps sit in one use case named Main demo, ready to split up. Demo plans and the presenter view run the same steps as before' },
+      { category: 'improvement', text: 'Demo Library: each product lists its use cases first, and Demo Data has sample use cases' },
+    ],
+  },
+  {
     version: '1.546.1',
     date: '2026-12-07',
     highlights: [{ category: 'improvement', text: 'Activities: the icon buttons beside Weekly capacity no longer sit on a card' }],

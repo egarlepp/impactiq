@@ -5,6 +5,7 @@ import { products } from '../../../../drizzle/schema.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
 import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { demoStepsRoutes } from './demoSteps.js'
+import { demoUseCasesRoutes } from './demoUseCases.js'
 import { demoDiscoveryRoutes } from './demoDiscovery.js'
 import { demoObjectionsRoutes } from './demoObjections.js'
 import { demoCompetitorsRoutes } from './demoCompetitors.js'
@@ -36,6 +37,7 @@ playbooksRouter.get('/products', requireDemosEnabled, requirePlaybooks, async (_
 })
 
 playbooksRouter.use(demoStepsRoutes)
+playbooksRouter.use(demoUseCasesRoutes)
 playbooksRouter.use(demoDiscoveryRoutes)
 playbooksRouter.use(demoObjectionsRoutes)
 playbooksRouter.use(demoCompetitorsRoutes)

@@ -5,6 +5,7 @@ import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoResc
 import type { DemoProductRef } from './demoRecord.js'
 import type { DemoOpenQuestion, DemoStory, DemoValueStatement } from './demoScriptLibrary.js'
 import type { DemoStep } from './demoSteps.js'
+import type { DemoUseCase } from './demoUseCases.js'
 
 export type DemoLibraryRescue = Pick<DemoRescueAnswer, 'id' | 'question' | 'answer' | 'keywords'>
 
@@ -13,12 +14,21 @@ export type DemoLibraryValueStatement = Pick<DemoValueStatement, 'id' | 'stateme
 export type DemoLibraryStory = Pick<DemoStory, 'id' | 'title' | 'customerProfile' | 'situation' | 'approach' | 'result'>
 export type DemoLibraryOpenQuestion = Pick<DemoOpenQuestion, 'id' | 'question' | 'groupLabel'>
 
+/**
+ * A use case as the library reads it (v1.547.0): approved, with the wording of the added outcomes
+ * it serves. Its value statements, stories and questions are ids into the product's own lists, and
+ * its steps are the product's steps that point at it.
+ */
+export type DemoLibraryUseCase = Pick<DemoUseCase, 'id' | 'title' | 'goal' | 'successSignal' | 'outcomeKeys' | 'valueIds' | 'storyIds' | 'questionIds'> & { outcomeLabels: string[] }
+
 /** One published product with all of its demo content. */
 export interface DemoLibraryProduct extends DemoProductRef {
   tagline: string
   family: string | null
   moduleLabel: string | null
   closingQuestion: string
+  /** Use cases (v1.547.0), in order: the product's demo told goal first. */
+  useCases: DemoLibraryUseCase[]
   steps: DemoStep[]
   discovery: DemoDiscoveryQuestion[]
   objections: DemoObjection[]
@@ -51,9 +61,9 @@ const stepText = (s: DemoStep): string[] => [
   s.title, s.why, s.checkIn, ...s.talkTrack, ...s.keyPoints, ...s.doSteps.flatMap((d) => [d.action, d.nav, d.tip]),
 ]
 
-/** How many pieces of content a product has (each step, question, objection, card, answer, value statement and story counts once). */
+/** How many pieces of content a product has (each use case, step, question, objection, card, answer, value statement and story counts once). */
 export function libraryItemCount(p: DemoLibraryProduct): number {
-  return p.steps.length + p.discovery.length + p.objections.length + p.competitors.length + p.rescue.length
+  return p.useCases.length + p.steps.length + p.discovery.length + p.objections.length + p.competitors.length + p.rescue.length
     + p.valueStatements.length + p.stories.length + p.openQuestions.length + (p.closingQuestion.trim() ? 1 : 0)
 }
 
@@ -70,6 +80,7 @@ export function filterLibraryProduct(p: DemoLibraryProduct, query: string): Demo
   return {
     ...p,
     closingQuestion: matches(words, [p.closingQuestion]) ? p.closingQuestion : '',
+    useCases: p.useCases.filter((u) => matches(words, [u.title, u.goal, u.successSignal, ...u.outcomeLabels])),
     steps: p.steps.filter((s) => matches(words, stepText(s))),
     discovery: p.discovery.filter((q) => matches(words, [q.question, q.hint, q.groupLabel, ...q.options.flatMap((o) => [o.label, o.impactText])])),
     objections: p.objections.filter((o) => matches(words, [o.question, o.answer])),
@@ -165,6 +176,7 @@ export function toggleLibraryCategoryShown(prefs: DemoLibraryCategoryPrefs, cate
 export function libraryTemplateContent(template: Pick<DemoLibraryTemplate, 'products'>, library: readonly DemoLibraryProduct[]): {
   products: DemoLibraryProduct[]
   missing: string[]
+  useCases: DemoLibraryUseCase[]
   steps: DemoStep[]
   discovery: DemoDiscoveryQuestion[]
   closingQuestions: { productId: string; productName: string; question: string }[]
@@ -182,6 +194,7 @@ export function libraryTemplateContent(template: Pick<DemoLibraryTemplate, 'prod
   return {
     products,
     missing: template.products.filter((ref) => !products.some((p) => p.id === ref.id)).map((ref) => ref.name),
+    useCases: products.flatMap((p) => p.useCases),
     steps: products.flatMap((p) => p.steps),
     discovery: once(products.flatMap((p) => p.discovery)),
     closingQuestions: products.filter((p) => p.closingQuestion.trim()).map((p) => ({ productId: p.id, productName: p.name, question: p.closingQuestion })),

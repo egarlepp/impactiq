@@ -9,7 +9,7 @@ import { cn } from '../lib/utils.js'
 import {
   DEFAULT_PLAYBOOK_SECTION, PLAYBOOK_GROUPS, PLAYBOOK_SECTION_ICONS, PLAYBOOKS_PAGE_KEY, isPlaybookSection, type PlaybookSection,
 } from '../lib/playbookSections.js'
-import { DemoStepsConfig } from '../components/admin/DemoStepsConfig.js'
+import { DemoUseCasesConfig } from '../components/admin/DemoUseCasesConfig.js'
 import { DemoDiscoveryConfig } from '../components/admin/DemoDiscoveryConfig.js'
 import { DemoObjectionsConfig } from '../components/admin/DemoObjectionsConfig.js'
 import { DemoCompetitorsConfig } from '../components/admin/DemoCompetitorsConfig.js'
@@ -112,7 +112,7 @@ export default function Playbooks() {
               }}
             />
             <div className="relative">
-              {section === 'demo_steps' && <DemoStepsConfig />}
+              {section === 'demo_steps' && <DemoUseCasesConfig />}
               {section === 'demo_discovery' && <DemoDiscoveryConfig />}
               {section === 'demo_objections' && <DemoObjectionsConfig />}
               {section === 'demo_competitors' && <DemoCompetitorsConfig />}

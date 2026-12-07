@@ -6,13 +6,14 @@ import {
 import type { DemoStep } from './demoSteps.js'
 
 const step = (id: string, title: string, extra: Partial<DemoStep> = {}): DemoStep => ({
-  id, productId: 'p1', position: 0, title, durationMinutes: 5, optional: false, role: 'core',
+  id, productId: 'p1', useCaseId: null, position: 0, title, durationMinutes: 5, optional: false, role: 'core',
   talkTrack: [], doSteps: [], keyPoints: [], why: '', checkIn: '', icon: null, iconColor: null, updatedAt: '2026-01-01T00:00:00.000Z', ...extra,
 })
 
 const product = (extra: Partial<DemoLibraryProduct> = {}): DemoLibraryProduct => ({
   id: 'p1', name: 'Acme Vault', icon: null, iconColor: null, tagline: 'Backups you can trust', family: 'Data', moduleLabel: 'Restore',
   closingQuestion: 'Does this cover your restore needs?',
+  useCases: [],
   steps: [
     step('s1', 'Welcome', { talkTrack: ['Thank them for the time'] }),
     step('s2', 'Run a restore', { durationMinutes: 10, doSteps: [{ action: 'Open the catalog', nav: 'Settings → Snapshots', tip: '' }], keyPoints: ['Restores in minutes'] }),
