@@ -4467,7 +4467,8 @@
         "criteriaiq": "CriteriaIQ",
         "gong": "Gong",
         "granola": "Granola",
-        "kaia": "Kaia export storage"
+        "kaia": "Kaia export storage",
+        "doc_sources": "Documentation Sources"
       },
       "line": {
         "check_failed": "Check failed: {{error}}",
@@ -4520,7 +4521,8 @@
         "backup_never_off": "No backup downloaded yet (reminder off)",
         "backup_last": "Last backup {{at}} (reminder after {{days}} days)",
         "backup_last_off": "Last backup {{at}} (reminder off)",
-        "integration_gong_not_ready": "Gong: the last access check found missing access ({{at}})"
+        "integration_gong_not_ready": "Gong: the last access check found missing access ({{at}})",
+        "doc_sources_failed": "Documentation Sources: {{count}} source(s) failed their last copy ({{names}}). See Playbooks → Documentation Sources."
       },
       "retention_table": {
         "audit_events": "Audit log",

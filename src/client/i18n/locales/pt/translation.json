@@ -4447,7 +4447,8 @@
         "criteriaiq": "CriteriaIQ",
         "gong": "Gong",
         "granola": "Granola",
-        "kaia": "Armazenamento de exportação do Kaia"
+        "kaia": "Armazenamento de exportação do Kaia",
+        "doc_sources": "Fontes de documentação"
       },
       "line": {
         "check_failed": "A verificação falhou: {{error}}",
@@ -4500,7 +4501,8 @@
         "backup_never_off": "Nenhum backup baixado ainda (lembrete desligado)",
         "backup_last": "Último backup {{at}} (lembrete após {{days}} dias)",
         "backup_last_off": "Último backup {{at}} (lembrete desligado)",
-        "integration_gong_not_ready": "Gong: a última verificação de acesso encontrou acessos ausentes ({{at}})"
+        "integration_gong_not_ready": "Gong: a última verificação de acesso encontrou acessos ausentes ({{at}})",
+        "doc_sources_failed": "Fontes de documentação: a última cópia falhou em {{count}} fonte(s) ({{names}}). Veja Playbooks → Fontes de documentação."
       },
       "retention_table": {
         "audit_events": "Log de auditoria",

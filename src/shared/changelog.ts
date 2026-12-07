@@ -24,6 +24,14 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    version: '1.554.0',
+    date: '2026-12-07',
+    highlights: [
+      { category: 'improvement', text: 'App Health: Documentation Sources show on the Integrations tile, with a warning naming any source whose last copy failed and the result of the last GitHub or website call' },
+      { category: 'fix', text: 'App Health: only the active call transcript provider is listed on the Integrations tile, not every provider that was ever set up' },
+    ],
+  },
+  {
     version: '1.553.0',
     date: '2026-12-07',
     highlights: [

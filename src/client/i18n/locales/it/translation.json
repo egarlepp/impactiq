@@ -4467,7 +4467,8 @@
         "criteriaiq": "CriteriaIQ",
         "gong": "Gong",
         "granola": "Granola",
-        "kaia": "Spazio di esportazione di Kaia"
+        "kaia": "Spazio di esportazione di Kaia",
+        "doc_sources": "Fonti di documentazione"
       },
       "line": {
         "check_failed": "Controllo non riuscito: {{error}}",
@@ -4520,7 +4521,8 @@
         "backup_never_off": "Nessun backup ancora scaricato (promemoria disattivato)",
         "backup_last": "Ultimo backup {{at}} (promemoria dopo {{days}} giorni)",
         "backup_last_off": "Ultimo backup {{at}} (promemoria disattivato)",
-        "integration_gong_not_ready": "Gong: l’ultimo controllo degli accessi ha trovato accessi mancanti ({{at}})"
+        "integration_gong_not_ready": "Gong: l’ultimo controllo degli accessi ha trovato accessi mancanti ({{at}})",
+        "doc_sources_failed": "Fonti di documentazione: l’ultima copia non è riuscita per {{count}} fonte/i ({{names}}). Vedi Playbooks → Fonti di documentazione."
       },
       "retention_table": {
         "audit_events": "Registro di audit",
