@@ -111,9 +111,10 @@ demosDashRoutes.get('/demos-orphaned', requireDemosEnabled, requireDashboardAcce
       activityId: demos.activityId, activityDeletedAt: demos.activityDeletedAt,
       deletedActivityTitle: demos.deletedActivityTitle, deletedActivityStart: demos.deletedActivityStart,
       snapshotType: demos.crmWhatType, snapshotId: demos.crmWhatId, snapshotName: demos.crmWhatName, snapshotDeleted: demos.crmWhatDeleted,
+      snapshotAccountName: demos.crmAccountName, accountDeleted: demos.crmAccountDeleted,
       activityOwnerId: activities.userId, activityStatus: activities.status,
       activityType: activities.crmWhatType, activityWhatId: activities.crmWhatId, activityWhatName: activities.crmWhatName,
-      activityWhatDeleted: activities.crmWhatDeleted,
+      activityWhatDeleted: activities.crmWhatDeleted, activityAccountName: activities.crmAccountName,
     })
     .from(demos)
     .innerJoin(users, eq(users.id, demos.userId))
@@ -123,6 +124,8 @@ demosDashRoutes.get('/demos-orphaned', requireDemosEnabled, requireDashboardAcce
       inArray(demos.teamId, teamIds),
       ...(memberIds.length > 0 ? [inArray(demos.userId, memberIds)] : []),
       or(
+        // v1.549.0: the Account behind the demo's Opportunity was deleted (demoOrphanReasons checks the record type).
+        eq(demos.crmAccountDeleted, true),
         and(isNull(demos.activityId), or(isNotNull(demos.activityDeletedAt), eq(demos.crmWhatDeleted, true))),
         and(isNotNull(demos.activityId), or(
           eq(activities.crmWhatDeleted, true),
@@ -139,16 +142,18 @@ demosDashRoutes.get('/demos-orphaned', requireDemosEnabled, requireDashboardAcce
     // CLAUDE.md §21: a leader dashboard never reads someone else's draft.
     const activityReadable = !!r.activityId && (r.activityStatus === 'submitted' || r.activityOwnerId === callerId)
     if (r.activityId && !activityReadable) continue
+    const fromActivity = !!r.activityId && !!r.activityWhatId
     const reasons = demoOrphanReasons({
       activityId: r.activityId, activityDeletedAt: r.activityDeletedAt,
       activityWhatId: r.activityWhatId, activityWhatDeleted: r.activityWhatDeleted,
       snapshotWhatId: r.snapshotId, snapshotWhatDeleted: r.snapshotDeleted,
+      readsOpportunity: (fromActivity ? r.activityType : r.snapshotType) === 'Opportunity',
+      accountDeleted: r.accountDeleted,
     })
     if (reasons.length === 0) continue
-    const fromActivity = !!r.activityId && !!r.activityWhatId
     const record = fromActivity
-      ? { type: r.activityType, name: r.activityWhatName }
-      : r.snapshotId ? { type: r.snapshotType, name: r.snapshotName } : null
+      ? { type: r.activityType, name: r.activityWhatName, accountName: r.activityAccountName }
+      : r.snapshotId ? { type: r.snapshotType, name: r.snapshotName, accountName: r.snapshotAccountName } : null
     out.push({
       id: r.id, title: r.title, ownerId: r.ownerId, ownerName: r.ownerName ?? '—', teamName: r.teamName, status: r.status,
       at: iso(r.scheduledStart ?? r.deletedActivityStart),

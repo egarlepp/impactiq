@@ -2234,6 +2234,8 @@ export const demos = pgTable('demos', {
   crmWhatId: text('crm_what_id'),
   crmWhatName: text('crm_what_name'),
   crmAccountName: text('crm_account_name'),
+  // v1.549.0: the Account (HubSpot Company) behind a kept Opportunity (Deal), so the nightly check can find it deleted.
+  crmAccountId: text('crm_account_id'),
   crmSalesStage: text('crm_sales_stage'),
   crmForecastCategory: text('crm_forecast_category'),
   crmAmount: decimal('crm_amount', { precision: 14, scale: 2 }),
@@ -2248,6 +2250,9 @@ export const demos = pgTable('demos', {
   // snapshot's record above gone. Only ever set from a successful check; the Orphaned Demos dashboard reads it.
   crmWhatDeleted: boolean('crm_what_deleted').default(false).notNull(),
   crmDisconnectCheckedAt: timestamp('crm_disconnect_checked_at', { withTimezone: true }),
+  // v1.549.0: the same check found the Account (Company) behind the demo's Opportunity (Deal) gone: the linked
+  // activity's crm_account_id when there is one, else crm_account_id above. Only ever set from a successful check.
+  crmAccountDeleted: boolean('crm_account_deleted').default(false).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })

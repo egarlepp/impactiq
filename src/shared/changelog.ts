@@ -23,6 +23,14 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    version: '1.549.0',
+    date: '2026-12-07',
+    highlights: [
+      { category: 'improvement', text: 'Orphaned Demos: a demo on an Opportunity or Deal also shows when the Account or Company behind it was deleted in the CRM' },
+      { category: 'improvement', text: 'The nightly deleted-record check also checks the Account behind each demo\'s Opportunity, whether the demo reads it from its activity or keeps it itself' },
+    ],
+  },
+  {
     version: '1.548.0',
     date: '2026-12-07',
     highlights: [

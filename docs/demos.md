@@ -982,7 +982,14 @@ decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API t
   AI, CRM or calendar call. The demo flag is set by the nightly Salesforce `detect_disconnected_links` and HubSpot link
   health jobs, which add `demoSnapshotWhatLinks()` to their What batches and write through `writeDemoWhatFlags()` only
   after a successful check (`services/demos/crmLinkHealth.ts`); a HubSpot merge moves the snapshot with
-  `repointDemoWhat()`. Only the linked record is checked, not an Account behind a live Opportunity.
+  `repointDemoWhat()`.
+- **Account behind the Opportunity** (v1.549.0, migration 0226): a demo whose record is an Opportunity (HubSpot Deal) also
+  shows `account_deleted` when that Opportunity's Account (Company) was deleted. The Account is the linked activity's
+  `crm_account_id`, else the demo's own `demos.crm_account_id` (kept from the form's pick, a suggested meeting, or a
+  deleted activity, `DemoCrmLink.accountId`, owner only like the record id). The same two jobs check those ids as
+  Accounts (`demoAccountIds()`) and write `demos.crm_account_deleted` through `writeDemoAccountFlags()`; a HubSpot Company
+  merge moves it with `repointDemoAccount()`. Picking another record or linking an activity clears the flags until the
+  next check. The KPI "Opportunity or Account Deleted" counts both reasons.
 
 ## Phase 7: demo event webhooks (v1.529.0)
 

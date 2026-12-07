@@ -10,7 +10,7 @@ import { writeRun } from '../jobs/writeRun.js'
 import { HubspotError, hubspotJson } from './client.js'
 import { getHubspotConfig } from './config.js'
 import type { HubspotObject } from './search.js'
-import { demoSnapshotWhatLinks, repointDemoWhat, writeDemoWhatFlags } from '../demos/crmLinkHealth.js'
+import { demoAccountIds, demoSnapshotWhatLinks, repointDemoAccount, repointDemoWhat, writeDemoAccountFlags, writeDemoWhatFlags } from '../demos/crmLinkHealth.js'
 
 // Link health on HubSpot (HubSpot plan, phase 7): the counterpart of
 // Salesforce's detect_disconnected_links job and the drawer's live check
@@ -149,6 +149,8 @@ export async function repointMergedLinks(slot: LinkSlot, objectType: string, mer
     })
     // v1.545.0: a demo's own snapshot of the record follows it too.
     if (slot === 'what') await repointDemoWhat(linkType, fromId, toId)
+    // v1.549.0: and the Company a demo reads behind its Deal.
+    if (slot === 'what' && objectType === 'companies') await repointDemoAccount(fromId, toId)
     total += moved
     if (moved > 0) {
       await logSystemAudit({
@@ -182,6 +184,7 @@ async function writeFlags(slot: LinkSlot, objectType: string, rows: Array<{ id: 
     WHERE a.${sql.raw(cols.type)} = ${linkTypeFor(slot, objectType)} AND a.${sql.raw(cols.id)} = v.link_id
   `)
   if (slot === 'what') await writeDemoWhatFlags(rows, linkTypeFor(slot, objectType))
+  if (slot === 'what' && objectType === 'companies') await writeDemoAccountFlags(rows)
 }
 
 export interface CheckOutcome { checked: number; gone: number; merged: number; moved: number }
@@ -225,6 +228,8 @@ async function linkGroups(skipLeads: boolean): Promise<Array<{ slot: LinkSlot; o
       .where(and(eq(activities.isArchived, false), isNotNull(idCol), isNotNull(typeCol)))
     // v1.545.0: What also checks the record a demo keeps as its own snapshot.
     if (slot === 'what') rows.push(...await demoSnapshotWhatLinks())
+    // v1.549.0: and the Company behind each demo's Deal.
+    if (slot === 'what') for (const id of await demoAccountIds()) rows.push({ type: 'Account', id })
     for (const r of rows) {
       const objectType = hubspotObjectForLink(slot, r.type)
       if (!objectType || !r.id || !HUBSPOT_ID_RX.test(r.id)) continue
