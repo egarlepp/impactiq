@@ -4449,7 +4449,8 @@
         "criteriaiq": "CriteriaIQ",
         "gong": "Gong",
         "granola": "Granola",
-        "kaia": "Kaia-Exportspeicher"
+        "kaia": "Kaia-Exportspeicher",
+        "doc_sources": "Dokumentationsquellen"
       },
       "line": {
         "check_failed": "Prüfung fehlgeschlagen: {{error}}",
@@ -4502,7 +4503,8 @@
         "backup_never_off": "Noch kein Backup heruntergeladen (Erinnerung aus)",
         "backup_last": "Letztes Backup {{at}} (Erinnerung nach {{days}} Tagen)",
         "backup_last_off": "Letztes Backup {{at}} (Erinnerung aus)",
-        "integration_gong_not_ready": "Gong: Bei der letzten Zugriffsprüfung fehlten Zugriffe ({{at}})"
+        "integration_gong_not_ready": "Gong: Bei der letzten Zugriffsprüfung fehlten Zugriffe ({{at}})",
+        "doc_sources_failed": "Dokumentationsquellen: Bei {{count}} Quelle(n) ist das letzte Kopieren fehlgeschlagen ({{names}}). Siehe Playbooks → Dokumentationsquellen."
       },
       "retention_table": {
         "audit_events": "Audit-Log",
