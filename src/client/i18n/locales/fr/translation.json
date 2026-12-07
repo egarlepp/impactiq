@@ -3861,7 +3861,9 @@
         "integration.microsoft.save": "Intégration Microsoft enregistrée",
         "integration.okta.save": "Intégration Okta enregistrée",
         "apikey.create": "Clé API créée",
-        "apikey.revoke": "Clé API révoquée"
+        "apikey.revoke": "Clé API révoquée",
+        "demo.run.ended": "Démo terminée",
+        "demo.run.auto_ended": "Démo terminée automatiquement (en pause plus de 6 heures)"
       },
       "diff": {
         "col_field": "Champ",

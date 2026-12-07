@@ -3861,7 +3861,9 @@
         "integration.microsoft.save": "Microsoft-Integration gespeichert",
         "integration.okta.save": "Okta-Integration gespeichert",
         "apikey.create": "API-Schlüssel erstellt",
-        "apikey.revoke": "API-Schlüssel widerrufen"
+        "apikey.revoke": "API-Schlüssel widerrufen",
+        "demo.run.ended": "Demo beendet",
+        "demo.run.auto_ended": "Demo automatisch beendet (über 6 Stunden pausiert)"
       },
       "diff": {
         "col_field": "Feld",

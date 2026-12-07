@@ -3861,7 +3861,9 @@
         "integration.microsoft.save": "Integração da Microsoft salva",
         "integration.okta.save": "Integração do Okta salva",
         "apikey.create": "Chave de API criada",
-        "apikey.revoke": "Chave de API revogada"
+        "apikey.revoke": "Chave de API revogada",
+        "demo.run.ended": "Demo encerrada",
+        "demo.run.auto_ended": "Demo encerrada automaticamente (pausada por mais de 6 horas)"
       },
       "diff": {
         "col_field": "Campo",

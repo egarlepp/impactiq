@@ -3861,7 +3861,9 @@
         "integration.microsoft.save": "Microsoft連携を保存",
         "integration.okta.save": "Okta連携を保存",
         "apikey.create": "APIキーを作成",
-        "apikey.revoke": "APIキーを取り消し"
+        "apikey.revoke": "APIキーを取り消し",
+        "demo.run.ended": "デモ終了",
+        "demo.run.auto_ended": "デモを自動終了（6時間を超えて一時停止）"
       },
       "diff": {
         "col_field": "フィールド",

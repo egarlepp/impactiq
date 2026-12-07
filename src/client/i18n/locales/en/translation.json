@@ -2362,7 +2362,9 @@
         "integration.microsoft.save": "Microsoft integration saved",
         "integration.okta.save": "Okta integration saved",
         "apikey.create": "API key created",
-        "apikey.revoke": "API key revoked"
+        "apikey.revoke": "API key revoked",
+        "demo.run.ended": "Demo ended",
+        "demo.run.auto_ended": "Demo ended automatically (paused over 6 hours)"
       },
       "diff": {
         "col_field": "Field",
