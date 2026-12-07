@@ -12,7 +12,7 @@ import { Button, buttonVariants } from '../ui/button.js'
 import { SingleSelect } from '../ui/single-select.js'
 import { Spinner } from '../ui/spinner.js'
 import { cn } from '../../lib/utils.js'
-import { demoMetrics, demoNeedsReview, groupDemosByDate, previousQuarterBounds, recentDemos } from '../../../shared/demoBoard.js'
+import { demoIsRunning, demoMetrics, demoNeedsReview, groupDemosByDate, previousQuarterBounds, recentDemos } from '../../../shared/demoBoard.js'
 import type { DemoDetail, DemoHistory, DemoSummary } from '../../../shared/demoRecord.js'
 import { EMPTY_DEMO_PROJECTS, type DemoProjects } from '../../../shared/demoProjects.js'
 import { DemoBoard } from './DemoBoard.js'
@@ -24,7 +24,7 @@ import { DemoRunSheet } from './DemoRunSheet.js'
 import { DemoSideList, type DemoListGroup } from './DemoSideList.js'
 import { DemoHistoryTab, DemoLifecycleTab, DemoNotesTab, DemoOverviewTab, DemoProjectsTab, isDemoTab, type DemoTab } from './DemoTabs.js'
 import { DemoStartButton } from './DemoStartButton.js'
-import { CARD, DemoStatusPill, DemoTemplateMark, ERROR_BOX, ProductPill } from './demoUi.js'
+import { CARD, DemoLivePill, DemoStatusPill, DemoTemplateMark, ERROR_BOX, ProductPill } from './demoUi.js'
 
 // The Demos page (v1.495.0): the demos in a list on the left, the chosen demo
 // in tabs in the middle and what it is for on the right. Leaders can switch to
@@ -226,12 +226,13 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
                 <Presentation className="mt-1 h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" /><span className="min-w-0 break-words">{demo.title}</span><span className="mt-1"><DemoTemplateMark demo={demo} className="h-4 w-4" /></span>
               </h2>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                <DemoStatusPill demo={demo} />
+                {!demoIsRunning(demo) && <DemoStatusPill demo={demo} />}
                 {!demo.isOwner && <span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"><User className="h-3 w-3" />{demo.ownerName}</span>}
                 {demo.products.map((p) => <ProductPill key={p.id} product={p} />)}
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <DemoLivePill demo={demo} large />
               {demo.isOwner && demo.plan.steps.length > 0 && <DemoStartButton demo={demo} />}
               <div className="flex items-center gap-0.5">
                 <Button size="sm" variant="ghost" className="w-8 px-0" title={t('demos.sheet.print')} aria-label={t('demos.sheet.print')} onClick={() => { setTab('runsheet'); window.setTimeout(() => window.print(), 200) }}><Printer className="h-4 w-4" /></Button>

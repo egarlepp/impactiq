@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CalendarClock, CheckCircle2, ClipboardCheck, LayoutTemplate, Package, PlayCircle, XCircle } from 'lucide-react'
+import { CalendarClock, CheckCircle2, ClipboardCheck, LayoutTemplate, Package, PauseCircle, PlayCircle, Radio, XCircle } from 'lucide-react'
 import { DynamicIcon, getIconComponent } from '../ui/icon-picker.js'
 import { type DemoProductRef, type DemoSummary } from '../../../shared/demoRecord.js'
-import { demoCardStatus, type DemoCardStatus } from '../../../shared/demoBoard.js'
+import { demoCardStatus, demoLiveState, type DemoCardStatus } from '../../../shared/demoBoard.js'
+import { formatRunClock } from '../../../shared/demoRun.js'
 
 // Small pieces shared by the Demos page's list, form and run sheet.
 
@@ -61,7 +63,7 @@ export function formatDemoDay(day: string, language: string): string {
   return new Date(y, m - 1, d).toLocaleDateString(language, { dateStyle: 'medium' })
 }
 
-type DemoStatusInput = Pick<DemoSummary, 'status' | 'scheduledStart' | 'meetingMinutes'> & Partial<Pick<DemoSummary, 'runStartedAt' | 'runEndedAt'>>
+type DemoStatusInput = Pick<DemoSummary, 'status' | 'scheduledStart' | 'meetingMinutes'> & Partial<Pick<DemoSummary, 'runStartedAt' | 'runEndedAt' | 'runPausedAt' | 'runPausedSeconds'>>
 
 // The theme's own color (Admin → Themes), as the Plan a Demo deal bar uses it.
 const THEME_TEXT = 'text-[var(--color-primary-light,#2563eb)] dark:text-[var(--color-primary-dark,#3b82f6)]'
@@ -89,8 +91,47 @@ export function DemoStatusPill({ demo, inList = false }: { demo: DemoStatusInput
   const { t } = useTranslation()
   const status = demoCardStatus(demo)
   if (inList && !LIST_PILLS.has(status)) return null
+  if (status === 'running' && demoLiveState({ runStartedAt: demo.runStartedAt ?? null, runEndedAt: demo.runEndedAt ?? null })) return <DemoLivePill demo={{ runStartedAt: demo.runStartedAt ?? null, runEndedAt: demo.runEndedAt ?? null, runPausedAt: demo.runPausedAt ?? null, runPausedSeconds: demo.runPausedSeconds ?? 0 }} />
   const { Icon, label, pill } = LOOK[status]
   return <span className={pill}><Icon className="h-3 w-3" />{t(label)}</span>
+}
+
+/** The current time, moved on every second while `on`, so a clock on the page counts up. */
+function useSecondTick(on: boolean): Date {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    if (!on) return undefined
+    setNow(new Date())
+    const id = window.setInterval(() => setNow(new Date()), 1000)
+    return () => window.clearInterval(id)
+  }, [on])
+  return now
+}
+
+const LIVE_PILL = `${PILL} border-emerald-300 bg-emerald-50 font-semibold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300`
+const PAUSED_PILL = `${PILL} border-amber-300 bg-amber-50 font-semibold text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300`
+
+/**
+ * A demo in progress (v1.551.0): Live or Paused, with the time in that state, counting up. Live leaves out pauses;
+ * Paused counts from when the pause began. `large` is the demo header's size. Nothing when the demo is not running.
+ */
+export function DemoLivePill({ demo, large = false }: { demo: Pick<DemoSummary, 'runStartedAt' | 'runEndedAt'> & Partial<Pick<DemoSummary, 'runPausedAt' | 'runPausedSeconds'>>; large?: boolean }) {
+  const { t } = useTranslation()
+  const running = !!demo.runStartedAt && !demo.runEndedAt
+  const now = useSecondTick(running)
+  const live = demoLiveState(demo, now)
+  if (!live) return null
+  const time = formatRunClock(live.seconds)
+  const paused = live.state === 'paused'
+  const Icon = paused ? PauseCircle : Radio
+  const hint = t(paused ? 'demos.status.paused_hint' : 'demos.status.live_hint', { time })
+  return (
+    <span className={`${paused ? PAUSED_PILL : LIVE_PILL} ${large ? 'px-2.5 py-1 text-xs' : ''}`} title={hint} aria-label={hint}>
+      <Icon className={`${large ? 'h-3.5 w-3.5' : 'h-3 w-3'} ${paused ? '' : 'animate-pulse'}`} aria-hidden="true" />
+      {t(paused ? 'demos.status.paused' : 'demos.status.live')}
+      <span className="font-mono tabular-nums">{time}</span>
+    </span>
+  )
 }
 
 /** The status icon in a soft circle of its color, where a demo card used to show the plain monitor icon. Named on hover. */

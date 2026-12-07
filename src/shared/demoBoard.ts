@@ -28,6 +28,26 @@ export function demoNeedsReview(d: Timed, now: Date = new Date()): boolean {
 /** A demo being presented now: its run was started and not ended. */
 export const demoIsRunning = (d: Pick<DemoSummary, 'runStartedAt' | 'runEndedAt'>): boolean => !!d.runStartedAt && !d.runEndedAt
 
+/** A demo being presented is live or paused (v1.551.0), with the seconds it has been so. */
+export interface DemoLiveState { state: 'live' | 'paused'; seconds: number }
+
+/**
+ * Live or paused, for the pill on a demo in progress. Paused counts from when the pause began; live counts the time
+ * presented since the start, less every pause (the run keeps no time for the last resume). Null when not running.
+ */
+export function demoLiveState(
+  d: Pick<DemoSummary, 'runStartedAt' | 'runEndedAt'> & Partial<Pick<DemoSummary, 'runPausedAt' | 'runPausedSeconds'>>,
+  now: Date = new Date(),
+): DemoLiveState | null {
+  if (!demoIsRunning(d) || !d.runStartedAt) return null
+  const at = now.getTime()
+  const pausedAt = d.runPausedAt ? Date.parse(d.runPausedAt) : NaN
+  if (Number.isFinite(pausedAt)) return { state: 'paused', seconds: Math.max(0, Math.round((at - pausedAt) / 1000)) }
+  const started = Date.parse(d.runStartedAt)
+  if (!Number.isFinite(started)) return null
+  return { state: 'live', seconds: Math.max(0, Math.round((at - started) / 1000 - (d.runPausedSeconds ?? 0))) }
+}
+
 /**
  * The demos being presented now (v1.550.0), the run started last first. The Demos list keeps them in their own In
  * progress group, so a presenter who left the presenter view can find the demo again.

@@ -128,6 +128,9 @@ export interface DemoSummary {
   /** When the presenter started running the demo and when they ended it (src/shared/demoRun.ts). */
   runStartedAt: string | null
   runEndedAt: string | null
+  /** While paused, when the pause began; and the seconds of pauses already over (v1.551.0). */
+  runPausedAt: string | null
+  runPausedSeconds: number
   /** When the owner last added the wrap-up to the linked activity (src/shared/demoWrapup.ts). */
   wrappedUpAt: string | null
   createdAt: string

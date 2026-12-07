@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { demoBoardColumn, demoCardIsDone, demoCardStage, demoCardStatus, demoMeetingEnd, demoStartState, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, previousQuarterBounds, quarterBounds, recentDemos, runningDemos, weekBounds } from './demoBoard.js'
+import { demoBoardColumn, demoCardIsDone, demoCardStage, demoCardStatus, demoMeetingEnd, demoStartState, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, previousQuarterBounds, quarterBounds, recentDemos, demoLiveState, runningDemos, weekBounds } from './demoBoard.js'
 import { cleanFollowUps, followUpProgress } from './demoReview.js'
 import type { DemoPipeline, DemoSummary } from './demoRecord.js'
 
@@ -222,5 +222,16 @@ describe('demoCardStatus', () => {
     ]
     expect(runningDemos(demos).map((d) => d.id)).toEqual(['today-run', 'april-run'])
     expect(recentDemos(demos, now).map((d) => d.id)).toEqual(['april-run', 'today-run', 'ended', 'planned'])
+  })
+})
+
+describe('demoLiveState', () => {
+  const now = new Date('2026-12-07T16:00:00Z')
+  it('counts live time without pauses, paused time from the pause, and nothing when not running', () => {
+    const run = { runStartedAt: '2026-12-07T15:30:00Z', runEndedAt: null, runPausedAt: null, runPausedSeconds: 300 }
+    expect(demoLiveState(run, now)).toEqual({ state: 'live', seconds: 1500 })
+    expect(demoLiveState({ ...run, runPausedAt: '2026-12-07T15:58:00Z' }, now)).toEqual({ state: 'paused', seconds: 120 })
+    expect(demoLiveState({ ...run, runEndedAt: '2026-12-07T15:50:00Z' }, now)).toBeNull()
+    expect(demoLiveState({ ...run, runStartedAt: null }, now)).toBeNull()
   })
 })
