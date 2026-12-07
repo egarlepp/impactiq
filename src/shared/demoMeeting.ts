@@ -49,7 +49,7 @@ export interface DemoMeetingContext {
   meetingOwner: string | null
   attendees: { name: string; email: string | null }[]
   /** The Opportunity or Account the card suggested (or the person chose there). */
-  crm: { type: 'Opportunity' | 'Account'; id: string; name: string; accountName: string | null } | null
+  crm: { type: 'Opportunity' | 'Account'; id: string; name: string; accountName: string | null; accountId: string | null } | null
 }
 
 const MEETING_CONTEXT_ATTENDEES_MAX = 200
@@ -73,7 +73,7 @@ export function readMeetingContext(v: unknown): DemoMeetingContext | null {
     const c = m['crm'] as Record<string, unknown>
     const id = text(c['id'])
     const name = text(c['name'])
-    if ((c['type'] === 'Opportunity' || c['type'] === 'Account') && id && name) crm = { type: c['type'], id, name, accountName: text(c['accountName']) }
+    if ((c['type'] === 'Opportunity' || c['type'] === 'Account') && id && name) crm = { type: c['type'], id, name, accountName: text(c['accountName']), accountId: c['type'] === 'Opportunity' ? text(c['accountId']) : null }
   }
   const color = text(m['typeColor'], 32)
   return {

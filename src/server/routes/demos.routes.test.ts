@@ -504,7 +504,7 @@ describe('a demo planned from an activity', () => {
 describe('a demo for a CRM record picked on the form', () => {
   it('keeps the record as picked, with its stage and forecast, and sends the id to the owner only', async () => {
     const crmLink = {
-      type: 'Opportunity', id: 'OPP-77', name: 'Initech platform', accountName: 'Initech',
+      type: 'Opportunity', id: 'OPP-77', name: 'Initech platform', accountName: 'Initech', accountId: 'ACC-77',
       salesStage: 'Evaluation', forecastCategory: 'Best Case', amount: 84000, closeDate: '2027-01-30', ownerName: 'Dana Whitfield',
     }
     const res = await call<DemoSummary>(ids.rep, 'POST', '/', { teamId: ids.team, title: 'Initech', productIds: [ids.shield], crmLink })

@@ -65,11 +65,11 @@ describe('readMeetingContext', () => {
     expect(readMeetingContext({
       typeName: ' Demo ', typeColor: '#4f46e5', meetingOwner: 'Sam Ortiz',
       attendees: [{ name: 'Priya Raman', email: 'priya@initech.example' }, { email: 'tom@initech.example' }, { name: '' }, 'junk'],
-      crm: { type: 'Opportunity', id: 'OPP-1', name: 'Initech expansion', accountName: 'Initech' },
+      crm: { type: 'Opportunity', id: 'OPP-1', name: 'Initech expansion', accountName: 'Initech', accountId: 'ACC-1' },
     })).toEqual({
       typeName: 'Demo', typeColor: '#4f46e5', meetingOwner: 'Sam Ortiz',
       attendees: [{ name: 'Priya Raman', email: 'priya@initech.example' }, { name: 'tom@initech.example', email: 'tom@initech.example' }],
-      crm: { type: 'Opportunity', id: 'OPP-1', name: 'Initech expansion', accountName: 'Initech' },
+      crm: { type: 'Opportunity', id: 'OPP-1', name: 'Initech expansion', accountName: 'Initech', accountId: 'ACC-1' },
     })
     const odd = readMeetingContext({ typeColor: 'red;background:url(x)', crm: { type: 'Campaign', id: 'C-1', name: 'Spring' }, attendees: 'x' })
     expect(odd).toEqual({ typeName: null, typeColor: null, meetingOwner: null, attendees: [], crm: null })

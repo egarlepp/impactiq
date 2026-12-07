@@ -13,7 +13,7 @@ export async function detachDemosFromActivities(activityIds: readonly string[]):
   if (linked.length === 0) return 0
   const rows = await db.select({
     id: activities.id, title: activities.title, isPrivateMeeting: activities.isPrivateMeeting, start: activities.startDatetime,
-    whatType: activities.crmWhatType, whatId: activities.crmWhatId, whatName: activities.crmWhatName, accountName: activities.crmAccountName,
+    whatType: activities.crmWhatType, whatId: activities.crmWhatId, whatName: activities.crmWhatName, accountName: activities.crmAccountName, accountId: activities.crmAccountId,
     salesStage: activities.salesStage, forecastCategory: activities.forecastCategory, oppAmount: activities.oppAmount,
     closeDate: activities.crmOppCloseDate, formCloseDate: activities.oppCloseDate, ownerName: activities.crmOppOwnerName,
   }).from(activities).where(inArray(activities.id, linked.flatMap((l) => (l.activityId ? [l.activityId] : []))))
@@ -30,6 +30,8 @@ export async function detachDemosFromActivities(activityIds: readonly string[]):
       crmWhatId: a.whatId,
       crmWhatName: a.whatName,
       crmAccountName: a.accountName,
+      // v1.549.0: the Account behind the Opportunity, so the nightly check keeps checking it.
+      crmAccountId: onOpp ? a.accountId : null,
       crmSalesStage: onOpp ? a.salesStage : null,
       crmForecastCategory: onOpp ? a.forecastCategory : null,
       crmAmount: onOpp ? a.oppAmount : null,
