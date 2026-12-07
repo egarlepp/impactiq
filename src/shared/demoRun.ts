@@ -196,3 +196,10 @@ export function summarizeRun<S extends { id: string; durationMinutes: number }>(
   }
   return { shown, skipped, notReached, plannedMinutes: steps.filter((s) => !skippedIds.has(s.id)).reduce((n, s) => n + s.durationMinutes, 0) }
 }
+
+/**
+ * A run paused longer than this ends on its own (v1.552.0, the
+ * demo_run_auto_end job). It ends at the moment it was paused, since nothing
+ * was presented after that, and the Audit Log records it as ended automatically.
+ */
+export const DEMO_AUTO_END_PAUSE_HOURS = 6

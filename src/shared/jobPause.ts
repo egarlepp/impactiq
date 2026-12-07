@@ -19,6 +19,8 @@ export const PAUSE_EXEMPT_JOBS = [
   'password_expiry_enforcement',
   // CriteriaIQ is a live read-only connection that Demo Mode uses too.
   'refresh_criteriaiq_projects',
+  // Ends demo runs left paused over 6 hours; the app's own database only (v1.552.0).
+  'demo_run_auto_end',
 ] as const
 
 export function isPauseExempt(jobKey: string): boolean {

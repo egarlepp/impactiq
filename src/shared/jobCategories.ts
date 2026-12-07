@@ -62,6 +62,7 @@ export const JOB_CATEGORY: Readonly<Record<string, JobCategory>> = {
   sync_audit_cull: 'maintenance',
   check_for_updates: 'maintenance',
   restart_scheduler: 'maintenance',
+  demo_run_auto_end: 'maintenance',
 }
 
 export function jobCategory(jobKey: string): JobCategory {

@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { db } from '../../db/index.js'
-import { teams, nudgeRules, teamMembers, activities, users } from '../../../../drizzle/schema.js'
+import { teams, nudgeRules, teamMembers, activities, users, demos } from '../../../../drizzle/schema.js'
 import { and, eq, inArray, sql, gte, lte, isNotNull, isNull } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { requireAppAdmin, isAppAdmin } from '../../middleware/rbac.js'
@@ -58,6 +58,10 @@ monitoringRoutes.get('/audit', requireAppAdmin, async (req, res) => {
     } else if (type === 'activity') {
       const activityRows = await db.select({ id: activities.id, title: activities.title }).from(activities).where(inArray(activities.id, idList))
       for (const a of activityRows) nameById.set(`activity:${a.id}`, a.title)
+    } else if (type === 'demo') {
+      // v1.552.0: demo run ends (demo.run.ended / demo.run.auto_ended).
+      const demoRows = await db.select({ id: demos.id, title: demos.title }).from(demos).where(inArray(demos.id, idList))
+      for (const d of demoRows) nameById.set(`demo:${d.id}`, d.title)
     }
   }
 

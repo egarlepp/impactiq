@@ -58,6 +58,10 @@ export const AUDIT_ACTIONS = [
   'demos.settings.update',
   'product.demo_status.update',
   'product.demo_reviewed',
+  // v1.552.0: a demo run ended by its presenter (End Demo), or by the
+  // demo_run_auto_end job after a pause of more than 6 hours (no actor).
+  'demo.run.ended',
+  'demo.run.auto_ended',
   // v1.484.0: Admin → Products → Import from CriteriaIQ; meta counts what was
   // added, linked and updated.
   'product.criteriaiq_import',

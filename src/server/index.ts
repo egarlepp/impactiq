@@ -33,6 +33,7 @@ import { startTeamsTranscriptIndexWorker } from './services/teams/transcripts.js
 import { startKaiaExportIndexWorker } from './services/kaia/recordings.js'
 import { startKaiaAutoLinkWorker } from './services/kaia/connection.js'
 import { startDocSourceSyncWorker } from './services/docSources/sync.js'
+import { startDemoAutoEndWorker } from './services/demos/autoEnd.js'
 import { startSfUserSyncWorker } from './services/salesforce/users.js'
 import { startHubspotWriteBackWorker } from './services/hubspot/writeback.js'
 import { startHubspotSnapshotWorker } from './services/hubspot/refreshSnapshots.js'
@@ -257,6 +258,8 @@ if (SETUP_MODE) {
   startKaiaExportIndexWorker()
   startKaiaAutoLinkWorker()
   startDocSourceSyncWorker()
+  // v1.552.0: ends demo runs left paused more than 6 hours.
+  startDemoAutoEndWorker()
   // v1.437.0: nightly Salesforce user directory refresh (pairs with the
   // HubSpot owner sync above; each runs only on its own CRM).
   startSfUserSyncWorker()

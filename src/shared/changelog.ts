@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.552.0',
+    date: '2026-12-07',
+    highlights: [
+      { category: 'improvement', text: 'Demos: a demo left paused for more than 6 hours ends on its own, at the moment it was paused, and the Audit Log shows it as ended automatically' },
+      { category: 'improvement', text: 'Audit Log: a presenter ending a demo is recorded too, with the demo named' },
+    ],
+  },
+  {
     version: '1.551.0',
     date: '2026-12-07',
     highlights: [

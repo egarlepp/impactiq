@@ -1,3 +1,4 @@
+import { logAudit } from '../services/audit/log.js'
 import { Router, type Request, type Response } from 'express'
 import { z } from 'zod'
 import { asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
@@ -210,6 +211,9 @@ demoRunRouter.post('/end', async (req, res) => {
   const [updated] = await db.update(demos).set({
     runEndedAt: now, runPausedAt: null, runPausedSeconds: row.runPausedSeconds + openPauseSeconds(row, now), updatedAt: now,
   }).where(eq(demos.id, row.id)).returning()
+  // v1.552.0: logged so the Audit Log tells a presenter's End Demo apart from
+  // a run the demo_run_auto_end job ended (demo.run.auto_ended).
+  await logAudit(req, { action: 'demo.run.ended', targetType: 'demo', targetId: row.id, meta: { teamId: row.teamId } })
   send(res, updated!, req.user!.id)
 })
 
