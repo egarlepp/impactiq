@@ -10,6 +10,8 @@ import { and, eq, gte, lte, desc, inArray, sql } from 'drizzle-orm'
 import { mcpRateCheck } from '../middleware/mcp-rate-limit.js'
 import { mcpGetRecord, mcpSearchAccounts, mcpSearchOpportunities } from '../services/crm/mcpTools.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
+import { APP_VERSION } from '../lib/appVersion.js'
+import { registerDemoTools } from './mcpDemos.js'
 
 // v1.145.0: ImpactIQ MCP server (read-only).
 //
@@ -49,7 +51,7 @@ async function isMcpEnabled(): Promise<boolean> {
 // could already see through the leader dashboards and REST endpoints —
 // not broader.
 function buildServer(context: { userId: string; apiKeyId: string }): McpServer {
-  const server = new McpServer({ name: 'impactiq', version: '1.0.0' })
+  const server = new McpServer({ name: 'impactiq', version: APP_VERSION })
 
   // ── Dashboards ────────────────────────────────────────────────────────
   server.registerTool('dashboards.manager_rollup', {
@@ -199,6 +201,9 @@ function buildServer(context: { userId: string; apiKeyId: string }): McpServer {
     description: "Live state of one Opportunity/Deal (stage, forecast, amount, close date, owner, Assigned SE) or Account/Company (owner, industry, type, location, website) by its CRM id, the same read as the in-app hover preview. Read-only.",
     inputSchema: { type: z.enum(['Opportunity', 'Account']), id: z.string().min(1).max(40) },
   }, async ({ type, id }) => jsonResult(await mcpGetRecord(context.userId, { type, id })))
+
+  // ── Demos, Playbooks and copied documentation (v1.556.0, routes/mcpDemos.ts) ──
+  registerDemoTools(server, context)
 
   return server
 }

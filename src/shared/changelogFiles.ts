@@ -9,7 +9,7 @@
 
 // The newest release in the frozen `changelog.ts` archive. Never changes:
 // changelogFiles.test.ts checks it matches the archive's first entry.
-export const CHANGELOG_ARCHIVE_LAST = '1.555.0'
+export const CHANGELOG_ARCHIVE_LAST = '1.556.0'
 
 // The folder, relative to the repository root (App Updates lists it on GitHub).
 export const CHANGELOG_DIR = 'src/shared/changelog'

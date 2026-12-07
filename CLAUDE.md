@@ -1950,7 +1950,7 @@ SENTRY_ENVIRONMENT=production         # defaults to NODE_ENV
 ### Shipped
 
 Release-by-release history (with the reasoning and lessons for each change) lives in `docs/history.md` up to
-v1.555.0 (frozen) and in one file per release, `docs/history/<version>.md`, after it (§20b).
+`CHANGELOG_ARCHIVE_LAST` (frozen) and in one file per release, `docs/history/<version>.md`, after it (§20b).
 
 ### Known traps (read before changing related code)
 
@@ -2182,7 +2182,7 @@ PRs from parallel work merge in any order without conflicts:
 4. Put the version in the PR title and commit subject.
 
 Do NOT edit `package.json`'s version (`0.0.0`, unused), `src/shared/changelog.ts` or `docs/history.md` (frozen
-archives ending at `CHANGELOG_ARCHIVE_LAST`, v1.555.0), or the CLAUDE.md footer. There is no version constant: the
+archives ending at `CHANGELOG_ARCHIVE_LAST`), or the CLAUDE.md footer. There is no version constant: the
 app version is the newest file in `src/shared/changelog/` (`src/server/lib/appVersion.ts`, `src/client/lib/version.ts`).
 
 CI's "Release version is free" step (`scripts/changelog-version.mjs check`) fails a PR that adds no release file,

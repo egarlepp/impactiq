@@ -1,7 +1,7 @@
 # ImpactIQ Value Narrative
 
 > **Status:** in production · **License:** [Apache-2.0](LICENSE)
-> Release notes for each version are in [`src/shared/changelog/`](src/shared/changelog/) (one file per release; [`src/shared/changelog.ts`](src/shared/changelog.ts) holds every release up to v1.555.0) and surfaced in-app via the version chip in the sidebar.
+> Release notes for each version are in [`src/shared/changelog/`](src/shared/changelog/) (one file per release; [`src/shared/changelog.ts`](src/shared/changelog.ts) holds the earlier releases) and surfaced in-app via the version chip in the sidebar.
 > PRD was originally written as a pre-development spec for the MVP; it has since been reconciled against what actually exists. It provides a roadmap to features and work coming related to token constraints. [`/PRD.md`](/PRD.md)
 
 ImpactIQ is a revenue-capacity intelligence platform that connects technical and channel activity to your CRM (Salesforce or HubSpot, with a provider layer ready for more), creating a common view of resource consumption, opportunity coverage, utilization, and future capacity requirements.
@@ -158,6 +158,7 @@ Guided demos, built into ImpactIQ. An App Admin turns the feature on or off unde
 - Scoped API tokens: `mcp:read` tokens can only call MCP tools; `rest:full` tokens can only call REST endpoints
 - Admin → Integrations → MCP Server for the on/off kill switch + copy-paste config snippets — n8n, Claude Desktop, and (v1.350+) **claude.ai web (Connectors)**, with a documented caveat that its dialog has no field for a Bearer token so a `mcp:read` key can't be reliably connected through it today — plus the MCP activity KPIs + audit log of every tool call (retained 30 days) with per-token stats + revoke (the former standalone "MCP Activity" monitoring page was merged in here in v1.146)
 - Per-token rate limits (60/min, 1000/hr) + tenant daily cap (5000/day), env-configurable
+- *(v1.556+)* Demos tools while Demos is on: `demos.list` / `demos.get` (Live or Paused, needs review, run plan; never notes, review text or people), `playbooks.search` (approved Demo Library content and personas) and `docs.search` (copied documentation), all read-only with no AI call
 - Full docs: [docs/mcp.md](docs/mcp.md)
 
 ## Tech Stack
