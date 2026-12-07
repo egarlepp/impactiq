@@ -4446,7 +4446,8 @@
         "criteriaiq": "CriteriaIQ",
         "gong": "Gong",
         "granola": "Granola",
-        "kaia": "Kaia エクスポートストレージ"
+        "kaia": "Kaia エクスポートストレージ",
+        "doc_sources": "ドキュメントソース"
       },
       "line": {
         "check_failed": "確認に失敗しました: {{error}}",
@@ -4499,7 +4500,8 @@
         "backup_never_off": "まだバックアップがダウンロードされていません（リマインダーはオフ）",
         "backup_last": "最後のバックアップ {{at}}（{{days}} 日後にリマインド）",
         "backup_last_off": "最後のバックアップ {{at}}（リマインダーはオフ）",
-        "integration_gong_not_ready": "Gong: 前回のアクセス確認で不足しているアクセスが見つかりました ({{at}})"
+        "integration_gong_not_ready": "Gong: 前回のアクセス確認で不足しているアクセスが見つかりました ({{at}})",
+        "doc_sources_failed": "ドキュメントソース: {{count}} 件のソースで前回のコピーが失敗しました ({{names}})。Playbooks → ドキュメントソースを確認してください。"
       },
       "retention_table": {
         "audit_events": "監査ログ",

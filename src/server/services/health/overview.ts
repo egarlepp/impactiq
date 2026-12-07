@@ -1,7 +1,7 @@
 import { and, eq, gte, inArray, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import {
-  activities, activityNotePushes, aiProviders, aiRequests, eventWebhookDeliveries, eventWebhooks, jobConfig,
+  activities, activityNotePushes, aiProviders, aiRequests, docSources, eventWebhookDeliveries, eventWebhooks, jobConfig,
 } from '../../../../drizzle/schema.js'
 import { worstStatus, type BackupReminderDays, type HealthLine, type HealthOverview, type HealthStatus, type HealthTile, type HealthTileId } from '../../../shared/healthOverview.js'
 import type { CrmProviderId } from '../../../shared/crmProvider.js'
@@ -476,17 +476,48 @@ async function integrationsTile(ctx: JobContext, now: number): Promise<HealthTil
   report('slack', (await getSlackConfigSummary()).configured, 'off')
   const { isCriteriaIqConfigured } = await import('../criteriaiq/config.js')
   if (await isCriteriaIqConfigured()) report('criteriaiq', true, 'off')
-  const { getGongConfig } = await import('../gong/config.js')
-  const gong = await getGongConfig()
-  if (gong) {
-    report('gong', true, 'off')
-    if (gong.lastCheck && !gong.lastCheck.ready) lines.push(line('integration_gong_not_ready', 'warning', { at: gong.lastCheck.checkedAt }))
+  // v1.554.0: only the active call transcript provider is read, so only it is
+  // reported. Microsoft Teams reads through the Microsoft connection above.
+  const { getActiveTranscriptProvider } = await import('../transcripts/provider.js')
+  const transcripts = await getActiveTranscriptProvider()
+  if (transcripts === 'gong') {
+    const { getGongConfig } = await import('../gong/config.js')
+    const gong = await getGongConfig()
+    if (gong) {
+      report('gong', true, 'off')
+      if (gong.lastCheck && !gong.lastCheck.ready) lines.push(line('integration_gong_not_ready', 'warning', { at: gong.lastCheck.checkedAt }))
+    }
+  } else if (transcripts === 'granola') {
+    const { isGranolaConfigured } = await import('../granola/config.js')
+    if (await isGranolaConfigured()) report('granola', true, 'off')
+  } else if (transcripts === 'kaia') {
+    const { isKaiaConfigured } = await import('../kaia/config.js')
+    if (await isKaiaConfigured()) report('kaia', true, 'off')
   }
-  const { isGranolaConfigured } = await import('../granola/config.js')
-  if (await isGranolaConfigured()) report('granola', true, 'off')
-  const { isKaiaConfigured } = await import('../kaia/config.js')
-  if (await isKaiaConfigured()) report('kaia', true, 'off')
+  lines.push(...await docSourceLines(calls, now))
   return tileOf('integrations', lines)
+}
+
+// v1.554.0: Documentation Sources (Playbooks), only while Demos is on and an
+// admin has added a source of their own (Demo Data's samples are never copied).
+// A source whose last copy failed is a warning, named; otherwise the app's own
+// GitHub and website calls say whether the hosts answer.
+export async function docSourceLines(calls: Map<string, IntegrationCallStatus>, now: number): Promise<HealthLine[]> {
+  const { isDemosEnabled } = await import('../demos/settings.js')
+  if (!(await isDemosEnabled())) return []
+  const rows = await db.select({ name: docSources.name, status: docSources.lastSyncStatus })
+    .from(docSources)
+    .where(and(eq(docSources.enabled, true), eq(docSources.isSample, false)))
+  return docSourceHealth(rows, calls.get('doc_sources'), now)
+}
+
+export function docSourceHealth(rows: { name: string; status: string }[], call: IntegrationCallStatus | undefined, now: number): HealthLine[] {
+  if (rows.length === 0) return []
+  const failed = rows.filter((r) => r.status === 'error')
+  if (failed.length > 0) {
+    return [line('doc_sources_failed', 'warning', { count: failed.length, names: failed.slice(0, 3).map((r) => r.name).join(', ') })]
+  }
+  return [integrationCallLine('doc_sources', call, now)]
 }
 
 async function emailTile(now: number): Promise<HealthTile> {

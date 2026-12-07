@@ -4446,7 +4446,8 @@
         "criteriaiq": "CriteriaIQ",
         "gong": "Gong",
         "granola": "Granola",
-        "kaia": "Stockage d'export Kaia"
+        "kaia": "Stockage d'export Kaia",
+        "doc_sources": "Sources de documentation"
       },
       "line": {
         "check_failed": "Échec de la vérification : {{error}}",
@@ -4499,7 +4500,8 @@
         "backup_never_off": "Aucune sauvegarde téléchargée (rappel désactivé)",
         "backup_last": "Dernière sauvegarde {{at}} (rappel après {{days}} jours)",
         "backup_last_off": "Dernière sauvegarde {{at}} (rappel désactivé)",
-        "integration_gong_not_ready": "Gong : la dernière vérification d’accès a relevé des accès manquants ({{at}})"
+        "integration_gong_not_ready": "Gong : la dernière vérification d’accès a relevé des accès manquants ({{at}})",
+        "doc_sources_failed": "Sources de documentation : la dernière copie a échoué pour {{count}} source(s) ({{names}}). Voir Playbooks → Sources de documentation."
       },
       "retention_table": {
         "audit_events": "Journal d'audit",
