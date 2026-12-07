@@ -7,7 +7,7 @@
 export const OPEN_QUESTION_STARTER: readonly { group: string; questions: readonly string[] }[] = [
   { group: 'reactions', questions: ['stands_out', 'change'] },
   { group: 'compare', questions: ['better_worse', 'problem'] },
-  { group: 'use', questions: ['use_data', 'impact', 'use_feature'] },
+  { group: 'use', questions: ['use_data', 'impact', 'use_feature', 'priorities'] },
 ]
 
 /** The set as rows to send, in the given translator's language. */

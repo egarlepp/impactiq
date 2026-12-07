@@ -110,8 +110,10 @@ the `playbooks` page key instead of App Admin. Every route uses `requireDemosEna
   (`demo_value_statements`: the statement and its `kind`, `business` or `technology`; `demo_value_statement_links`
   ties it to pains, added outcomes and built-in outcome keys, and a deleted pain or outcome takes its tie with it) and
   **Stories** (`demo_stories`: title, who the customer is without naming them, situation, what they did, result; a
-  story needs its title and a situation or a result). Add Starter Questions on Open-Ended Questions adds seven
-  questions under three headings for every product, from the locale files, skipping any already there. The Demo
+  story needs its title and a situation or a result). Add Starter Questions on Open-Ended Questions adds eight
+  questions under three headings for every product, from the locale files, skipping any already there. Every install
+  starts with the same eight in English (v1.548.0, migration 0225, `DEMO_BASE_OPEN_QUESTIONS` in
+  `services/demos/baseOpenQuestions.ts`): approved, editable, and one an admin deletes stays deleted. The Demo
   Library lists the approved items of each product and searches them. Use Cases (v1.547.0, below) pick from these lists; nothing on Plan a Demo, the run sheet or
   the presenter view reads them yet.
 - **Use Cases (v1.547.0, migration 0224).** Playbooks → Build The Script → Use Cases replaces the Demo Steps page

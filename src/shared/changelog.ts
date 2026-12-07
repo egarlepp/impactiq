@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.548.0',
+    date: '2026-12-07',
+    highlights: [
+      { category: 'feature', text: 'Playbooks: every install now starts with the starter Open-Ended Questions, approved and for every product. Edit or delete them like any other' },
+      { category: 'improvement', text: 'A new starter question: "What part of this feature aligns most with your priorities?" Add Starter Questions adds it where it is missing' },
+    ],
+  },
+  {
     version: '1.547.0',
     date: '2026-12-07',
     highlights: [
