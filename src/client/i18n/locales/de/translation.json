@@ -4747,7 +4747,7 @@
       "intro_included": "Eine Sicherung ist eine vollständige Kopie der Anwendungsdatenbank: alle Teams, Benutzer, Aktivitäten, Einstellungen, Themes (einschließlich Logos und der Grafik des Anmeldebildschirms), Integrationskonfigurationen und Verläufe. Verwenden Sie sie als sichere Kopie oder um ImpactIQ auf eine neue Installation umzuziehen.",
       "intro_excluded": "Umgebungsvariablen und Server-Geheimnisse (DATABASE_URL, TOKEN_ENCRYPTION_KEY, SESSION_SECRET, APP_URL usw.) sind nicht enthalten; jede Installation behält ihre eigenen. Anmeldesitzungen sind ebenfalls nicht enthalten, und diese Installation behält ihre eigene Einstellung für die öffentliche URL.",
       "intro_key": "Gespeicherte Salesforce- und Outlook-Verbindungen, MFA-Geheimnisse und Integrationsgeheimnisse sind mit TOKEN_ENCRYPTION_KEY verschlüsselt. Nach einer Wiederherstellung funktionieren sie nur, wenn die neue Installation denselben Schlüssel verwendet; andernfalls verbinden sich die Benutzer neu und Administratoren geben die Integrationsgeheimnisse erneut ein.",
-      "intro_sensitive": "Die Sicherungsdatei enthält Passwort-Hashes und verschlüsselte Zugangsdaten. Bewahren Sie sie an einem Ort auf, auf den nur Administratoren zugreifen können.",
+      "intro_sensitive": "Die Sicherungsdatei enthält Passwort-Hashes und verschlüsselte Zugangsdaten sowie die eigenen Texte Ihrer Mitarbeitenden: private Notizen, KI-Notizen, Demo-Notizen und Vorbereitungsbriefings, zwischengespeicherte Gesprächstranskripte und kopierte Dokumentation. Bewahren Sie sie an einem Ort auf, auf den nur Administratoren zugreifen können.",
       "export_title": "Sicherung exportieren",
       "export_body": "Lädt die gesamte Datenbank als eine komprimierte Datei herunter. Die App läuft während des Exports weiter, und die Datei gibt einen einzigen konsistenten Zeitpunkt wieder.",
       "export_summary": "Version {{version}} · Schema {{schema}} · {{tables}} Tabellen · {{rows}} Zeilen",
@@ -4776,7 +4776,8 @@
         "unknown_tables": "Die Sicherung enthält Tabellen, die diese Installation nicht hat: {{tables}}",
         "no_admin": "Die Sicherung enthält kein App-Admin-Konto, sodass nach der Wiederherstellung niemand die App verwalten könnte.",
         "key_mismatch": "Diese Sicherung wurde mit einem anderen TOKEN_ENCRYPTION_KEY erstellt. Gespeicherte Salesforce- und Outlook-Verbindungen, MFA-Geheimnisse und Integrationsgeheimnisse lassen sich hier nicht entschlüsseln: Benutzer verbinden sich neu und Administratoren geben die Integrationsgeheimnisse erneut ein, es sei denn, Sie setzen den Schlüssel dieser Installation vor der Wiederherstellung auf den ursprünglichen Wert.",
-        "importer_missing": "Ihr Konto ist nicht in dieser Sicherung enthalten. Melden Sie sich nach der Wiederherstellung mit einem der unten aufgeführten App-Admin-Konten der Sicherung an."
+        "importer_missing": "Ihr Konto ist nicht in dieser Sicherung enthalten. Melden Sie sich nach der Wiederherstellung mit einem der unten aufgeführten App-Admin-Konten der Sicherung an.",
+        "left_out_transcripts": "Diese Sicherung enthält keine zwischengespeicherten Gesprächstranskripte. Nach der Wiederherstellung werden sie beim Öffnen erneut vom Anbieter der Gesprächstranskripte abgerufen. Transkripte eines Anbieters, der nicht mehr aktiv ist, können nicht erneut abgerufen werden."
       },
       "last_backup": "Letztes Backup: {{time}}",
       "last_backup_never": "Noch kein Backup heruntergeladen",
@@ -4787,7 +4788,9 @@
         "14": "14 Tage",
         "30": "30 Tage",
         "90": "90 Tage"
-      }
+      },
+      "leave_out_transcripts": "Zwischengespeicherte Gesprächstranskripte weglassen",
+      "leave_out_transcripts_hint": "Macht die Datei kleiner und hält Gesprächstranskripte daraus fern. Sie werden beim Öffnen erneut vom Anbieter der Gesprächstranskripte abgerufen. Die Beispieltranskripte der Demodaten bleiben enthalten. Transkripte eines Anbieters, der nicht mehr aktiv ist, können nicht erneut abgerufen werden."
     },
     "terminology": {
       "title": "Terminologie",

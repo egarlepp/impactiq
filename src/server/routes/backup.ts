@@ -29,7 +29,7 @@ import { clearCriteriaIqCache } from '../services/criteriaiq/client.js'
 import { APP_VERSION } from '../../shared/appVersion.js'
 import {
   writeBackup, previewBackup, restoreBackup, countRows, listAppTables,
-  BackupFormatError, EXCLUDED_TABLES,
+  BackupFormatError, EXCLUDED_TABLES, isBackupLeaveOut,
   type BackupDb, type BackupPreview, type SchemaVersion,
 } from '../services/backup/backup.js'
 import { getBackupStatus, recordBackupCompleted, setBackupReminderDays } from '../services/backup/lastBackup.js'
@@ -83,9 +83,12 @@ backupRouter.get('/info', async (_req, res) => {
 // ---------------------------------------------------------------------------
 
 backupRouter.get('/export', async (req, res) => {
+  // v1.555.0: ?leaveOut=transcripts (repeatable); anything else is ignored.
+  const raw = req.query['leaveOut']
+  const leaveOut = [...new Set((Array.isArray(raw) ? raw : [raw]).filter(isBackupLeaveOut))]
   const stamp = new Date().toISOString().replace(/[:.]/g, '-')
   const filename = `impactiq-backup-v${APP_VERSION}-${stamp}.iqbackup.gz`
-  await logAudit(req, { action: 'system_backup.export', targetType: 'database', meta: { appVersion: APP_VERSION, schema: currentSchemaVersion() } })
+  await logAudit(req, { action: 'system_backup.export', targetType: 'database', meta: { appVersion: APP_VERSION, schema: currentSchemaVersion(), leftOut: leaveOut } })
 
   res.setHeader('Content-Type', 'application/gzip')
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`)
@@ -98,7 +101,7 @@ backupRouter.get('/export', async (req, res) => {
     else gzip.once('drain', resolve)
   })
   try {
-    await writeBackup(backupDb, { appVersion: APP_VERSION, schema: currentSchemaVersion(), keyCheck: encryptionKeyCheck() }, write)
+    await writeBackup(backupDb, { appVersion: APP_VERSION, schema: currentSchemaVersion(), keyCheck: encryptionKeyCheck(), leaveOut }, write)
     gzip.end()
     // App Health's Data tile reminds admins when this gets old.
     await recordBackupCompleted(req.user!.id, APP_VERSION).catch((err) => {

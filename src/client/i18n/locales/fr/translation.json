@@ -4747,7 +4747,7 @@
       "intro_included": "Une sauvegarde est une copie complète de la base de données de l'application : toutes les équipes, utilisateurs, activités, paramètres, thèmes (y compris les logos et le visuel de l'écran de connexion), configurations d'intégration et historiques. Utilisez-la pour conserver une copie de sécurité ou pour déplacer ImpactIQ vers une nouvelle installation.",
       "intro_excluded": "Les variables d'environnement et les secrets du serveur (DATABASE_URL, TOKEN_ENCRYPTION_KEY, SESSION_SECRET, APP_URL, etc.) ne sont pas inclus ; chaque installation conserve les siens. Les sessions de connexion ne sont pas incluses non plus, et cette installation conserve son propre paramètre d'URL publique.",
       "intro_key": "Les connexions Salesforce et Outlook enregistrées, les secrets MFA et les secrets d'intégration sont chiffrés avec TOKEN_ENCRYPTION_KEY. Après une restauration, ils ne fonctionnent que si la nouvelle installation utilise la même clé ; sinon, les utilisateurs se reconnectent et les administrateurs ressaisissent les secrets d'intégration.",
-      "intro_sensitive": "Le fichier de sauvegarde contient des hachages de mots de passe et des identifiants chiffrés. Conservez-le dans un emplacement accessible uniquement aux administrateurs.",
+      "intro_sensitive": "Le fichier de sauvegarde contient des hachages de mots de passe et des identifiants chiffrés, ainsi que les propres textes de vos équipes : notes privées, notes IA, notes de démo et briefs de préparation, transcriptions d’appels en cache et documentation copiée. Conservez-le dans un emplacement accessible uniquement aux administrateurs.",
       "export_title": "Exporter une sauvegarde",
       "export_body": "Télécharge toute la base de données sous la forme d'un seul fichier compressé. L'application continue de fonctionner pendant l'export, et le fichier reflète un seul instant cohérent.",
       "export_summary": "Version {{version}} · schéma {{schema}} · {{tables}} tables · {{rows}} lignes",
@@ -4776,7 +4776,8 @@
         "unknown_tables": "La sauvegarde contient des tables absentes de cette installation : {{tables}}",
         "no_admin": "La sauvegarde ne contient aucun compte App Admin ; personne ne pourrait administrer l'application après la restauration.",
         "key_mismatch": "Cette sauvegarde a été créée avec une autre TOKEN_ENCRYPTION_KEY. Les connexions Salesforce et Outlook enregistrées, les secrets MFA et les secrets d'intégration ne pourront pas être déchiffrés ici : les utilisateurs se reconnecteront et les administrateurs ressaisiront les secrets d'intégration, sauf si vous définissez la clé de cette installation sur la valeur d'origine avant la restauration.",
-        "importer_missing": "Votre compte ne figure pas dans cette sauvegarde. Après la restauration, connectez-vous avec l'un des comptes App Admin de la sauvegarde listés ci-dessous."
+        "importer_missing": "Votre compte ne figure pas dans cette sauvegarde. Après la restauration, connectez-vous avec l'un des comptes App Admin de la sauvegarde listés ci-dessous.",
+        "left_out_transcripts": "Cette sauvegarde exclut les transcriptions d’appels en cache. Après la restauration, elles sont récupérées à nouveau auprès du fournisseur de transcriptions lorsqu’on en ouvre une. Les transcriptions d'un fournisseur qui n'est plus actif ne peuvent pas être récupérées à nouveau."
       },
       "last_backup": "Dernière sauvegarde : {{time}}",
       "last_backup_never": "Aucune sauvegarde téléchargée",
@@ -4787,7 +4788,9 @@
         "14": "14 jours",
         "30": "30 jours",
         "90": "90 jours"
-      }
+      },
+      "leave_out_transcripts": "Exclure les transcriptions d’appels en cache",
+      "leave_out_transcripts_hint": "Réduit la taille du fichier et en exclut les transcriptions d’appels. Elles sont récupérées à nouveau auprès du fournisseur de transcriptions lorsqu’on en ouvre une. Les transcriptions d’exemple des données de démonstration sont conservées. Les transcriptions d'un fournisseur qui n'est plus actif ne peuvent pas être récupérées à nouveau."
     },
     "terminology": {
       "title": "Terminologie",
