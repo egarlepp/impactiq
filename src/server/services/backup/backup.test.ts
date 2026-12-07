@@ -11,7 +11,7 @@ import { gzipSync } from 'node:zlib'
 import { createTestDb, type TestDb } from '../../db/testDb.js'
 import {
   writeBackup, previewBackup, restoreBackup, listAppTables, BackupFormatError,
-  type BackupDb, type SchemaVersion,
+  type BackupDb, type BackupLeaveOut, type SchemaVersion,
 } from './backup.js'
 
 const SCHEMA: SchemaVersion = { lastMigration: '0152_generic_default_theme_name', migrationCount: 153 }
@@ -44,9 +44,9 @@ async function seedSource(db: TestDb): Promise<void> {
   `)
 }
 
-async function exportToFile(db: TestDb, schema = SCHEMA, keyCheck = KEY): Promise<string> {
+async function exportToFile(db: TestDb, schema = SCHEMA, keyCheck = KEY, leaveOut: BackupLeaveOut[] = []): Promise<string> {
   let text = ''
-  await writeBackup(db as unknown as BackupDb, { appVersion: '1.0.0', schema, keyCheck }, async (c) => { text += c })
+  await writeBackup(db as unknown as BackupDb, { appVersion: '1.0.0', schema, keyCheck, leaveOut }, async (c) => { text += c })
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'iq-backup-test-')), 'b.iqbackup')
   fs.writeFileSync(file, gzipSync(text))
   return file
@@ -143,5 +143,32 @@ describe('database backup / restore', () => {
     const before = await snapshot(target, 'teams')
     await expect(restoreBackup(target as unknown as BackupDb, file, importer, {})).rejects.toThrow()
     expect(await snapshot(target, 'teams')).toEqual(before)
+  })
+
+  it('leaves out cached call transcripts when asked, keeping the Demo Data ones', async () => {
+    const source = await createTestDb()
+    await seedSource(source)
+    await source.execute(sql`
+      INSERT INTO gong_transcript_cache (gong_call_id, monologues)
+      VALUES ('1234567890', '[]'::jsonb), ('granola:abc', '[]'::jsonb), ('demo-gong-1', '[{"speakerId":"1"}]'::jsonb)
+    `)
+    const full = await exportToFile(source)
+    const lean = await exportToFile(source, SCHEMA, KEY, ['transcripts'])
+
+    const fullPreview = await previewBackup(await createTestDb(), full, { schema: SCHEMA, keyCheck: KEY, importerEmail: 'admin@example.com' })
+    expect(fullPreview.tables.find((t) => t.table === 'gong_transcript_cache')?.backupRows).toBe(3)
+    expect(fullPreview.warnings.map((w) => w.code)).not.toContain('left_out_transcripts')
+
+    const target = await createTestDb()
+    const preview = await previewBackup(target, lean, { schema: SCHEMA, keyCheck: KEY, importerEmail: 'admin@example.com' })
+    expect(preview.errors).toEqual([])
+    expect(preview.header.leftOut).toEqual(['transcripts'])
+    expect(preview.warnings.map((w) => w.code)).toContain('left_out_transcripts')
+    expect(preview.tables.find((t) => t.table === 'gong_transcript_cache')?.backupRows).toBe(1)
+
+    await restoreBackup(target as unknown as BackupDb, lean, importer, {})
+    const ids = rowsOf<{ id: string }>(await target.execute(sql`SELECT gong_call_id AS id FROM gong_transcript_cache`)).map((r) => r.id)
+    expect(ids).toEqual(['demo-gong-1'])
+    expect(await snapshot(target, 'teams')).toEqual(await snapshot(source, 'teams'))
   })
 })

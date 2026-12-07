@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.555.0',
+    date: '2026-12-07',
+    highlights: [
+      { category: 'security', text: 'Backup & Restore: the page now says a backup also holds private notes, AI Notes, demo notes, prep briefs, cached call transcripts and copied documentation' },
+      { category: 'feature', text: 'Backup & Restore: Leave out call transcripts skips the cached transcripts in the export; they are fetched again from the active call transcript provider when opened' },
+    ],
+  },
+  {
     version: '1.554.0',
     date: '2026-12-07',
     highlights: [

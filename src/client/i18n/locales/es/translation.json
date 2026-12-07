@@ -4745,7 +4745,7 @@
       "intro_included": "Una copia de seguridad es una copia completa de la base de datos de la aplicación: todos los equipos, usuarios, actividades, ajustes, temas (incluidos los logotipos y el gráfico de la pantalla de inicio de sesión), configuraciones de integración e historiales. Úsela para conservar una copia segura o para trasladar ImpactIQ a una instalación nueva.",
       "intro_excluded": "Las variables de entorno y los secretos del servidor (DATABASE_URL, TOKEN_ENCRYPTION_KEY, SESSION_SECRET, APP_URL, etc.) no se incluyen; cada instalación conserva los suyos. Tampoco se incluyen las sesiones iniciadas, y esta instalación conserva su propio ajuste de URL pública.",
       "intro_key": "Las conexiones guardadas de Salesforce y Outlook, los secretos de MFA y los secretos de integración se almacenan cifrados con TOKEN_ENCRYPTION_KEY. Tras una restauración solo funcionan si la nueva instalación usa la misma clave; de lo contrario, los usuarios vuelven a conectarse y los administradores vuelven a introducir los secretos de integración.",
-      "intro_sensitive": "El archivo de copia de seguridad contiene hashes de contraseñas y credenciales cifradas. Guárdelo en un lugar al que solo puedan acceder los administradores.",
+      "intro_sensitive": "El archivo de copia de seguridad contiene hashes de contraseñas y credenciales cifradas, además de los propios textos de su equipo: notas privadas, notas de IA, notas de demos y resúmenes de preparación, transcripciones de llamadas en caché y documentación copiada. Guárdelo en un lugar al que solo puedan acceder los administradores.",
       "export_title": "Exportar una copia de seguridad",
       "export_body": "Descarga toda la base de datos como un único archivo comprimido. La aplicación sigue funcionando durante la exportación y el archivo refleja un único momento coherente.",
       "export_summary": "Versión {{version}} · esquema {{schema}} · {{tables}} tablas · {{rows}} filas",
@@ -4774,7 +4774,8 @@
         "unknown_tables": "La copia de seguridad contiene tablas que esta instalación no tiene: {{tables}}",
         "no_admin": "La copia de seguridad no tiene ninguna cuenta de App Admin, por lo que nadie podría administrar la aplicación después de restaurarla.",
         "key_mismatch": "Esta copia de seguridad se creó con otra TOKEN_ENCRYPTION_KEY. Las conexiones guardadas de Salesforce y Outlook, los secretos de MFA y los secretos de integración no se podrán descifrar aquí: los usuarios volverán a conectarse y los administradores volverán a introducir los secretos de integración, salvo que configure la clave de esta instalación con el valor original antes de restaurar.",
-        "importer_missing": "Su cuenta no está en esta copia de seguridad. Después de restaurar, inicie sesión con una de las cuentas de App Admin de la copia que se indican abajo."
+        "importer_missing": "Su cuenta no está en esta copia de seguridad. Después de restaurar, inicie sesión con una de las cuentas de App Admin de la copia que se indican abajo.",
+        "left_out_transcripts": "Esta copia de seguridad excluye las transcripciones de llamadas en caché. Tras la restauración, se vuelven a obtener del proveedor de transcripciones cuando alguien abre una. Las transcripciones de un proveedor que ya no está activo no se pueden volver a obtener."
       },
       "last_backup": "Última copia de seguridad: {{time}}",
       "last_backup_never": "Aún no se ha descargado ninguna copia de seguridad",
@@ -4785,7 +4786,9 @@
         "14": "14 días",
         "30": "30 días",
         "90": "90 días"
-      }
+      },
+      "leave_out_transcripts": "Excluir las transcripciones de llamadas en caché",
+      "leave_out_transcripts_hint": "Reduce el tamaño del archivo y deja fuera las transcripciones de llamadas. Se vuelven a obtener del proveedor de transcripciones cuando alguien abre una. Las transcripciones de ejemplo de los datos de demostración se conservan. Las transcripciones de un proveedor que ya no está activo no se pueden volver a obtener."
     },
     "terminology": {
       "title": "Terminología",

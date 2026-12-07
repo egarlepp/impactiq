@@ -41,6 +41,19 @@ export const EXCLUDED_TABLES = new Set(['sessions'])
 // cached "is there an update" result.
 export const PRESERVED_SETTINGS_KEYS = ['app_public_base_url', 'maintenance_window', 'github_update_status']
 
+// v1.555.0: what an admin may leave out of a backup. Cached call transcripts
+// are copies of what the call transcript provider holds, fetched again when
+// someone opens them, so a backup can skip them; Demo Data's sample
+// transcripts are never fetched from anywhere, so they stay in.
+export const BACKUP_LEAVE_OUT = ['transcripts'] as const
+export type BackupLeaveOut = (typeof BACKUP_LEAVE_OUT)[number]
+const LEAVE_OUT_TABLES: Record<BackupLeaveOut, { table: string; keep: SQL }> = {
+  transcripts: { table: 'gong_transcript_cache', keep: sql`t.gong_call_id LIKE 'demo-gong-%'` },
+}
+export function isBackupLeaveOut(v: unknown): v is BackupLeaveOut {
+  return typeof v === 'string' && (BACKUP_LEAVE_OUT as readonly string[]).includes(v)
+}
+
 // Minimal structural view of a Drizzle Postgres database or transaction —
 // satisfied by both the production postgres-js db and the pglite test db.
 export interface SqlExecutor {
@@ -65,6 +78,8 @@ export interface BackupHeader {
   createdAt: string
   keyCheck: string
   tables: string[]
+  /** v1.555.0: what the admin left out (absent on older files). */
+  leftOut?: BackupLeaveOut[]
 }
 
 // postgres-js returns the row array directly; pglite returns { rows }.
@@ -109,7 +124,7 @@ const EXPORT_PAGE_SIZE = 2000
 // OFFSET, so a large table never turns into an O(n²) read.
 export async function writeBackup(
   db: BackupDb,
-  opts: { appVersion: string; schema: SchemaVersion; keyCheck: string },
+  opts: { appVersion: string; schema: SchemaVersion; keyCheck: string; leaveOut?: BackupLeaveOut[] },
   write: (chunk: string) => Promise<void>,
 ): Promise<Record<string, number>> {
   return db.transaction(async (tx) => {
@@ -122,18 +137,25 @@ export async function writeBackup(
       createdAt: new Date().toISOString(),
       keyCheck: opts.keyCheck,
       tables,
+      ...(opts.leaveOut && opts.leaveOut.length > 0 ? { leftOut: [...new Set(opts.leaveOut)] } : {}),
     }
+    const keepOnly = new Map<string, SQL>()
+    for (const k of header.leftOut ?? []) keepOnly.set(LEAVE_OUT_TABLES[k].table, LEAVE_OUT_TABLES[k].keep)
     await write(`${BACKUP_MAGIC}\t${BACKUP_FORMAT_VERSION}\nH\t${JSON.stringify(header)}\n`)
     const counts: Record<string, number> = {}
     for (const table of tables) {
       await write(`T\t${table}\n`)
       let lastCtid: string | null = null
       let n = 0
+      const keep = keepOnly.get(table)
       for (;;) {
+        const where: SQL[] = []
+        if (lastCtid !== null) where.push(sql`t.ctid > ${lastCtid}::tid`)
+        if (keep) where.push(keep)
         const page: { c: string; r: string }[] = rowsOf<{ c: string; r: string }>(await tx.execute(sql`
           SELECT t.ctid::text AS c, row_to_json(t)::text AS r
             FROM ${sql.identifier(table)} t
-           ${lastCtid === null ? sql`` : sql`WHERE t.ctid > ${lastCtid}::tid`}
+           ${where.length === 0 ? sql`` : sql`WHERE ${sql.join(where, sql` AND `)}`}
            ORDER BY t.ctid
            LIMIT ${EXPORT_PAGE_SIZE}
         `))
@@ -217,7 +239,7 @@ export interface BackupAdmin {
 }
 
 export interface BackupIssue {
-  code: 'count_mismatch' | 'schema_mismatch' | 'unknown_tables' | 'no_admin' | 'key_mismatch' | 'importer_missing'
+  code: 'count_mismatch' | 'schema_mismatch' | 'unknown_tables' | 'no_admin' | 'key_mismatch' | 'importer_missing' | 'left_out_transcripts'
   params?: Record<string, string | number>
 }
 
@@ -302,6 +324,10 @@ export async function previewBackup(
   const keyMatches = header.keyCheck === target.keyCheck
   if (!keyMatches) {
     warnings.push({ code: 'key_mismatch' })
+  }
+
+  if (header.leftOut?.includes('transcripts')) {
+    warnings.push({ code: 'left_out_transcripts' })
   }
 
   const importerInBackup = !!target.importerEmail && emails.has(target.importerEmail.toLowerCase())

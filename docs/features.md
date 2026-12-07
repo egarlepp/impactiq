@@ -662,6 +662,13 @@ ImpactIQ to a new install, or keep an offline copy.
   environment variables and server secrets (`DATABASE_URL`, `TOKEN_ENCRYPTION_KEY`,
   `SESSION_SECRET`, `APP_URL`…) — each install keeps its own; and the `sessions` table
   (`EXCLUDED_TABLES`), since a restore signs everyone out by design.
+- **Sensitive content** *(v1.555+)*: besides keys and password hashes, a backup holds private notes, AI Notes, demo
+  notes and prep briefs, cached call transcripts (`gong_transcript_cache`, every provider) and copied documentation.
+  The page says so above Export. **Leave out call transcripts** (`GET /export?leaveOut=transcripts`,
+  `BACKUP_LEAVE_OUT` / `LEAVE_OUT_TABLES`) skips the cached transcript rows except Demo Data's (`demo-gong-` ids); the
+  header records `leftOut`, the preview warns `left_out_transcripts`, and the audit row carries it. Nothing else
+  depends on the cache: a transcript is fetched again from the active provider when someone opens it, but one from a
+  provider that is no longer active is not (`getGongTranscript()`), and the page says so.
 - **Format**: gzip'd, line-oriented text (`IMPACTIQ-BACKUP\t1`, an `H` header line, a `T`
   line per table, an `R` line per row, an `E` end line with per-table counts). Rows come
   from `row_to_json(t)::text` and go back through `json_populate_recordset` **without
