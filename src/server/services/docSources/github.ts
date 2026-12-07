@@ -4,6 +4,7 @@
 // Both hosts are fixed here, never taken from what an admin typed, and every
 // request goes through safeFetch (public https only, no redirects followed).
 import { safeFetch } from '../net/safeFetch.js'
+import { recordDocResponse, recordDocUnreachable } from './callHealth.js'
 import type { DocSyncError } from '../../../shared/docSources.js'
 
 const API = 'https://api.github.com'
@@ -41,8 +42,11 @@ const encodePath = (path: string) => path.split('/').map(encodeURIComponent).joi
 
 async function request(url: string, headers: Record<string, string>): Promise<Response> {
   try {
-    return await safeFetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    const res = await safeFetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    recordDocResponse(res.status)
+    return res
   } catch (err) {
+    recordDocUnreachable(err)
     throw new GitHubDocsError('unreachable', err instanceof Error ? err.message : String(err))
   }
 }
