@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.549.0',
+    date: '2026-12-07',
+    highlights: [
+      { category: 'feature', text: 'Demos: a demo you started and have not ended now sits under In progress at the top of the Demos list, with Resume to go back to the step you were on' },
+      { category: 'improvement', text: 'A play button beside Group by lists only the demos in progress; it fills with the theme color and shows a count while one is running' },
+    ],
+  },
+  {
     version: '1.548.0',
     date: '2026-12-07',
     highlights: [

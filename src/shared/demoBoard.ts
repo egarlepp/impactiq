@@ -29,6 +29,17 @@ export function demoNeedsReview(d: Timed, now: Date = new Date()): boolean {
 export const demoIsRunning = (d: Pick<DemoSummary, 'runStartedAt' | 'runEndedAt'>): boolean => !!d.runStartedAt && !d.runEndedAt
 
 /**
+ * The demos being presented now (v1.549.0), the run started last first. The Demos list keeps them in their own In
+ * progress group, so a presenter who left the presenter view can find the demo again.
+ */
+export function runningDemos<T extends Timed>(demos: readonly T[]): T[] {
+  const started = (d: T): number => (d.runStartedAt ? Date.parse(d.runStartedAt) : 0)
+  return demos
+    .filter((d) => !isClosed(d) && demoIsRunning({ runStartedAt: d.runStartedAt ?? null, runEndedAt: d.runEndedAt ?? null }))
+    .sort((a, b) => started(b) - started(a))
+}
+
+/**
  * Where a demo stands, for its pill, its status icon and its card edge (v1.544.0): one of six, worked out the same
  * way everywhere. `soon` is a planned demo inside the hour before its start.
  */
@@ -105,13 +116,13 @@ export function previousQuarterBounds(now: Date, cfg?: DemoQuarterConfig): { sta
 /**
  * What the Demos list shows (v1.505.0): demos from the start of the previous
  * quarter onward, and demos with no meeting time. An older demo stays only
- * while it still waits for its review, so the review queue never loses one.
+ * while it still waits for its review or is being presented, so neither queue loses one.
  */
 export function recentDemos<T extends Timed>(demos: readonly T[], now: Date = new Date(), fiscal?: DemoQuarterConfig): T[] {
   const from = previousQuarterBounds(now, fiscal).start
   return demos.filter((d) => {
     const ms = startMs(d)
-    return ms === null || ms >= from || demoNeedsReview(d, now)
+    return ms === null || ms >= from || demoNeedsReview(d, now) || (!isClosed(d) && !!d.runStartedAt && !d.runEndedAt)
   })
 }
 

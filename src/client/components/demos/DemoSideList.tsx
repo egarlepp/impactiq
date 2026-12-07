@@ -1,29 +1,36 @@
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { CalendarClock, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, ListChecks, MonitorPlay, Presentation } from 'lucide-react'
+import { CalendarClock, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, ListChecks, MonitorPlay, Play, PlayCircle, Presentation } from 'lucide-react'
 import { cn } from '../../lib/utils.js'
-import { demoCardIsDone, demoCardStatus, groupDemosByDate, groupDemosByStatus, type DemoQuarterConfig } from '../../../shared/demoBoard.js'
+import { demoCardIsDone, demoCardStatus, groupDemosByDate, groupDemosByStatus, runningDemos, type DemoQuarterConfig } from '../../../shared/demoBoard.js'
 import type { DemoSummary } from '../../../shared/demoRecord.js'
 import { DemoStatusIcon, DemoStatusPill, DemoTemplateMark, SIDE_CARD_TONE, demoStatusEdge, formatDemoTime } from './demoUi.js'
 
 // The left pane of the Demos page: the demos, grouped by date (Today, This
 // week, This quarter month by month, Last quarter, Other) or by status (Upcoming, Needs
-// review, Reviewed), or only the ones waiting for a review.
+// review, Reviewed), or only the ones waiting for a review. v1.549.0: demos
+// being presented sit in their own In progress group at the top of every
+// grouping, with Resume for their owner, and the In progress button lists only them.
 
-export type DemoListGroup = 'date' | 'status' | 'review'
+export type DemoListGroup = 'date' | 'status' | 'review' | 'live'
 
 const GROUP_LABEL = 'flex items-center gap-1 px-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'
 const TOGGLE = 'inline-flex h-7 items-center justify-center gap-1 rounded-md border px-1.5 text-xs transition-colors'
 const TOGGLE_OFF = 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
 const TOGGLE_ON = 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300'
+// The In progress button while a demo is being presented: filled with the theme color, like the run's own status.
+const TOGGLE_LIVE = 'border-[var(--color-primary-light,#2563eb)] bg-[var(--color-primary-light,#2563eb)] font-bold text-[var(--color-primary-fg-light,#ffffff)] hover:opacity-90 dark:border-[var(--color-primary-dark,#3b82f6)] dark:bg-[var(--color-primary-dark,#3b82f6)] dark:text-[var(--color-primary-fg-dark,#ffffff)]'
+const RESUME = 'absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-[var(--color-primary-light,#2563eb)] px-2 py-1 text-xs font-semibold text-[var(--color-primary-fg-light,#ffffff)] hover:opacity-90 dark:bg-[var(--color-primary-dark,#3b82f6)] dark:text-[var(--color-primary-fg-dark,#ffffff)]'
 
 // Each card (v1.544.0): a left edge and an icon in its status color, a pill only where the status asks for something
 // (Starting soon, In progress, Needs review, Abandoned), and demos that are done grayed out until hovered or opened.
-function Item({ demo, selected, showOwner, href }: { demo: DemoSummary; selected: boolean; showOwner: boolean; href: string }) {
+function Item({ demo, selected, showOwner, href, resume = false }: { demo: DemoSummary; selected: boolean; showOwner: boolean; href: string; resume?: boolean }) {
   const { t, i18n } = useTranslation()
   const status = demoCardStatus(demo)
-  return (
+  // Resume goes back to the presenter view; only the owner presents, so only they get it.
+  const canResume = resume && demo.isOwner
+  const card = (
     <Link
       to={href}
       aria-current={selected ? 'true' : undefined}
@@ -52,11 +59,21 @@ function Item({ demo, selected, showOwner, href }: { demo: DemoSummary; selected
       <span className="empty:hidden"><DemoStatusPill demo={demo} inList /></span>
     </Link>
   )
+  if (!canResume) return card
+  return (
+    <div className="relative">
+      {card}
+      <Link to={`/demos/${demo.id}/run`} className={RESUME} title={t('demos.run.resume_button_hint')}>
+        <Play className="h-3 w-3" />{t('demos.list.resume')}
+      </Link>
+    </div>
+  )
 }
 
-type Tone = 'plain' | 'upcoming' | 'review' | 'reviewed'
+type Tone = 'plain' | 'live' | 'upcoming' | 'review' | 'reviewed'
 const TONE: Record<Tone, { className: string; icon: typeof CalendarDays | null }> = {
   plain: { className: '', icon: null },
+  live: { className: 'font-bold text-[var(--color-primary-light,#2563eb)] dark:text-[var(--color-primary-dark,#3b82f6)]', icon: PlayCircle },
   upcoming: { className: 'font-bold text-sky-700 dark:text-sky-300', icon: CalendarClock },
   review: { className: 'font-bold text-rose-700 dark:text-rose-400', icon: ClipboardCheck },
   reviewed: { className: 'font-bold text-emerald-700 dark:text-emerald-300', icon: CheckCircle2 },
@@ -108,19 +125,35 @@ export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewC
     )
   }
 
+  // Demos being presented now: listed once, in their own group, ahead of whatever grouping is picked.
+  const running = runningDemos(demos)
+  const runningIds = new Set(running.map((d) => d.id))
+  const rest = running.length > 0 ? demos.filter((d) => !runningIds.has(d.id)) : demos
+  const liveSection = running.length > 0 && (
+    <>
+      <p className={cn(GROUP_LABEL, TONE.live.className)}>{heading(t('demos.list.group_live'), running.length, 'live')}</p>
+      {running.map((d) => <Item key={d.id} demo={d} selected={d.id === selectedId} showOwner={scope === 'team'} href={hrefFor(d.id)} resume />)}
+    </>
+  )
+
   let body: React.ReactNode
-  if (group === 'review') {
+  if (group === 'live') {
+    body = running.length > 0
+      ? <>{liveSection}<p className="px-1 text-xs text-gray-500 dark:text-gray-400">{t('demos.list.live_hint')}</p></>
+      : <p className="px-1 pt-2 text-xs text-gray-500 dark:text-gray-400">{t('demos.list.live_empty')}</p>
+  } else if (group === 'review') {
     const waiting = groupDemosByStatus(demos.filter((d) => d.isOwner)).needs_review
     body = waiting.length > 0
       ? <>{section(t('demos.list.group_needs_review'), waiting, 'review')}<p className="px-1 text-xs text-gray-500 dark:text-gray-400">{t('demos.list.review_hint')}</p></>
       : <p className="px-1 pt-2 text-xs text-gray-500 dark:text-gray-400">{t('demos.list.review_empty')}</p>
   } else if (group === 'date') {
     const now = new Date()
-    const g = groupDemosByDate(demos, now, fiscal)
+    const g = groupDemosByDate(rest, now, fiscal)
     const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
     const inQuarter = g.quarter.reduce((n, m) => n + m.demos.length, 0)
     body = (
       <>
+        {liveSection}
         {section(t('demos.list.group_today'), g.today)}
         {section(t('demos.list.group_week'), g.week)}
         {fold('quarter', t('demos.list.group_quarter', { quarter: quarterLabel }), inQuarter, true, () => g.quarter.map((m) => (
@@ -133,9 +166,10 @@ export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewC
       </>
     )
   } else {
-    const g = groupDemosByStatus(demos)
+    const g = groupDemosByStatus(rest)
     body = (
       <>
+        {liveSection}
         {section(t('demos.list.group_upcoming'), g.upcoming, 'upcoming')}
         {section(t('demos.list.group_needs_review'), g.needs_review, 'review')}
         {fold('reviewed', t('demos.list.group_past'), g.past.length, false, () => g.past.map(item), 'reviewed')}
@@ -149,6 +183,7 @@ export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewC
     </button>
   )
   const reviewLabel = t('demos.list.by_review', { count: reviewCount })
+  const liveLabel = t('demos.list.by_live', { count: running.length })
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -157,6 +192,14 @@ export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewC
         <span className="inline-flex gap-1">
           {toggle('date', CalendarDays, t('demos.list.by_date'))}
           {toggle('status', ListChecks, t('demos.list.by_status'))}
+          <button
+            type="button" onClick={() => onGroup('live')} aria-pressed={group === 'live'} title={liveLabel} aria-label={liveLabel}
+            className={cn(TOGGLE, running.length > 0
+              ? cn(TOGGLE_LIVE, group === 'live' && 'ring-2 ring-[color-mix(in_srgb,var(--color-primary-light,#2563eb)_40%,white)] dark:ring-[color-mix(in_srgb,var(--color-primary-dark,#3b82f6)_45%,#1f2937)]')
+              : group === 'live' ? TOGGLE_ON : TOGGLE_OFF)}
+          >
+            <PlayCircle className="h-3.5 w-3.5" />{running.length > 0 && <span>{running.length}</span>}
+          </button>
           {scope === 'mine' && (
             <button
               type="button" onClick={() => onGroup('review')} aria-pressed={group === 'review'} title={reviewLabel} aria-label={reviewLabel}

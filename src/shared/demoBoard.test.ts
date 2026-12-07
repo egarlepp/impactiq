@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { demoBoardColumn, demoCardIsDone, demoCardStage, demoCardStatus, demoMeetingEnd, demoStartState, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, previousQuarterBounds, quarterBounds, recentDemos, weekBounds } from './demoBoard.js'
+import { demoBoardColumn, demoCardIsDone, demoCardStage, demoCardStatus, demoMeetingEnd, demoStartState, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, previousQuarterBounds, quarterBounds, recentDemos, runningDemos, weekBounds } from './demoBoard.js'
 import { cleanFollowUps, followUpProgress } from './demoReview.js'
 import type { DemoPipeline, DemoSummary } from './demoRecord.js'
 
@@ -209,5 +209,18 @@ describe('demoCardStatus', () => {
   })
   it('grays out only reviewed and abandoned demos', () => {
     expect(['planned', 'soon', 'running', 'review', 'reviewed', 'abandoned'].filter((s) => demoCardIsDone(s as never))).toEqual(['reviewed', 'abandoned'])
+  })
+  it('lists demos being presented, the run started last first, and keeps an old one in the list', () => {
+    const run = (id: string, start: string, extra: Partial<DemoSummary> = {}) =>
+      ({ ...demo(id, at(1, 9, 3)), status: 'in_progress' as const, runStartedAt: start, runEndedAt: null, ...extra })
+    const demos = [
+      run('april-run', at(2, 9)), // scheduled in April, older than last quarter, still being presented
+      run('today-run', at(2, 10)),
+      run('ended', at(2, 8), { runEndedAt: at(2, 9) }),
+      run('dropped-run', at(2, 7), { status: 'abandoned' }),
+      { ...demo('planned', at(3, 9)), runStartedAt: null, runEndedAt: null },
+    ]
+    expect(runningDemos(demos).map((d) => d.id)).toEqual(['today-run', 'april-run'])
+    expect(recentDemos(demos, now).map((d) => d.id)).toEqual(['april-run', 'today-run', 'ended', 'planned'])
   })
 })
