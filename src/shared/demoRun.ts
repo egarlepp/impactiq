@@ -27,6 +27,8 @@ export interface DemoRun {
   /** Paused time before the pause now open, if any. */
   pausedSeconds: number
   pauseCount: number
+  /** True when the run was ended by the pause limit (DEMO_AUTO_END_PAUSE_HOURS), not by the presenter (v1.558.0). */
+  autoEnded: boolean
   state: DemoRunState
 }
 
@@ -199,7 +201,9 @@ export function summarizeRun<S extends { id: string; durationMinutes: number }>(
 
 /**
  * A run paused longer than this ends on its own (v1.552.0, the
- * demo_run_auto_end job). It ends at the moment it was paused, since nothing
- * was presented after that, and the Audit Log records it as ended automatically.
+ * demo_run_auto_end job). Since v1.558.0 it ends when the limit ran out
+ * (pause + 6 hours) with those hours counted as paused, so the presented time
+ * stays what it was and the paused time is the real one; the run is marked
+ * autoEnded and the Audit Log records it as ended automatically.
  */
 export const DEMO_AUTO_END_PAUSE_HOURS = 6

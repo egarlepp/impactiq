@@ -63,6 +63,7 @@ function runOf(row: DemoRow, callerId: string): DemoRun | null {
     pausedAt: row.runPausedAt ? row.runPausedAt.toISOString() : null,
     pausedSeconds: row.runPausedSeconds,
     pauseCount: row.runPauseCount,
+    autoEnded: row.runAutoEnded,
     state: row.userId === callerId ? state : { ...state, stepNotes: {} },
   }
 }
@@ -145,7 +146,7 @@ demoRunRouter.post('/start', async (req, res) => {
   if (row.status !== 'planned' || row.runEndedAt) { res.status(409).json(closed); return }
   const now = new Date()
   const [updated] = await db.update(demos).set({
-    status: 'in_progress', runStartedAt: now, runEndedAt: null, runPausedAt: null, runPausedSeconds: 0, runPauseCount: 0, runState: {}, updatedAt: now,
+    status: 'in_progress', runStartedAt: now, runEndedAt: null, runPausedAt: null, runPausedSeconds: 0, runPauseCount: 0, runAutoEnded: false, runState: {}, updatedAt: now,
   }).where(eq(demos.id, row.id)).returning()
   await emitDemoEvent('demo.started', row.id)
   send(res, updated!, req.user!.id)
@@ -225,7 +226,7 @@ demoRunRouter.post('/reset', async (req, res) => {
   if (!row) return
   if (row.outcome || row.status === 'completed' || row.status === 'abandoned') { res.status(409).json(closed); return }
   const [updated] = await db.update(demos).set({
-    status: 'planned', runStartedAt: null, runEndedAt: null, runPausedAt: null, runPausedSeconds: 0, runPauseCount: 0, runState: {}, updatedAt: new Date(),
+    status: 'planned', runStartedAt: null, runEndedAt: null, runPausedAt: null, runPausedSeconds: 0, runPauseCount: 0, runAutoEnded: false, runState: {}, updatedAt: new Date(),
   }).where(eq(demos.id, row.id)).returning()
   send(res, updated!, req.user!.id)
 })

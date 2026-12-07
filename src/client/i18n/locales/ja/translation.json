@@ -7238,7 +7238,8 @@
         "no_show": "相手が欠席",
         "rescheduled": "日程変更"
       },
-      "run_ended_banner": "このデモを終了しました。結果を記録してください。"
+      "run_ended_banner": "このデモを終了しました。結果を記録してください。",
+      "run_auto_ended_banner": "このデモは {{hours}} 時間の一時停止後に自動終了しました。結果を記録してください。"
     },
     "rail": {
       "for_title": "対象",
@@ -7513,7 +7514,8 @@
       "hide_hint": "プレゼンタービューをすぐに隠します（H、またはどこからでも Esc）。もう一度押すと元に戻ります。",
       "hidden_title": "非表示中",
       "show": "表示",
-      "show_hint": "プレゼンタービューを再表示します（H または Esc）"
+      "show_hint": "プレゼンタービューを再表示します（H または Esc）",
+      "summary_auto_ended": "{{time}} に自動終了：デモが {{hours}} 時間の上限を超えて一時停止されていました。"
     },
     "wrapup": {
       "title": "アクティビティに追加",

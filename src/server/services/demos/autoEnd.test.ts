@@ -1,5 +1,6 @@
-// A demo run paused for more than 6 hours ends on its own (v1.552.0), at the
-// moment it was paused, with an Audit Log row and no actor. Against pglite.
+// A demo run paused for more than 6 hours ends on its own (v1.552.0) when the
+// limit runs out, with those hours counted as paused and the run marked
+// auto-ended (v1.558.0), plus an Audit Log row with no actor. Against pglite.
 import { describe, it, expect, beforeAll, vi } from 'vitest'
 import { eq } from 'drizzle-orm'
 import type { TestDb } from '../../db/testDb.js'
@@ -35,7 +36,7 @@ beforeAll(async () => {
 })
 
 describe('endLongPausedRuns', () => {
-  it('ends only runs paused more than 6 hours, at the pause, and audits each with no actor', async () => {
+  it('ends only runs paused more than 6 hours, when the limit ran out, and audits each with no actor', async () => {
     const { setDemosSettings } = await import('./settings.js')
     const { endLongPausedRuns } = await import('./autoEnd.js')
     await setDemosSettings({ enabled: true })
@@ -46,7 +47,8 @@ describe('endLongPausedRuns', () => {
 
     expect(await endLongPausedRuns({ now })).toEqual({ ended: 1 })
     const rows = new Map((await testDb.select().from(schema.demos)).map((r) => [r.id, r]))
-    expect(rows.get(old)).toMatchObject({ runEndedAt: hoursAgo(7), runPausedAt: null, runPausedSeconds: 120, status: 'in_progress' })
+    expect(rows.get(old)).toMatchObject({ runEndedAt: hoursAgo(1), runPausedAt: null, runPausedSeconds: 120 + 6 * 3600, runAutoEnded: true, status: 'in_progress' })
+    expect(rows.get(recent)!.runAutoEnded).toBe(false)
     expect(rows.get(recent)!.runEndedAt).toBeNull()
     expect(rows.get(live)!.runEndedAt).toBeNull()
     expect(rows.get(done)!.runEndedAt).toEqual(hoursAgo(8))
@@ -54,7 +56,7 @@ describe('endLongPausedRuns', () => {
     const audits = await testDb.select().from(schema.auditEvents).where(eq(schema.auditEvents.action, 'demo.run.auto_ended'))
     expect(audits).toHaveLength(1)
     expect(audits[0]).toMatchObject({ actorUserId: null, targetType: 'demo', targetId: old })
-    expect(audits[0]!.meta).toMatchObject({ reason: 'paused_too_long', pausedHours: 7, limitHours: 6, ownerUserId: ids.user })
+    expect(audits[0]!.meta).toMatchObject({ reason: 'paused_too_long', pausedAt: hoursAgo(7).toISOString(), endedAt: hoursAgo(1).toISOString(), pausedHours: 7, limitHours: 6, ownerUserId: ids.user })
     const runs = await testDb.select().from(schema.jobRuns).where(eq(schema.jobRuns.jobKey, 'demo_run_auto_end'))
     expect(runs.map((r) => r.status)).toEqual(['ok'])
 

@@ -131,6 +131,8 @@ export interface DemoSummary {
   /** While paused, when the pause began; and the seconds of pauses already over (v1.551.0). */
   runPausedAt: string | null
   runPausedSeconds: number
+  /** The run was ended by the pause limit, not by the presenter (v1.558.0). */
+  runAutoEnded: boolean
   /** When the owner last added the wrap-up to the linked activity (src/shared/demoWrapup.ts). */
   wrappedUpAt: string | null
   createdAt: string

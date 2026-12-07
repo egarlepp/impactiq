@@ -7238,7 +7238,8 @@
         "no_show": "Cliente assente",
         "rescheduled": "Riprogrammata"
       },
-      "run_ended_banner": "Hai terminato questa demo. Registra cosa ne è venuto fuori."
+      "run_ended_banner": "Hai terminato questa demo. Registra cosa ne è venuto fuori.",
+      "run_auto_ended_banner": "Questa demo è terminata automaticamente dopo {{hours}} ore di pausa. Registra cosa ne è derivato."
     },
     "rail": {
       "for_title": "A cosa serve",
@@ -7513,7 +7514,8 @@
       "hide_hint": "Nascondi subito la vista del presentatore (H, o Esc da qualsiasi punto). Premilo di nuovo per riportarla.",
       "hidden_title": "Nascosto",
       "show": "Mostra",
-      "show_hint": "Mostra di nuovo la vista del presentatore (H o Esc)"
+      "show_hint": "Mostra di nuovo la vista del presentatore (H o Esc)",
+      "summary_auto_ended": "Terminata automaticamente il {{time}}: la demo è rimasta in pausa oltre il limite di {{hours}} ore."
     },
     "wrapup": {
       "title": "Aggiungi all'attività",
