@@ -3718,7 +3718,9 @@
       "activity_names_placeholder": "Einer pro Zeile, z. B. Zero-Trust-Workshop",
       "activity_names_hint": "Optional. Namen, die Ihr Team tatsächlich verwendet. Etwa die Hälfte der Kundenmeetings und der ohne Meeting erfassten Aktivitäten erhält einen davon, gefolgt vom Account oder der Opportunity. Bis zu 50 Namen.",
       "gong_note": "Enthält Beispiel-Gong-Anrufe mit Transkripten zu aktuellen Kundenterminen, teils mit KI-Notizen, die noch geprüft werden müssen oder bereits geprüft sind. Sie werden ohne Gong-Verbindung angezeigt, und nichts wird an Gong oder die KI gesendet.",
-      "demos_note": "Enthält Beispiel-Demo-Inhalte für vier der Demo-Produkte: Demo-Schritte, Discovery-Fragen, Einwände, Wettbewerberkarten, Demo-Personas, Pain Points und Rettungsanker-Antworten. Sie erscheinen unter Playbooks, solange Demos aktiviert ist, und werden mit den Demodaten entfernt. Außerdem werden zwei Beispiel-Dokumentationsquellen angelegt; sie sind durchsuchbar und werden nie von GitHub kopiert."
+      "demos_note": "Enthält Beispiel-Demo-Inhalte für vier der Demo-Produkte: Demo-Schritte, Discovery-Fragen, Einwände, Wettbewerberkarten, Demo-Personas, Pain Points und Rettungsanker-Antworten. Sie erscheinen unter Playbooks, solange Demos aktiviert ist, und werden mit den Demodaten entfernt. Außerdem werden zwei Beispiel-Dokumentationsquellen angelegt; sie sind durchsuchbar und werden nie von GitHub kopiert.",
+      "enable_demos_label": "Demos einschalten",
+      "enable_demos_hint": "Demos ist aus. Anhaken, um es einzuschalten (Admin → Integrationen → Demo-Einstellungen), damit die Beispieldemos, Playbooks und die Demo-Bibliothek erscheinen. Es bleibt nach Entfernen eingeschaltet."
     },
     "calendars": {
       "library_title": "Feiertagskalender-Bibliothek",
