@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.556.0',
+    date: '2026-12-07',
+    highlights: [
+      { category: 'feature', text: 'MCP Server: demos.list and demos.get read the demos you can see on the Demos page, with Live or Paused, whether a review is due and the run plan; never notes, review text or people' },
+      { category: 'feature', text: 'MCP Server: playbooks.search searches approved Demo Library content and personas, and docs.search the copied documentation, with no AI call' },
+      { category: 'fix', text: 'MCP Server: tool calls from MCP clients were refused by the browser form check; Bearer-key calls now go through, and the server reports the app\'s own version' },
+    ],
+  },
+  {
     version: '1.555.0',
     date: '2026-12-07',
     highlights: [

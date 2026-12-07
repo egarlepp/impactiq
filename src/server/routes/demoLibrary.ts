@@ -41,9 +41,7 @@ demoLibraryRouter.get('/docs', docSearchLimit, async (req, res) => {
     res.status(403).json({ data: null, error: 'errors.forbidden', meta: {} })
     return
   }
-  const published = (await db.select({ id: products.id }).from(products)
-    .innerJoin(productTeams, eq(productTeams.productId, products.id))
-    .where(and(eq(productTeams.teamId, parsed.data.teamId), eq(products.demoStatus, 'published')))).map((p) => p.id)
+  const published = await publishedProductIds(parsed.data.teamId)
   // Only a product the library shows this team: a draft, retired or other team's product answers like a missing one.
   if (parsed.data.productId && !published.includes(parsed.data.productId)) {
     res.status(404).json({ data: null, error: 'errors.not_found', meta: {} })
@@ -52,6 +50,13 @@ demoLibraryRouter.get('/docs', docSearchLimit, async (req, res) => {
   const productIds = parsed.data.productId ? [parsed.data.productId] : published
   res.json({ data: await searchDocs(parsed.data.q, { productIds, limit: DEMO_LIBRARY_DOC_HITS }), error: null, meta: {} })
 })
+
+/** The ids of a team's published products: all the library and its documentation search cover. */
+export async function publishedProductIds(teamId: string): Promise<string[]> {
+  return (await db.select({ id: products.id }).from(products)
+    .innerJoin(productTeams, eq(productTeams.productId, products.id))
+    .where(and(eq(productTeams.teamId, teamId), eq(products.demoStatus, 'published')))).map((p) => p.id)
+}
 
 // GET /api/demos/library?teamId=
 demoLibraryRouter.get('/', async (req, res) => {
@@ -62,15 +67,23 @@ demoLibraryRouter.get('/', async (req, res) => {
     res.status(403).json({ data: null, error: 'errors.forbidden', meta: {} })
     return
   }
+  res.json({ data: await buildDemoLibrary(teamId.data), error: null, meta: {} })
+})
+
+/**
+ * A team's library: its published products with their approved demo content. The caller checks the team first.
+ * Also read by the MCP server's playbooks.search (routes/mcpDemos.ts, v1.556.0), so both answer the same.
+ */
+export async function buildDemoLibrary(teamId: string): Promise<DemoLibraryProduct[]> {
   const productRows = await db.select({
     id: products.id, name: products.name, icon: products.icon, iconColor: products.iconColor,
     tagline: products.tagline, family: products.family, moduleLabel: products.moduleLabel, closingQuestion: products.closingQuestion,
   }).from(products)
     .innerJoin(productTeams, eq(productTeams.productId, products.id))
-    .where(and(eq(productTeams.teamId, teamId.data), eq(products.demoStatus, 'published')))
+    .where(and(eq(productTeams.teamId, teamId), eq(products.demoStatus, 'published')))
     .orderBy(asc(products.name))
   const ids = productRows.map((p) => p.id)
-  if (ids.length === 0) { res.json({ data: [], error: null, meta: {} }); return }
+  if (ids.length === 0) return []
 
   const [steps, discovery, objections, competitors, answers, answerLinks, withDocs, script, useCases, addedOutcomes] = await Promise.all([
     db.select().from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))).orderBy(asc(demoSteps.position)),
@@ -124,5 +137,5 @@ demoLibraryRouter.get('/', async (req, res) => {
       docs: withDocs.has(p.id),
     }
   })
-  res.json({ data, error: null, meta: {} })
-})
+  return data
+}

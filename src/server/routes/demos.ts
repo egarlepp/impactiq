@@ -271,7 +271,8 @@ function crmLinkOf(r: DemoRow): DemoCrmLink | null {
   }
 }
 
-async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary[]> {
+/** Demos as the Demos page lists them, under its read rules for the caller. Also read by the MCP server (routes/mcpDemos.ts). */
+export async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary[]> {
   if (rows.length === 0) return []
   const activityIds = rows.flatMap((r) => (r.activityId ? [r.activityId] : []))
   const [refs, owners, linked] = await Promise.all([
