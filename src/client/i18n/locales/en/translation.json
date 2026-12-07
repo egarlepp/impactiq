@@ -2420,7 +2420,9 @@
       "activity_names_placeholder": "One per line, e.g. Zero Trust workshop",
       "activity_names_hint": "Optional. Names your team really uses. About half of customer meetings and activities logged without a meeting are named with one, followed by the account or opportunity. Up to 50 names.",
       "gong_note": "Includes sample Gong calls with transcripts on recent customer meetings, some with AI Notes waiting for review or already reviewed. They show without a Gong connection, and nothing is sent to Gong or the AI.",
-      "demos_note": "Includes sample demo content for four of the demo products: demo steps, discovery questions, objections, competitor cards, demo personas, pains and Rescue Me answers. It shows under Playbooks while Demos is on, and is removed with the demo data. Two sample Documentation Sources are added as well; they are searchable and never copied from GitHub."
+      "demos_note": "Includes sample demo content for four of the demo products: demo steps, discovery questions, objections, competitor cards, demo personas, pains and Rescue Me answers. It shows under Playbooks while Demos is on, and is removed with the demo data. Two sample Documentation Sources are added as well; they are searchable and never copied from GitHub.",
+      "enable_demos_label": "Turn on Demos",
+      "enable_demos_hint": "Demos is off. Tick to turn it on (Admin → Integrations → Demo Settings) so the sample demos, Playbooks and the Demo Library show. It stays on after Remove."
     },
     "role_mgmt": {
       "intro": "Define which pages each role can access. The Admin role is always full-access and can not be changed. Changes take effect on the next page load.",
@@ -7236,7 +7238,8 @@
         "no_show": "No-show",
         "rescheduled": "Rescheduled"
       },
-      "run_ended_banner": "You ended this demo. Record what came of it."
+      "run_ended_banner": "You ended this demo. Record what came of it.",
+      "run_auto_ended_banner": "This demo ended automatically after {{hours}} hours paused. Record what came of it."
     },
     "rail": {
       "for_title": "What it is for",
@@ -7511,7 +7514,8 @@
       "hide_hint": "Hide the presenter view at once (H, or Esc from anywhere). Press it again to bring it back.",
       "hidden_title": "Hidden",
       "show": "Show",
-      "show_hint": "Show the presenter view again (H or Esc)"
+      "show_hint": "Show the presenter view again (H or Esc)",
+      "summary_auto_ended": "Ended automatically on {{time}}: the demo stayed paused longer than the {{hours}}-hour limit."
     },
     "wrapup": {
       "title": "Add to the Activity",

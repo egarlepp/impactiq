@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, Check, Copy, FlaskConical, KeyRound, MessageSquareText, Presentation, RefreshCw, Sparkles, Trash2, Users } from 'lucide-react'
+import { AlertTriangle, Check, Copy, FlaskConical, KeyRound, MessageSquareText, MonitorPlay, Presentation, RefreshCw, Sparkles, Trash2, Users } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { useCurrentUser } from '../../hooks/useCurrentUser.js'
+import { useDemosEnabled } from '../../store/demos.js'
 import { Button } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
 
@@ -29,7 +30,7 @@ interface Status {
   settings: DemoSettings
   leader: LeaderStatus | null
 }
-interface GenerateResult { teamId: string; usersCreated: number; activitiesCreated: number }
+interface GenerateResult { teamId: string; usersCreated: number; activitiesCreated: number; demosTurnedOn?: boolean }
 
 // Must match DEMO_TEAM_NAME in services/demo/generator.ts; shown before the
 // team exists.
@@ -86,6 +87,9 @@ export function DemoDataConfig() {
   // One activity name per line, as typed; split when sent.
   const [activityNamesText, setActivityNamesText] = useState('')
   const [copied, setCopied] = useState(false)
+  // v1.557.0: offered only while Demos is off; ticked by default so the sample demos show.
+  const demosEnabled = useDemosEnabled()
+  const [enableDemos, setEnableDemos] = useState(true)
   const [status, setStatus] = useState<Status | null>(null)
   const [busy, setBusy] = useState<'idle' | 'generate' | 'reseed' | 'remove' | 'reloading'>('idle')
   const [message, setMessage] = useState<string | null>(null)
@@ -127,7 +131,7 @@ export function DemoDataConfig() {
 
   async function generate() {
     setBusy('generate'); setMessage(null); setError(null)
-    const res = await api.post<GenerateResult>('/api/admin/demo-data/generate', { ...settingsBody(), includeAdmin: true })
+    const res = await api.post<GenerateResult>('/api/admin/demo-data/generate', { ...settingsBody(), includeAdmin: true, enableDemos: !demosEnabled && enableDemos })
     if (res.error || !res.data) { setBusy('idle'); setError(t(res.error ?? 'errors.demo_data.request_failed')); return }
     setMessage(t('admin.demo_data.reloading'))
     setBusy('reloading')
@@ -317,6 +321,23 @@ export function DemoDataConfig() {
             <span className="block text-gray-500 dark:text-gray-400">{t('admin.demo_data.leader_hint')}</span>
           </span>
         </label>
+        {!demosEnabled && !hasDemoData && (
+          <label className="mt-3 flex items-start gap-1.5 text-xs text-gray-700 dark:text-gray-300">
+            <input
+              type="checkbox"
+              checked={enableDemos}
+              onChange={(e) => setEnableDemos(e.target.checked)}
+              className="mt-0.5 h-3.5 w-3.5"
+            />
+            <span>
+              <span className="inline-flex items-center gap-1 font-medium">
+                <MonitorPlay className="h-3.5 w-3.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
+                {t('admin.demo_data.enable_demos_label')}
+              </span>
+              <span className="block text-gray-500 dark:text-gray-400">{t('admin.demo_data.enable_demos_hint')}</span>
+            </span>
+          </label>
+        )}
         {hasDemoData && <p className="mt-3 text-xs text-gray-600 dark:text-gray-400">{t('admin.demo_data.remove_first')}</p>}
         {error && <p className="mt-3 text-xs text-red-600 dark:text-red-400">{error}</p>}
         {message && <p className="mt-3 text-xs text-green-600 dark:text-green-400">{message}</p>}

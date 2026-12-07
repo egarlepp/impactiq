@@ -310,6 +310,11 @@ export interface GenerateOpts {
   /** Reseed: keep the demo leader's existing password. */
   leaderPassword?: string | undefined
   /**
+   * v1.557.0: also turn Demos on (Admin → Integrations → Demo Settings), so the sample demos, Playbooks and the Demo
+   * Library show. Generate only; it stays on after Remove, like any other setting.
+   */
+  enableDemos?: boolean | undefined
+  /**
    * Reference date — used for "current week" math. Defaults to new Date().
    * Tests can pass a fixed instant.
    */
@@ -322,6 +327,8 @@ export interface GenerateResult {
   activitiesCreated: number
   capacityGroupId: string | null
   leaderLogin: { email: string; password: string } | null
+  /** Whether this run turned Demos on (it was off and enableDemos was asked for). */
+  demosTurnedOn: boolean
 }
 
 export const DEMO_LEADER_EMAIL = `leader.demo${DEMO_EMAIL_SUFFIX}`
@@ -1101,12 +1108,22 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
   // v1.520.0: Scheduling's automatic pause follows Demo Data at once.
   clearJobPauseCache()
 
+  let demosTurnedOn = false
+  if (opts.enableDemos) {
+    const { isDemosEnabled, setDemosSettings } = await import('../demos/settings.js')
+    if (!(await isDemosEnabled())) {
+      await setDemosSettings({ enabled: true })
+      demosTurnedOn = true
+    }
+  }
+
   return {
     teamId,
     usersCreated: demoUserIds.length,
     activitiesCreated,
     capacityGroupId: group!.id,
     leaderLogin,
+    demosTurnedOn,
   }
 }
 

@@ -3718,7 +3718,9 @@
       "activity_names_placeholder": "Einer pro Zeile, z. B. Zero-Trust-Workshop",
       "activity_names_hint": "Optional. Namen, die Ihr Team tatsächlich verwendet. Etwa die Hälfte der Kundenmeetings und der ohne Meeting erfassten Aktivitäten erhält einen davon, gefolgt vom Account oder der Opportunity. Bis zu 50 Namen.",
       "gong_note": "Enthält Beispiel-Gong-Anrufe mit Transkripten zu aktuellen Kundenterminen, teils mit KI-Notizen, die noch geprüft werden müssen oder bereits geprüft sind. Sie werden ohne Gong-Verbindung angezeigt, und nichts wird an Gong oder die KI gesendet.",
-      "demos_note": "Enthält Beispiel-Demo-Inhalte für vier der Demo-Produkte: Demo-Schritte, Discovery-Fragen, Einwände, Wettbewerberkarten, Demo-Personas, Pain Points und Rettungsanker-Antworten. Sie erscheinen unter Playbooks, solange Demos aktiviert ist, und werden mit den Demodaten entfernt. Außerdem werden zwei Beispiel-Dokumentationsquellen angelegt; sie sind durchsuchbar und werden nie von GitHub kopiert."
+      "demos_note": "Enthält Beispiel-Demo-Inhalte für vier der Demo-Produkte: Demo-Schritte, Discovery-Fragen, Einwände, Wettbewerberkarten, Demo-Personas, Pain Points und Rettungsanker-Antworten. Sie erscheinen unter Playbooks, solange Demos aktiviert ist, und werden mit den Demodaten entfernt. Außerdem werden zwei Beispiel-Dokumentationsquellen angelegt; sie sind durchsuchbar und werden nie von GitHub kopiert.",
+      "enable_demos_label": "Demos einschalten",
+      "enable_demos_hint": "Demos ist aus. Anhaken, um es einzuschalten (Admin → Integrationen → Demo-Einstellungen), damit die Beispieldemos, Playbooks und die Demo-Bibliothek erscheinen. Es bleibt nach Entfernen eingeschaltet."
     },
     "calendars": {
       "library_title": "Feiertagskalender-Bibliothek",
@@ -7236,7 +7238,8 @@
         "no_show": "Nicht erschienen",
         "rescheduled": "Verschoben"
       },
-      "run_ended_banner": "Sie haben diese Demo beendet. Halten Sie fest, was daraus geworden ist."
+      "run_ended_banner": "Sie haben diese Demo beendet. Halten Sie fest, was daraus geworden ist.",
+      "run_auto_ended_banner": "Diese Demo wurde nach {{hours}} Stunden Pause automatisch beendet. Halten Sie fest, was daraus wurde."
     },
     "rail": {
       "for_title": "Wofür sie ist",
@@ -7511,7 +7514,8 @@
       "hide_hint": "Die Präsentatoransicht sofort ausblenden (H, oder Esc von überall). Erneut drücken, um sie wieder anzuzeigen.",
       "hidden_title": "Ausgeblendet",
       "show": "Anzeigen",
-      "show_hint": "Die Präsentatoransicht wieder anzeigen (H oder Esc)"
+      "show_hint": "Die Präsentatoransicht wieder anzeigen (H oder Esc)",
+      "summary_auto_ended": "Am {{time}} automatisch beendet: Die Demo war länger als das Limit von {{hours}} Stunden pausiert."
     },
     "wrapup": {
       "title": "Zur Aktivität hinzufügen",

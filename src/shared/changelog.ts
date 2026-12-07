@@ -17,6 +17,22 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.558.0',
+    date: '2026-12-07',
+    highlights: [
+      { category: 'fix', text: 'Demos: a demo ended automatically after 6 hours paused now shows the real paused time on its Review, and says it ended automatically because of the pause limit' },
+    ],
+  },
+  {
+    version: '1.557.0',
+    date: '2026-12-07',
+    highlights: [
+      { category: 'improvement', text: 'Demo Data: past sample demos were run in the presenter view, with steps shown, one skipped, a pause and a step note; reviewed ones have their wrap-up in the activity' },
+      { category: 'improvement', text: 'Demo Data: two sample demos are in progress, one Live and one Paused, so the Demos list shows its In progress group' },
+      { category: 'feature', text: 'Demo Data: a Turn on Demos box on Generate, shown while Demos is off, so the sample demos, Playbooks and Demo Library show at once' },
+    ],
+  },
+  {
     version: '1.556.0',
     date: '2026-12-07',
     highlights: [

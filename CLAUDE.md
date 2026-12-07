@@ -1540,7 +1540,7 @@ All team-scoped screens require an active team; global sections live under Globa
   is in the title row right of the transcripts icon (`slot="title"`), colored by the demo's status (`demoCardStage()`, v1.509.2+). A
   suggested meeting is handed to the form in router state, never in the URL.
   Notes attached to a demo (`demo_notes`) must be the owner's own, and a private one is sent only to its author and
-  App Admins. Demo Data's planned demos are in `services/demo/demoRecordFixtures.ts`.
+  App Admins. Demo Data's planned demos are in `services/demo/demoRecordFixtures.ts` (v1.557+: with runs, wrap-ups and two in progress; Generate can turn Demos on).
 - *(v1.508+)* **Who is on the call** (`src/shared/demoPeople.ts`, `demos/DemoPeopleCard.tsx`, `demos/DemoStartFacts.tsx`):
   the customer side is `demos.roles` plus names per role (`customer_people`, only for roles the demo lists); our side is the
   presenter, the Rep and `internal_people`. The Rep is never stored: it is the linked activity's `crm_opp_owner_name`

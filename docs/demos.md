@@ -261,7 +261,12 @@ Phase 2 is complete with this.
 - **Demo Data** (`services/demo/demoRecordFixtures.ts`): marks the demo team's Demo type, plans a demo from up to two
   past Demo activities of up to four people, plans four upcoming ones for the generating admin (one inside the hour,
   one with no time), and attaches up to two of each owner's shared notes. All in the demo team, so Remove takes them.
-  Demo Data does not turn the Demos switch on.
+  *(v1.557+)* Generate can turn the Demos switch on (the **Turn on Demos** box, shown while Demos is off, ticked by
+  default; audited as `demos.settings.update` with `source: 'demo_data'`); it stays on after Remove. Demos from a past
+  activity were run in the presenter view (`sampleRunColumns()`: one optional step skipped, one short pause, a step
+  note, a competitor), and the reviewed ones carry their wrap-up in the activity's notes (`sampleWrapupText()`, through
+  `applyWrapupToNotes()`). Two demos are in progress: the admin's Live and a teammate's Paused. The Paused one ends on
+  its own after 6 hours (`demo_run_auto_end`); the Live one stays live until someone ends it or Reseed runs.
 - **Sidebar:** Work is Activities, Demos, Scheduling, My Notes.
 
 ### Demo Templates (v1.494.0)
@@ -310,6 +315,7 @@ Phase 2 is complete with this.
   them, theme-filled with a count while one runs. `recentDemos()` keeps a running demo however old its meeting.
   *(v1.551.0)* A demo in progress shows **Live** or **Paused** with the time in that state (`demoLiveState()`, `DemoLivePill`), in the list and at the top right of the open demo. Live counts time presented, less pauses; Paused counts from the pause.
   *(v1.552.0)* A run paused for more than 6 hours (`DEMO_AUTO_END_PAUSE_HOURS`) is ended by the `demo_run_auto_end` job at the moment it was paused, and the Audit Log records `demo.run.auto_ended` with no actor; End Demo records `demo.run.ended`.
+  *(v1.558.0)* The auto-end now ends the run when the limit ran out and counts the 6 hours as paused, and marks it `run_auto_ended`; the Review's run card and banner say it ended automatically.
 - **Needs review** is never stored: `demoNeedsReview()` (`src/shared/demoBoard.ts`) is a demo that is not completed or
   abandoned and whose meeting has ended. That file also holds the grouping, the board columns and `demoMetrics()`; all
   of it runs on the client over the list the page already has, in the reader's timezone.

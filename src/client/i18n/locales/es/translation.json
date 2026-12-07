@@ -3718,7 +3718,9 @@
       "activity_names_placeholder": "Uno por línea, p. ej. Taller de Zero Trust",
       "activity_names_hint": "Opcional. Los nombres que usa realmente su equipo. Aproximadamente la mitad de las reuniones con clientes y de las actividades registradas sin reunión recibe uno, seguido de la cuenta o la oportunidad. Hasta 50 nombres.",
       "gong_note": "Incluye llamadas de Gong de ejemplo con transcripciones de reuniones recientes con clientes, algunas con notas IA pendientes de revisar o ya revisadas. Se muestran sin conexión a Gong y no se envía nada a Gong ni a la IA.",
-      "demos_note": "Incluye contenido de demo de ejemplo para cuatro de los productos de demostración: pasos de demo, preguntas de descubrimiento, objeciones, fichas de competidores, personas de demo, problemas del cliente y respuestas de Rescate. Aparece en Playbooks mientras Demos está activado, y se elimina junto con los datos de demostración. También se añaden dos fuentes de documentación de ejemplo; se pueden buscar y nunca se copian desde GitHub."
+      "demos_note": "Incluye contenido de demo de ejemplo para cuatro de los productos de demostración: pasos de demo, preguntas de descubrimiento, objeciones, fichas de competidores, personas de demo, problemas del cliente y respuestas de Rescate. Aparece en Playbooks mientras Demos está activado, y se elimina junto con los datos de demostración. También se añaden dos fuentes de documentación de ejemplo; se pueden buscar y nunca se copian desde GitHub.",
+      "enable_demos_label": "Activar Demos",
+      "enable_demos_hint": "Demos está desactivado. Márquelo para activarlo (Admin → Integraciones → Ajustes de demos) y que se muestren las demos de ejemplo, los Playbooks y la biblioteca de demos. Sigue activado después de Eliminar."
     },
     "calendars": {
       "library_title": "Biblioteca de calendarios",
@@ -7236,7 +7238,8 @@
         "no_show": "No se presentaron",
         "rescheduled": "Reprogramada"
       },
-      "run_ended_banner": "Has terminado esta demo. Registra qué resultó de ella."
+      "run_ended_banner": "Has terminado esta demo. Registra qué resultó de ella.",
+      "run_auto_ended_banner": "Esta demo finalizó automáticamente tras {{hours}} horas en pausa. Registra qué resultó de ella."
     },
     "rail": {
       "for_title": "Para qué es",
@@ -7511,7 +7514,8 @@
       "hide_hint": "Ocultar al instante la vista del presentador (H, o Esc desde cualquier lugar). Púlsela de nuevo para volver a mostrarla.",
       "hidden_title": "Oculto",
       "show": "Mostrar",
-      "show_hint": "Volver a mostrar la vista del presentador (H o Esc)"
+      "show_hint": "Volver a mostrar la vista del presentador (H o Esc)",
+      "summary_auto_ended": "Finalizada automáticamente el {{time}}: la demo estuvo en pausa más del límite de {{hours}} horas."
     },
     "wrapup": {
       "title": "Añadir a la actividad",
