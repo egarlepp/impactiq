@@ -1,7 +1,6 @@
-import fs from 'node:fs'
-import path from 'node:path'
 import { sql } from 'drizzle-orm'
 import { db, findMigrationsFolder } from '../../db/index.js'
+import { listMigrationTags } from '../../db/migrationFiles.js'
 
 export interface MigrationStatus {
   appliedCount: number
@@ -22,16 +21,17 @@ export interface MigrationStatus {
 export async function getMigrationStatus(): Promise<MigrationStatus> {
   let totalCount = 0
   try {
-    const journalPath = path.join(findMigrationsFolder(), 'meta', '_journal.json')
-    const journal = JSON.parse(fs.readFileSync(journalPath, 'utf8')) as { entries?: unknown[] }
-    totalCount = journal.entries?.length ?? 0
+    // v1.560.0: the files on disk, not the (frozen) journal.
+    totalCount = listMigrationTags(findMigrationsFolder()).length
   } catch {
-    // Journal unreadable in this deployment shape — pending will read 0
+    // Folder unreadable in this deployment shape — pending will read 0
     // rather than a hard error; the applied count below is still accurate.
   }
   try {
     const rows = (await db.execute(sql`
-      SELECT count(*)::int AS applied, max(created_at) AS latest
+      SELECT count(*)::int AS applied,
+        -- newest row by id: legacy rows carry future-dated journal "when" values
+        (SELECT created_at FROM drizzle.__drizzle_migrations ORDER BY id DESC LIMIT 1) AS latest
       FROM drizzle.__drizzle_migrations
     `)) as unknown as Array<{ applied: number; latest: string | null }>
     const appliedCount = rows[0]?.applied ?? 0

@@ -12,6 +12,7 @@ import { createGzip } from 'node:zlib'
 import { pipeline } from 'node:stream/promises'
 import { Transform } from 'node:stream'
 import { db, findMigrationsFolder } from '../db/index.js'
+import { listMigrationTags } from '../db/migrationFiles.js'
 import { requireAppAdmin } from '../middleware/rbac.js'
 import { logAudit } from '../services/audit/log.js'
 import { encryptionKeyCheck } from '../services/config/crypto.js'
@@ -40,14 +41,11 @@ backupRouter.use(requireAppAdmin)
 
 const backupDb = db as unknown as BackupDb
 
-// The schema version this build expects — the newest migration in the
-// journal, which the server applies on every boot.
+// The schema version this build expects — the last migration file (by name)
+// and how many there are; the server applies them all on every boot.
 function currentSchemaVersion(): SchemaVersion {
-  const journal = JSON.parse(fs.readFileSync(path.join(findMigrationsFolder(), 'meta', '_journal.json'), 'utf8')) as {
-    entries: { idx: number; tag: string }[]
-  }
-  const entries = [...journal.entries].sort((a, b) => a.idx - b.idx)
-  return { lastMigration: entries[entries.length - 1]?.tag ?? 'none', migrationCount: entries.length }
+  const tags = listMigrationTags(findMigrationsFolder())
+  return { lastMigration: tags[tags.length - 1] ?? 'none', migrationCount: tags.length }
 }
 
 function maxUploadBytes(): number {
