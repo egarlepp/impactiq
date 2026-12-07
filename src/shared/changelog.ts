@@ -1,7 +1,8 @@
-// Short static changelog surfaced by the version chip popover in the nav.
-// IMPORTANT: Update alongside every release commit that bumps APP_VERSION.
-// The version popover only reads this file — if it isn't updated, users see
-// stale release notes on the current version chip.
+// FROZEN ARCHIVE: every release from v1.29.1 to v1.555.0. Never edit or add to
+// this file. Since v1.559.0 each release is its own file in
+// src/shared/changelog/<version>.ts (see src/shared/changelogFiles.ts), so
+// PRs from parallel work never edit the same lines. What's new merges both
+// (src/client/lib/changelog.ts).
 // v1.445.0: each bullet names its category (security | feature | improvement |
 // fix, see changelogCategories.ts); What's new groups the bullets under those
 // headings. Entries before v1.445.0 were categorized after the fact.

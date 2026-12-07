@@ -1,6 +1,6 @@
 # ImpactIQ release history
 
-> Every shipped release, oldest first, with the reasoning behind each change. New entries go at the bottom.
+> Every shipped release, oldest first, with the reasoning behind each change. **Frozen:** nothing is added here any more. Since v1.559.0 each release has its own file, `docs/history/<version>.md`, so PRs from parallel work never edit the same lines (CLAUDE.md §20b).
 > Moved out of CLAUDE.md in v1.412.1 to keep that file short. Content is unchanged; section numbers (§) refer to CLAUDE.md.
 
 ## Shipped

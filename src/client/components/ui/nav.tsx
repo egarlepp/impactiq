@@ -44,7 +44,7 @@ async function handleLogout() {
 // module promise is shared, so reopening the popover doesn't fetch it again.
 let changelogPromise: Promise<ChangelogEntry[]> | null = null
 function loadChangelog(): Promise<ChangelogEntry[]> {
-  changelogPromise ??= import('../../../shared/changelog.js')
+  changelogPromise ??= import('../../lib/changelog.js')
     .then((m) => m.CHANGELOG)
     .catch((err: unknown) => {
       changelogPromise = null // let the next open retry

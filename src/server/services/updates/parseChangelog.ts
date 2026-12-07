@@ -1,5 +1,6 @@
 // v1.332.0: safe, dependency-free parser for src/shared/changelog.ts's
-// `CHANGELOG: ChangelogEntry[]` array literal, used to read the array out of
+// `CHANGELOG: ChangelogEntry[]` array literal (and, since v1.559.0, for one
+// release file in src/shared/changelog/), used to read the array out of
 // the raw file content fetched from GitHub (see checkForUpdates.ts) so the
 // app can tell "what's new" without checking out or building the pinned
 // branch's code. Deliberately NOT `eval`/`new Function` (never execute
@@ -15,6 +16,7 @@
 // from before v1.445.0) still parses, as an Improvement.
 
 import { isChangelogCategory, type ChangelogItem } from '../../../shared/changelogCategories.js'
+import { compareVersions } from '../../../shared/changelogFiles.js'
 
 export interface ParsedChangelogEntry {
   version: string
@@ -26,19 +28,17 @@ class ParseError extends Error {}
 
 type JsonlikeValue = string | number | boolean | null | JsonlikeValue[] | { [key: string]: JsonlikeValue }
 
-// Locates `CHANGELOG: ChangelogEntry[] = [ ... ]` in the raw file source and
-// returns just the array-literal substring (from the opening `[` through its
-// matching closing `]`), so the tokenizer below never has to understand the
-// rest of the file (imports, the interface declaration, comments, etc.).
-function extractArrayLiteralSource(fileSource: string): string {
-  const anchor = /CHANGELOG\s*:\s*ChangelogEntry\s*\[\s*\]\s*=\s*/
+// Returns the literal that starts right after `anchor` (from its opening
+// `open` character through the matching `close`), so the tokenizer below never
+// has to understand the rest of the file (imports, types, comments, etc.).
+function extractLiteralSource(fileSource: string, anchor: RegExp, open: '[' | '{', close: ']' | '}', what: string): string {
   const match = anchor.exec(fileSource)
   if (!match) {
-    throw new ParseError('Could not locate the CHANGELOG array declaration in the fetched file')
+    throw new ParseError(`Could not locate the ${what} declaration in the fetched file`)
   }
   const start = match.index + match[0].length
-  if (fileSource[start] !== '[') {
-    throw new ParseError('Expected "[" immediately after the CHANGELOG declaration')
+  if (fileSource[start] !== open) {
+    throw new ParseError(`Expected "${open}" immediately after the ${what} declaration`)
   }
   let depth = 0
   let inString: '"' | "'" | '`' | null = null
@@ -63,17 +63,17 @@ function extractArrayLiteralSource(fileSource: string): string {
       continue
     }
     if (ch === '/' && fileSource[i + 1] === '*') {
-      const close = fileSource.indexOf('*/', i + 2)
-      i = close === -1 ? fileSource.length : close + 1
+      const commentEnd = fileSource.indexOf('*/', i + 2)
+      i = commentEnd === -1 ? fileSource.length : commentEnd + 1
       continue
     }
-    if (ch === '[') depth++
-    if (ch === ']') {
+    if (ch === open) depth++
+    if (ch === close) {
       depth--
       if (depth === 0) return fileSource.slice(start, i + 1)
     }
   }
-  throw new ParseError('Unterminated CHANGELOG array literal (no matching "]" found)')
+  throw new ParseError(`Unterminated ${what} literal (no matching "${close}" found)`)
 }
 
 // --- tokenizer -------------------------------------------------------------
@@ -241,49 +241,35 @@ function toChangelogItem(raw: JsonlikeValue): ChangelogItem | null {
   return { category: isChangelogCategory(category) ? category : 'improvement', text }
 }
 
-// Parses the full CHANGELOG file source and returns validated entries,
-// newest-first (matching the array's own convention — see CLAUDE.md §20b).
-// Throws ParseError on malformed input; silently drops (does not throw for)
-// any array element that isn't a well-formed {version, date, highlights[]}
-// object, since a partially-malformed future entry shouldn't take down
-// update checking for every other entry.
+function toEntry(item: JsonlikeValue): ParsedChangelogEntry | null {
+  if (typeof item !== 'object' || item === null || Array.isArray(item)) return null
+  const version = item['version']
+  const date = item['date']
+  const highlightsRaw = item['highlights']
+  if (typeof version !== 'string' || typeof date !== 'string' || !Array.isArray(highlightsRaw)) return null
+  const highlights = highlightsRaw.flatMap((h) => toChangelogItem(h) ?? [])
+  return { version, date, highlights }
+}
+
+// Parses the full CHANGELOG file source (the frozen archive, src/shared/
+// changelog.ts) and returns validated entries, newest-first. Throws ParseError
+// on malformed input; silently drops (does not throw for) any array element
+// that isn't a well-formed {version, date, highlights[]} object.
 export function parseChangelogSource(fileSource: string): ParsedChangelogEntry[] {
-  const arraySource = extractArrayLiteralSource(fileSource)
-  const tokens = tokenize(arraySource)
-  const raw = parseArray(new TokenStream(tokens))
-  const entries: ParsedChangelogEntry[] = []
-  for (const item of raw) {
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) continue
-    const version = item['version']
-    const date = item['date']
-    const highlightsRaw = item['highlights']
-    if (typeof version !== 'string' || typeof date !== 'string' || !Array.isArray(highlightsRaw)) continue
-    const highlights = highlightsRaw.flatMap((h) => toChangelogItem(h) ?? [])
-    entries.push({ version, date, highlights })
-  }
-  return entries
+  const arraySource = extractLiteralSource(fileSource, /CHANGELOG\s*:\s*ChangelogEntry\s*\[\s*\]\s*=\s*/, '[', ']', 'CHANGELOG array')
+  const raw = parseArray(new TokenStream(tokenize(arraySource)))
+  return raw.flatMap((item) => toEntry(item) ?? [])
 }
 
-// Simple dotted numeric-segment version compare (1.331.1 vs 1.332.0), same
-// convention APP_VERSION already follows app-wide. Returns >0 if a is newer,
-// <0 if b is newer, 0 if equal. Non-numeric segments compare as 0.
-export function compareVersions(a: string, b: string): number {
-  const as = a.split('.').map((p) => parseInt(p, 10) || 0)
-  const bs = b.split('.').map((p) => parseInt(p, 10) || 0)
-  const len = Math.max(as.length, bs.length)
-  for (let i = 0; i < len; i++) {
-    const diff = (as[i] ?? 0) - (bs[i] ?? 0)
-    if (diff !== 0) return diff
-  }
-  return 0
+// v1.559.0: parses one release file (src/shared/changelog/<version>.ts,
+// `const entry: ChangelogEntry = { ... }`). Throws ParseError when the file
+// isn't in that shape.
+export function parseChangelogEntrySource(fileSource: string): ParsedChangelogEntry {
+  const objectSource = extractLiteralSource(fileSource, /:\s*ChangelogEntry\s*=\s*/, '{', '}', 'ChangelogEntry')
+  const entry = toEntry(parseObject(new TokenStream(tokenize(objectSource))))
+  if (!entry) throw new ParseError('The release file has no version, date or highlights')
+  return entry
 }
 
-// Entries strictly newer than currentVersion, newest-first. Prefers an exact
-// index match against the (already newest-first) array — falls back to a
-// full version compare only when currentVersion isn't present in the fetched
-// history at all (e.g. it predates the earliest entry still in the file).
-export function entriesNewerThan(entries: ParsedChangelogEntry[], currentVersion: string): ParsedChangelogEntry[] {
-  const idx = entries.findIndex((e) => e.version === currentVersion)
-  if (idx !== -1) return entries.slice(0, idx)
-  return entries.filter((e) => compareVersions(e.version, currentVersion) > 0)
-}
+// Moved to src/shared/changelogFiles.ts in v1.559.0 (the client needs it too).
+export { compareVersions }

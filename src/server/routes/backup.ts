@@ -26,7 +26,7 @@ import { clearDemosSettingsCache } from '../services/demos/settings.js'
 import { clearCrmProviderCache } from '../services/crm/providerSetting.js'
 import { clearEvaluationSourceCache } from '../services/criteriaiq/evaluationSource.js'
 import { clearCriteriaIqCache } from '../services/criteriaiq/client.js'
-import { APP_VERSION } from '../../shared/appVersion.js'
+import { APP_VERSION } from '../lib/appVersion.js'
 import {
   writeBackup, previewBackup, restoreBackup, countRows, listAppTables,
   BackupFormatError, EXCLUDED_TABLES, isBackupLeaveOut,

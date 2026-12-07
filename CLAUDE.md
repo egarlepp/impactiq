@@ -4,7 +4,7 @@
 > Read this file completely before touching any code. All architectural decisions documented
 > here are LOCKED unless explicitly overridden by the human in the current session.
 >
-> Long write-ups live in `docs/`: `docs/history.md` (every release), `docs/crm-providers.md` (CRM layer,
+> Long write-ups live in `docs/`: `docs/history/<version>.md` (one per release since v1.559; `docs/history.md` is the frozen archive before it), `docs/crm-providers.md` (CRM layer,
 > HubSpot, CriteriaIQ), `docs/salesforce-details.md`, `docs/features.md`, `docs/demos.md` (Demos). Read the one for the area you touch.
 >
 > GitHub Repo: https://github.com/egarlepp/impactiq
@@ -1784,8 +1784,8 @@ next month; deleting the parent item cascades).
 
 ## 14b–14d. App Updates, Announcements, Backup & Restore — see `docs/features.md`
 
-- **App Updates** *(v1.332+)*: compares `APP_VERSION` with `CHANGELOG[0]` on the pinned `main` branch (safe parser,
-  never `eval`). Only the default admin can save the GitHub token, check now, or schedule a maintenance window. A
+- **App Updates** *(v1.332+)*: lists the release files in `src/shared/changelog/` on the pinned `main` branch and
+  reports any this build lacks (v1.559+, `missingReleaseVersions()`; safe parser, never `eval`). Only the default admin can save the GitHub token, check now, or schedule a maintenance window. A
   scheduled restart only exits the process (`restart: unless-stopped` brings it back); it never pulls or rebuilds code.
 - **Announcements** *(v1.349+)*: team / subteam / user targets, synced into `notifications` (`kind: 'announcement'`,
   `team_id` null) and shown in the header banner and bell. CRUD lives on `teamsRouter`, not `adminRouter`, so plain
@@ -1949,8 +1949,8 @@ SENTRY_ENVIRONMENT=production         # defaults to NODE_ENV
 
 ### Shipped
 
-Release-by-release history (v1.145 to today, with the reasoning and lessons for each change) lives in
-`docs/history.md`. Add one bullet there for every release, alongside the `src/shared/changelog.ts` entry (§20b).
+Release-by-release history (with the reasoning and lessons for each change) lives in `docs/history.md` up to
+v1.555.0 (frozen) and in one file per release, `docs/history/<version>.md`, after it (§20b).
 
 ### Known traps (read before changing related code)
 
@@ -2168,18 +2168,27 @@ Both the ImpactIQ brand mark and any tenant/theme logo already exist as files in
 4. Anything dropped into `public/` at repo root is served publicly at `${publicBaseUrl}/public/<file>` by the Express static handler. Use this for any static image the server needs to expose (email header art, downloadable brand assets).
 5. The Dockerfile production stage MUST copy `/app/public` alongside `dist` / `node_modules` / `src/client/dist`. If the /public route 404s after a deploy, that COPY line is missing.
 
-## 20b. Version bump checklist (MANDATORY)
+## 20b. Release checklist: one file per release (MANDATORY)
 
-Every version bump — `src/client/lib/version.ts` and root
-`package.json` — must also add a matching entry to
-`src/shared/changelog.ts`. Also add one bullet for the release at the bottom of
-`docs/history.md` (the detailed why-and-how record; CLAUDE.md itself
-stays short). The in-app version chip popover reads
-only that file. Skipping it leaves users on the new version staring
-at last release's notes.
+*(v1.559+)* Every PR is one release, and a release is **new files only**, never an edit to a shared line, so
+PRs from parallel work merge in any order without conflicts:
 
-Format: newest first, `version` matches `APP_VERSION`, 1–4 short
-highlight bullets, `date: 'yyyy-MM-dd'`.
+1. **Pick the version** with `npm run changelog:next` (minor: a feature or change) or `npm run changelog:next patch`
+   (fixes only). It prints one above the newest version on main and in every open PR. Never guess "main + 1".
+2. **Add `src/shared/changelog/<version>.ts`**, copying the shape of an existing file: `const entry: ChangelogEntry = {
+   version, date: 'yyyy-MM-dd', highlights }` and `export default entry`; `version` matches the file name, 1–4
+   short highlight bullets. What's new, the version chip and App Updates read these files.
+3. **Add `docs/history/<version>.md`**: the detailed why-and-how record (CLAUDE.md itself stays short).
+4. Put the version in the PR title and commit subject.
+
+Do NOT edit `package.json`'s version (`0.0.0`, unused), `src/shared/changelog.ts` or `docs/history.md` (frozen
+archives ending at `CHANGELOG_ARCHIVE_LAST`, v1.555.0), or the CLAUDE.md footer. There is no version constant: the
+app version is the newest file in `src/shared/changelog/` (`src/server/lib/appVersion.ts`, `src/client/lib/version.ts`).
+
+CI's "Release version is free" step (`scripts/changelog-version.mjs check`) fails a PR that adds no release file,
+more than one, or a version already on main or claimed by an OLDER open PR. If it fails, rename both files to a fresh
+`npm run changelog:next` version and push; nothing else changes. `changelogFiles.test.ts` checks each file's name,
+date and bullets.
 
 **Every bullet names its category** *(v1.445+)*: `{ category, text }`, where category is one of
 `security` (🔒 Security & Compliance: access control, auth, encryption, audit, vulnerable dependencies),
@@ -2213,6 +2222,6 @@ a user would look under; a security fix is `security`, not `fix`. The App Update
 
 ---
 
-*Last updated: December 2026 — v1.555.0 (Backup & Restore: the page names the sensitive content a backup holds, and Leave out call transcripts skips cached transcripts; in v1.554.0: App Health: Documentation Sources on the Integrations tile, and only the active call transcript provider listed; in v1.553.0: Admin → Scheduling: the Documentation Sources sync shows Not set up until Demos is on and a source exists; in v1.552.0: Demos: a run paused more than 6 hours ends on its own and the Audit Log shows it ended automatically; in v1.551.0: Demos: a demo in progress shows Live or Paused with the time in that state, in the list and on the open demo; in v1.550.0: Demos: demos in progress listed under In progress at the top of the Demos list with Resume, and a play button that lists only them; in v1.549.0: Orphaned Demos: also a demo whose Opportunity's Account (or Deal's Company) was deleted, checked nightly; in v1.548.0: Playbooks: every install starts with the starter Open-Ended Questions, plus one new question; in v1.547.0: Playbooks: Demo Steps is now Use Cases, a product's demo written goal first with value, steps, a story and questions, existing steps kept in one Main demo use case; in v1.545.0: Dashboards: Orphaned Demos in the Demos category, demos whose activity was deleted and not replaced or whose Opportunity, Account, Deal or Company was deleted, and the nightly deleted-record check covers a demo's own record; in v1.544.0: Demos: Start Demo turns gray with the reason on hover once a demo is over, and the Demos list shows each demo's status as a colored edge and icon, with reviewed ones dimmed; in v1.543.0: Playbooks: Value Statements, Stories and Open-Ended Questions pages under Build The Script, listed in the Demo Library; in v1.542.0: Demos: a demo keeps its Opportunity and Account when its activity is deleted, shows which activity it was, and Link an activity picks another; in v1.541.0: Playbooks: Discovery Questions, Objections and Competitor Cards for All products, open-ended discovery questions under headings with a starter set, menu grouped by use; in v1.540.0: Playbooks: Demo Roles renamed Demo Personas, each with goals, context and frustrations, shown on Plan a Demo, the run sheet and in the prep brief; in v1.539.1: How to Use: a typo fixed in the Demos section; in v1.539.0: Plan a Demo: an edit icon on the activity card opens the activity to edit on the same page; in v1.538.0: Demo Templates keep the discovery questions added to a demo; in v1.537.2: Plan a Demo: Presenters moved into Audience as step 4, Quick discovery into Shape The Demo as step 5; in v1.537.1: Plan a Demo: the new discovery question form has the same fields and wording as Playbooks; in v1.537.0: Playbooks: an Outcomes page for outcomes beyond the built-in list, offered and addable on Plan a Demo; in v1.536.0: Plan a Demo: add your own discovery questions and pains for the picked products, saved to Playbooks under the approval rule; in v1.535.0: Playbooks: content shows who added it and whether it is approved, with a User Created group and an Approve button for App Admins, Team Admins and Leaders; in v1.534.1: Plan a Demo: the Run Timeline card is white again with its theme border and bottom edge; in v1.534.0: Plan a Demo: a Partners section in Who is on the call, a Presenters step per product, theme tint with edges on the deal bar and Run Timeline; in v1.533.0: My History shown only to App Admins until History is set up, with a note on the page telling them; in v1.532.1: Plan a Demo: Back is an icon that returns to Activities when opened from there, the deal bar always shows, Demo Data meetings and upcoming demos carry their Opportunity's Stage, Forecast and Amount; in v1.532.0: Plan a Demo from a suggested meeting shows the meeting and its deal, one expand/collapse icon, phase icons, the clicked card styled like Activities, discovery marks on the run timeline; in v1.531.0: Plan a Demo redesigned: deal bar with Stage and Forecast, phased stepper, collapsible cards, the activity on the left, people from the invite with roles, Quick discovery and a run timeline; in v1.530.0: Demos: a privacy key in the presenter view, H or Esc covers it with a blank screen; in v1.529.0: Event Webhooks: demo planned, started and reviewed events; in v1.528.0: Dashboards: pins clear at sign-out, KPI cards fill the row, faint category icons on the home cards; in v1.527.0: Dashboards: a home page, a grouped side rail like Admin's, up to 5 pinned tabs, Favorites and Recent saved per person; in v1.526.0: Dashboards: one style, KPI cards, theme-colored card icons, sortable Title Case tables, presets per dashboard; in v1.525.0: Dashboard: a Demos dashboard, with a table by person for leaders; in v1.524.0: Demo Library: System, My Templates and Team Templates categories in the left column; in v1.523.0: Demos: a Revenue Impacted metric card, Opportunities with demos closed won this month, and Pipeline Influenced counts open Opportunities only; in v1.522.0: Documentation Sources: a Website source that copies a site's llms.txt / llms-full.txt into the same search; in v1.521.0: Call Transcripts: Kaia as a provider, read from its Daily Export in the customer's S3 bucket or Azure Blob container; in v1.520.0: Admin → Scheduling: Pause All Jobs, and an automatic pause while Demo Data is present; in v1.519.3: the Microsoft Graph card names Teams meeting transcripts and their permissions; in v1.519.2: Demos, Print, Edit and Delete are icon buttons in a demo's header; in v1.519.0: Call Transcripts: Microsoft Teams as a provider, read through each person's Outlook connection; in v1.518.0: ImpactIQ never writes to CriteriaIQ: the demo project request and its second key are removed; in v1.517.0: Call Transcripts: one provider at a time on Admin → Integrations, Gong or Granola, switchable; in v1.516.0: Demos, the Projects tab lists the Projects on the demo's Opportunity and the earlier ones on its Account; in v1.515.1: the CriteriaIQ project picker shows on an activity with no Deal or Opportunity linked; in v1.515.0: Admin → Integrations grouped into Active, open, and Not active, closed; v1.514.0 Demos: Request a Project on a demo's Review tab files a CriteriaIQ project request with its own key; Write Prep Brief on a demo's Overview, one AI request per click, saved on the demo, in v1.513.0; Demo Library searches the copied documentation in v1.512.0; Ask AI in Rescue Me, one AI request per click, in v1.511.0; Rescue Me reads the copied documentation in v1.510.0; the activity's demo icon shows the demo's status in v1.509.2; one icon switch on Who is on the call in v1.509.1; Documentation Sources under Playbooks in v1.509.0; see `docs/demos.md`. Full version history is in `docs/history.md`; this footer only tracks the most recent release.)*
+*Release notes: `src/shared/changelog/` (What's new) and `docs/history/` (why and how), one file per release. This footer is not updated per release (§20b).*
 *Maintainer: the repository owner*
 *Repo: https://github.com/egarlepp/impactiq*
