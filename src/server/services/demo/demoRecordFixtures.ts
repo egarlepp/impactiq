@@ -255,6 +255,8 @@ export function sampleRunColumns(args: {
   }
   const ended = kind === 'finished' ? new Date(Math.min(now.getTime(), startedAt.getTime() + (used + pause) * 1000)) : null
   return {
+    // Starting a run marks the demo in progress, and it stays so after End until it is reviewed (routes/demoRun.ts).
+    status: 'in_progress',
     runStartedAt: startedAt,
     runEndedAt: ended,
     runPausedAt: kind === 'paused' ? new Date(presentedUntil) : null,
@@ -384,8 +386,9 @@ export async function seedDemoRecords(opts: {
       subtypeId: subtype?.id ?? null,
       subtypeName: subtype?.name ?? null,
       ...dealColumns(args.activityId ? null : args.deal ?? null),
-      ...(review?.columns ?? {}),
       ...run,
+      // A reviewed demo is completed, whatever its run left.
+      ...(review?.columns ?? {}),
       // A sample brief, so the Overview shows one without an AI request (Demo Data never makes one).
       ...(args.brief ? { prepBrief: { ...fixture.brief }, prepBriefAt: new Date(now.getTime() - HOUR) } : {}),
     }).returning({ id: demos.id })

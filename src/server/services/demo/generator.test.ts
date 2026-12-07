@@ -524,13 +524,14 @@ describe('demo data', () => {
     expect(planned.every((d) => d.teamId === demoTeam.id && d.roles.length > 0 && d.painLabel)).toBe(true)
     // A reviewed demo has an outcome, a past review time and follow-ups; every other demo is still planned.
     const reviewed = planned.filter((d) => d.status === 'completed')
-    expect(planned.every((d) => d.status === 'completed' || (d.status === 'planned' && d.outcome === null && d.reviewedAt === null))).toBe(true)
+    // v1.557.0: a demo that was run is in progress (ended or not) until reviewed; one never run is planned.
+    expect(planned.every((d) => d.status === 'completed' || (d.status === (d.runStartedAt ? 'in_progress' : 'planned') && d.outcome === null && d.reviewedAt === null))).toBe(true)
     expect(reviewed.every((d) => d.activityId && d.outcome && d.outcomeSummary && d.followUps.length > 0 && d.reviewedAt && d.reviewedAt.getTime() <= Date.now())).toBe(true)
     // Each owner's newest demo from a past activity is left waiting for its review.
     const fromActivity = planned.filter((d) => d.activityId)
     for (const userId of new Set(fromActivity.map((d) => d.userId))) {
       const own = fromActivity.filter((d) => d.userId === userId).sort((a, b) => b.scheduledStart!.getTime() - a.scheduledStart!.getTime())
-      expect(own[0]!.status).toBe('planned')
+      expect(own[0]!.status).toBe('in_progress')
       expect(own.slice(1).every((d) => d.status === 'completed')).toBe(true)
     }
     const mine = planned.filter((d) => d.userId === admin!.id)
@@ -613,6 +614,7 @@ describe('demo data', () => {
     expect(inProgress).toHaveLength(2)
     const live = inProgress.find((d) => !d.runPausedAt)!
     const paused = inProgress.find((d) => d.runPausedAt)!
+    expect(inProgress.every((d) => d.status === 'in_progress')).toBe(true)
     expect(live.userId).toBe(admin!.id)
     expect(paused.userId).not.toBe(admin!.id)
     expect(demoLiveState({ runStartedAt: live.runStartedAt!.toISOString(), runEndedAt: null, runPausedAt: null, runPausedSeconds: live.runPausedSeconds }, now)?.state).toBe('live')
