@@ -977,12 +977,12 @@ export default function WeeklyView() {
                     otherMeetingHours={otherMeetingHours}
                   />
                 </div>
-                {/* Toolbar cluster: five icon-only toggles in one compact
-                    bordered group (v1.525.1, like Scheduling's), ordered so the most-used (Show Non-Activities,
+                {/* Toolbar cluster: five icon-only toggles, close together
+                    with no card behind them (v1.546.1), ordered so the most-used (Show Non-Activities,
                     the attendee filter, sort) sit leftmost. Each remembers its
                     state across refresh + login/logout via localStorage
                     above. */}
-                <div className="flex shrink-0 items-center gap-0.5 rounded-md border border-gray-200 bg-white p-0.5 dark:border-gray-700 dark:bg-gray-900">
+                <div className="flex shrink-0 items-center gap-0.5">
                   <Button
                     variant="ghost"
                     size="icon"
