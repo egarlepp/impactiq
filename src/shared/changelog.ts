@@ -15,6 +15,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.558.0',
+    date: '2026-12-07',
+    highlights: [
+      { category: 'fix', text: 'Demos: a demo ended automatically after 6 hours paused now shows the real paused time on its Review, and says it ended automatically because of the pause limit' },
+    ],
+  },
+  {
     version: '1.555.0',
     date: '2026-12-07',
     highlights: [

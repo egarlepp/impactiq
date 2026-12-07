@@ -1,6 +1,7 @@
 // Ends demo runs left paused too long (v1.552.0). A run paused for more than
-// DEMO_AUTO_END_PAUSE_HOURS ends at the moment it was paused: nothing was
-// presented after that, so the presented time stays what it was. Each one is
+// DEMO_AUTO_END_PAUSE_HOURS ends when the limit ran out (v1.558.0): the pause
+// counts as paused time up to that moment, so the presented time stays what it
+// was and the Review shows the real pause. The run is marked run_auto_ended. Each one is
 // recorded in the Audit Log as demo.run.auto_ended with no actor. Only the
 // database is touched, so the job keeps running through a Scheduling pause.
 import { and, isNotNull, isNull, lte, sql } from 'drizzle-orm'
@@ -21,9 +22,14 @@ export async function endLongPausedRuns(opts: { now?: Date } = {}): Promise<Demo
   const cutoff = new Date(now.getTime() - DEMO_AUTO_END_PAUSE_HOURS * 60 * 60 * 1000)
   const startedAt = new Date()
   // One statement: a presenter who resumes or ends at the same moment wins,
-  // because the row no longer matches. The run ends when it was paused.
+  // because the row no longer matches. The run ends when the limit ran out.
+  const limitSeconds = DEMO_AUTO_END_PAUSE_HOURS * 60 * 60
   const ended = await db.update(demos)
-    .set({ runEndedAt: sql`${demos.runPausedAt}`, runPausedAt: null, updatedAt: now })
+    .set({
+      runEndedAt: sql`${demos.runPausedAt} + make_interval(secs => ${limitSeconds})`,
+      runPausedSeconds: sql`${demos.runPausedSeconds} + ${limitSeconds}`,
+      runPausedAt: null, runAutoEnded: true, updatedAt: now,
+    })
     .where(and(
       isNotNull(demos.runStartedAt), isNull(demos.runEndedAt),
       isNotNull(demos.runPausedAt), lte(demos.runPausedAt, cutoff),
@@ -31,7 +37,8 @@ export async function endLongPausedRuns(opts: { now?: Date } = {}): Promise<Demo
     .returning({ id: demos.id, userId: demos.userId, teamId: demos.teamId, runEndedAt: demos.runEndedAt })
   if (ended.length === 0) return null
   for (const d of ended) {
-    const pausedAt = d.runEndedAt ?? now
+    const endedAt = d.runEndedAt ?? now
+    const pausedAt = new Date(endedAt.getTime() - limitSeconds * 1000)
     await logSystemAudit({
       action: 'demo.run.auto_ended',
       targetType: 'demo',
@@ -39,6 +46,7 @@ export async function endLongPausedRuns(opts: { now?: Date } = {}): Promise<Demo
       meta: {
         reason: 'paused_too_long',
         pausedAt: pausedAt.toISOString(),
+        endedAt: endedAt.toISOString(),
         pausedHours: Math.floor((now.getTime() - pausedAt.getTime()) / 3_600_000),
         limitHours: DEMO_AUTO_END_PAUSE_HOURS,
         ownerUserId: d.userId,

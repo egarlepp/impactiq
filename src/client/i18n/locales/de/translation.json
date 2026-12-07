@@ -7236,7 +7236,8 @@
         "no_show": "Nicht erschienen",
         "rescheduled": "Verschoben"
       },
-      "run_ended_banner": "Sie haben diese Demo beendet. Halten Sie fest, was daraus geworden ist."
+      "run_ended_banner": "Sie haben diese Demo beendet. Halten Sie fest, was daraus geworden ist.",
+      "run_auto_ended_banner": "Diese Demo wurde nach {{hours}} Stunden Pause automatisch beendet. Halten Sie fest, was daraus wurde."
     },
     "rail": {
       "for_title": "Wofür sie ist",
@@ -7511,7 +7512,8 @@
       "hide_hint": "Die Präsentatoransicht sofort ausblenden (H, oder Esc von überall). Erneut drücken, um sie wieder anzuzeigen.",
       "hidden_title": "Ausgeblendet",
       "show": "Anzeigen",
-      "show_hint": "Die Präsentatoransicht wieder anzeigen (H oder Esc)"
+      "show_hint": "Die Präsentatoransicht wieder anzeigen (H oder Esc)",
+      "summary_auto_ended": "Am {{time}} automatisch beendet: Die Demo war länger als das Limit von {{hours}} Stunden pausiert."
     },
     "wrapup": {
       "title": "Zur Aktivität hinzufügen",

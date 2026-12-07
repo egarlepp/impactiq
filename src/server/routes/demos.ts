@@ -358,6 +358,7 @@ async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary
     runEndedAt: r.runEndedAt ? r.runEndedAt.toISOString() : null,
     runPausedAt: r.runPausedAt ? r.runPausedAt.toISOString() : null,
     runPausedSeconds: r.runPausedSeconds,
+    runAutoEnded: r.runAutoEnded,
     wrappedUpAt: r.wrapupAt ? r.wrapupAt.toISOString() : null,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),

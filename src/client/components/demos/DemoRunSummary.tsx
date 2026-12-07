@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { AlertCircle, CircleDashed, Clock, Flag, ListChecks, Pause, Play, RotateCcw, SkipForward, StickyNote, Timer } from 'lucide-react'
+import { AlertCircle, CircleDashed, Clock, Flag, ListChecks, Pause, Play, RotateCcw, SkipForward, StickyNote, Timer, TimerOff } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
 import { Button, buttonVariants } from '../ui/button.js'
 import type { DemoDetail, DemoSummary } from '../../../shared/demoRecord.js'
-import { formatRunClock, runElapsedSeconds, runPausedSeconds, summarizeRun, type DemoRun, type DemoRunView } from '../../../shared/demoRun.js'
+import { DEMO_AUTO_END_PAUSE_HOURS, formatRunClock, runElapsedSeconds, runPausedSeconds, summarizeRun, type DemoRun, type DemoRunView } from '../../../shared/demoRun.js'
 import { CARD, ERROR_BOX, formatDemoTime } from './demoUi.js'
 import { BODY, LABEL, SECTION_TITLE } from './DemoTabs.js'
 
@@ -79,6 +79,12 @@ export function DemoRunSummary({ demo, onSaved }: { demo: DemoDetail; onSaved: (
           </div>
         ))}
       </dl>
+      {run.autoEnded && run.endedAt && (
+        <p className="mt-3 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+          <TimerOff className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{t('demos.run.summary_auto_ended', { time: formatDemoTime(run.endedAt, i18n.language), hours: DEMO_AUTO_END_PAUSE_HOURS })}</span>
+        </p>
+      )}
       <dl className="mt-3 flex flex-col gap-2 border-t border-gray-200 pt-3 dark:border-gray-700">
         {lists.map((f) => (
           <div key={f.label} className="flex items-start gap-2">

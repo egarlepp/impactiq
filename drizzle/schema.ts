@@ -2211,6 +2211,8 @@ export const demos = pgTable('demos', {
   runPausedAt: timestamp('run_paused_at', { withTimezone: true }),
   runPausedSeconds: integer('run_paused_seconds').notNull().default(0),
   runPauseCount: integer('run_pause_count').notNull().default(0),
+  // v1.558.0: the run was ended by the demo_run_auto_end job after the pause limit, not by the presenter.
+  runAutoEnded: boolean('run_auto_ended').notNull().default(false),
   runState: jsonb('run_state').$type<Record<string, unknown>>().notNull().default({}),
   // The wrap-up into the linked activity (v1.507.0, src/shared/demoWrapup.ts):
   // when it was last added and the text that went into the activity's notes.

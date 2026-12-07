@@ -310,6 +310,7 @@ Phase 2 is complete with this.
   them, theme-filled with a count while one runs. `recentDemos()` keeps a running demo however old its meeting.
   *(v1.551.0)* A demo in progress shows **Live** or **Paused** with the time in that state (`demoLiveState()`, `DemoLivePill`), in the list and at the top right of the open demo. Live counts time presented, less pauses; Paused counts from the pause.
   *(v1.552.0)* A run paused for more than 6 hours (`DEMO_AUTO_END_PAUSE_HOURS`) is ended by the `demo_run_auto_end` job at the moment it was paused, and the Audit Log records `demo.run.auto_ended` with no actor; End Demo records `demo.run.ended`.
+  *(v1.558.0)* The auto-end now ends the run when the limit ran out and counts the 6 hours as paused, and marks it `run_auto_ended`; the Review's run card and banner say it ended automatically.
 - **Needs review** is never stored: `demoNeedsReview()` (`src/shared/demoBoard.ts`) is a demo that is not completed or
   abandoned and whose meeting has ended. That file also holds the grouping, the board columns and `demoMetrics()`; all
   of it runs on the client over the list the page already has, in the reader's timezone.

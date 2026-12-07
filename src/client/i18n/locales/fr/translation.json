@@ -7236,7 +7236,8 @@
         "no_show": "Absence du client",
         "rescheduled": "Reportée"
       },
-      "run_ended_banner": "Vous avez terminé cette démo. Notez ce qu'elle a donné."
+      "run_ended_banner": "Vous avez terminé cette démo. Notez ce qu'elle a donné.",
+      "run_auto_ended_banner": "Cette démo s’est terminée automatiquement après {{hours}} heures de pause. Notez ce qui en est ressorti."
     },
     "rail": {
       "for_title": "À quoi elle sert",
@@ -7511,7 +7512,8 @@
       "hide_hint": "Masquer immédiatement la vue présentateur (H, ou Échap depuis n'importe où). Appuyez à nouveau pour la réafficher.",
       "hidden_title": "Masqué",
       "show": "Afficher",
-      "show_hint": "Réafficher la vue présentateur (H ou Échap)"
+      "show_hint": "Réafficher la vue présentateur (H ou Échap)",
+      "summary_auto_ended": "Terminée automatiquement le {{time}} : la démo est restée en pause au-delà de la limite de {{hours}} heures."
     },
     "wrapup": {
       "title": "Ajouter à l'activité",
