@@ -1,4 +1,4 @@
-// Use Cases (v1.546.0), against pglite: Playbooks → Build The Script → Use Cases, and the steps inside them.
+// Use Cases (v1.547.0), against pglite: Playbooks → Build The Script → Use Cases, and the steps inside them.
 import { describe, it, expect, beforeAll, vi } from 'vitest'
 import express from 'express'
 import { asc, eq } from 'drizzle-orm'

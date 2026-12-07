@@ -6,7 +6,7 @@ import {
 import type { ExpectedOutcomeKey } from '../../../shared/demoRecord.js'
 import { stepsInUseCaseOrder } from '../../../shared/demoUseCases.js'
 
-// Sample Use Cases for the Demo Data products (v1.546.0). Each one names, by
+// Sample Use Cases for the Demo Data products (v1.547.0). Each one names, by
 // their text, the sample steps it shows and the sample value statements, story
 // and open-ended questions it draws on. The rows belong to the demo products
 // and are removed with them, so no ids are kept in the seed record.

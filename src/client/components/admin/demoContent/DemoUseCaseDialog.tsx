@@ -14,7 +14,7 @@ import {
 } from '../../../../shared/demoUseCases.js'
 import { FieldLabel, FormSaveBar, FormSection, FormSectionsToolbar, useFormSections, type FormSectionColor } from '../FormSection.js'
 
-// The form for one use case (Playbooks → Use Cases, v1.546.0), in the order a
+// The form for one use case (Playbooks → Use Cases, v1.547.0), in the order a
 // use case is told: the goal first, then the value statements, the story and
 // the questions it draws on. Its steps are added on the page, under Show.
 

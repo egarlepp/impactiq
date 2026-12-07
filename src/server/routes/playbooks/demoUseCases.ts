@@ -17,7 +17,7 @@ import {
   USE_CASES_PER_PRODUCT_MAX, USE_CASE_GOAL_MAX, USE_CASE_PICKS_MAX, USE_CASE_SIGNAL_MAX, USE_CASE_TITLE_MAX,
 } from '../../../shared/demoUseCases.js'
 
-// Playbooks → Build The Script → Use Cases (v1.546.0, docs/demos.md). A
+// Playbooks → Build The Script → Use Cases (v1.547.0, docs/demos.md). A
 // product's demo told goal first. A use case holds its goal and what it draws
 // on (demo_use_case_links); its steps are demo steps that point at it
 // (routes/playbooks/demoSteps.ts). Needs the Playbooks page key, refused while

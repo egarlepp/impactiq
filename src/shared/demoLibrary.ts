@@ -15,7 +15,7 @@ export type DemoLibraryStory = Pick<DemoStory, 'id' | 'title' | 'customerProfile
 export type DemoLibraryOpenQuestion = Pick<DemoOpenQuestion, 'id' | 'question' | 'groupLabel'>
 
 /**
- * A use case as the library reads it (v1.546.0): approved, with the wording of the added outcomes
+ * A use case as the library reads it (v1.547.0): approved, with the wording of the added outcomes
  * it serves. Its value statements, stories and questions are ids into the product's own lists, and
  * its steps are the product's steps that point at it.
  */
@@ -27,7 +27,7 @@ export interface DemoLibraryProduct extends DemoProductRef {
   family: string | null
   moduleLabel: string | null
   closingQuestion: string
-  /** Use cases (v1.546.0), in order: the product's demo told goal first. */
+  /** Use cases (v1.547.0), in order: the product's demo told goal first. */
   useCases: DemoLibraryUseCase[]
   steps: DemoStep[]
   discovery: DemoDiscoveryQuestion[]

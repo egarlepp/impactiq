@@ -112,9 +112,9 @@ the `playbooks` page key instead of App Admin. Every route uses `requireDemosEna
   **Stories** (`demo_stories`: title, who the customer is without naming them, situation, what they did, result; a
   story needs its title and a situation or a result). Add Starter Questions on Open-Ended Questions adds seven
   questions under three headings for every product, from the locale files, skipping any already there. The Demo
-  Library lists the approved items of each product and searches them. Use Cases (v1.546.0, below) pick from these lists; nothing on Plan a Demo, the run sheet or
+  Library lists the approved items of each product and searches them. Use Cases (v1.547.0, below) pick from these lists; nothing on Plan a Demo, the run sheet or
   the presenter view reads them yet.
-- **Use Cases (v1.546.0, migration 0224).** Playbooks → Build The Script → Use Cases replaces the Demo Steps page
+- **Use Cases (v1.547.0, migration 0224).** Playbooks → Build The Script → Use Cases replaces the Demo Steps page
   (same section key, `demo_steps`). A product's demo is written as use cases, each told in five parts: **Goal** (the
   goal in the buyer's words, the outcomes it serves, and "you'll know it worked when"), **Value** (value statements),
   **Show** (the demo steps, which now belong to a use case through `demo_steps.use_case_id`), **Story** and
@@ -968,6 +968,16 @@ decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API t
   never sent for a demo of the caller's own. Keep both rules in any change. The screen says it is not a performance
   review.
 - **Not built**: a compare period, a drill-in from a row to the demos behind it, and scores by rubric criterion.
+- **Orphaned Demos** (v1.545.0): Dashboard → Demos → Orphaned Demos (`components/leader/DemosOrphaned.tsx`, tab
+  `demosOrphaned` in `DEMO_TABS`, grant `dashboard.demosOrphaned`, migration 0223). `GET /api/dashboards/demos-orphaned`
+  lists the scope's demos whose activity was deleted and not replaced (`activity_deleted_at`, no activity), or whose record
+  is flagged deleted: the activity's `crm_what_deleted` when the activity has a record, else the demo's own
+  `crm_what_deleted`. Reasons come from `demoOrphanReasons()` (`src/shared/demoOrphans.ts`). Someone else's draft activity
+  is never read; the deleted activity's title goes to the demo's owner only, a record id to nobody. No date window and no
+  AI, CRM or calendar call. The demo flag is set by the nightly Salesforce `detect_disconnected_links` and HubSpot link
+  health jobs, which add `demoSnapshotWhatLinks()` to their What batches and write through `writeDemoWhatFlags()` only
+  after a successful check (`services/demos/crmLinkHealth.ts`); a HubSpot merge moves the snapshot with
+  `repointDemoWhat()`. Only the linked record is checked, not an Account behind a live Opportunity.
 
 ## Phase 7: demo event webhooks (v1.529.0)
 

@@ -1866,7 +1866,7 @@ export const demoSteps = pgTable('demo_steps', {
   checkIn: text('check_in').default('').notNull(),
   icon: text('icon'),
   iconColor: text('icon_color'),
-  // v1.546.0: the use case the step shows (demo_use_cases, below). Null = not in a use case yet.
+  // v1.547.0: the use case the step shows (demo_use_cases, below). Null = not in a use case yet.
   useCaseId: uuid('use_case_id').references((): AnyPgColumn => demoUseCases.id, { onDelete: 'set null' }),
   // v1.535.0 (src/shared/demoApproval.ts): who added it, and whether it is approved. approved_at
   // defaults to now, so only the Playbooks routes ever store an unapproved (null) item.
@@ -2244,6 +2244,10 @@ export const demos = pgTable('demos', {
   deletedActivityTitle: text('deleted_activity_title'),
   deletedActivityStart: timestamp('deleted_activity_start', { withTimezone: true }),
   activityDeletedAt: timestamp('activity_deleted_at', { withTimezone: true }),
+  // v1.545.0: the nightly deleted-record check (detect_disconnected_links / hubspot_link_health) found the
+  // snapshot's record above gone. Only ever set from a successful check; the Orphaned Demos dashboard reads it.
+  crmWhatDeleted: boolean('crm_what_deleted').default(false).notNull(),
+  crmDisconnectCheckedAt: timestamp('crm_disconnect_checked_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
@@ -2761,7 +2765,7 @@ export const announcementDismissals = pgTable('announcement_dismissals', {
   dismissedLocalDate: text('dismissed_local_date').notNull(),
 }, (t) => [unique().on(t.userId, t.announcementId)])
 
-// v1.546.0: Use Cases (Playbooks → Build The Script, src/shared/demoUseCases.ts). A product's
+// v1.547.0: Use Cases (Playbooks → Build The Script, src/shared/demoUseCases.ts). A product's
 // demo told goal first: what the buyer wants to reach, then the value, the steps that show it
 // (demo_steps.use_case_id), a story and the questions to engage with. Ordered per product.
 export const demoUseCases = pgTable('demo_use_cases', {

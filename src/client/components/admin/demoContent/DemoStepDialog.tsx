@@ -19,7 +19,7 @@ import {
 import type { DemoUseCase } from '../../../../shared/demoUseCases.js'
 import { FieldLabel, FormSaveBar, FormSection, FormSectionsToolbar, useFormSections } from '../FormSection.js'
 
-// The form for one demo step (Playbooks → Use Cases, v1.546.0; the Demo Steps
+// The form for one demo step (Playbooks → Use Cases, v1.547.0; the Demo Steps
 // page before): what to say, what to do on screen, the points to land and a
 // question to check in with, and the use case the step shows.
 

@@ -142,7 +142,7 @@ The API is **unversioned**. Breaking changes will be communicated via the CHANGE
 
 <!-- BEGIN AUTOGEN -->
 
-Total endpoints: **749**. Source: `node scripts/gen-api-routes.mjs --write`.
+Total endpoints: **750**. Source: `node scripts/gen-api-routes.mjs --write`.
 
 ## `index.ts` (3 endpoints)
 
@@ -895,11 +895,12 @@ Total endpoints: **749**. Source: `node scripts/gen-api-routes.mjs --write`.
 | GET | `/api/dashboards/project-costing` | dashboard: projectCosting | own records, team scope |
 | GET | `/api/dashboards/user-leaderboard` | session | own records |
 
-## `routes/dashboards/demos.ts` (1 endpoints)
+## `routes/dashboards/demos.ts` (2 endpoints)
 
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
 | GET | `/api/dashboards/demos` | dashboard: demos | Demos on, own records, demos access, leader of the team, team scope |
+| GET | `/api/dashboards/demos-orphaned` | dashboard: demosOrphaned | Demos on, own records, team scope |
 
 ## `routes/dashboards/health.ts` (5 endpoints)
 

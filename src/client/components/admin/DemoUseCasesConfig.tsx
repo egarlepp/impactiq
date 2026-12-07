@@ -23,7 +23,7 @@ import { DEMO_STEPS_PER_PRODUCT_MAX, summarizeDemoSteps, type DemoStep } from '.
 import { USE_CASES_PER_PRODUCT_MAX, emptyUseCaseSections, useCaseTime, type DemoUseCase } from '../../../shared/demoUseCases.js'
 import type { ProductDemoStatus } from '../../../shared/demos.js'
 
-// Playbooks → Build The Script → Use Cases (v1.546.0, docs/demos.md; the Demo
+// Playbooks → Build The Script → Use Cases (v1.547.0, docs/demos.md; the Demo
 // Steps page before). Pick a product, then tell its demo as use cases, each
 // with the end in mind: the goal, the value, the steps that show it, a story
 // and the questions to engage with. Steps are written here, under Show; value

@@ -439,7 +439,7 @@ describe('demo data', () => {
     }
     const publishedIds = new Set(published.map((p) => p.id))
     expect(steps.every((s) => publishedIds.has(s.productId))).toBe(true)
-    // Use Cases (v1.546.0): every sample step sits in a use case, the steps still run opening to closing,
+    // Use Cases (v1.547.0): every sample step sits in a use case, the steps still run opening to closing,
     // and every value statement, story and question a fixture names was found.
     const useCases = await testDb.select().from(schema.demoUseCases)
     expect(useCases.filter((u) => u.approvedAt !== null)).toHaveLength(useCaseFixtures.DEMO_USE_CASE_FIXTURES.length)

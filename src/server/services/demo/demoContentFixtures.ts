@@ -939,7 +939,7 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
 
   // Open-Ended Questions, Value Statements and Stories (v1.543.0), after the pains and outcomes they are tied to.
   Object.assign(seed, await seedScriptLibraries({ adminUserId, productIdByName, scope, contributorId: author(2) }))
-  // Use Cases (v1.546.0), after the steps and the libraries they tie together. They go with the demo products.
+  // Use Cases (v1.547.0), after the steps and the libraries they tie together. They go with the demo products.
   await seedDemoUseCases({ adminUserId, productIdByName, contributorId: author(3), now })
 
   counts.roles = seed.roleIds.length

@@ -2,7 +2,7 @@ import type { ContentApproval } from './demoApproval.js'
 import type { ExpectedOutcomeKey } from './demoRecord.js'
 import type { DemoStep } from './demoSteps.js'
 
-// Use Cases (v1.546.0, Playbooks → Build The Script, docs/demos.md). A use case
+// Use Cases (v1.547.0, Playbooks → Build The Script, docs/demos.md). A use case
 // tells part of one product's demo with the end in mind: the goal the buyer
 // wants to reach and how they will know it worked come first, then the value,
 // the steps that show it, a story and the questions to engage with. Its steps

@@ -1,12 +1,13 @@
 import { Router } from 'express'
-import { and, asc, eq, exists, inArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
-import { demoAssessments, demoProducts, demos, products, users } from '../../../../drizzle/schema.js'
+import { activities, demoAssessments, demoProducts, demos, products, teams, users } from '../../../../drizzle/schema.js'
 import { requireDashboardAccess } from '../../middleware/rbac.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
 import { demosAccess } from '../../services/demos/access.js'
 import { leadsAssessmentTeam } from '../../services/aiAssessments/access.js'
 import { summarizeDemoDashboard, type DemoDashboardRow } from '../../../shared/demoDashboard.js'
+import { demoOrphanReasons, summarizeDemoOrphans, type DemoOrphanRow } from '../../../shared/demoOrphans.js'
 import { parseMemberIds, parseProductIds, parseWeekShift, resolveTeamScope, windowFor } from './shared.js'
 
 export const demosDashRoutes = Router()
@@ -85,4 +86,79 @@ demosDashRoutes.get('/demos', requireDemosEnabled, requireDashboardAccess('demos
     }
   }))
   res.json({ data, error: null, meta: { from: rangeStart.toISOString(), to: rangeEnd.toISOString() } })
+})
+
+// GET /api/dashboards/demos-orphaned?teamId=&userIds=
+// Orphaned Demos (v1.545.0, src/shared/demoOrphans.ts): demos of the teams in
+// scope whose activity was deleted and not replaced, or whose CRM record the
+// nightly deleted-record check (detect_disconnected_links / hubspot_link_health)
+// reports as gone. No date window: a demo is orphaned now or it isn't. The
+// record comes from the demo's activity when the caller may read it (submitted,
+// or their own), else from the demo's own snapshot; a draft activity of someone
+// else's is never read. The deleted activity's title and the record id go to
+// nobody but the demo's owner (the title) and nobody (the id).
+demosDashRoutes.get('/demos-orphaned', requireDemosEnabled, requireDashboardAccess('demosOrphaned'), async (req, res) => {
+  const callerId = req.user!.id
+  const teamId = typeof req.query['teamId'] === 'string' ? req.query['teamId'] : undefined
+  const teamIds = (await resolveTeamScope(req, teamId)) ?? []
+  if (teamIds.length === 0) { res.status(400).json({ data: null, error: 'errors.validation.team_id_required', meta: {} }); return }
+  const memberIds = parseMemberIds(req.query['userIds'])
+
+  const rows = await db
+    .select({
+      id: demos.id, title: demos.title, ownerId: demos.userId, ownerName: users.displayName, teamName: teams.name,
+      status: demos.status, scheduledStart: demos.scheduledStart,
+      activityId: demos.activityId, activityDeletedAt: demos.activityDeletedAt,
+      deletedActivityTitle: demos.deletedActivityTitle, deletedActivityStart: demos.deletedActivityStart,
+      snapshotType: demos.crmWhatType, snapshotId: demos.crmWhatId, snapshotName: demos.crmWhatName, snapshotDeleted: demos.crmWhatDeleted,
+      activityOwnerId: activities.userId, activityStatus: activities.status,
+      activityType: activities.crmWhatType, activityWhatId: activities.crmWhatId, activityWhatName: activities.crmWhatName,
+      activityWhatDeleted: activities.crmWhatDeleted,
+    })
+    .from(demos)
+    .innerJoin(users, eq(users.id, demos.userId))
+    .innerJoin(teams, eq(teams.id, demos.teamId))
+    .leftJoin(activities, eq(activities.id, demos.activityId))
+    .where(and(
+      inArray(demos.teamId, teamIds),
+      ...(memberIds.length > 0 ? [inArray(demos.userId, memberIds)] : []),
+      or(
+        and(isNull(demos.activityId), or(isNotNull(demos.activityDeletedAt), eq(demos.crmWhatDeleted, true))),
+        and(isNotNull(demos.activityId), or(
+          eq(activities.crmWhatDeleted, true),
+          and(isNull(activities.crmWhatId), eq(demos.crmWhatDeleted, true)),
+        )),
+      ),
+    ))
+    .orderBy(desc(sql`coalesce(${demos.scheduledStart}, ${demos.deletedActivityStart})`))
+
+  const iso = (d: Date | null): string | null => (d ? d.toISOString() : null)
+  const out: DemoOrphanRow[] = []
+  for (const r of rows) {
+    const isOwner = r.ownerId === callerId
+    // CLAUDE.md §21: a leader dashboard never reads someone else's draft.
+    const activityReadable = !!r.activityId && (r.activityStatus === 'submitted' || r.activityOwnerId === callerId)
+    if (r.activityId && !activityReadable) continue
+    const reasons = demoOrphanReasons({
+      activityId: r.activityId, activityDeletedAt: r.activityDeletedAt,
+      activityWhatId: r.activityWhatId, activityWhatDeleted: r.activityWhatDeleted,
+      snapshotWhatId: r.snapshotId, snapshotWhatDeleted: r.snapshotDeleted,
+    })
+    if (reasons.length === 0) continue
+    const fromActivity = !!r.activityId && !!r.activityWhatId
+    const record = fromActivity
+      ? { type: r.activityType, name: r.activityWhatName }
+      : r.snapshotId ? { type: r.snapshotType, name: r.snapshotName } : null
+    out.push({
+      id: r.id, title: r.title, ownerId: r.ownerId, ownerName: r.ownerName ?? '—', teamName: r.teamName, status: r.status,
+      at: iso(r.scheduledStart ?? r.deletedActivityStart),
+      reasons,
+      deletedActivity: !r.activityId && r.activityDeletedAt
+        ? { title: isOwner ? r.deletedActivityTitle : null, deletedAt: r.activityDeletedAt.toISOString() }
+        : null,
+      record,
+      isOwner,
+    })
+  }
+  res.json({ data: summarizeDemoOrphans(out), error: null, meta: { count: out.length } })
 })

@@ -1,4 +1,4 @@
--- v1.546.0: Use Cases (src/shared/demoUseCases.ts). A product's demo told goal first; its steps
+-- v1.547.0: Use Cases (src/shared/demoUseCases.ts). A product's demo told goal first; its steps
 -- point at the use case they show. Every product that already has steps gets one use case
 -- holding them, so nothing changes in a demo until someone splits it up.
 CREATE TABLE IF NOT EXISTS "demo_use_cases" (

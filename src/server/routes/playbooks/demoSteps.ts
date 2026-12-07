@@ -46,7 +46,7 @@ const stepFields = {
 }
 const createSchema = z.object({
   productId: uuid,
-  // The use case the step shows (v1.546.0). Left out, the step is in no use case.
+  // The use case the step shows (v1.547.0). Left out, the step is in no use case.
   useCaseId: uuid.nullable().default(null),
   title: stepFields.title,
   durationMinutes: stepFields.durationMinutes,

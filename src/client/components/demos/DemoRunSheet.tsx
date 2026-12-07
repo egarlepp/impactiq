@@ -99,7 +99,7 @@ export interface DemoSheetContent {
   personas?: DemoRole[]
   /** Rescue Me answers; only the Demo Library lists them. */
   rescue?: Pick<DemoRescueAnswer, 'id' | 'question' | 'answer'>[]
-  /** Use cases (v1.546.0): the demo told goal first; only the Demo Library lists them. */
+  /** Use cases (v1.547.0): the demo told goal first; only the Demo Library lists them. */
   useCases?: DemoLibraryUseCase[]
   /** Script libraries (v1.543.0); only the Demo Library lists them. */
   valueStatements?: DemoLibraryValueStatement[]

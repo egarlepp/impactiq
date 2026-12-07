@@ -8,6 +8,7 @@ import { scheduleJob } from '../jobs/scheduler.js'
 import { isCrmProviderActive } from '../crm/providerSetting.js'
 import { isCriteriaIqProjectLink } from '../../../shared/evaluationSource.js'
 import { notDemoCrmId } from '../demo/ids.js'
+import { demoSnapshotWhatLinks, writeDemoWhatFlags } from '../demos/crmLinkHealth.js'
 
 // v1.344.0: nightly batch detection of activities whose linked Salesforce
 // record (What/Who/Related) has since been deleted — see CLAUDE.md §7. SF
@@ -69,7 +70,7 @@ async function bulkUpdateFlags(
   const idCol = ID_COLUMN[linkField]
   const flagCol = FLAG_COLUMN[linkField]
   const values = sql.join(
-    rows.map((r) => sql`(${r.id}, ${r.deleted})`),
+    rows.map((r) => sql`(${r.id}::text, ${r.deleted}::boolean)`),
     sql`, `,
   )
   await db.execute(sql`
@@ -79,6 +80,8 @@ async function bulkUpdateFlags(
     FROM (VALUES ${values}) AS v(link_id, deleted)
     WHERE a.${sql.raw(idCol)} = v.link_id
   `)
+  // v1.545.0: a demo's own snapshot of its record (Orphaned Demos dashboard).
+  if (linkField === 'crmWhatId') await writeDemoWhatFlags(rows)
 }
 
 interface TypeGroup {
@@ -89,11 +92,16 @@ interface TypeGroup {
 async function discoverTypeGroups(linkField: LinkField): Promise<TypeGroup[]> {
   const typeCol = linkField === 'crmWhatId' ? activities.crmWhatType : linkField === 'crmWhoId' ? activities.crmWhoType : activities.crmRelatedType
   const idCol = linkField === 'crmWhatId' ? activities.crmWhatId : linkField === 'crmWhoId' ? activities.crmWhoId : activities.crmRelatedId
-  const rows = await db
+  const rows: Array<{ type: string | null; id: string | null }> = await db
     .selectDistinct({ type: typeCol, id: idCol })
     .from(activities)
     .where(and(eq(activities.isArchived, false), isNotNull(idCol), isNotNull(typeCol), notDemoCrmId(idCol)))
   const idsByType = new Map<string, string[]>()
+  // v1.545.0: What also checks the record a demo keeps as its own snapshot.
+  if (linkField === 'crmWhatId') {
+    for (const l of await demoSnapshotWhatLinks()) rows.push({ type: l.type, id: l.id })
+  }
+  const seen = new Set<string>()
   for (const r of rows) {
     const type = r.type as string | null
     const id = r.id as string | null
@@ -101,6 +109,8 @@ async function discoverTypeGroups(linkField: LinkField): Promise<TypeGroup[]> {
     // CriteriaIQ project links (CriteriaIQ as the primary Project source)
     // aren't Salesforce records; refresh_criteriaiq_projects checks them.
     if (linkField === 'crmRelatedId' && isCriteriaIqProjectLink(type)) continue
+    if (seen.has(`${type}:${id}`)) continue
+    seen.add(`${type}:${id}`)
     const list = idsByType.get(type) ?? []
     list.push(id)
     idsByType.set(type, list)

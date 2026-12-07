@@ -26,7 +26,7 @@ export type PlaybookSection =
   | 'doc_sources'
 
 export const PLAYBOOK_SECTION_ICONS: Record<PlaybookSection, ComponentType<{ className?: string }>> = {
-  // v1.546.0: the Use Cases page (the key stays, so links to ?section=demo_steps keep working).
+  // v1.547.0: the Use Cases page (the key stays, so links to ?section=demo_steps keep working).
   demo_steps: Goal,
   demo_discovery: MessageCircleQuestion,
   demo_objections: ShieldQuestion,
