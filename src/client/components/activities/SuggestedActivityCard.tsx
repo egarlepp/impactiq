@@ -83,6 +83,9 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
             accountName: demoCrm.type === 'Account'
               ? demoCrm.name
               : demoCrm.id === suggestion.suggestedOpportunity?.id ? suggestion.suggestedOpportunity.accountName ?? null : null,
+            accountId: demoCrm.type === 'Opportunity' && demoCrm.id === suggestion.suggestedOpportunity?.id
+              ? suggestion.suggestedOpportunity.accountId ?? null
+              : null,
           }
           : null,
       },

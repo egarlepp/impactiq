@@ -57,7 +57,7 @@ const REQUIRED_STEPS: ReadonlySet<DemoPlanSectionKey> = new Set(['meeting', 'pro
 
 function selectionFromLink(link: DemoCrmLink | null): SfSelection | null {
   if (!link) return null
-  return { id: link.id, name: link.name, type: link.type, extra: { amount: link.amount, closeDate: link.closeDate, stageName: link.salesStage, forecastCategoryName: link.forecastCategory, ownerName: link.ownerName, accountName: link.accountName } }
+  return { id: link.id, name: link.name, type: link.type, extra: { amount: link.amount, closeDate: link.closeDate, stageName: link.salesStage, forecastCategoryName: link.forecastCategory, ownerName: link.ownerName, accountId: link.accountId, accountName: link.accountName } }
 }
 
 function linkFromSelection(s: SfSelection | null): DemoCrmLink | null {
@@ -68,6 +68,7 @@ function linkFromSelection(s: SfSelection | null): DemoCrmLink | null {
   const isOpp = s.type === 'Opportunity'
   return {
     type: s.type, id: s.id, name: s.name.slice(0, 255), accountName: text(x.accountName),
+    accountId: isOpp ? text(x.accountId) : null,
     salesStage: isOpp ? text(x.stageName) : null, forecastCategory: isOpp ? text(x.forecastCategoryName) : null,
     amount: isOpp && typeof x.amount === 'number' && Number.isFinite(x.amount) && x.amount >= 0 ? x.amount : null,
     closeDate: isOpp && close && /^\d{4}-\d{2}-\d{2}$/.test(close) ? close : null,
@@ -132,7 +133,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
     : ((meetingCrm ? meetingCrm.accountName ?? (meetingCrm.type === 'Account' ? meetingCrm.name : null) : null) ?? fromMeeting?.title ?? '').slice(0, DEMO_TITLE_MAX)))
   // A meeting's suggested record starts picked, as a snapshot like any record picked here.
   const [crmPick, setCrmPick] = useState<SfSelection | null>(selectionFromLink(demo?.crmLink ?? null)
-    ?? (meetingCrm ? { id: meetingCrm.id, name: meetingCrm.name, type: meetingCrm.type, extra: { accountName: meetingCrm.accountName ?? (meetingCrm.type === 'Account' ? meetingCrm.name : null) } } : null))
+    ?? (meetingCrm ? { id: meetingCrm.id, name: meetingCrm.name, type: meetingCrm.type, extra: { accountId: meetingCrm.accountId, accountName: meetingCrm.accountName ?? (meetingCrm.type === 'Account' ? meetingCrm.name : null) } } : null))
   const [when, setWhen] = useState(toLocalInput(demo?.scheduledStart ?? (isNew ? activity?.scheduledStart : null) ?? fromMeeting?.start ?? null))
   const [minutes, setMinutes] = useState<number | null>(demo ? demo.meetingMinutes : activity?.meetingMinutes ?? (fromMeeting ? meetingMinutesBetween(fromMeeting.start, fromMeeting.end) : 60))
   const [productIds, setProductIds] = useState<string[]>(demo?.products.map((p) => p.id) ?? [])

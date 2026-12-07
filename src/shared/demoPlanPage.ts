@@ -21,6 +21,8 @@ export interface DemoCrmLink {
   id: string
   name: string
   accountName: string | null
+  /** The Account (HubSpot Company) behind an Opportunity (Deal), when known (v1.549.0). */
+  accountId: string | null
   salesStage: string | null
   forecastCategory: string | null
   amount: number | null

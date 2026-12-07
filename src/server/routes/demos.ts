@@ -105,6 +105,7 @@ const crmLink = z.object({
   id: z.string().trim().min(1).max(DEMO_CRM_ID_MAX),
   name: z.string().trim().min(1).max(DEMO_CRM_TEXT_MAX),
   accountName: crmText,
+  accountId: z.string().trim().min(1).max(DEMO_CRM_ID_MAX).nullable().default(null),
   salesStage: crmText,
   forecastCategory: crmText,
   amount: z.number().finite().min(0).max(1e12).nullable().default(null),
@@ -246,6 +247,7 @@ function crmColumns(link: DemoCrmLink | null) {
     crmWhatId: link?.id ?? null,
     crmWhatName: link?.name ?? null,
     crmAccountName: link?.accountName ?? null,
+    crmAccountId: link?.type === 'Opportunity' ? link.accountId : null,
     crmSalesStage: link?.type === 'Opportunity' ? link.salesStage : null,
     crmForecastCategory: link?.type === 'Opportunity' ? link.forecastCategory : null,
     crmAmount: link?.type === 'Opportunity' && link.amount !== null ? String(link.amount) : null,
@@ -262,7 +264,7 @@ function crmLinkOf(r: DemoRow): DemoCrmLink | null {
   if (!r.crmWhatId || !r.crmWhatName || !isDemoCrmType(r.crmWhatType)) return null
   const amount = r.crmAmount === null ? null : Number(r.crmAmount)
   return {
-    type: r.crmWhatType, id: r.crmWhatId, name: r.crmWhatName, accountName: r.crmAccountName,
+    type: r.crmWhatType, id: r.crmWhatId, name: r.crmWhatName, accountName: r.crmAccountName, accountId: r.crmAccountId,
     salesStage: r.crmSalesStage, forecastCategory: r.crmForecastCategory,
     amount: amount !== null && Number.isFinite(amount) ? amount : null,
     closeDate: r.crmCloseDate, ownerName: r.crmOwnerName,
@@ -579,6 +581,7 @@ demosRouter.get('/activity/:activityId', async (req, res) => {
     status: activities.status, effortHours: activities.effortHours, notes: activities.notes, isPrivateMeeting: activities.isPrivateMeeting,
     outlookEventId: activities.outlookEventId, meetingOwner: activities.meetingOwner, attendees: activities.attendees,
     whatType: activities.crmWhatType, whatId: activities.crmWhatId, whatName: activities.crmWhatName, accountName: activities.crmAccountName,
+    accountId: activities.crmAccountId,
     salesStage: activities.salesStage, forecastCategory: activities.forecastCategory, oppAmount: activities.oppAmount,
     closeDate: activities.crmOppCloseDate, formCloseDate: activities.oppCloseDate, repName: activities.crmOppOwnerName,
     typeName: teamActivityTypes.name, typeColor: teamActivityTypes.color,
@@ -603,6 +606,7 @@ demosRouter.get('/activity/:activityId', async (req, res) => {
   const crm: DemoCrmLink | null = activity.whatId && activity.whatName && isDemoCrmType(activity.whatType)
     ? {
       type: activity.whatType, id: activity.whatId, name: activity.whatName, accountName: activity.accountName,
+      accountId: onOpp ? activity.accountId : null,
       salesStage: onOpp ? activity.salesStage : null, forecastCategory: onOpp ? activity.forecastCategory : null,
       amount: onOpp && amount !== null && Number.isFinite(amount) ? amount : null,
       closeDate: onOpp ? (activity.closeDate ?? activity.formCloseDate)?.slice(0, 10) ?? null : null,
@@ -1043,7 +1047,7 @@ demosRouter.put('/:id/activity', async (req, res) => {
   const [saved] = await db.update(demos).set({
     activityId: parsed.data.activityId,
     // The activity's own record wins from now on; the kept one stays only when it has none.
-    ...(activity.whatId ? crmColumns(null) : {}),
+    ...(activity.whatId ? { ...crmColumns(null), crmWhatDeleted: false, crmAccountDeleted: false } : {}),
     deletedActivityTitle: null, deletedActivityStart: null, activityDeletedAt: null,
     // A calendar block ImpactIQ made stays where it is; the demo is on the activity's meeting now.
     ...(row.outlookBlock ? {} : { outlookEventId: null }),
@@ -1163,7 +1167,12 @@ demosRouter.patch('/:id', async (req, res) => {
     discoveryQuestions: questionTexts,
   })
   // The CRM record picked on the form; a demo planned from an activity keeps reading the activity's.
-  const crmChange = body.crmLink === undefined || row.activityId ? {} : crmColumns(body.crmLink)
+  const crmChange = body.crmLink === undefined || row.activityId ? {} : {
+    ...crmColumns(body.crmLink),
+    // v1.549.0: another record is a new record; the nightly check flags it again if it is gone too.
+    ...((body.crmLink?.id ?? null) !== row.crmWhatId ? { crmWhatDeleted: false } : {}),
+    ...((body.crmLink?.type === 'Opportunity' ? body.crmLink.accountId : null) !== row.crmAccountId ? { crmAccountDeleted: false } : {}),
+  }
   let updated = await db.transaction(async (tx) => {
     // definedEntries drops undefined only, so a null (presenters never chosen) is kept by this spread.
     const presenterChange = nextPresenters === undefined ? {} : { presenters: nextPresenters }

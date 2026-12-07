@@ -248,6 +248,25 @@ describe('detectHubspotDisconnectedLinks', () => {
     expect((await demo(company.id)).crmDisconnectCheckedAt).not.toBeNull()
   })
 
+  it('checks the Company behind a demo\'s Deal (v1.549.0): flags a gone one and follows a merged one', async () => {
+    await base()
+    const kept = (await testDb.insert(schema.demos)
+      .values({ userId, teamId, title: 'Kept', crmWhatId: '301', crmWhatType: 'Opportunity', crmAccountId: '401' }).returning())[0]!
+    const viaActivity = await activity({ crmWhatId: '302', crmWhatType: 'Opportunity', crmAccountId: '402' })
+    const linked = (await testDb.insert(schema.demos).values({ userId, teamId, title: 'Linked', activityId: viaActivity.id }).returning())[0]!
+    hubspot({
+      deals: { results: [{ id: '301', properties: {} }, { id: '302', properties: {} }] },
+      companies: { results: [{ id: '403', properties: { hs_merged_object_ids: '402' } }], notFound: ['401'] },
+    })
+    const result = await lh.detectHubspotDisconnectedLinks({ source: 'manual' })
+    expect(result.errors).toEqual([])
+    const demo = async (id: string) => (await testDb.select().from(schema.demos).where(orm.eq(schema.demos.id, id)))[0]!
+    expect(await demo(kept.id)).toMatchObject({ crmWhatDeleted: false, crmAccountDeleted: true })
+    // The merged Company moves on the activity, and the demo reading it is clear.
+    expect(await reload(viaActivity.id)).toMatchObject({ crmAccountId: '403' })
+    expect(await demo(linked.id)).toMatchObject({ crmAccountDeleted: false })
+  })
+
   it('writes nothing for a failed batch and keeps checking the others', async () => {
     await base()
     const deal = await activity({ crmWhatId: '101', crmWhatType: 'Opportunity', crmWhatDeleted: true })

@@ -66,4 +66,30 @@ describe('detectDisconnectedLinks: demo snapshots', () => {
     expect(await demo(failed.id)).toMatchObject({ crmWhatDeleted: false, crmDisconnectCheckedAt: null })
     expect(await demo(sample.id)).toMatchObject({ crmDisconnectCheckedAt: null })
   })
+
+  it('checks the Account behind a demo\'s Opportunity (v1.549.0), kept or through its activity', async () => {
+    asked.length = 0
+    failType = null
+    const [team] = await testDb.insert(schema.teams).values({ name: 'T', slug: `t-${crypto.randomUUID()}` }).returning()
+    const [user] = await testDb.insert(schema.users).values({ oktaId: `okta-${crypto.randomUUID()}`, email: `${crypto.randomUUID()}@example.com`, displayName: 'U' }).returning()
+    const [type] = await testDb.insert(schema.teamActivityTypes).values({ teamId: team!.id, name: 'Demo', sortOrder: 1 }).returning()
+    const [act] = await testDb.insert(schema.activities).values({
+      userId: user!.id, teamId: team!.id, title: 'A', activityTypeId: type!.id, status: 'submitted',
+      startDatetime: new Date('2026-10-20T15:00:00Z'), endDatetime: new Date('2026-10-20T16:00:00Z'), effortHours: '1.00',
+      crmWhatType: 'Opportunity', crmWhatId: '006LIVE000000002', crmAccountId: '001GONE000000002',
+    }).returning()
+    const [kept] = await testDb.insert(schema.demos).values({
+      userId: user!.id, teamId: team!.id, title: 'Kept',
+      crmWhatType: 'Opportunity', crmWhatId: '006LIVE000000003', crmAccountId: '001LIVE000000003',
+    }).returning()
+    const [linked] = await testDb.insert(schema.demos).values({ userId: user!.id, teamId: team!.id, title: 'Linked', activityId: act!.id }).returning()
+    existing = new Set(['006KEPT000000001', '006LIVE000000002', '006LIVE000000003', '001LIVE000000003'])
+
+    await job.detectDisconnectedLinks({ source: 'manual' })
+    const accounts = asked.filter((a) => a.type === 'Account').flatMap((a) => a.ids)
+    expect(accounts).toEqual(expect.arrayContaining(['001GONE000000002', '001LIVE000000003']))
+    const demo = async (id: string) => (await testDb.select().from(schema.demos).where(orm.eq(schema.demos.id, id)))[0]!
+    expect(await demo(linked!.id)).toMatchObject({ crmAccountDeleted: true })
+    expect(await demo(kept!.id)).toMatchObject({ crmAccountDeleted: false, crmWhatDeleted: false })
+  })
 })

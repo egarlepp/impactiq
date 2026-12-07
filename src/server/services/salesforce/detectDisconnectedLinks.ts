@@ -8,7 +8,7 @@ import { scheduleJob } from '../jobs/scheduler.js'
 import { isCrmProviderActive } from '../crm/providerSetting.js'
 import { isCriteriaIqProjectLink } from '../../../shared/evaluationSource.js'
 import { notDemoCrmId } from '../demo/ids.js'
-import { demoSnapshotWhatLinks, writeDemoWhatFlags } from '../demos/crmLinkHealth.js'
+import { demoAccountIds, demoSnapshotWhatLinks, writeDemoAccountFlags, writeDemoWhatFlags } from '../demos/crmLinkHealth.js'
 
 // v1.344.0: nightly batch detection of activities whose linked Salesforce
 // record (What/Who/Related) has since been deleted — see CLAUDE.md §7. SF
@@ -65,6 +65,7 @@ const ID_COLUMN: Record<LinkField, 'crm_what_id' | 'crm_who_id' | 'crm_related_i
 async function bulkUpdateFlags(
   linkField: LinkField,
   rows: Array<{ id: string; deleted: boolean }>,
+  objectType?: string,
 ): Promise<void> {
   if (rows.length === 0) return
   const idCol = ID_COLUMN[linkField]
@@ -82,6 +83,8 @@ async function bulkUpdateFlags(
   `)
   // v1.545.0: a demo's own snapshot of its record (Orphaned Demos dashboard).
   if (linkField === 'crmWhatId') await writeDemoWhatFlags(rows)
+  // v1.549.0: the Account behind a demo's Opportunity.
+  if (linkField === 'crmWhatId' && objectType === 'Account') await writeDemoAccountFlags(rows)
 }
 
 interface TypeGroup {
@@ -100,6 +103,8 @@ async function discoverTypeGroups(linkField: LinkField): Promise<TypeGroup[]> {
   // v1.545.0: What also checks the record a demo keeps as its own snapshot.
   if (linkField === 'crmWhatId') {
     for (const l of await demoSnapshotWhatLinks()) rows.push({ type: l.type, id: l.id })
+    // v1.549.0: and the Account behind each demo's Opportunity.
+    for (const id of await demoAccountIds()) rows.push({ type: 'Account', id })
   }
   const seen = new Set<string>()
   for (const r of rows) {
@@ -137,7 +142,7 @@ async function processLinkField(
       try {
         const existsById = await checkSfRecordsExist(conn, objectType, chunk)
         const patches = chunk.map((id) => ({ id, deleted: !(existsById.get(id) ?? true) }))
-        await bulkUpdateFlags(linkField, patches)
+        await bulkUpdateFlags(linkField, patches, objectType)
         result[foundKey] += patches.filter((p) => p.deleted).length
       } catch (e) {
         // Query threw — leave this chunk's existing flags untouched. Never

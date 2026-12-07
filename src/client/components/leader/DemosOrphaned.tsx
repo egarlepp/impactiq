@@ -23,6 +23,7 @@ const PILL = 'inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-ful
 const REASON_PILL: Record<DemoOrphanReason, string> = {
   activity_deleted: 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
   record_deleted: 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300',
+  account_deleted: 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300',
 }
 
 export function DemosOrphaned({ teamId, memberIds = [] }: Props) {
@@ -68,6 +69,8 @@ export function DemosOrphaned({ teamId, memberIds = [] }: Props) {
 
   function reasonLabel(r: DemoOrphanRow, reason: DemoOrphanReason): string {
     if (reason === 'activity_deleted') return t('leader.demos_orphaned.reason_activity')
+    // v1.549.0: the Account (Company) behind the demo's Opportunity (Deal).
+    if (reason === 'account_deleted') return t('leader.demos_orphaned.reason_record', { record: recordType('Account') })
     return t('leader.demos_orphaned.reason_record', { record: recordType(r.record?.type ?? null) })
   }
 
@@ -108,6 +111,7 @@ export function DemosOrphaned({ teamId, memberIds = [] }: Props) {
             <tbody>
               {sort.sorted.map((r) => {
                 const recordGone = r.reasons.includes('record_deleted')
+                const accountGone = r.reasons.includes('account_deleted')
                 return (
                   <tr key={r.id} className={`${DASH_TR} align-top`}>
                     <td className="px-3 py-2">
@@ -143,6 +147,11 @@ export function DemosOrphaned({ teamId, memberIds = [] }: Props) {
                         <div className="flex flex-col">
                           <span className={recordGone ? 'text-rose-700 line-through dark:text-rose-300' : 'text-gray-700 dark:text-gray-200'}>{r.record.name ?? '—'}</span>
                           <span className="text-xs text-gray-400 dark:text-gray-500">{recordType(r.record.type)}</span>
+                          {r.record.type === 'Opportunity' && r.record.accountName && (
+                            <span className={`text-xs ${accountGone ? 'text-rose-700 line-through dark:text-rose-300' : 'text-gray-500 dark:text-gray-400'}`}>
+                              {r.record.accountName} · {recordType('Account')}
+                            </span>
+                          )}
                         </div>
                       ) : <span className="text-gray-400 dark:text-gray-500">{t('leader.demos_orphaned.no_record')}</span>}
                     </td>

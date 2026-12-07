@@ -1583,6 +1583,13 @@
       "when": 1797200000000,
       "tag": "0225_base_open_questions",
       "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1797300000000,
+      "tag": "0226_demo_account_check",
+      "breakpoints": true
     }
   ]
 }

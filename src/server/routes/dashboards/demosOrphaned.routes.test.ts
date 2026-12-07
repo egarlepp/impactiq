@@ -122,6 +122,34 @@ describe('Orphaned Demos dashboard', () => {
     expect(rows.map((x) => x.title)).not.toContain('Snapshot gone')
   })
 
+  it('lists a demo whose Opportunity\'s Account was deleted (v1.549.0), only while it reads an Opportunity', async () => {
+    const { team, lee } = await seed()
+    const [type] = await testDb.select().from(schema.teamActivityTypes).where(eq(schema.teamActivityTypes.teamId, team.id))
+    const acct = `001${crypto.randomUUID().slice(0, 12)}`
+    const start = new Date(Date.now() + 3 * DAY)
+    const [a] = await testDb.insert(schema.activities).values({
+      userId: lee.id, teamId: team.id, title: 'Call', activityTypeId: type!.id, status: 'submitted',
+      startDatetime: start, endDatetime: new Date(start.getTime() + 3_600_000), effortHours: '1',
+      crmWhatType: 'Opportunity', crmWhatId: `006${crypto.randomUUID().slice(0, 12)}`, crmWhatName: 'Live deal',
+      crmAccountId: acct, crmAccountName: 'Gone Co',
+    }).returning()
+    await testDb.insert(schema.demos).values({ userId: lee.id, teamId: team.id, title: 'Account gone', activityId: a!.id, scheduledStart: start })
+    // A stale flag on a demo that now reads an Account: not listed.
+    await testDb.insert(schema.demos).values({
+      userId: lee.id, teamId: team.id, title: 'Reads an Account', scheduledStart: start,
+      crmWhatType: 'Account', crmWhatId: `001${crypto.randomUUID().slice(0, 12)}`, crmWhatName: 'Fine Co', crmAccountDeleted: true,
+    })
+    await linkHealth.writeDemoAccountFlags([{ id: acct, deleted: true }])
+    currentUserId = lee.id
+    const r = (await get(`teamId=${team.id}`)).json
+    const rows = r.data!.rows
+    expect(rows.map((x) => x.title)).not.toContain('Reads an Account')
+    expect(rows.find((x) => x.title === 'Account gone')).toMatchObject({
+      reasons: ['account_deleted'], record: { type: 'Opportunity', name: 'Live deal', accountName: 'Gone Co' },
+    })
+    expect(JSON.stringify(r)).not.toContain(acct)
+  })
+
   it('refuses a contributor', async () => {
     const { team, ann } = await seed()
     currentUserId = ann.id
