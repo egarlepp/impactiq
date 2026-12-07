@@ -4197,7 +4197,8 @@
         "gong": "In attesa che Gong sia connesso e scelto come provider (Admin → Integrazioni → Trascrizioni delle chiamate).",
         "granola": "In attesa che Granola sia connesso e scelto come provider (Admin → Integrazioni → Trascrizioni delle chiamate).",
         "teams_transcripts": "In attesa che l'integrazione Microsoft sia configurata e che Microsoft Teams sia scelto come provider (Admin → Integrazioni → Trascrizioni delle chiamate).",
-        "kaia": "In attesa che lo spazio di esportazione di Kaia venga configurato e che Kaia venga scelto come provider (Admin → Integrazioni → Trascrizioni delle chiamate)."
+        "kaia": "In attesa che lo spazio di esportazione di Kaia venga configurato e che Kaia venga scelto come provider (Admin → Integrazioni → Trascrizioni delle chiamate).",
+        "doc_sources": "In attesa che le Demo siano attive e che venga aggiunta una fonte di documentazione (Playbooks → Fonti di documentazione)."
       },
       "col_job": "Attività",
       "col_cadence": "Cadenza",

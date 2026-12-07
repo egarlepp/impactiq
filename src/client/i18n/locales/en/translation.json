@@ -4197,7 +4197,8 @@
         "gong": "Waiting for Gong to be connected and chosen as the provider (Admin → Integrations → Call Transcripts).",
         "granola": "Waiting for Granola to be connected and chosen as the provider (Admin → Integrations → Call Transcripts).",
         "teams_transcripts": "Waiting for the Microsoft integration to be set up and Microsoft Teams to be chosen as the provider (Admin → Integrations → Call Transcripts).",
-        "kaia": "Waiting for Kaia's export storage to be set up and Kaia to be chosen as the provider (Admin → Integrations → Call Transcripts)."
+        "kaia": "Waiting for Kaia's export storage to be set up and Kaia to be chosen as the provider (Admin → Integrations → Call Transcripts).",
+        "doc_sources": "Waiting for Demos to be on and a Documentation Source to be added (Playbooks → Documentation Sources)."
       },
       "col_job": "Job",
       "col_cadence": "Cadence",
