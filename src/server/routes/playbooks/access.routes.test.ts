@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { vi } from 'vitest'
 import express from 'express'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { AddressInfo } from 'node:net'
 import type { TestDb } from '../../db/testDb.js'
 import { decidePlaybooksAccess } from '../../services/playbooks/access.js'
@@ -118,6 +118,31 @@ describe('/api/playbooks', () => {
         const res = await call(ids.appAdmin, 'GET', path)
         expect([path, res.status, res.json.error]).toEqual([path, 409, 'errors.demos.disabled'])
       }
+    } finally {
+      await setDemos(true)
+    }
+  })
+
+  // v1.562.0: Products moved here from Admin → Workplace. Same page key, but
+  // not behind the Demos switch, since the Log Activity form uses products too.
+  it('lets page-key holders manage products, with Demos on or off', async () => {
+    // The test above switched every grant off; Leaders hold the key by default.
+    await testDb.update(schema.rolePermissions).set({ hasAccess: true }).where(and(eq(schema.rolePermissions.role, 'leader'), eq(schema.rolePermissions.pageKey, 'playbooks')))
+    await setDemos(false)
+    try {
+      const made = await call<{ id: string; name: string }>(ids.leader, 'POST', '/products', { name: 'Acme Relay' })
+      expect(made.status).toBe(201)
+      const list = await call<{ id: string; name: string; teamIds: string[] }[]>(ids.appAdmin, 'GET', '/products/catalog')
+      expect(list.status).toBe(200)
+      expect(list.json.data.map((p) => p.name)).toContain('Acme Relay')
+      expect((await call(ids.teamAdmin, 'PATCH', `/products/${made.json.data.id}`, { name: 'Acme Relay 2' })).status).toBe(200)
+      for (const who of [ids.rep, ids.outsider]) {
+        expect((await call(who, 'GET', '/products/catalog')).status).toBe(403)
+        expect((await call(who, 'POST', '/products', { name: 'Nope' })).status).toBe(403)
+        expect((await call(who, 'DELETE', `/products/${made.json.data.id}`)).status).toBe(403)
+        expect((await call(who, 'GET', '/products/criteriaiq-import/status')).status).toBe(403)
+      }
+      expect((await call(ids.leader, 'DELETE', `/products/${made.json.data.id}`)).status).toBe(200)
     } finally {
       await setDemos(true)
     }

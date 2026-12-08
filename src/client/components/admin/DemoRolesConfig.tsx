@@ -12,6 +12,7 @@ import { DEMO_LABEL_MAX, DEMO_PERSONA_FIELDS, DEMO_PERSONA_TEXT_MAX, DEMO_ROLES_
 import { FieldLabel, FormSaveBar } from './FormSection.js'
 import { MUTED_PILL } from './demoContent/ProductContentShell.js'
 import { PersonaProfiles } from '../demos/PersonaProfiles.js'
+import { PlaybookIntro } from './demoContent/PlaybookIntro.js'
 
 // Playbooks → Demo Content → Demo Personas (docs/demos.md, phase 2; Demo Roles
 // before v1.540.0, so the API, table and i18n keys still say "roles"). The people
@@ -139,13 +140,7 @@ export function DemoRolesConfig() {
   }
 
   const header = (
-    <>
-      <div className="mb-2 flex items-center gap-2">
-        <UsersRound className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.demo_roles.title')}</h2>
-      </div>
-      <p className="mb-3 max-w-prose text-sm text-gray-500 dark:text-gray-400">{t('admin.demo_roles.description')}</p>
-    </>
+    <PlaybookIntro>{t('admin.demo_roles.description')}</PlaybookIntro>
   )
 
   if (!roles) return <section>{header}<div className="flex justify-center p-6"><Spinner /></div></section>

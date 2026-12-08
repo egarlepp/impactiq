@@ -7,7 +7,7 @@ import { PageHeader } from '../components/ui/page-header.js'
 import { Spinner } from '../components/ui/spinner.js'
 import { cn } from '../lib/utils.js'
 import {
-  DEFAULT_PLAYBOOK_SECTION, PLAYBOOK_GROUPS, PLAYBOOK_SECTION_ICONS, PLAYBOOKS_PAGE_KEY, isPlaybookSection, type PlaybookSection,
+  DEFAULT_PLAYBOOK_SECTION, PLAYBOOK_SECTION_ICONS, PLAYBOOKS_PAGE_KEY, isPlaybookSection, visiblePlaybookGroups, type PlaybookSection,
 } from '../lib/playbookSections.js'
 import { DemoUseCasesConfig } from '../components/admin/DemoUseCasesConfig.js'
 import { DemoDiscoveryConfig } from '../components/admin/DemoDiscoveryConfig.js'
@@ -21,12 +21,14 @@ import { DemoStoriesConfig } from '../components/admin/DemoStoriesConfig.js'
 import { DemoValueStatementsConfig } from '../components/admin/DemoValueStatementsConfig.js'
 import { DemoOutcomesConfig } from '../components/admin/DemoOutcomesConfig.js'
 import { DocSourcesConfig } from '../components/admin/DocSourcesConfig.js'
+import { ProductsConfig } from '../components/admin/ProductsConfig.js'
 
 // Playbooks (v1.504.0): the demo content pages, moved out of Admin → Demo
 // Content into their own sidebar entry so they can be granted to people who are
 // not admins ("playbooks" page key). One sidebar link, then a second-tier menu
 // like Admin's; the open section is in the URL (/playbooks?section=<key>).
-// Everything here today is demo content, so the page follows the Demos switch.
+// v1.562.0: Products (from Admin → Workplace) sits here too. With Demos off
+// the page shows only the Products section; the rest is demo content.
 
 export default function Playbooks() {
   const { t } = useTranslation()
@@ -35,7 +37,10 @@ export default function Playbooks() {
   const settled = useDemosSettled()
   const [searchParams, setSearchParams] = useSearchParams()
   const requested = searchParams.get('section')
-  const section: PlaybookSection = isPlaybookSection(requested) ? requested : DEFAULT_PLAYBOOK_SECTION
+  const groups = visiblePlaybookGroups(enabled)
+  const shown = (key: string | null): key is PlaybookSection => isPlaybookSection(key) && groups.some((g) => g.items.includes(key))
+  const fallback: PlaybookSection = shown(DEFAULT_PLAYBOOK_SECTION) ? DEFAULT_PLAYBOOK_SECTION : (groups[0]?.items[0] ?? DEFAULT_PLAYBOOK_SECTION)
+  const section: PlaybookSection = shown(requested) ? requested : fallback
   const setSection = (key: PlaybookSection, replace = false) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
@@ -43,16 +48,17 @@ export default function Playbooks() {
       return next
     }, { replace })
   }
-  // An unknown or missing section lands on the first one, so the URL always names the open page.
+  // An unknown, missing or hidden section lands on the first one, so the URL always names the open page.
+  // Waits for the Demos switch to load, or a link to a demo section would be rewritten before it is known.
   useEffect(() => {
-    if (requested !== section) setSection(section, true)
+    if (settled && requested !== section) setSection(section, true)
     // setSection is rebuilt every render; only the requested section matters.
-  }, [requested, section])
+  }, [requested, section, settled])
 
   if (!settled || !user) return <div className="flex h-full items-center justify-center"><Spinner className="h-6 w-6" /></div>
-  if (!enabled || !hasPermission(user, PLAYBOOKS_PAGE_KEY)) return <Navigate to="/" replace />
+  if (!hasPermission(user, PLAYBOOKS_PAGE_KEY)) return <Navigate to="/" replace />
 
-  const group = PLAYBOOK_GROUPS.find((g) => g.items.includes(section))
+  const group = groups.find((g) => g.items.includes(section))
   const HeaderIcon = PLAYBOOK_SECTION_ICONS[section]
 
   return (
@@ -66,7 +72,7 @@ export default function Playbooks() {
         {/* Second-tier menu, the same look as Admin's: group headings with their pages underneath. */}
         <div className="flex shrink-0 flex-col border-b border-gray-200 bg-white print:hidden md:w-60 md:border-b-0 md:border-r dark:border-gray-700 dark:bg-gray-900">
           <nav aria-label={t('nav.playbooks')} className="flex gap-0.5 overflow-x-auto p-2 md:flex-col md:overflow-y-auto md:overflow-x-visible">
-            {PLAYBOOK_GROUPS.map((g, idx) => (
+            {groups.map((g, idx) => (
               <div key={g.key} className={cn('flex gap-0.5 md:flex-col', idx > 0 && 'md:mt-1')}>
                 <span className="hidden px-3 py-2 text-sm font-medium text-gray-900 md:block dark:text-gray-100">{t(g.labelKey)}</span>
                 <div className="flex gap-0.5 md:ml-2 md:flex-col">
@@ -124,6 +130,7 @@ export default function Playbooks() {
               {section === 'demo_stories' && <DemoStoriesConfig />}
               {section === 'demo_open_questions' && <DemoOpenQuestionsConfig />}
               {section === 'doc_sources' && <DocSourcesConfig />}
+              {section === 'products' && <ProductsConfig />}
             </div>
           </div>
         </div>

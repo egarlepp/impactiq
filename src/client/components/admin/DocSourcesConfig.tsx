@@ -22,6 +22,7 @@ import { FieldLabel, FormSaveBar } from './FormSection.js'
 import { MUTED_PILL, PILL } from './demoContent/ProductContentShell.js'
 import { ProductScopeField, ProductScopePills, WARN_PILL, scopeIsSet } from './demoContent/ProductScopeField.js'
 import type { ProductOption } from './demoContent/useProductContent.js'
+import { PlaybookIntro } from './demoContent/PlaybookIntro.js'
 
 // Playbooks → Documentation → Documentation Sources (docs/demos.md, phase 5).
 // A source is a GitHub repository of product documentation, or a website that
@@ -232,13 +233,7 @@ export function DocSourcesConfig() {
   }
 
   const header = (
-    <>
-      <div className="mb-2 flex items-center gap-2">
-        <LibraryBig className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.doc_sources.title')}</h2>
-      </div>
-      <p className="mb-3 max-w-prose text-sm text-gray-500 dark:text-gray-400">{t('admin.doc_sources.description')}</p>
-    </>
+    <PlaybookIntro>{t('admin.doc_sources.description')}</PlaybookIntro>
   )
 
   if (!sources) return <section>{header}<div className="flex justify-center p-6"><Spinner /></div></section>

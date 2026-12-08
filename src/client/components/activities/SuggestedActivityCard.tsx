@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { format, differenceInMinutes } from 'date-fns'
@@ -573,15 +574,15 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
                 rule row behind it), so these two can't collide. */}
             {suggestion.suggestionSource === 'user_keyword' ? (
               <div className="mt-1">
-                <a href="/settings" className="text-blue-600 underline hover:text-blue-700 dark:text-blue-400">
+                <Link to="/settings" className="text-blue-600 underline hover:text-blue-700 dark:text-blue-400">
                   {t('activity.suggested.view_my_keywords')}
-                </a>
+                </Link>
               </div>
             ) : suggestion.matchedRuleId && (
               <div className="mt-1">
-                <a href={`/admin/keyword-rules?ruleId=${suggestion.matchedRuleId}`} className="text-blue-600 underline hover:text-blue-700 dark:text-blue-400">
+                <Link to="/admin?section=keyword_rules" className="text-blue-600 underline hover:text-blue-700 dark:text-blue-400">
                   {t('activity.suggested.view_rule')}
-                </a>
+                </Link>
               </div>
             )}
           </div>

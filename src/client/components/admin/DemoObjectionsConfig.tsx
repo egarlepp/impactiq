@@ -52,7 +52,6 @@ export function DemoObjectionsConfig() {
     <ProductContentShell
       state={state}
       icon={ShieldQuestion}
-      title={t('admin.demo_objections.title')}
       description={t('admin.demo_objections.description')}
       addLabel={t('admin.demo_objections.add')}
       noProductsText={t('admin.demo_objections.no_products')}

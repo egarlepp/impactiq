@@ -1478,7 +1478,7 @@ All team-scoped screens require an active team; global sections live under Globa
 - **App Updates** *(v1.332.0+)* — owner/repo/PAT for the pinned GitHub branch (`main`, fixed, shown but not admin-editable), self-fetching card like Slack. See §14b for the full trust-boundary writeup — App Admins can view this card; only the default admin can save/clear the token or trigger a live check
 
 **Global**
-- Teams / Subteams / Products / Calendars / Themes / **Communications** *(renamed from "Email Communications" v1.230)* — per-rule Active/Inactive toggle + customizable subject/body template per `email_rules` row, and *(v1.230+)* a read-only "Sending from: {{address}}" banner sourced from the same app-wide integration config `GET /api/admin/integrations/config` already exposes (SMTP or Graph App-Only `fromAddress`) so an admin can see which address every rule on the page actually sends from without leaving it. Scheduling's **Email admins on error** toggle (below) sends through this page's `job_failure_alert` rule — Active/Inactive-gated and template-editable like any other rule, seeded with no custom template so it uses the same default subject/body it always sent until an admin customizes it here.
+- Teams / Subteams / Calendars / Themes / **Communications** *(renamed from "Email Communications" v1.230)* — per-rule Active/Inactive toggle + customizable subject/body template per `email_rules` row, and *(v1.230+)* a read-only "Sending from: {{address}}" banner sourced from the same app-wide integration config `GET /api/admin/integrations/config` already exposes (SMTP or Graph App-Only `fromAddress`) so an admin can see which address every rule on the page actually sends from without leaving it. Scheduling's **Email admins on error** toggle (below) sends through this page's `job_failure_alert` rule — Active/Inactive-gated and template-editable like any other rule, seeded with no custom template so it uses the same default subject/body it always sent until an admin customizes it here.
 - **Themes** *(architecture finalized v1.347.0)* — every color/logo/email-header combination is a
   row in `app_themes`. There is no separate "org default palette" mechanism of any kind — an
   earlier `system_settings`-based "Acme Brand Palette" singleton (colors + logos with no `id`,
@@ -1510,7 +1510,7 @@ All team-scoped screens require an active team; global sections live under Globa
 **Demo Content** *(v1.483+)* — Demos, built in phases; read `docs/demos.md` before working on it.
 - **Demo Settings** (App Admin only) — the one on/off switch (`system_settings.demos_settings`, off by default for now).
   Every Demos screen checks `useDemosEnabled()` and every Demos route `isDemosEnabled()` (`services/demos/settings.ts`).
-- Products (Workplace) carries the demo fields and a `demo_status` (draft / published / retired) that is separate from
+- Products (Playbooks → Products since v1.562, `routes/playbooks/products.ts`, page key `playbooks`, open with Demos off) carries the demo fields and a `demo_status` (draft / published / retired) that is separate from
   `is_active`: only published products are offered when planning a demo. Keep "Products" as the name; no Solutions rename.
 - The Admin category holding Demo Data is "Sample Data" (key `demo`), so it isn't confused with Demos.
 - *(v1.485+)* **Demo Steps** (`routes/playbooks/demoSteps.ts`, `src/shared/demoSteps.ts`, table `demo_steps`): a product's demo
@@ -1671,7 +1671,7 @@ All team-scoped screens require an active team; global sections live under Globa
   a demo never links a Project. The tab lists Projects that other activities link on the demo's Opportunity and, folded,
   the earlier ones on its Account, both taken only from the activity the demo was planned from (no Deal or Account
   picker on a demo). ImpactIQ's own activities only, under History's read rule; no CRM, CriteriaIQ or AI call.
-- *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/admin/productsImport.ts`, mapping in
+- *(v1.484+)* Products → **Import from CriteriaIQ** (`routes/playbooks/productsImport.ts`, mapping in
   `src/shared/criteriaiqImport.ts`): preview then apply, matched by `products.criteriaiq_ref`, never deletes or renames.
 
 **Monitoring** *(App Admin only)*

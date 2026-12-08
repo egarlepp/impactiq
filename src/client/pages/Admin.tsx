@@ -40,7 +40,6 @@ import { DemoDataConfig } from '../components/admin/DemoDataConfig.js'
 import { DemoSettingsConfig } from '../components/admin/DemoSettingsConfig.js'
 import { HolidayCalendarsConfig } from '../components/admin/HolidayCalendarsConfig.js'
 import { FiscalYearConfig } from '../components/admin/FiscalYearConfig.js'
-import { ProductsConfig } from '../components/admin/ProductsConfig.js'
 import { SalesTeamAlignmentConfig } from '../components/admin/SalesTeamAlignmentConfig.js'
 import { ActivityTemplatesAdmin } from '../components/admin/ActivityTemplatesAdmin.js'
 import { FlightDeckConfig } from '../components/admin/FlightDeckConfig.js'
@@ -314,7 +313,6 @@ export default function Admin() {
               <HolidayCalendarsConfig />
             </div>
           )}
-          {section === 'products' && <ProductsConfig />}
           {section === 'terminology' && <TerminologyConfig />}
           {section === 'demo_settings' && <DemoSettingsConfig />}
           {section === 'activity_templates' && <ActivityTemplatesAdmin />}

@@ -1,6 +1,7 @@
-import { useCurrentUser } from '../../../hooks/useCurrentUser.js'
 import type { ComponentType, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { PLAYBOOK_PRODUCTS_PATH } from '../../../lib/playbookSections.js'
 import { AlertCircle, ArrowDown, ArrowUp, Boxes, CircleDashed, Package, Pencil, Plus, Trash2 } from 'lucide-react'
 import { ALL_PRODUCTS_ID } from '../../../../shared/demoContent.js'
 import { Button } from '../../ui/button.js'
@@ -8,6 +9,7 @@ import { Spinner } from '../../ui/spinner.js'
 import { SingleSelect } from '../../ui/single-select.js'
 import type { OrderedItem, ProductContent } from './useProductContent.js'
 import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, splitApproved } from './ContentApproval.js'
+import { PlaybookIntro } from './PlaybookIntro.js'
 
 // The page frame shared by Demo Content pages that keep an ordered list per
 // product: heading, product picker, Add button, empty states and the numbered
@@ -20,7 +22,6 @@ export const MUTED_PILL = `${PILL} border-gray-200 bg-gray-50 text-gray-600 dark
 interface Props<T extends OrderedItem> {
   state: ProductContent<T>
   icon: ComponentType<{ className?: string }>
-  title: string
   description: string
   addLabel: string
   /** Shown when there are no products at all. */
@@ -39,11 +40,9 @@ interface Props<T extends OrderedItem> {
 }
 
 export function ProductContentShell<T extends OrderedItem>({
-  state, icon: Icon, title, description, addLabel, noProductsText, emptyText, emptyHint, max, onAdd, onEdit, deleteConfirm, renderRow, actions, children,
+  state, icon: Icon, description, addLabel, noProductsText, emptyText, emptyHint, max, onAdd, onEdit, deleteConfirm, renderRow, actions, children,
 }: Props<T>) {
   const { t } = useTranslation()
-  // Products are added under Admin → Products by App Admins, so only they get the link there.
-  const isAppAdmin = !!useCurrentUser().user?.isAppAdmin
   const { products, counts, productId, setProductId, product, allProducts, items, error, busyId, remove, move, approve } = state
   const { approved, userCreated } = splitApproved(items ?? [])
 
@@ -90,13 +89,7 @@ export function ProductContentShell<T extends OrderedItem>({
   )
 
   const header = (
-    <>
-      <div className="mb-2 flex items-center gap-2">
-        <Icon className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</h2>
-      </div>
-      <p className="mb-3 max-w-prose text-sm text-gray-500 dark:text-gray-400">{description}</p>
-    </>
+    <PlaybookIntro>{description}</PlaybookIntro>
   )
 
   if (!products) return <section>{header}<div className="flex justify-center p-6"><Spinner /></div></section>
@@ -117,11 +110,9 @@ export function ProductContentShell<T extends OrderedItem>({
         <p className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-gray-300 bg-white px-3 py-2 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
           <Package className="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" />
           <span>{noProductsText}</span>
-          {isAppAdmin && (
-            <a href="/admin?section=products" className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:underline dark:text-indigo-400">
-              <Package className="h-3.5 w-3.5" />{t('admin.demo_steps.open_products')}
-            </a>
-          )}
+          <Link to={PLAYBOOK_PRODUCTS_PATH} className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+            <Package className="h-3.5 w-3.5" />{t('admin.demo_steps.open_products')}
+          </Link>
         </p>
       )}
 

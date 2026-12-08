@@ -8,6 +8,7 @@ import { Dialog } from '../../ui/dialog.js'
 import { Spinner } from '../../ui/spinner.js'
 import { SingleSelect } from '../../ui/single-select.js'
 import { FormSaveBar } from '../FormSection.js'
+import { PlaybookIntro } from './PlaybookIntro.js'
 import { MUTED_PILL } from './ProductContentShell.js'
 import { ProductScopeField, ProductScopePills, scopeIsSet, type ProductScope } from './ProductScopeField.js'
 import type { ProductOption } from './useProductContent.js'
@@ -181,13 +182,7 @@ export function ScopedLibraryPage<T extends ScriptLibraryItem, F>({ config }: { 
   }
 
   const header = (
-    <>
-      <div className="mb-2 flex items-center gap-2">
-        <Icon className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t(`${i18n}.title`)}</h2>
-      </div>
-      <p className="mb-3 max-w-prose text-sm text-gray-500 dark:text-gray-400">{t(`${i18n}.description`)}</p>
-    </>
+    <PlaybookIntro>{t(`${i18n}.description`)}</PlaybookIntro>
   )
 
   if (!items) return <section>{header}<div className="flex justify-center p-6"><Spinner /></div></section>

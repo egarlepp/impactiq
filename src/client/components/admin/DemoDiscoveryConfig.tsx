@@ -105,7 +105,6 @@ export function DemoDiscoveryConfig() {
     <ProductContentShell
       state={state}
       icon={MessageCircleQuestion}
-      title={t('admin.demo_discovery.title')}
       description={t('admin.demo_discovery.description')}
       addLabel={t('admin.demo_discovery.add')}
       noProductsText={t('admin.demo_discovery.no_products')}

@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { BookOpenCheck, BookOpenText, Flame, Gem, Goal, LibraryBig, LifeBuoy, MessageCircleQuestion, MessagesSquare, ShieldQuestion, Swords, Target, UsersRound } from 'lucide-react'
+import { BookOpenCheck, BookOpenText, Flame, Gem, Goal, LibraryBig, LifeBuoy, MessageCircleQuestion, MessagesSquare, Package, ShieldQuestion, Swords, Target, UsersRound } from 'lucide-react'
 
 // Playbooks (v1.504.0): the sidebar page that holds the demo content, moved
 // out of Playbooks → Demo Content. One sidebar link opens a second-tier menu, like
@@ -7,6 +7,10 @@ import { BookOpenCheck, BookOpenText, Flame, Gem, Goal, LibraryBig, LifeBuoy, Me
 // sections from here. A person needs the "playbooks" page key
 // (PLAYBOOKS_PAGE_KEY), which covers every section. A later playbook that is
 // not demo content gets its own group below.
+// v1.562.0: Products moved here from Admin → Workplace, in a Products group
+// with Documentation Sources. Products is the one section that does not need
+// Demos: the Log Activity form uses products too, so with Demos off the page
+// shows only the Products section (visiblePlaybookGroups()).
 
 export const PLAYBOOKS_PAGE_KEY = 'playbooks'
 export const PLAYBOOKS_ICON = BookOpenCheck
@@ -24,6 +28,7 @@ export type PlaybookSection =
   | 'demo_stories'
   | 'demo_open_questions'
   | 'doc_sources'
+  | 'products'
 
 export const PLAYBOOK_SECTION_ICONS: Record<PlaybookSection, ComponentType<{ className?: string }>> = {
   // v1.547.0: the Use Cases page (the key stays, so links to ?section=demo_steps keep working).
@@ -39,6 +44,7 @@ export const PLAYBOOK_SECTION_ICONS: Record<PlaybookSection, ComponentType<{ cla
   demo_stories: BookOpenText,
   demo_open_questions: MessagesSquare,
   doc_sources: LibraryBig,
+  products: Package,
 }
 
 /** The second-tier menu: group headings with their sections underneath. Section names are the `admin.sections.<key>` strings. */
@@ -60,11 +66,25 @@ export const PLAYBOOK_GROUPS: { key: string; labelKey: string; items: PlaybookSe
     items: ['demo_objections', 'demo_competitors', 'demo_rescue'],
   },
   {
-    key: 'documentation',
-    labelKey: 'admin.categories.documentation',
-    items: ['doc_sources'],
+    key: 'products',
+    labelKey: 'admin.categories.products',
+    items: ['products', 'doc_sources'],
   },
 ]
+
+/** Sections that stay open with Demos off. Everything else is demo content. */
+export const NON_DEMO_PLAYBOOK_SECTIONS: readonly PlaybookSection[] = ['products']
+
+/** The groups and sections a person sees: everything with Demos on, Products alone with it off. */
+export function visiblePlaybookGroups(demosEnabled: boolean): typeof PLAYBOOK_GROUPS {
+  if (demosEnabled) return PLAYBOOK_GROUPS
+  return PLAYBOOK_GROUPS
+    .map((g) => ({ ...g, items: g.items.filter((s) => NON_DEMO_PLAYBOOK_SECTIONS.includes(s)) }))
+    .filter((g) => g.items.length > 0)
+}
+
+/** Where a link to the Products page goes. */
+export const PLAYBOOK_PRODUCTS_PATH = '/playbooks?section=products'
 
 export const DEFAULT_PLAYBOOK_SECTION: PlaybookSection = 'demo_roles'
 

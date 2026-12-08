@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { PLAYBOOK_PRODUCTS_PATH } from '../../lib/playbookSections.js'
 import {
   AlertCircle, AlertTriangle, ArrowDown, ArrowUp, BookOpenText, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, CircleDashed, Clock, Flag, Gem, Goal,
   Layers, ListChecks, ListOrdered, MessageSquareText, MessagesSquare, MousePointerClick, Package, Pencil, Play, Plus, Target, Trash2,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
-import { useCurrentUser } from '../../hooks/useCurrentUser.js'
 import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, isApproved, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
 import { DemoStepDialog } from './demoContent/DemoStepDialog.js'
 import { DemoUseCaseDialog, type UseCaseLibraries } from './demoContent/DemoUseCaseDialog.js'
@@ -22,6 +23,7 @@ import { libraryItemsForProducts, type DemoOpenQuestion, type DemoStory, type De
 import { DEMO_STEPS_PER_PRODUCT_MAX, summarizeDemoSteps, type DemoStep } from '../../../shared/demoSteps.js'
 import { USE_CASES_PER_PRODUCT_MAX, emptyUseCaseSections, useCaseTime, type DemoUseCase } from '../../../shared/demoUseCases.js'
 import type { ProductDemoStatus } from '../../../shared/demos.js'
+import { PlaybookIntro } from './demoContent/PlaybookIntro.js'
 
 // Playbooks → Build The Script → Use Cases (v1.547.0, docs/demos.md; the Demo
 // Steps page before). Pick a product, then tell its demo as use cases, each
@@ -51,8 +53,6 @@ const NO_LIBRARIES: Libraries = { values: [], stories: [], questions: [], outcom
 
 export function DemoUseCasesConfig() {
   const { t } = useTranslation()
-  // Products are added under Admin → Products by App Admins, so only they get the link there.
-  const isAppAdmin = !!useCurrentUser().user?.isAppAdmin
   const [products, setProducts] = useState<ProductOption[] | null>(null)
   const [counts, setCounts] = useState<Record<string, number>>({})
   const [productId, setProductId] = useState('')
@@ -419,13 +419,7 @@ export function DemoUseCasesConfig() {
   }
 
   const header = (
-    <>
-      <div className="mb-2 flex items-center gap-2">
-        <Goal className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.demo_use_cases.title')}</h2>
-      </div>
-      <p className="mb-3 max-w-prose text-sm text-gray-500 dark:text-gray-400">{t('admin.demo_use_cases.description')}</p>
-    </>
+    <PlaybookIntro>{t('admin.demo_use_cases.description')}</PlaybookIntro>
   )
 
   if (!products) return <section>{header}<div className="flex justify-center p-6"><Spinner /></div></section>
@@ -447,11 +441,9 @@ export function DemoUseCasesConfig() {
         <div className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center dark:border-gray-700 dark:bg-gray-900">
           <Package className="mx-auto mb-2 h-6 w-6 text-gray-400 dark:text-gray-500" />
           <p className="text-sm text-gray-600 dark:text-gray-300">{t('admin.demo_steps.no_products')}</p>
-          {isAppAdmin && (
-            <a href="/admin?section=products" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400">
-              <Package className="h-3.5 w-3.5" />{t('admin.demo_steps.open_products')}
-            </a>
-          )}
+          <Link to={PLAYBOOK_PRODUCTS_PATH} className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+            <Package className="h-3.5 w-3.5" />{t('admin.demo_steps.open_products')}
+          </Link>
         </div>
       ) : (
         <>

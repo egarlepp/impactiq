@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { format } from 'date-fns'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { RefreshCw, AlertTriangle, CheckCircle2 } from 'lucide-react'
@@ -345,7 +347,7 @@ export function SyncIssues({ onChanged }: SyncIssuesProps = {}) {
                         {t('admin.sync_issues.source_note_push', 'Note Push')}
                       </div>
                     )}
-                    <a href={`/activities?open=${r.activityId}`} className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400">{r.title}</a>
+                    <Link to={`/activities?openActivityId=${encodeURIComponent(r.activityId)}&startDate=${format(new Date(r.startDatetime), 'yyyy-MM-dd')}`} className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400">{r.title}</Link>
                     {r.crmWhatName && (
                       <div className="text-xs text-gray-500 dark:text-gray-400">
                         {r.crmWhatType}: {r.crmWhatName}

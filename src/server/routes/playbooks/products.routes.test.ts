@@ -1,5 +1,5 @@
 // Demos, phase 1 (v1.483.0), against pglite: the on/off switch, and the demo
-// fields, status and review stamp on Admin → Products.
+// fields, status and review stamp on Playbooks → Products.
 import { describe, it, expect, beforeAll, vi } from 'vitest'
 import express from 'express'
 import { eq } from 'drizzle-orm'
@@ -11,10 +11,9 @@ vi.mock('../../db/index.js', async () => {
   const { createTestDb } = await import('../../db/testDb.js')
   return { ...actual, db: await createTestDb() }
 })
-vi.mock('../../middleware/rbac.js', async () => {
-  const actual = await vi.importActual<typeof import('../../middleware/rbac.js')>('../../middleware/rbac.js')
+vi.mock('../../middleware/playbooks.js', () => {
   const pass = (_req: unknown, _res: unknown, next: () => void) => next()
-  return { ...actual, requireAppAdmin: pass }
+  return { requirePlaybooks: pass }
 })
 
 let schema: typeof import('../../../../drizzle/schema.js')
@@ -29,7 +28,9 @@ interface ProductRow {
 }
 
 async function call<T = unknown>(method: string, path: string, body?: unknown) {
-  const res = await fetch(`${base}/api/admin${path}`, {
+  // Products live under /api/playbooks (v1.562.0); the Demos switch stays under /api/admin.
+  const prefix = path.startsWith('/demos/') ? '/api/admin' : '/api/playbooks'
+  const res = await fetch(`${base}${prefix}${path}`, {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? null : JSON.stringify(body),
@@ -47,12 +48,12 @@ beforeAll(async () => {
   testDb = (await import('../../db/index.js')).db as unknown as TestDb
   const [admin] = await testDb.insert(schema.users).values({ oktaId: `okta-${crypto.randomUUID()}`, email: 'admin@example.com', displayName: 'Admin', isAppAdmin: true }).returning()
   adminId = admin!.id
-  const { catalogRoutes } = await import('./catalog.js')
-  const { demosAdminRoutes } = await import('./demos.js')
+  const { productsRoutes } = await import('./products.js')
+  const { demosAdminRoutes } = await import('../admin/demos.js')
   const app = express()
   app.use(express.json())
   app.use((req, _res, next) => { (req as unknown as { user: { id: string; email: string } }).user = { id: adminId, email: 'admin@example.com' }; next() })
-  app.use('/api/admin', catalogRoutes)
+  app.use('/api/playbooks', productsRoutes)
   app.use('/api/admin', demosAdminRoutes)
   const server = app.listen(0)
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`

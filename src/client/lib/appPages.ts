@@ -28,9 +28,9 @@ export const APP_PAGES: AppPage[] = [
   // shown only while Demos is on. Right under Activities in Work (v1.493.0).
   { to: '/demos', labelKey: 'nav.demos', icon: Presentation, pageKey: 'demos', section: 'work', needsDemos: true },
   // v1.504.0: Playbooks, right after Demos. One link that opens a second-tier
-  // menu (lib/playbookSections.ts); today everything in it is demo content,
-  // so it follows the Demos switch. No role has its page key by default.
-  { to: '/playbooks', labelKey: 'nav.playbooks', icon: PLAYBOOKS_ICON, pageKey: PLAYBOOKS_PAGE_KEY, section: 'work', needsDemos: true },
+  // menu (lib/playbookSections.ts). Not behind the Demos switch since v1.562.0:
+  // it holds Products too, the only section shown while Demos is off.
+  { to: '/playbooks', labelKey: 'nav.playbooks', icon: PLAYBOOKS_ICON, pageKey: PLAYBOOKS_PAGE_KEY, section: 'work' },
   { to: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, pageKey: 'dashboard', section: 'insights' },
   // Scheduling + My Notes are registered in Role Management and seeded
   // granted for every role (migration 0093), so everyone sees them by
