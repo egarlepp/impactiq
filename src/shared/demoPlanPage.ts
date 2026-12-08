@@ -196,7 +196,7 @@ export function isInternalEmail(email: string | null | undefined, internalDomain
 }
 
 /** The plan's run timeline: which part of it each Plan a Demo section changes. */
-export type DemoPlanSectionKey = 'meeting' | 'products' | 'people' | 'discovery' | 'pain' | 'presenters' | 'notes'
+export type DemoPlanSectionKey = 'meeting' | 'products' | 'people' | 'discovery' | 'pain' | 'presenters' | 'notes' | 'script'
 export type DemoTimelinePart = 'discovery' | 'opening' | 'core' | 'closing' | 'cut'
 
 /**
@@ -213,6 +213,8 @@ export function timelinePartsFor(section: DemoPlanSectionKey | null): DemoTimeli
     case 'discovery': return ['discovery']
     case 'pain': return ['opening', 'closing']
     case 'presenters': return ['core']
+    // The script picks the use cases shown between the opening and the closing.
+    case 'script': return ['core']
     default: return []
   }
 }

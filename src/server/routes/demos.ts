@@ -11,7 +11,8 @@ import { definedEntries } from '../lib/records.js'
 import { buildDemoPlan, MAX_DEMO_PRODUCTS, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../shared/demoPlan.js'
 import { cleanCustomOutcomes, DEMO_CUSTOM_OUTCOMES_PER_DEMO_MAX, type DemoCompetitorCard, type DemoDiscoveryQuestion, type DemoObjection, type DemoOutcome, type DemoPain, type DemoRole, personasForLabels } from '../../shared/demoContent.js'
 import { shapeDemoRole } from '../services/demos/personas.js'
-import { planUseCases } from '../services/playbooks/useCases.js'
+import { planUseCases, scriptUseCasesFor } from '../services/playbooks/useCases.js'
+import { cleanDemoScript, DEMO_SCRIPT_MAX, DEMO_SCRIPT_SKIPS_MAX } from '../../shared/demoScript.js'
 import { customOutcomesFor } from '../services/demos/customOutcomes.js'
 import type { DemoStep } from '../../shared/demoSteps.js'
 import {
@@ -100,6 +101,8 @@ const discoveryAnswers = z.record(z.string().uuid(), z.string().max(DEMO_DISCOVE
   .refine((v) => Object.keys(v).length <= DEMO_DISCOVERY_ANSWERS_MAX)
 // The unapproved questions added to this demo (Plan a Demo → Add a Question).
 const discoveryAdded = z.array(z.string().uuid()).max(DEMO_DISCOVERY_ADDED_MAX)
+// The use cases picked for this demo, in order, with the steps left out (Plan a Demo → Deliver The Demo).
+const script = z.array(z.object({ useCaseId: z.string().uuid(), skipStepIds: z.array(z.string().uuid()).max(DEMO_SCRIPT_SKIPS_MAX).default([]) })).max(DEMO_SCRIPT_MAX)
 // The CRM record picked on the form, as the search gave it. Only used on a demo with no activity.
 const crmText = z.string().trim().max(DEMO_CRM_TEXT_MAX).nullable().default(null)
 const crmLink = z.object({
@@ -160,11 +163,12 @@ const createSchema = z.object({
   calendarBlock: z.boolean().default(false),
   discoveryAnswers: discoveryAnswers.default({}),
   discoveryAdded: discoveryAdded.default([]),
+  script: script.default([]),
   crmLink: crmLink.default(null),
 })
 const patchSchema = z.object({
   title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, customerPeople, internalPeople, partnerPeople, presenters, expectedOutcomes, expectedOutcomeOther, customOutcomeIds, notes, noteIds, templateId: uuid.nullable(), subtypeId: uuid.nullable(),
-  outlookEventId, calendarBlock: z.boolean(), discoveryAnswers, discoveryAdded, crmLink,
+  outlookEventId, calendarBlock: z.boolean(), discoveryAnswers, discoveryAdded, script, crmLink,
 }).partial()
 
 // What came of the demo (the Review tab). Every field is optional, so ticking
@@ -355,6 +359,7 @@ export async function summarize(rows: DemoRow[], callerId: string): Promise<Demo
       : null,
     discoveryAnswers: cleanDiscoveryAnswers(r.discoveryAnswers),
     discoveryAdded: cleanDiscoveryAdded(r.discoveryAdded),
+    script: cleanDemoScript(r.script),
     discoveryQuestions: r.discoveryQuestions ?? {},
     pipeline: a ? pipelineOf(a) : null,
     runStartedAt: r.runStartedAt ? r.runStartedAt.toISOString() : null,
@@ -426,7 +431,7 @@ demosRouter.get('/options', async (req, res) => {
     .where(and(eq(productTeams.teamId, teamId.data), eq(products.demoStatus, 'published')))
     .orderBy(asc(products.name))
   const ids = productRows.map((p) => p.id)
-  const [stepRows, roleRows, painRows, painLinks, outcomeRows, outcomeLinks, subtypes, discoveryRows, internalDomains, useCases] = await Promise.all([
+  const [stepRows, roleRows, painRows, painLinks, outcomeRows, outcomeLinks, subtypes, discoveryRows, internalDomains, scriptUseCases] = await Promise.all([
     ids.length === 0 ? [] : db.select({
       id: demoSteps.id, productId: demoSteps.productId, useCaseId: demoSteps.useCaseId, position: demoSteps.position, title: demoSteps.title,
       durationMinutes: demoSteps.durationMinutes, optional: demoSteps.optional, role: demoSteps.role,
@@ -443,7 +448,7 @@ demosRouter.get('/options', async (req, res) => {
       .where(and(eq(demoDiscoveryQuestions.kind, 'choice'), or(inArray(demoDiscoveryQuestions.productId, ids), isNull(demoDiscoveryQuestions.productId))))
       .orderBy(asc(demoDiscoveryQuestions.position)),
     demoInternalDomains(req.user!.email),
-    planUseCases(ids),
+    scriptUseCasesFor(ids),
   ])
   const linked = new Map<string, string[]>()
   for (const l of painLinks) linked.set(l.painId, [...(linked.get(l.painId) ?? []), l.productId])
@@ -451,7 +456,8 @@ demosRouter.get('/options', async (req, res) => {
   for (const l of outcomeLinks) outcomeProducts.set(l.outcomeId, [...(outcomeProducts.get(l.outcomeId) ?? []), l.productId])
   const data: DemoPlanningOptions = {
     products: productRows.map((p) => ({ ...p, steps: stepRows.filter((s) => s.productId === p.id) })),
-    useCases,
+    useCases: scriptUseCases.map((u) => ({ id: u.id, productId: u.productId, title: u.title, goal: u.goal, successSignal: u.successSignal })),
+    scriptUseCases,
     roles: roleRows.map((r): DemoRole => shapeDemoRole(r)),
     pains: await stampShaped(req, painRows, painRows.map((p): DemoPain => ({
       id: p.id, label: p.label, allProducts: p.allProducts,
@@ -747,6 +753,7 @@ demosRouter.post('/', async (req, res) => {
       subtypeName: subtype?.name ?? null,
       discoveryAnswers: answers,
       discoveryAdded: cleanDiscoveryAdded(body.discoveryAdded),
+      script: cleanDemoScript(body.script),
       discoveryQuestions: questionTexts,
       // A demo planned from an activity reads the activity's CRM record instead.
       ...crmColumns(body.activityId ? null : body.crmLink),
@@ -1177,6 +1184,7 @@ demosRouter.patch('/:id', async (req, res) => {
     subtypeName: subtype === undefined ? undefined : subtype?.name ?? null,
     discoveryAnswers: answers,
     discoveryAdded: body.discoveryAdded === undefined ? undefined : cleanDiscoveryAdded(body.discoveryAdded),
+    script: body.script === undefined ? undefined : cleanDemoScript(body.script),
     discoveryQuestions: questionTexts,
   })
   // The CRM record picked on the form; a demo planned from an activity keeps reading the activity's.

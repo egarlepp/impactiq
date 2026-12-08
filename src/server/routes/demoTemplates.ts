@@ -2,6 +2,7 @@ import { Router, type Request } from 'express'
 import { z } from 'zod'
 import { cleanCustomOutcomes, DEMO_CUSTOM_OUTCOMES_PER_DEMO_MAX } from '../../shared/demoContent.js'
 import { cleanDiscoveryAdded, DEMO_DISCOVERY_ADDED_MAX } from '../../shared/demoPlanPage.js'
+import { cleanDemoScript, DEMO_SCRIPT_MAX, DEMO_SCRIPT_SKIPS_MAX } from '../../shared/demoScript.js'
 import { customOutcomesFor } from '../services/demos/customOutcomes.js'
 import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
@@ -53,6 +54,7 @@ const content = {
   expectedOutcomeOther: z.string().trim().max(DEMO_OUTCOME_OTHER_MAX),
   customOutcomeIds: z.array(uuid).max(DEMO_CUSTOM_OUTCOMES_PER_DEMO_MAX),
   discoveryAdded: z.array(uuid).max(DEMO_DISCOVERY_ADDED_MAX),
+  script: z.array(z.object({ useCaseId: uuid, skipStepIds: z.array(uuid).max(DEMO_SCRIPT_SKIPS_MAX).default([]) })).max(DEMO_SCRIPT_MAX),
   notes: z.string().max(DEMO_NOTES_MAX),
   subtypeName: z.string().trim().max(DEMO_SUBTYPE_NAME_MAX).nullable(),
 }
@@ -69,6 +71,7 @@ const createSchema = z.object({
   expectedOutcomeOther: content.expectedOutcomeOther.default(''),
   customOutcomeIds: content.customOutcomeIds.default([]),
   discoveryAdded: content.discoveryAdded.default([]),
+  script: content.script.default([]),
   notes: content.notes.default(''),
   subtypeName: content.subtypeName.default(null),
 })
@@ -128,6 +131,7 @@ async function toTemplates(rows: TemplateRow[], access: TemplateAccess, callerId
     expectedOutcomeOther: r.expectedOutcomeOther,
     customOutcomes: cleanCustomOutcomes(r.customOutcomes),
     discoveryAdded: cleanDiscoveryAdded(r.discoveryAdded),
+    script: cleanDemoScript(r.script),
     notes: r.notes,
     subtypeName: r.subtypeName,
     canManage: canManage(access, callerId, r),
@@ -227,6 +231,7 @@ demoTemplatesRouter.post('/', async (req, res) => {
       expectedOutcomeOther: outcomes.includes('other') ? body.expectedOutcomeOther : '',
       customOutcomes,
       discoveryAdded: cleanDiscoveryAdded(body.discoveryAdded),
+      script: cleanDemoScript(body.script),
       notes: body.notes,
       subtypeName: body.subtypeName || null,
       createdBy: req.user!.id,
@@ -262,6 +267,7 @@ demoTemplatesRouter.patch('/:id', async (req, res) => {
     expectedOutcomeOther: keepsOther ? body.expectedOutcomeOther : '',
     customOutcomes: body.customOutcomeIds === undefined ? undefined : await customOutcomesFor(body.customOutcomeIds, cleanCustomOutcomes(row.customOutcomes)),
     discoveryAdded: body.discoveryAdded === undefined ? undefined : cleanDiscoveryAdded(body.discoveryAdded),
+    script: body.script === undefined ? undefined : cleanDemoScript(body.script),
     notes: body.notes,
     subtypeName: body.subtypeName === undefined ? undefined : body.subtypeName || null,
   })

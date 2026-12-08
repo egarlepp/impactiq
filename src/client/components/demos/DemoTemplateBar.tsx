@@ -8,6 +8,7 @@ import { Select } from '../ui/select.js'
 import { FieldLabel } from '../admin/FormSection.js'
 import { cn } from '../../lib/utils.js'
 import type { ExpectedOutcomeKey } from '../../../shared/demoRecord.js'
+import type { DemoScriptItem } from '../../../shared/demoScript.js'
 import { DEMO_TEMPLATE_NAME_MAX, sortDemoTemplates, type DemoTemplate, type DemoTemplateScope } from '../../../shared/demoTemplate.js'
 import { CARD, ERROR_BOX, INFO_PILL, MUTED_PILL, OK_PILL, WARN_PILL } from './demoUi.js'
 import { THEME_TEXT } from './plan/planUi.js'
@@ -29,6 +30,8 @@ export interface TemplateFormChoices {
   customOutcomeIds: string[]
   /** The questions waiting for approval that this demo asks. */
   discoveryAdded: string[]
+  /** The use cases picked for this demo, in order. */
+  script: DemoScriptItem[]
   notes: string
   /** The picked Subtype's name: a template keeps the name, not the team's own row. */
   subtypeName: string | null

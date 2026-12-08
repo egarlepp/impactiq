@@ -12,7 +12,14 @@
  *
  * The meeting length is whatever the calendar meeting is (a 45 or 50 minute invite is planned as such),
  * not one of a fixed set.
+ *
+ * With a script (v1.570.0, src/shared/demoScript.ts) the middle of the plan is what the presenter picked:
+ * the script's use cases in its order, each one's main steps in their own order without the ones unticked.
+ * Nothing is cut for time then: a script longer than the meeting shows as over, for the presenter to trim.
+ * The opening and closing are chosen as before. A script naming no use case of these steps counts as none.
  */
+
+import type { DemoScriptItem } from './demoScript.js'
 
 export const STEP_ROLES = ['opening', 'core', 'closing'] as const
 export type StepRole = (typeof STEP_ROLES)[number]
@@ -84,6 +91,7 @@ export function buildDemoPlan<S extends PlanStepInput>(
   productIds: readonly string[],
   allSteps: readonly S[],
   meetingMinutes: number | null,
+  script: readonly DemoScriptItem[] = [],
 ): DemoPlan<S> {
   const order = [...new Set(productIds)]
   const byProduct = order.map((id) =>
@@ -109,6 +117,15 @@ export function buildDemoPlan<S extends PlanStepInput>(
   const reserveMinutes = meeting === null ? 0 : reserveMinutesFor(meeting)
   const budgetMinutes = meeting === null ? null : meeting - reserveMinutes
   const kept = new Set<string>()
+
+  const scripted = script.flatMap((item) => {
+    const steps = core.flat().filter((s) => s.useCaseId === item.useCaseId)
+    return steps.length > 0 ? [steps.filter((s) => !item.skipStepIds.includes(s.id))] : []
+  })
+  if (scripted.length > 0) {
+    const steps = [...(opening ? [opening] : []), ...scripted.flat(), ...(closing ? [closing] : [])]
+    return { steps, cut, meetingMinutes: meeting, reserveMinutes, budgetMinutes, plannedMinutes: sum(steps) }
+  }
 
   if (budgetMinutes === null) {
     for (const steps of core) for (const s of steps) kept.add(s.id)

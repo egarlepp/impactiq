@@ -121,3 +121,38 @@ describe('guessStepRole', () => {
     expect(guessStepRole(0, 1, 'Only step')).toBe('core')
   })
 })
+
+describe('buildDemoPlan with a script (v1.570.0)', () => {
+  const inCase = (s: PlanStepInput, useCaseId: string): PlanStepInput => ({ ...s, useCaseId })
+  // Product a: opening and its first main step in use case x, the other two main steps in y. Product b: all in z.
+  const sa = [inCase(a[0]!, 'x'), inCase(a[1]!, 'x'), inCase(a[2]!, 'y'), inCase(a[3]!, 'y'), a[4]!]
+  const sb = b.map((s) => inCase(s, 'z'))
+  const all = [...sa, ...sb]
+
+  it('runs the picked use cases in the script\'s order, between the demo\'s own opening and closing', () => {
+    const plan = buildDemoPlan(['a', 'b'], all, null, [{ useCaseId: 'z', skipStepIds: [] }, { useCaseId: 'x', skipStepIds: [] }])
+    expect(titles(plan.steps)).toEqual(['a-0', 'b-1', 'b-2', 'b-3', 'a-1', 'a-4'])
+    // The other product's opening and closing are still left out as duplicates; nothing is cut for time.
+    expect(plan.cut.map((c) => `${c.step.title}:${c.reason}`)).toEqual(['b-0:duplicate', 'b-4:duplicate'])
+  })
+
+  it('leaves out the steps unticked', () => {
+    const plan = buildDemoPlan(['a'], sa, null, [{ useCaseId: 'y', skipStepIds: [sa[3]!.id] }])
+    expect(titles(plan.steps)).toEqual(['a-0', 'a-2', 'a-4'])
+  })
+
+  it('cuts nothing for time: a script longer than the meeting runs over', () => {
+    const plan = buildDemoPlan(['a', 'b'], all, 20, [{ useCaseId: 'x', skipStepIds: [] }, { useCaseId: 'y', skipStepIds: [] }, { useCaseId: 'z', skipStepIds: [] }])
+    expect(plan.cut.every((c) => c.reason === 'duplicate')).toBe(true)
+    expect(plan.budgetMinutes).toBe(15)
+    expect(plan.plannedMinutes).toBe(3 + 5 + 5 + 4 + 4 + 6 + 5 + 3)
+  })
+
+  it('reads an empty script, or one naming no use case of these steps, as no script', () => {
+    const plain = buildDemoPlan(['a', 'b'], all, 30)
+    expect(buildDemoPlan(['a', 'b'], all, 30, [])).toEqual(plain)
+    expect(buildDemoPlan(['a', 'b'], all, 30, [{ useCaseId: 'gone', skipStepIds: [] }])).toEqual(plain)
+    // A use case of a product no longer picked counts as gone too.
+    expect(buildDemoPlan(['a'], all, 30, [{ useCaseId: 'z', skipStepIds: [] }])).toEqual(buildDemoPlan(['a'], all, 30))
+  })
+})

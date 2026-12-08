@@ -72,4 +72,11 @@ describe('demoTemplateChoices and added outcomes (v1.537.0)', () => {
     expect(demoTemplateChoices(withQuestions, ['a'], [], 4, undefined, [], [], questions).discoveryAdded).toEqual(['q-a'])
     expect(demoTemplateChoices(template, ['a'], [], 4).discoveryAdded).toEqual([])
   })
+
+  it('keeps the script items whose use case is still on offer for the products that remain (v1.570.0)', () => {
+    const useCases = [{ id: 'u-a', productId: 'a' }, { id: 'u-b', productId: 'b' }]
+    const withScript = { ...template, script: [{ useCaseId: 'u-b', skipStepIds: [] }, { useCaseId: 'u-gone', skipStepIds: [] }, { useCaseId: 'u-a', skipStepIds: ['s1'] }] }
+    expect(demoTemplateChoices(withScript, ['a'], [], 4, undefined, [], [], [], useCases).script).toEqual([{ useCaseId: 'u-a', skipStepIds: ['s1'] }])
+    expect(demoTemplateChoices(template, ['a'], [], 4).script).toEqual([])
+  })
 })

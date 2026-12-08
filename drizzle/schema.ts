@@ -2232,6 +2232,8 @@ export const demos = pgTable('demos', {
   // v1.536.0: the unapproved questions the owner added to this demo's Quick discovery (ids), and the text of
   // every answered question, kept so an answer still reads after its question is deleted.
   discoveryAdded: jsonb('discovery_added').$type<string[]>().notNull().default([]),
+  // v1.570.0: the use cases picked for this demo, in order, with the steps left out (src/shared/demoScript.ts). Empty = none picked.
+  script: jsonb('script').$type<{ useCaseId: string; skipStepIds: string[] }[]>().notNull().default([]),
   discoveryQuestions: jsonb('discovery_questions').$type<Record<string, string>>().notNull().default({}),
   // The CRM record a demo with no activity is for (v1.530.0), picked with Log
   // Activity's search, as the search gave it. A demo planned from an activity
@@ -2323,6 +2325,8 @@ export const demoTemplates = pgTable('demo_templates', {
   customOutcomes: jsonb('custom_outcomes').$type<{ id: string; label: string }[]>().notNull().default([]),
   // v1.538.0: the questions waiting for approval that the demo it was saved from asked (ids, like demos.discovery_added).
   discoveryAdded: jsonb('discovery_added').$type<string[]>().notNull().default([]),
+  // v1.570.0: the script of the demo it was saved from (like demos.script).
+  script: jsonb('script').$type<{ useCaseId: string; skipStepIds: string[] }[]>().notNull().default([]),
   notes: text('notes').notNull().default(''),
   // A Subtype by name only (v1.501.0): applying the template picks the team's Subtype of that name.
   subtypeName: text('subtype_name'),

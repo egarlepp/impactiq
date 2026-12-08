@@ -7,6 +7,7 @@ import type { CutReason, PlanStepInput } from './demoPlan.js'
 import type { DemoCompetitorCard, DemoCustomOutcome, DemoDiscoveryQuestion, DemoObjection, DemoOutcome, DemoPain, DemoRole } from './demoContent.js'
 import type { DemoStep } from './demoSteps.js'
 import type { DemoPlanUseCase } from './demoUseCases.js'
+import type { DemoScriptItem, DemoScriptUseCase } from './demoScript.js'
 import type { DemoAutoEndReason } from './demoRun.js'
 import type { DemoFollowUp, DemoOutcomeKey } from './demoReview.js'
 import type { DemoPerson, DemoPresenter } from './demoPeople.js'
@@ -123,6 +124,8 @@ export interface DemoSummary {
   discoveryAnswers: Record<string, string>
   /** Unapproved questions the owner added to this demo's Quick discovery (ids). */
   discoveryAdded: string[]
+  /** The use cases picked for this demo, in order (v1.570.0, src/shared/demoScript.ts); empty when none were picked. */
+  script: DemoScriptItem[]
   /** The text of every answered question, kept so an answer still reads after its question is deleted. */
   discoveryQuestions: Record<string, string>
   /** The ACV of the Opportunity on the linked activity; null when there is none. */
@@ -365,6 +368,8 @@ export interface DemoPlanningOptions {
   discovery: DemoDiscoveryQuestion[]
   /** The approved use cases of the products' steps (v1.567.0), for the Run Timeline's groups. */
   useCases: DemoPlanUseCase[]
+  /** The same use cases with what they serve and their script (v1.570.0), for the script builder. */
+  scriptUseCases: DemoScriptUseCase[]
   /** Email domains counted as ours (Admin's Outlook internal domains, else the caller's own), to sort a meeting's invitees. */
   internalDomains: string[]
   /** The person planning (v1.534.0): Presenters calls them "You" and starts them on every product when they are on the call. */
