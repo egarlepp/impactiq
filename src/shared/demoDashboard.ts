@@ -17,6 +17,8 @@ export interface DemoDashboardRow {
   runStartedAt: string | null
   runEndedAt: string | null
   runPausedSeconds: number
+  /** After an automatic end, the seconds counted as presented (v1.565.0); null otherwise. */
+  runPresentedSeconds?: number | null
   outcome: string | null
   reviewedAt: string | null
   subtypeName: string | null
@@ -81,8 +83,10 @@ export function demoWasHeld(d: Pick<DemoDashboardRow, 'runEndedAt' | 'outcome' |
 }
 
 /** Minutes presented in a finished run, pauses left out; null when the demo has no finished run. */
-export function demoPresentedMinutes(d: Pick<DemoDashboardRow, 'runStartedAt' | 'runEndedAt' | 'runPausedSeconds'>): number | null {
+export function demoPresentedMinutes(d: Pick<DemoDashboardRow, 'runStartedAt' | 'runEndedAt' | 'runPausedSeconds' | 'runPresentedSeconds'>): number | null {
   if (!d.runStartedAt || !d.runEndedAt) return null
+  // An automatic end counts at most the meeting's length (v1.565.0).
+  if (d.runPresentedSeconds != null) return Math.max(0, Math.round(d.runPresentedSeconds / 60))
   const seconds = (Date.parse(d.runEndedAt) - Date.parse(d.runStartedAt)) / 1000 - Math.max(0, d.runPausedSeconds)
   return Number.isFinite(seconds) ? Math.max(0, Math.round(seconds / 60)) : null
 }

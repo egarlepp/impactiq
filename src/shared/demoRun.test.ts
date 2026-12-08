@@ -1,10 +1,30 @@
 import { describe, it, expect } from 'vitest'
-import { cleanRunState, formatRunClock, runElapsedSeconds, runPace, runPausedSeconds, summarizeRun } from './demoRun.js'
+import { autoEndPresentedSeconds, cleanAutoEndReason, cleanRunState, formatRunClock, runElapsedSeconds, runOverrunDeadline, runPace, runPausedSeconds, summarizeRun } from './demoRun.js'
 import { demoIsRunning, demoNeedsReview } from './demoBoard.js'
 
 const t = (minute: number, second = 0) => new Date(2026, 11, 2, 10, minute, second)
 
 describe('demoRun', () => {
+  it('ends a live run 2 hours after the meeting, counted from the later of its scheduled start and the run start (v1.565.0)', () => {
+    const at = (h: number) => new Date(Date.UTC(2026, 11, 8, h))
+    expect(runOverrunDeadline({ scheduledStart: at(10), meetingMinutes: 30, runStartedAt: at(10) }).toISOString()).toBe('2026-12-08T12:30:00.000Z')
+    expect(runOverrunDeadline({ scheduledStart: at(10), meetingMinutes: 60, runStartedAt: at(12) }).toISOString()).toBe('2026-12-08T15:00:00.000Z')
+    expect(runOverrunDeadline({ scheduledStart: null, meetingMinutes: null, runStartedAt: at(9).toISOString() }).toISOString()).toBe('2026-12-08T12:00:00.000Z')
+  })
+
+  it('counts at most the meeting as presented after an automatic end, and that figure wins once ended', () => {
+    expect(autoEndPresentedSeconds(5000, 30)).toBe(1800)
+    expect(autoEndPresentedSeconds(900, 30)).toBe(900)
+    expect(autoEndPresentedSeconds(9000, null)).toBe(3600)
+    expect(autoEndPresentedSeconds(-5, 30)).toBe(0)
+    expect(cleanAutoEndReason('overran')).toBe('overran')
+    expect(cleanAutoEndReason('other')).toBeNull()
+    const run = { startedAt: t(0).toISOString(), endedAt: t(50).toISOString(), pausedAt: null, pausedSeconds: 0 }
+    expect(runElapsedSeconds(run)).toBe(3000)
+    expect(runElapsedSeconds({ ...run, presentedSeconds: 1800 })).toBe(1800)
+    expect(runElapsedSeconds({ ...run, endedAt: null, presentedSeconds: 1800 }, t(10))).toBe(600)
+  })
+
   it('cleans a run state: unknown keys, bad ids, blank notes and odd seconds go', () => {
     expect(cleanRunState(null)).toEqual({ currentStepId: null, stepSeconds: {}, skippedStepIds: [], stepNotes: {}, competitorIds: [] })
     expect(cleanRunState({

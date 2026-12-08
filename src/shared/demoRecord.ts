@@ -6,6 +6,7 @@
 import type { CutReason, PlanStepInput } from './demoPlan.js'
 import type { DemoCompetitorCard, DemoCustomOutcome, DemoDiscoveryQuestion, DemoObjection, DemoOutcome, DemoPain, DemoRole } from './demoContent.js'
 import type { DemoStep } from './demoSteps.js'
+import type { DemoAutoEndReason } from './demoRun.js'
 import type { DemoFollowUp, DemoOutcomeKey } from './demoReview.js'
 import type { DemoPerson, DemoPresenter } from './demoPeople.js'
 import type { DemoActivityDetails, DemoCrmLink } from './demoPlanPage.js'
@@ -131,8 +132,11 @@ export interface DemoSummary {
   /** While paused, when the pause began; and the seconds of pauses already over (v1.551.0). */
   runPausedAt: string | null
   runPausedSeconds: number
-  /** The run was ended by the pause limit, not by the presenter (v1.558.0). */
+  /** The run was ended by the app, not by the presenter (v1.558.0), and which limit did it (v1.565.0). */
   runAutoEnded: boolean
+  runAutoEndReason: DemoAutoEndReason | null
+  /** After an automatic end, the seconds counted as presented (at most the meeting's length, v1.565.0). */
+  runPresentedSeconds: number | null
   /** When the owner last added the wrap-up to the linked activity (src/shared/demoWrapup.ts). */
   wrappedUpAt: string | null
   createdAt: string

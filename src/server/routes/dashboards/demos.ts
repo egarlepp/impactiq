@@ -36,7 +36,7 @@ demosDashRoutes.get('/demos', requireDemosEnabled, requireDashboardAccess('demos
     .select({
       id: demos.id, ownerId: demos.userId, ownerName: users.displayName, teamId: demos.teamId, status: demos.status,
       scheduledStart: demos.scheduledStart, meetingMinutes: demos.meetingMinutes,
-      runStartedAt: demos.runStartedAt, runEndedAt: demos.runEndedAt, runPausedSeconds: demos.runPausedSeconds,
+      runStartedAt: demos.runStartedAt, runEndedAt: demos.runEndedAt, runPausedSeconds: demos.runPausedSeconds, runPresentedSeconds: demos.runPresentedSeconds,
       outcome: demos.outcome, reviewedAt: demos.reviewedAt, subtypeName: demos.subtypeName, templateName: demos.templateName,
       leaderScore: demoAssessments.leaderScore,
     })
@@ -77,7 +77,7 @@ demosDashRoutes.get('/demos', requireDemosEnabled, requireDashboardAccess('demos
     return {
       id: r.id, ownerId: r.ownerId, ownerName: r.ownerName ?? '—', status: r.status,
       scheduledStart: iso(r.scheduledStart), meetingMinutes: r.meetingMinutes,
-      runStartedAt: iso(r.runStartedAt), runEndedAt: iso(r.runEndedAt), runPausedSeconds: r.runPausedSeconds,
+      runStartedAt: iso(r.runStartedAt), runEndedAt: iso(r.runEndedAt), runPausedSeconds: r.runPausedSeconds, runPresentedSeconds: r.runPresentedSeconds,
       outcome: r.outcome, reviewedAt: iso(r.reviewedAt), subtypeName: r.subtypeName, fromTemplate: !!r.templateName,
       products: byDemo.get(r.id) ?? [],
       // Scores go to the team's leaders only, and never on the caller's own demo.

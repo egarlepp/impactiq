@@ -27,8 +27,14 @@ export interface DemoRun {
   /** Paused time before the pause now open, if any. */
   pausedSeconds: number
   pauseCount: number
-  /** True when the run was ended by the pause limit (DEMO_AUTO_END_PAUSE_HOURS), not by the presenter (v1.558.0). */
+  /** True when the run was ended by the app, not by the presenter (v1.558.0). */
   autoEnded: boolean
+  /** Which limit ended it (v1.565.0): paused too long, or still live too long after the meeting's scheduled end. */
+  autoEndReason: DemoAutoEndReason | null
+  /** Seconds counted as presented after an automatic end: at most the meeting's length (v1.565.0). Null otherwise. */
+  presentedSeconds: number | null
+  /** The meeting's length in minutes (60 when none was set), the most an automatic end counts as presented. */
+  meetingMinutes: number
   state: DemoRunState
 }
 
@@ -152,8 +158,15 @@ export function runPausedSeconds(run: Pick<DemoRun, 'pausedAt' | 'pausedSeconds'
   return Math.round(run.pausedSeconds + open)
 }
 
-/** Seconds presented: from the start to the end (or to now), less the time paused. */
-export function runElapsedSeconds(run: Pick<DemoRun, 'startedAt' | 'endedAt' | 'pausedAt' | 'pausedSeconds'>, now: Date = new Date()): number {
+/**
+ * Seconds presented: from the start to the end (or to now), less the time paused. After an automatic end the
+ * stored figure wins (v1.565.0), which is at most the meeting's length.
+ */
+export function runElapsedSeconds(
+  run: Pick<DemoRun, 'startedAt' | 'endedAt' | 'pausedAt' | 'pausedSeconds'> & Partial<Pick<DemoRun, 'presentedSeconds'>>,
+  now: Date = new Date(),
+): number {
+  if (run.endedAt && run.presentedSeconds != null) return Math.max(0, Math.round(run.presentedSeconds))
   const end = run.endedAt ? new Date(ms(run.endedAt)) : now
   const total = (end.getTime() - ms(run.startedAt)) / 1000
   return Math.max(0, Math.round(total - runPausedSeconds(run, end)))
@@ -202,8 +215,43 @@ export function summarizeRun<S extends { id: string; durationMinutes: number }>(
 /**
  * A run paused longer than this ends on its own (v1.552.0, the
  * demo_run_auto_end job). Since v1.558.0 it ends when the limit ran out
- * (pause + 6 hours) with those hours counted as paused, so the presented time
- * stays what it was and the paused time is the real one; the run is marked
- * autoEnded and the Audit Log records it as ended automatically.
+ * (pause + 6 hours) with those hours counted as paused, so the paused time is
+ * the real one; the run is marked autoEnded and the Audit Log records it as
+ * ended automatically. Since v1.565.0 any automatic end counts at most the
+ * meeting's length as presented (autoEndPresentedSeconds()).
  */
 export const DEMO_AUTO_END_PAUSE_HOURS = 6
+
+/**
+ * A run still live this long after its meeting's scheduled end ends on its own (v1.565.0, the same job). The
+ * meeting's end is its start plus its length (60 minutes when none was set); a run started after that, or a demo
+ * with no meeting time, counts the meeting from the run's start instead. The run ends when the limit ran out.
+ */
+export const DEMO_AUTO_END_OVERRUN_HOURS = 2
+
+/** The meeting length used when a demo has none set, as everywhere else (demoMeetingEnd()). */
+export const DEMO_DEFAULT_MEETING_MINUTES = 60
+
+/** Why the app ended a run: paused past DEMO_AUTO_END_PAUSE_HOURS, or live past DEMO_AUTO_END_OVERRUN_HOURS. */
+export type DemoAutoEndReason = 'paused' | 'overran'
+
+/** A stored reason as the type, or null. */
+export function cleanAutoEndReason(v: unknown): DemoAutoEndReason | null {
+  return v === 'paused' || v === 'overran' ? v : null
+}
+
+/**
+ * When a live run ends on its own: DEMO_AUTO_END_OVERRUN_HOURS after the meeting's end, the meeting being counted
+ * from its scheduled start or, when that is missing or earlier than the run's start, from the run's start.
+ */
+export function runOverrunDeadline(d: { scheduledStart: string | Date | null; meetingMinutes: number | null; runStartedAt: string | Date }): Date {
+  const started = ms(d.runStartedAt)
+  const scheduled = d.scheduledStart ? ms(d.scheduledStart) : started
+  const from = Number.isFinite(scheduled) ? Math.max(scheduled, started) : started
+  return new Date(from + ((d.meetingMinutes ?? DEMO_DEFAULT_MEETING_MINUTES) + DEMO_AUTO_END_OVERRUN_HOURS * 60) * 60_000)
+}
+
+/** Seconds an automatic end counts as presented: what was presented, at most the meeting's length. */
+export function autoEndPresentedSeconds(presentedSeconds: number, meetingMinutes: number | null): number {
+  return Math.max(0, Math.min(Math.round(presentedSeconds), (meetingMinutes ?? DEMO_DEFAULT_MEETING_MINUTES) * 60))
+}

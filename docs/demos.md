@@ -266,7 +266,8 @@ Phase 2 is complete with this.
   activity were run in the presenter view (`sampleRunColumns()`: one optional step skipped, one short pause, a step
   note, a competitor), and the reviewed ones carry their wrap-up in the activity's notes (`sampleWrapupText()`, through
   `applyWrapupToNotes()`). Two demos are in progress: the admin's Live and a teammate's Paused. The Paused one ends on
-  its own after 6 hours (`demo_run_auto_end`); the Live one stays live until someone ends it or Reseed runs.
+  its own after 6 hours (`demo_run_auto_end`); the Live one ends on its own 2 hours after its meeting's end (v1.565.0)
+  unless someone ends it or Reseed runs first.
 - **Sidebar:** Work is Activities, Demos, Scheduling, My Notes.
 
 ### Demo Templates (v1.494.0)
@@ -316,6 +317,7 @@ Phase 2 is complete with this.
   *(v1.551.0)* A demo in progress shows **Live** or **Paused** with the time in that state (`demoLiveState()`, `DemoLivePill`), in the list and at the top right of the open demo. Live counts time presented, less pauses; Paused counts from the pause.
   *(v1.552.0)* A run paused for more than 6 hours (`DEMO_AUTO_END_PAUSE_HOURS`) is ended by the `demo_run_auto_end` job at the moment it was paused, and the Audit Log records `demo.run.auto_ended` with no actor; End Demo records `demo.run.ended`.
   *(v1.558.0)* The auto-end now ends the run when the limit ran out and counts the 6 hours as paused, and marks it `run_auto_ended`; the Review's run card and banner say it ended automatically.
+  *(v1.565.0)* A live (not paused) run still going 2 hours (`DEMO_AUTO_END_OVERRUN_HOURS`) after its meeting's end is ended by the same job, when that limit ran out. The meeting's end is `scheduled_start` + `meeting_minutes` (60 when unset); a demo with no meeting time, or a run started after that, counts the meeting from the run's start (`runOverrunDeadline()`). Any automatic end counts at most the meeting's length as presented (`demos.run_presented_seconds`, `autoEndPresentedSeconds()`), which `runElapsedSeconds()` and `demoPresentedMinutes()` prefer, and stores its reason (`run_auto_end_reason`: `paused` | `overran`). The paused time stays the real one. The audit row's `reason` is `paused_too_long` or `live_past_meeting_end`. Start and Reset clear both.
 - **Needs review** is never stored: `demoNeedsReview()` (`src/shared/demoBoard.ts`) is a demo that is not completed or
   abandoned and whose meeting has ended. That file also holds the grouping, the board columns and `demoMetrics()`; all
   of it runs on the client over the list the page already has, in the reader's timezone.

@@ -23,6 +23,7 @@ describe('the Demos dashboard roll-up', () => {
 
   it('measures presented minutes without the pauses, only for a finished run', () => {
     expect(demoPresentedMinutes(ran())).toBe(45)
+    expect(demoPresentedMinutes({ ...ran(), runPresentedSeconds: 1800 })).toBe(30)
     expect(demoPresentedMinutes(row({ runStartedAt: '2026-11-10T15:00:00Z' }))).toBeNull()
   })
 
