@@ -1,17 +1,18 @@
 // v1.332.0: App Update check — Phase 1 (read-only: "is there an update, and
 // what changed"). Deliberately host-independent — see CLAUDE.md's App
-// Updates note. No Dokploy/Docker/CI assumption of any kind: this reads
-// `src/shared/changelog.ts` off the pinned branch via the plain GitHub
-// Contents API and compares its newest entry's version against this
-// server's own `APP_VERSION` (imported from the same file every release
-// bump already keeps in lockstep per CLAUDE.md §20b). There is deliberately
+// Updates note. No Dokploy/Docker/CI assumption of any kind: this lists the
+// release files in `src/shared/changelog/` on the pinned branch via the plain
+// GitHub Contents API. v1.559.0: an update is any release file on the branch
+// that this build doesn't carry, not "a higher newest version", so a release
+// merged after a higher-numbered one is still noticed. There is deliberately
 // no redeploy/restart trigger yet — Phase 2, not built here.
 import { db } from '../../db/index.js'
 import { systemSettings } from '../../../../drizzle/schema.js'
 import { eq } from 'drizzle-orm'
 import { encryptToken, decryptToken } from '../config/crypto.js'
-import { APP_VERSION } from '../../../shared/appVersion.js'
-import { parseChangelogSource, entriesNewerThan, type ParsedChangelogEntry } from './parseChangelog.js'
+import { APP_VERSION, shippedReleaseVersions } from '../../lib/appVersion.js'
+import { CHANGELOG_DIR, missingReleaseVersions, newestVersion, versionFromChangelogFile } from '../../../shared/changelogFiles.js'
+import { parseChangelogEntrySource, type ParsedChangelogEntry } from './parseChangelog.js'
 import { scheduleJob } from '../jobs/scheduler.js'
 import { writeRun } from '../jobs/writeRun.js'
 
@@ -19,7 +20,9 @@ export const UPDATE_CHECK_JOB_KEY = 'check_for_updates'
 
 const CONFIG_KEY = 'github_update_config'
 const STATUS_KEY = 'github_update_status'
-const CHANGELOG_PATH = 'src/shared/changelog.ts'
+// At most this many missing release files are fetched for the notes; the
+// update is still reported when there are more.
+const MAX_RELEASE_FILES_FETCHED = 25
 
 // The branch this feature reads from is intentionally fixed, not an admin-
 // editable field — "pinned" means exactly that. Still surfaced to the admin
@@ -93,29 +96,64 @@ export async function getCachedUpdateStatus(): Promise<UpdateCheckStatus | null>
   return readSetting<UpdateCheckStatus>(STATUS_KEY)
 }
 
-async function fetchChangelogSource(cfg: GithubUpdateConfig): Promise<string> {
+// One GitHub Contents API GET on the pinned branch. `raw` asks for the file
+// body; otherwise the JSON (a directory listing). 404 comes back as null.
+async function githubContentsGet(cfg: GithubUpdateConfig, repoPath: string, raw: boolean): Promise<string | null> {
   const pat = decryptToken(cfg.patEncrypted)
-  const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${CHANGELOG_PATH}?ref=${encodeURIComponent(PINNED_BRANCH)}`
+  const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${repoPath}?ref=${encodeURIComponent(PINNED_BRANCH)}`
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 10_000)
   try {
     const res = await fetch(url, {
       headers: {
         Authorization: `Bearer ${pat}`,
-        Accept: 'application/vnd.github.v3.raw',
+        Accept: raw ? 'application/vnd.github.v3.raw' : 'application/vnd.github+json',
         'User-Agent': 'ImpactIQ-App-Update-Check',
         'X-GitHub-Api-Version': '2022-11-28',
       },
       signal: controller.signal,
     })
+    if (res.status === 404) return null
     if (!res.ok) {
       const body = await res.text().catch(() => '')
-      throw new Error(`GitHub returned ${res.status}${res.status === 401 || res.status === 403 ? ' (check the token)' : ''}${res.status === 404 ? ' (check owner/repo/branch)' : ''}: ${body.slice(0, 200)}`)
+      throw new Error(`GitHub returned ${res.status}${res.status === 401 || res.status === 403 ? ' (check the token)' : ''}: ${body.slice(0, 200)}`)
     }
     return await res.text()
   } finally {
     clearTimeout(timeout)
   }
+}
+
+// Versions of the release files on the pinned branch. Throws when the
+// repository itself can't be read, so a wrong owner/repo is reported; a branch
+// with no release folder yet is an empty list.
+async function fetchReleaseVersions(cfg: GithubUpdateConfig): Promise<string[]> {
+  const repo = await githubContentsGet(cfg, '', false)
+  if (repo === null) throw new Error('GitHub returned 404 (check owner/repo/branch)')
+  const listing = await githubContentsGet(cfg, CHANGELOG_DIR, false)
+  if (listing === null) return []
+  const parsed: unknown = JSON.parse(listing)
+  if (!Array.isArray(parsed)) return []
+  return parsed.flatMap((item: unknown) => {
+    if (typeof item !== 'object' || item === null) return []
+    const name = (item as { name?: unknown }).name
+    return typeof name === 'string' ? versionFromChangelogFile(name) ?? [] : []
+  })
+}
+
+// The notes for one release file. A file that can't be read or parsed still
+// counts as an update, just without highlights.
+async function fetchReleaseEntry(cfg: GithubUpdateConfig, version: string): Promise<ParsedChangelogEntry> {
+  try {
+    const source = await githubContentsGet(cfg, `${CHANGELOG_DIR}/${version}.ts`, true)
+    if (source !== null) {
+      const entry = parseChangelogEntrySource(source)
+      if (entry.version === version) return entry
+    }
+  } catch {
+    // fall through to an entry with no highlights
+  }
+  return { version, date: '', highlights: [] }
 }
 
 // Runs a live check against GitHub and persists the result. Called by the
@@ -138,15 +176,14 @@ export async function checkForUpdates(): Promise<UpdateCheckStatus> {
     return status
   }
   try {
-    const source = await fetchChangelogSource(cfg)
-    const entries = parseChangelogSource(source)
-    const latest = entries[0] ?? null
-    const newEntries = latest ? entriesNewerThan(entries, APP_VERSION) : []
+    const remote = await fetchReleaseVersions(cfg)
+    const missing = missingReleaseVersions(remote, shippedReleaseVersions())
+    const newEntries = await Promise.all(missing.slice(0, MAX_RELEASE_FILES_FETCHED).map((v) => fetchReleaseEntry(cfg, v)))
     const status: UpdateCheckStatus = {
       checkedAt,
       currentVersion: APP_VERSION,
-      latestVersion: latest?.version ?? null,
-      updateAvailable: newEntries.length > 0,
+      latestVersion: newestVersion(remote),
+      updateAvailable: missing.length > 0,
       newEntries,
       error: null,
     }

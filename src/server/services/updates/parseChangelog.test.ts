@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { compareVersions, entriesNewerThan, parseChangelogSource } from './parseChangelog.js'
-import { CHANGELOG } from '../../../shared/changelog.js'
+import { readdirSync } from 'node:fs'
+import { compareVersions, parseChangelogEntrySource, parseChangelogSource } from './parseChangelog.js'
+import { CHANGELOG, type ChangelogEntry } from '../../../shared/changelog.js'
+import { versionFromChangelogFile } from '../../../shared/changelogFiles.js'
 
 const FIXTURE = `// header comment
 export interface ChangelogEntry {
@@ -96,21 +98,35 @@ describe('compareVersions', () => {
   })
 })
 
-describe('entriesNewerThan', () => {
-  it('returns only entries strictly newer than the given version, by index when present', () => {
-    const entries = parseChangelogSource(FIXTURE)
-    const newer = entriesNewerThan(entries, '1.331.1')
-    expect(newer.map((e) => e.version)).toEqual(['1.332.0'])
+describe('parseChangelogEntrySource', () => {
+  it('reads one release file', () => {
+    const entry = parseChangelogEntrySource(`import type { ChangelogEntry } from '../changelog.js'
+
+const entry: ChangelogEntry = {
+  version: '1.556.0',
+  date: '2026-12-07',
+  highlights: [
+    { category: 'fix', text: 'It\\'s fixed' }, // trailing comment
+  ],
+}
+
+export default entry
+`)
+    expect(entry).toEqual({ version: '1.556.0', date: '2026-12-07', highlights: [{ category: 'fix', text: "It's fixed" }] })
   })
 
-  it('falls back to a real version compare when currentVersion is absent from the fetched history', () => {
-    const entries = parseChangelogSource(FIXTURE)
-    const newer = entriesNewerThan(entries, '1.310.0')
-    expect(newer.map((e) => e.version)).toEqual(['1.332.0', '1.331.1'])
+  it('throws when the file is not a release file', () => {
+    expect(() => parseChangelogEntrySource('export const X = 1')).toThrow()
+    expect(() => parseChangelogEntrySource('const entry: ChangelogEntry = { date: "2026-01-01" }')).toThrow()
   })
 
-  it('returns nothing when already on the latest version', () => {
-    const entries = parseChangelogSource(FIXTURE)
-    expect(entriesNewerThan(entries, '1.332.0')).toEqual([])
+  it('parses every real release file exactly as the app imports it', async () => {
+    const dir = new URL('../../../shared/changelog/', import.meta.url)
+    const names = readdirSync(dir).filter((n) => versionFromChangelogFile(n) !== null)
+    for (const name of names) {
+      const source = readFileSync(new URL(name, dir), 'utf8')
+      const mod = (await import(new URL(name, dir).href)) as { default: ChangelogEntry }
+      expect(parseChangelogEntrySource(source)).toEqual(mod.default)
+    }
   })
 })

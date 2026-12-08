@@ -283,15 +283,15 @@ understand about this feature before touching it.
 app can be deployed via Dokploy, a bare Azure VM, or a local Docker Compose
 stack, and nothing in this feature may assume any of them. Concretely: no
 Dokploy API calls, no CI/build-time `GIT_SHA` injection, no assumption about
-how a restart would even be triggered. The "current version" the app compares
-against is simply `APP_VERSION` (now `src/shared/appVersion.ts`, re-exported
-from `src/client/lib/version.ts` for existing call sites — moved so the
-*server* can import the identical constant, which it couldn't while it lived
-under `src/client/`). The "latest version" is read by fetching
-`src/shared/changelog.ts` off the pinned branch via the plain GitHub Contents
-API and parsing out `CHANGELOG[0].version` — leaning on the §20b MANDATORY
-convention that this array's first entry always matches `APP_VERSION` exactly
-at every release. No Docker/CI changes, no new infrastructure.
+how a restart would even be triggered. *(v1.559+)* Each release is its own file,
+`src/shared/changelog/<version>.ts`, and the app's version is the newest of them
+(`src/server/lib/appVersion.ts` lists the folder at startup). The check lists
+that folder on the pinned branch through the plain GitHub Contents API and
+reports every release file this build doesn't carry (`missingReleaseVersions()`
+in `src/shared/changelogFiles.ts`), so a release merged after a higher-numbered
+one is still reported. Each missing file is fetched and read with
+`parseChangelogEntrySource()`, never executed. No Docker/CI changes, no new
+infrastructure.
 
 **Trust boundary — tighter than every other App Admin surface, by deliberate
 product decision.** Any App Admin can VIEW: cached check status (last checked,

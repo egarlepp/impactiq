@@ -10,7 +10,7 @@ import { and, eq, gte, lte, desc, inArray, sql } from 'drizzle-orm'
 import { mcpRateCheck } from '../middleware/mcp-rate-limit.js'
 import { mcpGetRecord, mcpSearchAccounts, mcpSearchOpportunities } from '../services/crm/mcpTools.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
-import { APP_VERSION } from '../../shared/appVersion.js'
+import { APP_VERSION } from '../lib/appVersion.js'
 import { registerDemoTools } from './mcpDemos.js'
 
 // v1.145.0: ImpactIQ MCP server (read-only).

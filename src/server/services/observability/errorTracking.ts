@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler } from 'express'
 import type { ErrorEvent } from '@sentry/node'
-import { APP_VERSION } from '../../../shared/appVersion.js'
+import { APP_VERSION } from '../../lib/appVersion.js'
 
 // v1.414.0: optional error tracking. Off unless SENTRY_DSN is set, and the
 // SDK is only loaded when it is, so an install without it pays nothing.
