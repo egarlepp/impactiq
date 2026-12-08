@@ -1955,8 +1955,10 @@ Release-by-release history (with the reasoning and lessons for each change) live
 ### Known traps (read before changing related code)
 
 Lessons from the release history (`docs/history.md` has the full story for each):
-- **Migrations**: never edit an existing file; every new `.sql` needs its `_journal.json` entry or it silently never
-  runs. Migrations apply one file per transaction (`db/migrator.ts`), never through drizzle's own `migrate()`, so an
+- **Migrations** *(v1.560+)*: never edit an existing file. A migration is one new file, `drizzle/migrations/NNNN_name.sql`
+  (lower-case snake name), and nothing else: no `_journal.json` entry (the journal is frozen at `FROZEN_JOURNAL_LAST`;
+  delete any entry `db:generate` adds). Files apply in file-name order and are tracked by name
+  (`db/migrationFiles.ts`), so take the next free number and don't depend on another open PR's migration. Migrations apply one file per transaction (`db/migrator.ts`), never through drizzle's own `migrate()`, so an
   `ALTER TYPE ... ADD VALUE` is committed before later files use it. CI migrates an empty Postgres on every PR.
 - **Aggregates come back as strings.** The `postgres` driver returns `count(*)`/`sum()` (bigint/numeric) as strings,
   and `sql<number>` is only a type. Wrap in `Number(...)` before comparing. pglite returns numbers, so tests won't catch it.

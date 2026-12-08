@@ -674,7 +674,7 @@ ImpactIQ to a new install, or keep an offline copy.
   from `row_to_json(t)::text` and go back through `json_populate_recordset` **without
   ever being JSON.parse'd in Node**, so numerics wider than a JS double, arrays, jsonb,
   bytea and enums round-trip byte-for-byte with zero per-type code. The header carries
-  `APP_VERSION`, the schema version (newest migration tag + count from `_journal.json`)
+  `APP_VERSION`, the schema version (last migration file name + file count, `listMigrationTags()`)
   and `encryptionKeyCheck()` — an HMAC fingerprint of `TOKEN_ENCRYPTION_KEY`
   (`services/config/crypto.ts`), never the key itself.
 - **Export** streams straight to the response (`GET /export`, a plain browser navigation,

@@ -1,4 +1,4 @@
-import { readMigrationFiles } from 'drizzle-orm/migrator'
+import { legacyTagsByWhen, readMigrationFiles } from './migrationFiles.js'
 import type postgres from 'postgres'
 
 // v1.412.1: replaces drizzle-orm's postgres-js `migrate()`, which applies every
@@ -17,6 +17,13 @@ import type postgres from 'postgres'
 // other way round. Still all-or-nothing per file: a failing migration rolls
 // back alone and stops the run, leaving every earlier one committed.
 //
+// v1.560.0: applied migrations are tracked by file name (the `tag` column),
+// not by "every journal `when` up to the newest applied one", and files are
+// read from the folder rather than the journal (see migrationFiles.ts). A
+// migration merged after a later-numbered one now runs instead of being
+// skipped. Rows written before the `tag` column existed are named once from the
+// frozen journal by their created_at; new rows record the time they ran.
+//
 // A session-level advisory lock keeps two app processes booting at once from
 // applying the same migration twice. `client` must be a single-connection
 // pool (max: 1) so the lock, the reads and the transactions share a session.
@@ -27,8 +34,6 @@ export async function applyMigrations(
   client: ReturnType<typeof postgres>,
   migrationsFolder: string,
 ): Promise<{ applied: number }> {
-  const migrations = readMigrationFiles({ migrationsFolder })
-
   await client`SELECT pg_advisory_lock(${MIGRATIONS_LOCK_KEY})`
   try {
     await client.unsafe('CREATE SCHEMA IF NOT EXISTS "drizzle"')
@@ -39,23 +44,35 @@ export async function applyMigrations(
         created_at bigint
       )
     `)
-    const last = await client<{ created_at: string | number | null }[]>`
-      SELECT created_at FROM "drizzle"."__drizzle_migrations"
-      ORDER BY created_at DESC LIMIT 1
+    await client.unsafe('ALTER TABLE "drizzle"."__drizzle_migrations" ADD COLUMN IF NOT EXISTS tag text')
+
+    const rows = await client<{ id: number; created_at: string | number | null; tag: string | null }[]>`
+      SELECT id, created_at, tag FROM "drizzle"."__drizzle_migrations"
     `
-    // bigint comes back as a string from postgres.js — compare as a number.
-    const lastMillis = last[0]?.created_at != null ? Number(last[0].created_at) : null
+    const legacy = legacyTagsByWhen(migrationsFolder)
+    const done = new Set<string>()
+    for (const row of rows) {
+      if (row.tag) {
+        done.add(row.tag)
+        continue
+      }
+      // bigint comes back as a string from postgres.js — compare as a number.
+      const tag = row.created_at != null ? legacy.get(Number(row.created_at)) : undefined
+      if (!tag) continue
+      await client`UPDATE "drizzle"."__drizzle_migrations" SET tag = ${tag} WHERE id = ${row.id}`
+      done.add(tag)
+    }
 
     let applied = 0
-    for (const migration of migrations) {
-      if (lastMillis !== null && lastMillis >= migration.folderMillis) continue
+    for (const migration of readMigrationFiles(migrationsFolder)) {
+      if (done.has(migration.tag)) continue
       await client.begin(async (tx) => {
-        for (const stmt of migration.sql) {
+        for (const stmt of migration.statements) {
           if (stmt.trim()) await tx.unsafe(stmt)
         }
         await tx`
-          INSERT INTO "drizzle"."__drizzle_migrations" ("hash", "created_at")
-          VALUES (${migration.hash}, ${migration.folderMillis})
+          INSERT INTO "drizzle"."__drizzle_migrations" ("hash", "created_at", "tag")
+          VALUES (${migration.hash}, ${Date.now()}, ${migration.tag})
         `
       })
       applied++

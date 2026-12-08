@@ -33,7 +33,7 @@ CI runs the same checks and migrates an empty Postgres on every pull request.
 
 - **Every user-facing string goes through `t()`**, and all seven locale files (`en`, `de`, `fr`, `es`, `ja`, `pt`, `it`) get the key in the same pull request, translated, not copied from English. Locale files use CRLF line endings.
 - **Every protected route checks roles server-side** and scopes its query to teams the caller can see.
-- **Never edit an existing migration.** Add a new `.sql` file and its `_journal.json` entry.
+- **Never edit an existing migration.** Add a new `NNNN_name.sql` file only; don't touch `meta/_journal.json` (frozen since v1.560).
 - **No secrets, tokens or customer data** in code, tests, fixtures or logs. Use Acme-style placeholders; never name a real customer or employer.
 - **Light and dark mode** for every new surface (`dark:` classes alongside the light ones).
 - **Version bumps** update `package.json`, `src/shared/appVersion.ts`, `src/shared/changelog.ts` (with a category) and `docs/history.md` together.

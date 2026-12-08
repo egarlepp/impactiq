@@ -20,8 +20,8 @@
 // still executing. The migrations-folder walk is duplicated here instead;
 // it's a few lines with no other dependencies.
 //
-// Migrations are applied by hand (reading meta/_journal.json + each .sql
-// file, in the same order the real migrator uses) rather than via
+// Migrations are applied by hand (each .sql file, in file-name order via
+// migrationFiles.ts, the same order the real migrator uses) rather than via
 // drizzle-orm/pglite/migrator's migrate() — that helper executes each
 // migration statement through pglite's extended/prepared-statement protocol,
 // which (like real Postgres) rejects a single prepared statement containing
@@ -38,13 +38,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as schema from '../../../drizzle/schema.js'
+import { readMigrationFiles } from './migrationFiles.js'
 
 export type TestDb = ReturnType<typeof drizzle<typeof schema>>
-
-interface JournalEntry {
-  idx: number
-  tag: string
-}
 
 // Same walk-up-from-this-file's-own-location approach as
 // db/index.ts's findMigrationsFolder(), duplicated rather than imported —
@@ -62,14 +58,8 @@ function findMigrationsFolder(): string {
 }
 
 async function applyMigrations(pg: PGlite): Promise<void> {
-  const migrationsFolder = findMigrationsFolder()
-  const journalPath = path.join(migrationsFolder, 'meta', '_journal.json')
-  const journal = JSON.parse(fs.readFileSync(journalPath, 'utf8')) as { entries: JournalEntry[] }
-  const entries = [...journal.entries].sort((a, b) => a.idx - b.idx)
-  for (const entry of entries) {
-    const sqlPath = path.join(migrationsFolder, `${entry.tag}.sql`)
-    const sqlText = fs.readFileSync(sqlPath, 'utf8')
-    await pg.exec(sqlText)
+  for (const migration of readMigrationFiles(findMigrationsFolder())) {
+    await pg.exec(migration.sql)
   }
 }
 
