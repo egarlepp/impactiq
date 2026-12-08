@@ -13,7 +13,7 @@ import {
   type DemoFollowUp, type DemoOutcomeKey,
 } from '../../../shared/demoReview.js'
 import { demoNeedsReview } from '../../../shared/demoBoard.js'
-import { DEMO_AUTO_END_PAUSE_HOURS } from '../../../shared/demoRun.js'
+import { DEMO_AUTO_END_OVERRUN_HOURS, DEMO_AUTO_END_PAUSE_HOURS } from '../../../shared/demoRun.js'
 import { CARD, ERROR_BOX, MUTED_PILL, OK_PILL, REVIEW_PILL, formatDemoDay, formatDemoTime } from './demoUi.js'
 import { BODY, LABEL, SECTION_TITLE } from './DemoTabs.js'
 import { DemoRunSummary } from './DemoRunSummary.js'
@@ -108,7 +108,9 @@ function ReviewForm({ demo, onSaved }: { demo: DemoDetail; onSaved: (saved: Demo
     <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void save() }}>
       {demoNeedsReview(demo) && (
         <div className="flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
-          <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(demo.runEndedAt ? (demo.runAutoEnded ? 'demos.review.run_auto_ended_banner' : 'demos.review.run_ended_banner') : 'demos.review.needs_review_banner', { hours: DEMO_AUTO_END_PAUSE_HOURS })}</span>
+          <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0" /><span>{demo.runEndedAt && demo.runAutoEnded && demo.runAutoEndReason === 'overran'
+            ? t('demos.review.run_auto_ended_overran_banner', { hours: DEMO_AUTO_END_OVERRUN_HOURS })
+            : t(demo.runEndedAt ? (demo.runAutoEnded ? 'demos.review.run_auto_ended_banner' : 'demos.review.run_ended_banner') : 'demos.review.needs_review_banner', { hours: DEMO_AUTO_END_PAUSE_HOURS })}</span>
         </div>
       )}
       <section className={CARD}>

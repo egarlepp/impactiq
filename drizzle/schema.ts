@@ -2213,6 +2213,10 @@ export const demos = pgTable('demos', {
   runPauseCount: integer('run_pause_count').notNull().default(0),
   // v1.558.0: the run was ended by the demo_run_auto_end job after the pause limit, not by the presenter.
   runAutoEnded: boolean('run_auto_ended').notNull().default(false),
+  // v1.565.0: which limit ended it ('paused' after 6 hours paused, 'overran' 2 hours past the meeting's scheduled end),
+  // and the seconds counted as presented: at most the meeting's length. Both null when the presenter ended the run.
+  runAutoEndReason: text('run_auto_end_reason').$type<'paused' | 'overran'>(),
+  runPresentedSeconds: integer('run_presented_seconds'),
   runState: jsonb('run_state').$type<Record<string, unknown>>().notNull().default({}),
   // The wrap-up into the linked activity (v1.507.0, src/shared/demoWrapup.ts):
   // when it was last added and the text that went into the activity's notes.

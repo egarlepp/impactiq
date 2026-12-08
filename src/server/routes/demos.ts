@@ -22,6 +22,7 @@ import {
   cleanFollowUps, DEMO_FOLLOW_UP_TEXT_MAX, DEMO_FOLLOW_UPS_MAX, DEMO_NEXT_STEP_MAX, DEMO_OUTCOME_KEYS, DEMO_OUTCOME_SUMMARY_MAX, isDemoOutcomeKey,
 } from '../../shared/demoReview.js'
 import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
+import { cleanAutoEndReason } from '../../shared/demoRun.js'
 import {
   cleanCustomerPeople, cleanInternalPeople, DEMO_CUSTOMER_PEOPLE_MAX, DEMO_INTERNAL_PEOPLE_MAX, DEMO_PERSON_NAME_MAX, DEMO_PERSON_ROLE_MAX,
 } from '../../shared/demoPeople.js'
@@ -360,6 +361,8 @@ export async function summarize(rows: DemoRow[], callerId: string): Promise<Demo
     runPausedAt: r.runPausedAt ? r.runPausedAt.toISOString() : null,
     runPausedSeconds: r.runPausedSeconds,
     runAutoEnded: r.runAutoEnded,
+    runAutoEndReason: cleanAutoEndReason(r.runAutoEndReason),
+    runPresentedSeconds: r.runEndedAt ? r.runPresentedSeconds : null,
     wrappedUpAt: r.wrapupAt ? r.wrapupAt.toISOString() : null,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),

@@ -11,7 +11,7 @@ import { rateLimit } from '../middleware/rate-limit.js'
 import { emitDemoEvent } from '../services/webhooks/events.js'
 import { DOC_SEARCH_QUERY_MAX } from '../../shared/docSources.js'
 import {
-  cleanRunState, DEMO_RUN_ASK_QUESTION_MAX, DEMO_RUN_DOC_HITS, DEMO_RUN_ID_MAX, DEMO_RUN_KEYS_MAX, DEMO_RUN_STEP_NOTE_MAX, DEMO_RUN_STEP_SECONDS_MAX,
+  cleanAutoEndReason, cleanRunState, DEMO_DEFAULT_MEETING_MINUTES, DEMO_RUN_ASK_QUESTION_MAX, DEMO_RUN_DOC_HITS, DEMO_RUN_ID_MAX, DEMO_RUN_KEYS_MAX, DEMO_RUN_STEP_NOTE_MAX, DEMO_RUN_STEP_SECONDS_MAX,
   type DemoRun, type DemoRunRescue, type DemoRunState, type DemoRunView,
 } from '../../shared/demoRun.js'
 
@@ -64,6 +64,9 @@ function runOf(row: DemoRow, callerId: string): DemoRun | null {
     pausedSeconds: row.runPausedSeconds,
     pauseCount: row.runPauseCount,
     autoEnded: row.runAutoEnded,
+    autoEndReason: cleanAutoEndReason(row.runAutoEndReason),
+    presentedSeconds: row.runEndedAt ? row.runPresentedSeconds : null,
+    meetingMinutes: row.meetingMinutes ?? DEMO_DEFAULT_MEETING_MINUTES,
     state: row.userId === callerId ? state : { ...state, stepNotes: {} },
   }
 }
@@ -146,7 +149,7 @@ demoRunRouter.post('/start', async (req, res) => {
   if (row.status !== 'planned' || row.runEndedAt) { res.status(409).json(closed); return }
   const now = new Date()
   const [updated] = await db.update(demos).set({
-    status: 'in_progress', runStartedAt: now, runEndedAt: null, runPausedAt: null, runPausedSeconds: 0, runPauseCount: 0, runAutoEnded: false, runState: {}, updatedAt: now,
+    status: 'in_progress', runStartedAt: now, runEndedAt: null, runPausedAt: null, runPausedSeconds: 0, runPauseCount: 0, runAutoEnded: false, runAutoEndReason: null, runPresentedSeconds: null, runState: {}, updatedAt: now,
   }).where(eq(demos.id, row.id)).returning()
   await emitDemoEvent('demo.started', row.id)
   send(res, updated!, req.user!.id)
@@ -226,7 +229,7 @@ demoRunRouter.post('/reset', async (req, res) => {
   if (!row) return
   if (row.outcome || row.status === 'completed' || row.status === 'abandoned') { res.status(409).json(closed); return }
   const [updated] = await db.update(demos).set({
-    status: 'planned', runStartedAt: null, runEndedAt: null, runPausedAt: null, runPausedSeconds: 0, runPauseCount: 0, runAutoEnded: false, runState: {}, updatedAt: new Date(),
+    status: 'planned', runStartedAt: null, runEndedAt: null, runPausedAt: null, runPausedSeconds: 0, runPauseCount: 0, runAutoEnded: false, runAutoEndReason: null, runPresentedSeconds: null, runState: {}, updatedAt: new Date(),
   }).where(eq(demos.id, row.id)).returning()
   send(res, updated!, req.user!.id)
 })
