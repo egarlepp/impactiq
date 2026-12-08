@@ -29,7 +29,7 @@ function preferTsSource(): Plugin {
 export default defineConfig({
   plugins: [preferTsSource()],
   test: {
-    include: ['src/shared/**/*.test.ts', 'src/server/**/*.test.ts'],
+    include: ['src/shared/**/*.test.ts', 'src/server/**/*.test.ts', 'src/client/lib/**/*.test.ts'],
     hookTimeout: 30_000,
     testTimeout: 30_000,
   },
