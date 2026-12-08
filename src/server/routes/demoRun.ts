@@ -7,6 +7,7 @@ import { demoProducts, demoRescueAnswerProducts, demoRescueAnswers, demos } from
 import { canSeeDemo, demosAccess } from '../services/demos/access.js'
 import { docsAvailable, searchDocs } from '../services/docSources/search.js'
 import { askRescue, canAskRescue } from '../services/demos/rescueAsk.js'
+import { useCaseScripts } from '../services/playbooks/useCases.js'
 import { rateLimit } from '../middleware/rate-limit.js'
 import { emitDemoEvent } from '../services/webhooks/events.js'
 import { DOC_SEARCH_QUERY_MAX } from '../../shared/docSources.js'
@@ -104,10 +105,10 @@ demoRunRouter.get('/', async (req, res) => {
   const row = await loadDemo(req, res, false)
   if (!row) return
   const productIds = await productIdsOf(row.id)
-  const [rescue, docs] = await Promise.all([rescueFor(productIds), docsAvailable(productIds)])
+  const [rescue, docs, scripts] = await Promise.all([rescueFor(productIds), docsAvailable(productIds), useCaseScripts(productIds)])
   // Ask AI is offered only where it can run and has something to read.
   const ask = (docs || rescue.length > 0) && await canAskRescue(req.user!.id, row)
-  const data: DemoRunView = { run: runOf(row, req.user!.id), rescue, docs, ask }
+  const data: DemoRunView = { run: runOf(row, req.user!.id), rescue, docs, ask, scripts }
   res.json({ data, error: null, meta: {} })
 })
 

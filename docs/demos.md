@@ -128,8 +128,10 @@ the `playbooks` page key instead of App Admin. Every route uses `requireDemosEna
   case that still has steps is not deleted. Use cases follow the approval rule; the Demo Library lists the approved
   ones first for each product. Since v1.567.0 every list of a demo's steps (the Overview plan, the run sheet, the
   Run Timeline on Plan a Demo, the presenter view) shows them under their use case and its goal
-  (`groupStepsByUseCase()`, `UseCaseGroupHead`); the steps and their order are unchanged. Picking use cases for one
-  demo is the Deliver The Demo work, not started.
+  (`groupStepsByUseCase()`, `UseCaseGroupHead`); the steps and their order are unchanged. Since v1.568.0 the presenter
+  view's step card also shows what the step's use case picked to say (`DemoRunView.scripts`, `useCaseScripts()`): Value,
+  Story and Ask folds, closed by default, on a dark stage in the theme color. Picking use cases for one demo is the
+  Deliver The Demo work, not started.
 - **Routes** (`routes/playbooks/demoDiscovery.ts`, `routes/playbooks/demoObjections.ts`): the same six as Demo Steps under
   `/api/playbooks/demo-discovery-questions` and `/api/playbooks/demo-objections`. Audited `demo_discovery.*` and
   `demo_objection.*` (deletes are destructive). At most 100 of each per product (`errors.demos.content_limit`).

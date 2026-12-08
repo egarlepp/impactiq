@@ -236,3 +236,50 @@ describe('Rescue Me from the documentation', () => {
     expect((await docs(ids.rep, '   ')).status).toBe(400)
   })
 })
+
+describe('the script on a step (v1.568.0)', () => {
+  it('sends what each approved use case of the demo\'s products picked, approved and on offer only, in its order', async () => {
+    const view = () => call<DemoRunView>(ids.rep, 'GET', `/${ids.demo}/run`)
+    expect((await view()).json.data.scripts).toEqual([])
+
+    const [shown] = await testDb.insert(schema.demoUseCases).values({ productId: ids.vault, position: 0, title: 'Restore in minutes' }).returning()
+    const [waiting] = await testDb.insert(schema.demoUseCases).values({ productId: ids.vault, position: 1, title: 'Not approved', approvedAt: null }).returning()
+    const [elsewhere] = await testDb.insert(schema.demoUseCases).values({ productId: ids.other, position: 0, title: 'Another product' }).returning()
+    const [bare] = await testDb.insert(schema.demoUseCases).values({ productId: ids.vault, position: 2, title: 'Picked nothing' }).returning()
+    const [tech] = await testDb.insert(schema.demoValueStatements).values({ statement: 'Restores run from any snapshot', kind: 'technology' }).returning()
+    const [biz] = await testDb.insert(schema.demoValueStatements).values({ statement: 'Nobody waits a day for a file', kind: 'business' }).returning()
+    const [pending] = await testDb.insert(schema.demoValueStatements).values({ statement: 'Not approved yet', approvedAt: null }).returning()
+    const [otherOnly] = await testDb.insert(schema.demoValueStatements).values({ statement: 'For another product', allProducts: false }).returning()
+    await testDb.insert(schema.demoValueStatementProducts).values({ valueId: otherOnly!.id, productId: ids.other })
+    const [story] = await testDb.insert(schema.demoStories).values({ title: 'A regional bank', situation: 'Restores took a day', result: 'Now ten minutes' }).returning()
+    const [question] = await testDb.insert(schema.demoOpenQuestions).values({ question: 'What would make this a clear win?' }).returning()
+    const link = (useCaseId: string, position: number, pick: { valueId?: string; storyId?: string; questionId?: string }) =>
+      testDb.insert(schema.demoUseCaseLinks).values({ useCaseId, position, ...pick })
+    await link(shown!.id, 0, { valueId: tech!.id })
+    await link(shown!.id, 1, { valueId: pending!.id })
+    await link(shown!.id, 2, { valueId: biz!.id })
+    await link(shown!.id, 3, { valueId: otherOnly!.id })
+    await link(shown!.id, 4, { storyId: story!.id })
+    await link(shown!.id, 5, { questionId: question!.id })
+    await link(waiting!.id, 0, { valueId: biz!.id })
+    await link(elsewhere!.id, 0, { valueId: biz!.id })
+
+    try {
+      const res = await view()
+      expect(res.json.data.scripts).toEqual([{
+        useCaseId: shown!.id,
+        values: [{ id: tech!.id, statement: 'Restores run from any snapshot', kind: 'technology' }, { id: biz!.id, statement: 'Nobody waits a day for a file', kind: 'business' }],
+        stories: [{ id: story!.id, title: 'A regional bank', customerProfile: '', situation: 'Restores took a day', approach: '', result: 'Now ten minutes' }],
+        questions: [{ id: question!.id, question: 'What would make this a clear win?' }],
+      }])
+      // A teammate who can read the demo reads the same script; an outsider reads nothing.
+      expect((await call<DemoRunView>(ids.peer, 'GET', `/${ids.demo}/run`)).json.data.scripts).toHaveLength(1)
+      expect((await call(ids.outsider, 'GET', `/${ids.demo}/run`)).status).not.toBe(200)
+    } finally {
+      for (const u of [shown, waiting, elsewhere, bare]) await testDb.delete(schema.demoUseCases).where(eq(schema.demoUseCases.id, u!.id))
+      for (const v of [tech, biz, pending, otherOnly]) await testDb.delete(schema.demoValueStatements).where(eq(schema.demoValueStatements.id, v!.id))
+      await testDb.delete(schema.demoStories).where(eq(schema.demoStories.id, story!.id))
+      await testDb.delete(schema.demoOpenQuestions).where(eq(schema.demoOpenQuestions.id, question!.id))
+    }
+  })
+})

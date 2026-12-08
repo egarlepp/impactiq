@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  AlertCircle, AlertTriangle, AppWindow, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, Clock, ExternalLink, Eye, EyeOff, Flag, Goal, HelpCircle, Info, Keyboard, LibraryBig, LifeBuoy, Lightbulb,
-  ListChecks, Maximize2, MessageCircleQuestion, Pause, PictureInPicture2, Play, Presentation, Search, ShieldQuestion, SkipForward, Sparkles, StickyNote, Swords, Target,
+  AlertCircle, AlertTriangle, AppWindow, ArrowLeft, ArrowRight, BookOpen, BookOpenText, Check, CheckCircle2, ChevronDown, Clock, ExternalLink, Eye, EyeOff, Flag, Gem, HelpCircle, Info, Keyboard, LibraryBig, LifeBuoy, Lightbulb,
+  ListChecks, Maximize2, MessageCircleQuestion, MessagesSquare, Pause, PictureInPicture2, Play, Presentation, Search, ShieldQuestion, SkipForward, Sparkles, StickyNote, Swords, Target,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { isRunPopOut, runPopOutUrl, runWindowAlive, runWindowName, RUN_WINDOW_BEAT_MS } from '../../lib/demoRunWindow.js'
@@ -18,7 +18,8 @@ import { Spinner } from '../ui/spinner.js'
 import { Textarea } from '../ui/textarea.js'
 import { OpenQuestionGroups } from './DemoRunSheet.js'
 import { groupOpenQuestions, rescueScore, type DiscoveryImpactType } from '../../../shared/demoContent.js'
-import { groupStepsByUseCase, hasNamedGroup } from '../../../shared/demoUseCases.js'
+import { STORY_FIELDS } from '../../../shared/demoScriptLibrary.js'
+import { groupStepsByUseCase, hasNamedGroup, scriptHasContent, type DemoUseCaseScript } from '../../../shared/demoUseCases.js'
 import { UseCaseGroupHead } from './UseCaseGroupHead.js'
 import type { DemoDetail } from '../../../shared/demoRecord.js'
 import type { DemoStep } from '../../../shared/demoSteps.js'
@@ -30,6 +31,7 @@ import {
 import { CARD, ERROR_BOX, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL } from './demoUi.js'
 import { DemoStartFacts } from './DemoStartFacts.js'
 import { DocHitCard } from './DocHits.js'
+import { THEME_FILL, THEME_SOFT } from './plan/planUi.js'
 import { useFloatingWindow, useRunAutosave, useRunChannel, useStepClock, type RunSaveState } from './useDemoRun.js'
 
 // The presenter view (docs/demos.md, phase 4): the owner starts the demo and
@@ -42,6 +44,11 @@ import { useFloatingWindow, useRunAutosave, useRunChannel, useStepClock, type Ru
 // small floating window over the screen being shared (one monitor); see
 // lib/demoRunWindow.ts. Only one window presents a demo at a time: while its
 // own window is open, the page that opened it steps aside.
+//
+// v1.568.0, delivery mode: while a demo runs the view sits on a dark stage in
+// the theme color, so it never reads as one more page of the app, and the step
+// card carries the script of the step's use case (value statements, stories,
+// questions to ask) as folds that start closed.
 
 const LABEL = 'text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'
 const PACE: Record<RunPace, string> = {
@@ -59,6 +66,22 @@ const IMPACT: Record<DiscoveryImpactType, { icon: typeof Info; className: string
   warn: { icon: AlertTriangle, className: 'text-amber-600 dark:text-amber-400' },
   info: { icon: Info, className: 'text-sky-600 dark:text-sky-400' },
 }
+// The stage: the theme color mixed into near-black, the same in light and dark mode but for the mix.
+const STAGE_BG = 'bg-[color-mix(in_srgb,var(--color-primary-light,#2563eb)_22%,#0b1220)] dark:bg-[color-mix(in_srgb,var(--color-primary-dark,#3b82f6)_14%,#030712)]'
+const STAGE_PACE: Record<RunPace, string> = { ok: 'text-white', close: 'text-amber-300', over: 'text-red-300' }
+const STAGE_GHOST = 'text-white/85 hover:bg-white/10 hover:text-white dark:text-white/85 dark:hover:bg-white/10 dark:hover:text-white'
+const STAGE_OUTLINE = 'border-white/30 text-white hover:bg-white/10 dark:border-white/30 dark:text-white dark:hover:bg-white/10 dark:hover:text-white'
+
+type ScriptPart = 'value' | 'story' | 'ask'
+const SCRIPT_TONE: Record<ScriptPart, { box: string; head: string; sub: string }> = {
+  value: { box: 'border-sky-200 bg-sky-50/60 dark:border-sky-800 dark:bg-sky-950/30', head: 'text-sky-900 dark:text-sky-100', sub: 'text-sky-700 dark:text-sky-300' },
+  story: { box: 'border-violet-200 bg-violet-50/60 dark:border-violet-800 dark:bg-violet-950/30', head: 'text-violet-900 dark:text-violet-100', sub: 'text-violet-700 dark:text-violet-300' },
+  ask: { box: 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/30', head: 'text-emerald-900 dark:text-emerald-100', sub: 'text-emerald-700 dark:text-emerald-300' },
+}
+const VALUE_KIND_PILL = {
+  business: 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200',
+  technology: 'bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-200',
+} as const
 const KBD = 'inline-flex min-w-6 items-center justify-center rounded border border-gray-300 bg-gray-50 px-1.5 py-0.5 font-mono text-[11px] text-gray-700 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200'
 
 type ToolTab = 'rescue' | 'objections' | 'competitors' | 'discovery'
@@ -245,14 +268,14 @@ export function DemoRunner({ demoId }: { demoId: string }) {
     )
   }
   if (demo.plan.steps.length === 0) return <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.run.no_steps')}</span></div>
-  return <Running key={`${demo.id}:${reload}`} demo={demo} initial={view.run} rescue={view.rescue} docs={view.docs} ask={view.ask} ownWindow={ownWindow} openOwnWindow={openOwnWindow} />
+  return <Running key={`${demo.id}:${reload}`} demo={demo} initial={view.run} rescue={view.rescue} docs={view.docs} ask={view.ask} scripts={view.scripts ?? []} ownWindow={ownWindow} openOwnWindow={openOwnWindow} />
 }
 
 function SaveIndicator({ state }: { state: RunSaveState }) {
   const { t } = useTranslation()
   if (state === 'idle') return null
   return (
-    <span role="status" className={cn('text-xs', state === 'error' ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400')}>
+    <span role="status" className={cn('text-xs', state === 'error' ? 'text-red-300' : 'text-white/60')}>
       {t(state === 'saving' ? 'demos.run.saving' : state === 'saved' ? 'demos.run.saved' : 'demos.run.save_failed')}
     </span>
   )
@@ -308,6 +331,82 @@ function StepBody({ step }: { step: DemoStep }) {
         </div>
       )}
     </div>
+  )
+}
+
+/** One fold of the script on the step card: closed it is a single line saying what is inside. */
+function ScriptFold({ part, icon: Icon, title, summary, open, onToggle, children }: {
+  part: ScriptPart
+  icon: ComponentType<{ className?: string }>
+  title: string
+  summary: string
+  open: boolean
+  onToggle: () => void
+  children: React.ReactNode
+}) {
+  const tone = SCRIPT_TONE[part]
+  return (
+    <div className={cn('rounded-lg border px-3 py-2', tone.box)}>
+      <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-center justify-between gap-2 text-left">
+        <span className={cn('flex min-w-0 items-center gap-2 text-sm font-semibold', tone.head)}>
+          <Icon className="h-4 w-4 shrink-0" />{title}
+          <span className={cn('min-w-0 truncate font-normal', tone.sub)}>{summary}</span>
+        </span>
+        <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform', tone.sub, open && 'rotate-180')} />
+      </button>
+      {open && <div className="mt-2">{children}</div>}
+    </div>
+  )
+}
+
+/** What the step's use case picked to say (v1.568.0): value statements, stories and questions to ask. */
+function StepScript({ script, open, onToggle }: { script: DemoUseCaseScript; open: Record<ScriptPart, boolean>; onToggle: (part: ScriptPart) => void }) {
+  const { t } = useTranslation()
+  const body = 'text-sm text-gray-700 dark:text-gray-300'
+  return (
+    <section aria-label={t('demos.run.script_label')} className="mt-4 flex flex-col gap-2">
+      {script.values.length > 0 && (
+        <ScriptFold part="value" icon={Gem} title={t('demos.use_case.value')} summary={String(script.values.length)} open={open.value} onToggle={() => onToggle('value')}>
+          <ul className="flex flex-col gap-1.5">
+            {script.values.map((v) => (
+              <li key={v.id} className={cn(body, 'flex items-start gap-1.5')}>
+                <span className={cn('mt-0.5 shrink-0 rounded px-1.5 text-[11px] font-semibold', VALUE_KIND_PILL[v.kind])}>{t(`demos.value_kind.${v.kind}`)}</span>
+                <span className="min-w-0 break-words">{v.statement}</span>
+              </li>
+            ))}
+          </ul>
+        </ScriptFold>
+      )}
+      {script.stories.length > 0 && (
+        <ScriptFold
+          part="story" icon={BookOpenText} title={t('demos.use_case.story')} open={open.story} onToggle={() => onToggle('story')}
+          summary={script.stories.length > 1 ? `${script.stories[0]!.title} +${script.stories.length - 1}` : script.stories[0]!.title}
+        >
+          <div className="flex flex-col gap-3">
+            {script.stories.map((story) => (
+              <article key={story.id}>
+                <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100">{story.title}</h4>
+                <dl className="mt-1 grid grid-cols-1 gap-x-4 gap-y-1.5 md:grid-cols-3">
+                  {STORY_FIELDS.filter((f) => story[f].trim() !== '').map((f) => (
+                    <div key={f} className={cn(f === 'customerProfile' && 'md:col-span-3')}>
+                      <dt className="text-xs font-semibold text-gray-900 dark:text-gray-100">{t(`demos.story.${f}`)}</dt>
+                      <dd className={cn(body, 'whitespace-pre-wrap break-words')}>{story[f]}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </article>
+            ))}
+          </div>
+        </ScriptFold>
+      )}
+      {script.questions.length > 0 && (
+        <ScriptFold part="ask" icon={MessagesSquare} title={t('demos.run.script_ask')} summary={String(script.questions.length)} open={open.ask} onToggle={() => onToggle('ask')}>
+          <ul className="flex flex-col gap-1">
+            {script.questions.map((q) => <li key={q.id} className="break-words text-sm italic text-gray-800 dark:text-gray-200">{q.question}</li>)}
+          </ul>
+        </ScriptFold>
+      )}
+    </section>
   )
 }
 
@@ -520,7 +619,7 @@ function MiniRunner({ title, step, index, total, nextTitle, elapsed, targetMinut
   )
 }
 
-function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }: {
+function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwnWindow }: {
   demo: DemoDetail
   initial: DemoRun
   rescue: DemoRunRescue[]
@@ -528,6 +627,8 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
   docs: boolean
   /** The presenter can ask the AI Assistant in Rescue Me. */
   ask: boolean
+  /** What each use case picked to say, shown on the step card. */
+  scripts: DemoUseCaseScript[]
   /** This is the presenter view's own window (no sidebar or header around it). */
   ownWindow: boolean
   /** Opens that window once `saveFirst` has finished; false when the browser blocked it. */
@@ -552,6 +653,9 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
   const [tab, setTab] = useState<ToolTab>('rescue')
   const [openId, setOpenId] = useState<string | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
+  // The script folds and the notes start closed and keep their state from step to step.
+  const [scriptOpen, setScriptOpen] = useState<Record<ScriptPart, boolean>>({ value: false, story: false, ask: false })
+  const [notesOpen, setNotesOpen] = useState(false)
   // The privacy key: the presenter view (and the floating window) is covered until it is pressed again.
   const [hidden, setHiddenState] = useState(() => readHidden(demo.id))
   const setHidden = useCallback((next: boolean) => {
@@ -678,7 +782,7 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
     if (!mini) {
       if (k === '?') { setHelpOpen(true); return }
       if (k === '/') { e.preventDefault(); setTab('rescue'); window.requestAnimationFrame(() => rescueInput.current?.focus()); return }
-      if (k === 'n') { e.preventDefault(); notesRef.current?.focus(); return }
+      if (k === 'n') { e.preventDefault(); setNotesOpen(true); window.requestAnimationFrame(() => notesRef.current?.focus()); return }
     }
     if (paused) return
     if (k === 'ArrowRight' || k === 'j') goTo(index + 1)
@@ -710,48 +814,54 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
   const isLast = index === steps.length - 1
   const doneCount = steps.filter((s, i) => i < index && !skipped.includes(s.id) && clock.secondsOn(s.id) > 0).length
   const closing = isLast ? demo.closingQuestions : []
+  const useCase = stepUseCase(step.useCaseId)
+  const script = scripts.find((sc) => sc.useCaseId === step.useCaseId && scriptHasContent(sc)) ?? null
+  const leftSeconds = targetMinutes * 60 - elapsed
+  const note = (notes[step.id] ?? '').trim()
   const empty = (key: string) => <p className="text-sm text-gray-500 dark:text-gray-400">{t(key)}</p>
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* The clock and End stay in reach while the step scrolls under them. */}
-      <div className="sticky top-0 z-10 -mx-1 flex flex-col gap-2 bg-gray-100 px-1 pb-1 dark:bg-gray-900">
-      <div className={cn(CARD, 'flex flex-wrap items-center justify-between gap-3 py-2.5')}>
-        <div className="flex min-w-0 items-center gap-2">
-          <Presentation className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" />
+    <div className={cn('flex flex-col gap-3 rounded-xl p-3 sm:p-4', STAGE_BG)}>
+      {/* The clock and End stay in reach while the step scrolls under them. The negative top is the page's own padding (pages/Demos.tsx), so no strip of the step shows above the bar. */}
+      <div className={cn('sticky -top-4 z-10 md:-top-6 -mx-3 -mt-3 flex flex-col gap-2 rounded-t-xl px-3 pb-1 pt-3 sm:-mx-4 sm:-mt-4 sm:px-4 sm:pt-4', STAGE_BG)}>
+      <div className="flex flex-wrap items-center justify-between gap-3 text-white">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-lg', THEME_FILL)}><Presentation className="h-5 w-5" /></span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{demo.title}</p>
-            <p className="truncate text-xs text-gray-500 dark:text-gray-400">{demo.products.map((p) => p.name).join(' · ')}</p>
+            <p className="truncate font-semibold">{demo.title}</p>
+            <p className="truncate text-xs text-white/70">{[...demo.products.map((p) => p.name), t('demos.run.delivery_mode')].join(' · ')}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SaveIndicator state={saveState} />
-          <span className={cn('font-mono text-lg font-semibold tabular-nums', paused ? PACE.close : PACE[runPace(elapsed, targetMinutes)])} title={t('demos.run.elapsed_hint')}>
+          <span className={cn('font-mono text-2xl font-semibold tabular-nums', paused ? STAGE_PACE.close : STAGE_PACE[runPace(elapsed, targetMinutes)])} title={t('demos.run.elapsed_hint')}>
             {formatRunClock(elapsed)}
-            <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">/ {t('demos.minutes', { count: targetMinutes })}</span>
+            <span className="ml-1 font-sans text-xs font-normal text-white/60">
+              / {t('demos.minutes', { count: targetMinutes })} · {leftSeconds >= 0 ? t('demos.run.time_left', { time: formatRunClock(leftSeconds) }) : t('demos.run.time_over', { time: formatRunClock(-leftSeconds) })}
+            </span>
           </span>
-          <Button size="sm" variant={paused ? 'default' : 'outline'} disabled={busy} onClick={() => void togglePause()} title={t(paused ? 'demos.run.resume_hint' : 'demos.run.pause_hint')}>
+          <Button size="sm" variant={paused ? 'default' : 'outline'} className={paused ? undefined : STAGE_OUTLINE} disabled={busy} onClick={() => void togglePause()} title={t(paused ? 'demos.run.resume_hint' : 'demos.run.pause_hint')}>
             {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}{t(paused ? 'demos.run.resume' : 'demos.run.pause')}
           </Button>
-          {!ownWindow && <Button size="sm" variant="ghost" onClick={popOut} title={t('demos.run.own_window_hint')} aria-label={t('demos.run.own_window')}><AppWindow className="h-4 w-4" /></Button>}
+          {!ownWindow && <Button size="sm" variant="ghost" className={STAGE_GHOST} onClick={popOut} title={t('demos.run.own_window_hint')} aria-label={t('demos.run.own_window')}><AppWindow className="h-4 w-4" /></Button>}
           <Button
-            size="sm" variant={floatingWin ? 'secondary' : 'ghost'} disabled={!floating.supported} aria-pressed={!!floatingWin} onClick={() => void toggleFloating()}
+            size="sm" variant={floatingWin ? 'secondary' : 'ghost'} className={floatingWin ? undefined : STAGE_GHOST} disabled={!floating.supported} aria-pressed={!!floatingWin} onClick={() => void toggleFloating()}
             title={t(!floating.supported ? 'demos.run.floating_unsupported' : floatingWin ? 'demos.run.floating_close' : 'demos.run.floating_hint')} aria-label={t('demos.run.floating')}
           >
             <PictureInPicture2 className="h-4 w-4" />
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setHidden(true)} title={t('demos.run.hide_hint')} aria-label={t('demos.run.hide')}><EyeOff className="h-4 w-4" /></Button>
-          <Button size="sm" variant="ghost" onClick={() => setHelpOpen(true)} title={t('demos.run.shortcuts')} aria-label={t('demos.run.shortcuts')}><Keyboard className="h-4 w-4" /></Button>
+          <Button size="sm" variant="ghost" className={STAGE_GHOST} onClick={() => setHidden(true)} title={t('demos.run.hide_hint')} aria-label={t('demos.run.hide')}><EyeOff className="h-4 w-4" /></Button>
+          <Button size="sm" variant="ghost" className={STAGE_GHOST} onClick={() => setHelpOpen(true)} title={t('demos.run.shortcuts')} aria-label={t('demos.run.shortcuts')}><Keyboard className="h-4 w-4" /></Button>
           <Button size="sm" variant="destructive" disabled={busy} onClick={() => void endDemo()}><Flag className="h-3.5 w-3.5" />{t('demos.run.end')}</Button>
         </div>
       </div>
 
-      <div className="h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={index + 1} aria-label={t('demos.run.step_of', { n: index + 1, total: steps.length })}>
-        <div className="h-full bg-indigo-600 transition-all dark:bg-indigo-400" style={{ width: `${((index + 1) / steps.length) * 100}%` }} />
+      <div className="h-1.5 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={index + 1} aria-label={t('demos.run.step_of', { n: index + 1, total: steps.length })}>
+        <div className="h-full bg-[var(--color-primary-light,#2563eb)] transition-all dark:bg-[var(--color-primary-dark,#3b82f6)]" style={{ width: `${((index + 1) / steps.length) * 100}%` }} />
       </div>
       {actionError && <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(actionError, { defaultValue: actionError })}</span></div>}
       {paused && (
-        <div role="status" aria-live="polite" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-800 dark:bg-amber-950/40">
+        <div role="status" aria-live="polite" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-800 dark:bg-amber-950">
           <p className="flex items-center gap-2 text-sm text-amber-900 dark:text-amber-100"><Pause className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />{t('demos.run.paused_banner', { time: formatRunClock(thisPause) })}</p>
           <Button size="sm" disabled={busy} onClick={() => void togglePause()}><Play className="h-3.5 w-3.5" />{t('demos.run.resume')}</Button>
         </div>
@@ -782,12 +892,12 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
                       type="button" onClick={() => goTo(i)} disabled={paused} aria-current={i === index ? 'step' : undefined}
                       className={cn(
                         'flex w-full items-start gap-2 rounded-md px-2 py-2 text-left text-sm',
-                        i === index ? 'bg-indigo-50 font-medium text-gray-900 dark:bg-indigo-950/50 dark:text-gray-100' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-gray-100',
+                        i === index ? cn(THEME_SOFT, 'font-medium text-gray-900 dark:text-gray-100') : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-gray-100',
                       )}
                     >
                       <span className={cn(
                         'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold',
-                        i === index ? 'bg-indigo-600 text-white dark:bg-indigo-500' : isDone ? 'bg-emerald-600 text-white dark:bg-emerald-500' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
+                        i === index ? THEME_FILL : isDone ? 'bg-emerald-600 text-white dark:bg-emerald-500' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
                       )}>
                         {isDone ? <Check className="h-3 w-3" aria-label={t('demos.run.done')} /> : i + 1}
                       </span>
@@ -817,11 +927,10 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
               <DynamicIcon name={step.icon} className="mt-1 h-6 w-6 shrink-0" style={step.iconColor ? { color: step.iconColor } : undefined} />
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
-                  {t('demos.run.step_of', { n: index + 1, total: steps.length })}
+                  <span>{t('demos.run.step_of', { n: index + 1, total: steps.length })}{useCase ? <span title={useCase.goal.trim() || undefined}> · {useCase.title}</span> : null}</span>
                   {step.optional && <span className={MUTED_PILL}><HelpCircle className="h-3 w-3" />{t('admin.demo_steps.optional')}</span>}
                   {several && <span className={MUTED_PILL}>{productName.get(step.productId)}</span>}
                   {skipped.includes(step.id) && <span className={WARN_PILL}><SkipForward className="h-3 w-3" />{t('demos.run.skipped')}</span>}
-                  {stepUseCase(step.useCaseId) && <span className={MUTED_PILL} title={stepUseCase(step.useCaseId)!.goal || undefined}><Goal className="h-3 w-3" />{stepUseCase(step.useCaseId)!.title}</span>}
                 </p>
                 <h2 className="break-words text-xl font-semibold text-gray-900 dark:text-gray-100 sm:text-2xl">{step.title}</h2>
               </div>
@@ -833,6 +942,8 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
 
           <StepBody step={step} />
 
+          {script && <StepScript script={script} open={scriptOpen} onToggle={(part) => setScriptOpen((o) => ({ ...o, [part]: !o[part] }))} />}
+
           {closing.length > 0 && (
             <div className="mt-4 rounded-lg border-2 border-indigo-300 bg-indigo-50 p-4 dark:border-indigo-700 dark:bg-indigo-950/40">
               <p className={cn(LABEL, 'text-indigo-700 dark:text-indigo-300')}>{t('demos.sheet.closing_title')}</p>
@@ -843,12 +954,18 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
           )}
 
           <div className="mt-5">
-            <label htmlFor="demo-run-notes" className={cn(LABEL, 'flex items-center gap-1')}><StickyNote className="h-3.5 w-3.5" />{t('demos.run.notes_label')}</label>
+            <button type="button" aria-expanded={notesOpen} aria-controls="demo-run-notes-body" onClick={() => setNotesOpen((o) => !o)} className={cn(LABEL, 'flex w-full min-w-0 items-center gap-1 text-left')}>
+              <StickyNote className="h-3.5 w-3.5 shrink-0" /><span id="demo-run-notes-label" className="shrink-0">{t('demos.run.notes_label')}</span>
+              {!notesOpen && note && <span className="min-w-0 truncate font-normal normal-case tracking-normal">· {note.split('\n')[0]}</span>}
+              <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 transition-transform', notesOpen && 'rotate-180')} />
+            </button>
+            <div id="demo-run-notes-body" className={cn(!notesOpen && 'hidden')}>
             <Textarea
-              id="demo-run-notes" ref={notesRef} rows={2} className="mt-1" maxLength={DEMO_RUN_STEP_NOTE_MAX} value={notes[step.id] ?? ''} placeholder={t('demos.run.notes_placeholder')}
+              id="demo-run-notes" aria-labelledby="demo-run-notes-label" ref={notesRef} rows={2} className="mt-1" maxLength={DEMO_RUN_STEP_NOTE_MAX} value={notes[step.id] ?? ''} placeholder={t('demos.run.notes_placeholder')}
               onChange={(e) => { const next = { ...notes, [step.id]: e.target.value }; setNotes(next); save({ stepNotes: next }) }}
             />
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('demos.run.notes_hint')}</p>
+            </div>
           </div>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 pt-4 dark:border-gray-700">

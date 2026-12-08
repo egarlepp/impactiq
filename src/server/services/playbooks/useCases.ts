@@ -2,7 +2,8 @@ import { asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { demoSteps, demoUseCaseLinks, demoUseCases } from '../../../../drizzle/schema.js'
 import { EXPECTED_OUTCOME_KEYS } from '../../../shared/demoRecord.js'
-import { stepsInUseCaseOrder, type DemoPlanUseCase, type DemoUseCase } from '../../../shared/demoUseCases.js'
+import { pickForUseCase, scriptHasContent, stepsInUseCaseOrder, type DemoPlanUseCase, type DemoUseCase, type DemoUseCaseScript } from '../../../shared/demoUseCases.js'
+import { approvedScriptLibrary } from './scriptLibrary.js'
 
 // Use Cases (src/shared/demoUseCases.ts): rows shaped the way the Playbooks
 // page and the Demo Library read them, and the one rule that keeps a product's
@@ -59,6 +60,24 @@ export async function planUseCases(productIds: readonly string[]): Promise<DemoP
   }).from(demoUseCases)
     .where(sql`${inArray(demoUseCases.productId, [...productIds])} and ${isNotNull(demoUseCases.approvedAt)}`)
     .orderBy(asc(demoUseCases.productId), asc(demoUseCases.position), asc(demoUseCases.createdAt))
+}
+
+/**
+ * The script behind each approved use case of the given products (v1.568.0), for the presenter view: what the use
+ * case picked from the approved libraries. A use case that picked nothing still on offer is left out.
+ */
+export async function useCaseScripts(productIds: readonly string[]): Promise<DemoUseCaseScript[]> {
+  const useCases = await approvedUseCases(productIds)
+  if (useCases.every((u) => u.valueIds.length + u.storyIds.length + u.questionIds.length === 0)) return []
+  const library = await approvedScriptLibrary()
+  return useCases.map((u): DemoUseCaseScript => ({
+    useCaseId: u.id,
+    values: pickForUseCase(u.valueIds, library.valueStatements, u.productId).map((v) => ({ id: v.id, statement: v.statement, kind: v.kind })),
+    stories: pickForUseCase(u.storyIds, library.stories, u.productId).map((s) => ({
+      id: s.id, title: s.title, customerProfile: s.customerProfile, situation: s.situation, approach: s.approach, result: s.result,
+    })),
+    questions: pickForUseCase(u.questionIds, library.openQuestions, u.productId).map((q) => ({ id: q.id, question: q.question })),
+  })).filter(scriptHasContent)
 }
 
 /**
