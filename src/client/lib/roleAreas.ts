@@ -173,6 +173,30 @@ export function buildRoleSections(): RoleSection[] {
   return sections.filter((s) => s.areas.length > 0)
 }
 
+/**
+ * The rows to draw: with Demos off, the areas and dashboards that only exist
+ * for Demos are left out (v1.566.0). Their grants are untouched: a save still
+ * sends every page, drawn or not.
+ */
+export function visibleRoleSections(sections: RoleSection[], demosOn: boolean): RoleSection[] {
+  if (demosOn) return sections
+  const trim = (a: RoleArea): RoleArea | null => {
+    if (a.needsDemos) return null
+    const pages = a.pages.filter((p) => !isDemoDashboardKey(p.key))
+    const children = a.children.map(trim).filter((c): c is RoleArea => c !== null)
+    if (pages.length === 0 && children.length === 0) return null
+    return { ...a, pages, children }
+  }
+  return sections
+    .map((s) => ({ ...s, areas: s.areas.map(trim).filter((a): a is RoleArea => a !== null) }))
+    .filter((s) => s.areas.length > 0)
+}
+
+function isDemoDashboardKey(pageKey: string): boolean {
+  const prefix = `${DASHBOARD_PARENT_KEY}.`
+  return pageKey.startsWith(prefix) && DEMO_TABS.has(pageKey.slice(prefix.length))
+}
+
 /** Every page of an area, its sub-areas' included. */
 export function areaPages(a: RoleArea): RolePage[] {
   return [...a.pages, ...a.children.flatMap(areaPages)]
