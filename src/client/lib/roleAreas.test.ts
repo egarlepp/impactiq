@@ -5,7 +5,7 @@ import { ADMIN_CATEGORIES, APP_ADMIN_ONLY, SECTION_TO_PAGE_KEY, type Section } f
 import { DASHBOARD_GROUPS } from './dashboardTabs.js'
 import {
   ADMIN_PARENT_KEY, DASHBOARD_PARENT_KEY, allRolePages, appAdminOnlySections, areaLevel, areaPages,
-  buildRoleSections, derivedParentGrants, matchRoleAreas,
+  buildRoleSections, derivedParentGrants, matchRoleAreas, visibleRoleSections,
 } from './roleAreas.js'
 
 // v1.563.0: Role Management is built from the menus. These checks fail when a
@@ -131,5 +131,26 @@ describe('matchRoleAreas', () => {
   })
   it('finds nothing for text no row has', () => {
     expect(matchRoleAreas(sections, 'zzzz-no-such-page', label)!.size).toBe(0)
+  })
+})
+
+describe('visibleRoleSections', () => {
+  it('draws every row while Demos is on', () => {
+    expect(visibleRoleSections(sections, true)).toBe(sections)
+  })
+  it('leaves out the Demos page and the Demos dashboards while Demos is off, and nothing else', () => {
+    const shown = allRolePages(visibleRoleSections(sections, false)).map((p) => p.key)
+    const hidden = keys.filter((k) => !shown.includes(k))
+    expect(hidden.sort()).toEqual(['dashboard.demos', 'dashboard.demosOrphaned', 'demos'])
+    // Playbooks keeps its Products section with Demos off.
+    expect(shown).toContain('playbooks')
+  })
+  it('never leaves an empty area behind', () => {
+    for (const s of visibleRoleSections(sections, false)) {
+      for (const a of s.areas) {
+        expect(areaPages(a).length, a.id).toBeGreaterThan(0)
+        for (const c of a.children) expect(areaPages(c).length, c.id).toBeGreaterThan(0)
+      }
+    }
   })
 })

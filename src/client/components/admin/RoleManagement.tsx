@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { Check, ChevronDown, ChevronRight, CircleSlash, History, Lock, Minus, PieChart, Save as SaveIcon, Search, ShieldCheck, Undo2, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, CircleSlash, History, Lock, Minus, PieChart, RotateCcw, Save as SaveIcon, Search, ShieldCheck, Undo2, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
 import { Button } from '../ui/button.js'
@@ -11,15 +11,19 @@ import { useDemosEnabled } from '../../store/demos.js'
 import { clearCurrentUserCache } from '../../hooks/useCurrentUser.js'
 import { THEME_BORDER, THEME_EDGE_TOP, THEME_SOFT, THEME_TEXT } from '../demos/plan/planUi.js'
 import {
-  ROLE_KEYS, allRolePages, appAdminOnlySections, areaLevel, areaPages, buildRoleSections, derivedParentGrants, grantKey, matchRoleAreas,
+  ROLE_KEYS, allRolePages, appAdminOnlySections, areaLevel, areaPages, buildRoleSections, derivedParentGrants, grantKey, matchRoleAreas, visibleRoleSections,
   type AreaLevel, type RoleArea, type RoleKey, type RolePage,
 } from '../../lib/roleAreas.js'
+import { isDefaultGrant } from '../../../shared/rolePermissionDefaults.js'
 
 // v1.563.0: Role Management as areas and levels. One row per area of the app
 // (a sidebar page, a Dashboard category, an Admin category), built from the
 // menus themselves (lib/roleAreas.ts). Each role's cell reads All, a count or
 // None; clicking it opens the area's pages to pick one by one. Page keys, the
 // API and the table behind it are unchanged.
+// v1.566.0: a level that differs from what a new install gives the role
+// (src/shared/rolePermissionDefaults.ts) carries a dot, and the role's header
+// then offers Reset to default. With Demos off, the Demos rows are not drawn.
 
 interface PermissionRow {
   role: RoleKey
@@ -44,7 +48,10 @@ export function RoleManagement() {
   const { t } = useTranslation()
   const crmCtx = useCrmLabelContext()
   const demosOn = useDemosEnabled()
-  const sections = useMemo(() => buildRoleSections(), [])
+  const allSections = useMemo(() => buildRoleSections(), [])
+  // Every page, drawn or not: what a save sends.
+  const allPages = useMemo(() => allRolePages(allSections), [allSections])
+  const sections = useMemo(() => visibleRoleSections(allSections, demosOn), [allSections, demosOn])
   const pages = useMemo(() => allRolePages(sections), [sections])
 
   const [saved, setSaved] = useState<Grants>({})
@@ -75,10 +82,11 @@ export function RoleManagement() {
   const has = (role: RoleKey, pageKey: string): boolean => grants[grantKey(role, pageKey)] === true
   const wasOn = (role: RoleKey, pageKey: string): boolean => saved[grantKey(role, pageKey)] === true
   const pageChanged = (role: RoleKey, p: RolePage): boolean => has(role, p.key) !== wasOn(role, p.key)
+  const offDefault = (role: RoleKey, p: RolePage): boolean => has(role, p.key) !== isDefaultGrant(role, p.key)
 
   const changeCount = useMemo(
-    () => ROLE_KEYS.reduce((n, role) => n + pages.filter((p) => (grants[grantKey(role, p.key)] === true) !== (saved[grantKey(role, p.key)] === true)).length, 0),
-    [grants, saved, pages],
+    () => ROLE_KEYS.reduce((n, role) => n + allPages.filter((p) => (grants[grantKey(role, p.key)] === true) !== (saved[grantKey(role, p.key)] === true)).length, 0),
+    [grants, saved, allPages],
   )
   const dirty = changeCount > 0
 
@@ -102,6 +110,20 @@ export function RoleManagement() {
     })
   }
 
+  /** Puts the role's drawn pages back to what a new install gives it. Nothing is saved until Save. */
+  function resetRole(role: RoleKey) {
+    setJustSaved(false)
+    setOpenCell(null)
+    setGrants((prev) => {
+      const next = { ...prev }
+      for (const p of pages) {
+        if (isDefaultGrant(role, p.key)) next[grantKey(role, p.key)] = true
+        else delete next[grantKey(role, p.key)]
+      }
+      return next
+    })
+  }
+
   function discard() {
     setGrants(saved)
     setOpenCell(null)
@@ -112,9 +134,9 @@ export function RoleManagement() {
     setSaving(true); setErr(null)
     const permissions: PermissionRow[] = []
     for (const role of ROLE_KEYS) {
-      for (const p of pages) permissions.push({ role, pageKey: p.key, hasAccess: has(role, p.key) })
+      for (const p of allPages) permissions.push({ role, pageKey: p.key, hasAccess: has(role, p.key) })
       // The holding pages (Dashboard, Admin) follow what is granted inside them.
-      const parents = derivedParentGrants(sections, (k) => has(role, k))
+      const parents = derivedParentGrants(allSections, (k) => has(role, k))
       for (const [pageKey, hasAccess] of Object.entries(parents)) permissions.push({ role, pageKey, hasAccess })
     }
     const res = await api.put('/api/admin/role-permissions', { permissions })
@@ -181,14 +203,6 @@ export function RoleManagement() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span className={cn('text-sm text-gray-900 dark:text-gray-100', depth === 0 && 'font-semibold')}>{label(a.labelKey)}</span>
-                {a.needsDemos && !demosOn && (
-                  <span
-                    title={t('admin.role_mgmt.demos_off_hint')}
-                    className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
-                  >
-                    <CircleSlash className="h-3 w-3" />{t('admin.role_mgmt.demos_off')}
-                  </span>
-                )}
               </div>
               {note && (
                 <div className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
@@ -202,6 +216,7 @@ export function RoleManagement() {
             const granted = list.filter((p) => has(role, p.key)).length
             const level = areaLevel(granted, list.length)
             const changed = list.some((p) => pageChanged(role, p))
+            const moved = list.some((p) => offDefault(role, p))
             const text = levelText(level, granted, list.length)
             const LevelIcon = LEVEL_ICON[level]
             const single = list.length === 1
@@ -212,6 +227,7 @@ export function RoleManagement() {
                   level={level}
                   changed={changed}
                   active={active}
+                  offDefaultLabel={moved ? t('admin.role_mgmt.changed_from_default') : null}
                   ariaLabel={t('admin.role_mgmt.cell_aria', { area: label(a.labelKey), role: t(`admin.users.role_${role}`), level: text })}
                   pressed={single ? level === 'all' : undefined}
                   onClick={() => {
@@ -225,6 +241,7 @@ export function RoleManagement() {
                       label={label}
                       isOn={(p) => has(role, p.key)}
                       isChanged={(p) => pageChanged(role, p)}
+                      isOffDefault={(p) => offDefault(role, p)}
                       onToggle={(p, on) => setPages(role, [p], on)}
                       onAll={(on) => setPages(role, list, on)}
                       onClose={() => setOpenCell(null)}
@@ -284,6 +301,7 @@ export function RoleManagement() {
             </div>
             {ROLE_KEYS.map((role) => {
               const granted = pages.filter((p) => has(role, p.key)).length
+              const movedCount = pages.filter((p) => offDefault(role, p)).length
               return (
                 <div key={role} className="flex flex-col items-center gap-1 border-l border-gray-100 px-2 py-3 text-center dark:border-gray-800">
                   <div className="text-sm font-bold text-gray-900 dark:text-gray-100">{t(`admin.users.role_${role}`)}</div>
@@ -291,6 +309,16 @@ export function RoleManagement() {
                     <div className="h-full rounded-full bg-[var(--color-primary-light,#2563eb)] dark:bg-[var(--color-primary-dark,#3b82f6)]" style={{ width: `${total > 0 ? Math.round((granted / total) * 100) : 0}%` }} />
                   </div>
                   <div className="text-xs text-gray-500 dark:text-gray-400">{t('admin.role_mgmt.role_count', { granted, total })}</div>
+                  {movedCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => resetRole(role)}
+                      title={t('admin.role_mgmt.reset_default_hint', { count: movedCount, role: t(`admin.users.role_${role}`) })}
+                      className="inline-flex items-center gap-1 rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700 hover:bg-violet-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-violet-500/60 dark:bg-violet-950/40 dark:text-violet-300 dark:hover:bg-violet-900/40"
+                    >
+                      <RotateCcw className="h-3 w-3" />{t('admin.role_mgmt.reset_default')}
+                    </button>
+                  )}
                 </div>
               )
             })}
@@ -324,6 +352,12 @@ export function RoleManagement() {
           </span>
           <span className="min-w-0">{t('admin.role_mgmt.locked_text', { pages: lockedNames })}</span>
         </div>
+      )}
+
+      {!demosOn && (
+        <p className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+          <CircleSlash className="h-3.5 w-3.5 shrink-0" />{t('admin.role_mgmt.demos_hidden')}
+        </p>
       )}
 
       {err && <p className="text-xs text-red-600 dark:text-red-400">{t(err, { defaultValue: err })}</p>}
@@ -361,10 +395,12 @@ const LEVEL_CLASS: Record<AreaLevel, string> = {
 }
 
 /** One role's level for one area. Its page picker opens in a portal so no scroll container clips it. */
-function LevelChip({ level, changed, active, ariaLabel, pressed, onClick, popover, onClose, children }: {
+function LevelChip({ level, changed, active, offDefaultLabel, ariaLabel, pressed, onClick, popover, onClose, children }: {
   level: AreaLevel
   changed: boolean
   active: boolean
+  /** Set when the level differs from a new install's: the text for the dot. */
+  offDefaultLabel: string | null
   ariaLabel: string
   pressed?: boolean
   onClick: () => void
@@ -427,18 +463,19 @@ function LevelChip({ level, changed, active, ariaLabel, pressed, onClick, popove
         ref={btnRef}
         type="button"
         onClick={onClick}
-        aria-label={ariaLabel}
+        aria-label={offDefaultLabel ? `${ariaLabel} (${offDefaultLabel})` : ariaLabel}
         aria-pressed={pressed}
         aria-haspopup={pressed === undefined ? 'dialog' : undefined}
         aria-expanded={pressed === undefined ? active : undefined}
-        title={ariaLabel}
+        title={offDefaultLabel ? `${ariaLabel} (${offDefaultLabel})` : ariaLabel}
         className={cn(
-          'inline-flex h-7 w-full max-w-[6.5rem] items-center justify-center gap-1 rounded-full px-2 text-xs font-semibold transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:brightness-125',
+          'relative inline-flex h-7 w-full max-w-[6.5rem] items-center justify-center gap-1 rounded-full px-2 text-xs font-semibold transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:brightness-125',
           LEVEL_CLASS[level],
           changed && 'ring-2 ring-amber-500 ring-offset-1 ring-offset-white dark:ring-offset-gray-900',
         )}
       >
         {children}
+        {offDefaultLabel && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-violet-500 ring-2 ring-white dark:bg-violet-400 dark:ring-gray-900" />}
       </button>
       {active && pos && popover && createPortal(
         <div ref={popRef} className="fixed z-[100] w-80" style={{ top: pos.top, left: pos.left }}>{popover}</div>,
@@ -449,12 +486,13 @@ function LevelChip({ level, changed, active, ariaLabel, pressed, onClick, popove
 }
 
 /** The pages of one area for one role: tick them one by one, or all / none at once. */
-function PagePicker({ title, area, label, isOn, isChanged, onToggle, onAll, onClose }: {
+function PagePicker({ title, area, label, isOn, isChanged, isOffDefault, onToggle, onAll, onClose }: {
   title: string
   area: RoleArea
   label: (key: string) => string
   isOn: (p: RolePage) => boolean
   isChanged: (p: RolePage) => boolean
+  isOffDefault: (p: RolePage) => boolean
   onToggle: (p: RolePage, on: boolean) => void
   onAll: (on: boolean) => void
   onClose: () => void
@@ -491,12 +529,15 @@ function PagePicker({ title, area, label, isOn, isChanged, onToggle, onAll, onCl
                   onChange={(e) => onToggle(p, e.target.checked)}
                   className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[var(--color-primary-light,#2563eb)] dark:accent-[var(--color-primary-dark,#3b82f6)]"
                 />
-                <span className="min-w-0">
+                <span className="min-w-0 flex-1">
                   <span>{label(p.labelKey)}</span>
                   {p.alsoLabelKeys.length > 0 && (
                     <span className="block text-xs text-gray-500 dark:text-gray-400">{t('admin.role_mgmt.also_opens', { pages: p.alsoLabelKeys.map(label).join(', ') })}</span>
                   )}
                 </span>
+                {isOffDefault(p) && (
+                  <span title={t('admin.role_mgmt.changed_from_default')} aria-label={t('admin.role_mgmt.changed_from_default')} className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-violet-500 dark:bg-violet-400" />
+                )}
               </label>
             ))}
           </div>
