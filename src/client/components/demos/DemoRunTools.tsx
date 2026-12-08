@@ -9,9 +9,9 @@ import { cn } from '../../lib/utils.js'
 import { Button } from '../ui/button.js'
 import { Input } from '../ui/input.js'
 import { Spinner } from '../ui/spinner.js'
-import { OpenQuestionGroups } from './DemoRunSheet.js'
-import { groupOpenQuestions, rescueScore, type DiscoveryImpactType } from '../../../shared/demoContent.js'
-import { STORY_FIELDS } from '../../../shared/demoScriptLibrary.js'
+import { DiscoveryFoldPanel, RunFoldControls, StoriesFoldPanel, StoryParts } from './DemoRunFolds.js'
+import { rescueScore } from '../../../shared/demoContent.js'
+import { isRunFoldPanel } from '../../../shared/demoRunFolds.js'
 import { scriptHasContent, type DemoPlanUseCase, type DemoUseCaseScript } from '../../../shared/demoUseCases.js'
 import type { DemoDetail } from '../../../shared/demoRecord.js'
 import type { DocSearchHit } from '../../../shared/docSources.js'
@@ -37,11 +37,6 @@ export const RUN_PANEL_ICON: Record<RunPanelKey, ComponentType<{ className?: str
   questions: MessagesSquare,
 }
 
-const IMPACT: Record<DiscoveryImpactType, { icon: typeof Info; className: string }> = {
-  ok: { icon: CheckCircle2, className: 'text-emerald-600 dark:text-emerald-400' },
-  warn: { icon: AlertTriangle, className: 'text-amber-600 dark:text-amber-400' },
-  info: { icon: Info, className: 'text-sky-600 dark:text-sky-400' },
-}
 export const VALUE_KIND_PILL = {
   business: 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200',
   technology: 'bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-200',
@@ -110,6 +105,7 @@ export function RunPanelCard({ panel, mode, onPin, onClose, className, children 
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100"><Icon className={cn('h-4 w-4 shrink-0', THEME_TEXT)} /><span className="truncate">{name}</span></h3>
         <span className="flex shrink-0 items-center gap-1">
+          {isRunFoldPanel(panel) && <RunFoldControls panel={panel} />}
           {mode === 'pinned'
             ? <button type="button" onClick={onPin} title={t('demos.run.unpin')} aria-label={t('demos.run.unpin_named', { name })} className={cn(tool, THEME_TEXT)}><PinOff className="h-3.5 w-3.5" /></button>
             : (
@@ -141,22 +137,15 @@ export function ScriptValues({ values }: { values: DemoUseCaseScript['values'] }
   )
 }
 
-/** A use case's stories. `wide` lays a story's parts side by side, where there is room for it. */
+/** A use case's stories, as the step card's Story fold shows them: Situation, Approach and Result together, side by side where there is room. */
 export function ScriptStories({ stories, wide = false }: { stories: DemoUseCaseScript['stories']; wide?: boolean }) {
-  const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-3">
       {stories.map((story) => (
         <article key={story.id}>
-          <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100">{story.title}</h4>
-          <dl className={cn('mt-1 grid grid-cols-1 gap-x-4 gap-y-1.5', wide && 'md:grid-cols-3')}>
-            {STORY_FIELDS.filter((f) => story[f].trim() !== '').map((f) => (
-              <div key={f} className={cn(wide && f === 'customerProfile' && 'md:col-span-3')}>
-                <dt className="text-xs font-semibold text-gray-900 dark:text-gray-100">{t(`demos.story.${f}`)}</dt>
-                <dd className="whitespace-pre-wrap break-words text-sm text-gray-700 dark:text-gray-300">{story[f]}</dd>
-              </div>
-            ))}
-          </dl>
+          <h4 className="break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{story.title}</h4>
+          {story.customerProfile && <p className="mb-1.5 text-xs text-gray-500 dark:text-gray-400">{story.customerProfile}</p>}
+          <StoryParts story={story} wide={wide} />
         </article>
       ))}
     </div>
@@ -200,7 +189,6 @@ function ScriptPanel({ panel, scripts, useCases, currentUseCaseId }: {
             {useCase.id === currentUseCaseId && <span className={cn('rounded px-1.5 text-[11px]', THEME_SOFT, THEME_TEXT)}>{t('demos.run.script_this_step')}</span>}
           </p>
           {panel === 'value' && <ScriptValues values={script.values} />}
-          {panel === 'stories' && <ScriptStories stories={script.stories} />}
           {panel === 'questions' && <ScriptQuestions questions={script.questions} />}
         </div>
       ))}
@@ -405,37 +393,8 @@ function CompetitorsPanel({ demo, mentioned, onToggleMentioned }: { demo: DemoDe
   )
 }
 
-function DiscoveryPanel({ demo }: { demo: DemoDetail }) {
-  const { t } = useTranslation()
-  if (demo.discovery.length === 0) return <p className="text-sm text-gray-500 dark:text-gray-400">{t('demos.run.discovery_empty')}</p>
-  return (
-    <div>
-      <ul className="flex flex-col gap-3">
-        {demo.discovery.filter((q) => q.kind !== 'open').map((q) => (
-          <li key={q.id}>
-            <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{q.question}</p>
-            {q.hint && <p className="text-xs text-gray-500 dark:text-gray-400">{q.hint}</p>}
-            <ul className="mt-1 flex flex-col gap-1">
-              {q.options.map((o) => {
-                const Impact = IMPACT[o.impactType].icon
-                return (
-                  <li key={o.label} className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
-                    <Impact className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', IMPACT[o.impactType].className)} />
-                    <span><span className="font-medium">{o.label}</span>{o.impactText && <span className="text-gray-500 dark:text-gray-400"> · {o.impactText}</span>}</span>
-                  </li>
-                )
-              })}
-            </ul>
-          </li>
-        ))}
-      </ul>
-      <OpenQuestionGroups groups={groupOpenQuestions(demo.discovery)} className="mt-3" />
-    </div>
-  )
-}
-
 /** What a panel shows, the same whether it is pinned or open as a drawer. */
-export function RunPanelBody({ panel, demo, rescue, docs, ask, scripts, currentUseCaseId, mentioned, onToggleMentioned, rescueInput }: {
+export function RunPanelBody({ panel, demo, rescue, docs, ask, scripts, currentUseCaseId, currentStep, mentioned, onToggleMentioned, rescueInput }: {
   panel: RunPanelKey
   demo: DemoDetail
   rescue: DemoRunRescue[]
@@ -444,6 +403,8 @@ export function RunPanelBody({ panel, demo, rescue, docs, ask, scripts, currentU
   scripts: readonly DemoUseCaseScript[]
   /** The use case of the step on screen, listed first in the script panels. */
   currentUseCaseId: string | null
+  /** The step on screen, whose discovery questions are marked and opened. */
+  currentStep: { productId: string; title: string } | null
   mentioned: readonly string[]
   onToggleMentioned: (id: string) => void
   rescueInput: React.RefObject<HTMLInputElement | null>
@@ -451,6 +412,7 @@ export function RunPanelBody({ panel, demo, rescue, docs, ask, scripts, currentU
   if (panel === 'rescue') return <RescuePanel demoId={demo.id} rescue={rescue} docs={docs} ask={ask} inputRef={rescueInput} />
   if (panel === 'objections') return <ObjectionsPanel demo={demo} />
   if (panel === 'competitors') return <CompetitorsPanel demo={demo} mentioned={mentioned} onToggleMentioned={onToggleMentioned} />
-  if (panel === 'discovery') return <DiscoveryPanel demo={demo} />
+  if (panel === 'discovery') return <DiscoveryFoldPanel demo={demo} currentStep={currentStep} />
+  if (panel === 'stories') return <StoriesFoldPanel demo={demo} scripts={scripts} useCases={demo.useCases} currentUseCaseId={currentUseCaseId} />
   return <ScriptPanel panel={panel} scripts={scripts} useCases={demo.useCases} currentUseCaseId={currentUseCaseId} />
 }

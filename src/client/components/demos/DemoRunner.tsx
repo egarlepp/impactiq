@@ -678,7 +678,7 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
   const hasPins = pinned.length > 0
   const panelBody = (panel: RunPanelKey) => (
     <RunPanelBody
-      panel={panel} demo={demo} rescue={rescue} docs={docs} ask={ask} scripts={scripts} currentUseCaseId={step.useCaseId ?? null}
+      panel={panel} demo={demo} rescue={rescue} docs={docs} ask={ask} scripts={scripts} currentUseCaseId={step.useCaseId ?? null} currentStep={step}
       mentioned={mentioned} onToggleMentioned={toggleMentioned} rescueInput={rescueInput}
     />
   )
