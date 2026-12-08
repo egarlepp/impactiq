@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { emptyUseCaseSections, groupStepsByUseCase, hasNamedGroup, stepsInUseCaseOrder, useCaseTime } from './demoUseCases.js'
+import { emptyUseCaseSections, groupStepsByUseCase, hasNamedGroup, pickForUseCase, scriptHasContent, stepsInUseCaseOrder, useCaseTime } from './demoUseCases.js'
 
 const step = (id: string, useCaseId: string | null, durationMinutes = 5, optional = false) => ({ id, useCaseId, durationMinutes, optional })
 
@@ -52,5 +52,26 @@ describe('groupStepsByUseCase', () => {
     expect(groups[0]!.useCase).toBeNull()
     expect(hasNamedGroup(groups)).toBe(false)
     expect(groupStepsByUseCase([], useCases)).toEqual([])
+  })
+})
+
+describe('pickForUseCase', () => {
+  const items = [
+    { id: 'a', allProducts: true, productIds: [] },
+    { id: 'b', allProducts: false, productIds: ['p1'] },
+    { id: 'c', allProducts: false, productIds: ['p2'] },
+    { id: 'd', allProducts: false, productIds: [] },
+  ]
+
+  it('keeps the use case\'s own order and drops what is gone or not offered for its product', () => {
+    expect(pickForUseCase(['c', 'b', 'gone', 'a', 'd'], items, 'p1').map((i) => i.id)).toEqual(['b', 'a'])
+    expect(pickForUseCase([], items, 'p1')).toEqual([])
+  })
+})
+
+describe('scriptHasContent', () => {
+  it('is false only when nothing was picked', () => {
+    expect(scriptHasContent({ values: [], stories: [], questions: [] })).toBe(false)
+    expect(scriptHasContent({ values: [], stories: [], questions: [{ id: 'q', question: 'Why now?' }] })).toBe(true)
   })
 })

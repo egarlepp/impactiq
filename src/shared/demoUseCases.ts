@@ -1,5 +1,6 @@
 import type { ContentApproval } from './demoApproval.js'
 import type { ExpectedOutcomeKey } from './demoRecord.js'
+import type { DemoOpenQuestion, DemoStory, DemoValueStatement } from './demoScriptLibrary.js'
 import type { DemoStep } from './demoSteps.js'
 
 // Use Cases (v1.547.0, Playbooks → Build The Script, docs/demos.md). A use case
@@ -122,4 +123,34 @@ export function groupStepsByUseCase<S extends { useCaseId?: string | null }, U e
 /** Whether any group names a use case: with none, a screen lists the steps as it did before use cases. */
 export function hasNamedGroup(groups: readonly StepGroup<unknown, unknown>[]): boolean {
   return groups.some((g) => g.useCase !== null)
+}
+
+/**
+ * What the presenter reaches for while showing a use case's steps (v1.568.0): the value statements, stories and
+ * open-ended questions the use case picked in Playbooks, in the order it picked them. Approved items only.
+ */
+export interface DemoUseCaseScript {
+  useCaseId: string
+  values: Pick<DemoValueStatement, 'id' | 'statement' | 'kind'>[]
+  stories: Pick<DemoStory, 'id' | 'title' | 'customerProfile' | 'situation' | 'approach' | 'result'>[]
+  questions: Pick<DemoOpenQuestion, 'id' | 'question'>[]
+}
+
+/** Whether a script has anything to show. */
+export function scriptHasContent(script: Pick<DemoUseCaseScript, 'values' | 'stories' | 'questions'>): boolean {
+  return script.values.length + script.stories.length + script.questions.length > 0
+}
+
+type Scoped = { id: string; allProducts: boolean; productIds: string[] }
+
+/**
+ * A use case's picks read from the approved libraries: each id in the order the use case holds it, leaving out an
+ * item that is gone, not approved, or no longer offered for the use case's product.
+ */
+export function pickForUseCase<T extends Scoped>(ids: readonly string[], items: readonly T[], productId: string): T[] {
+  const byId = new Map(items.map((i) => [i.id, i]))
+  return ids.flatMap((id) => {
+    const item = byId.get(id)
+    return item && (item.allProducts || item.productIds.includes(productId)) ? [item] : []
+  })
 }

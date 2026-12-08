@@ -5,6 +5,7 @@
 // stored: the run only points at steps by id, and a step deleted since is
 // simply no longer listed.
 import type { DemoRescueAnswer } from './demoContent.js'
+import type { DemoUseCaseScript } from './demoUseCases.js'
 
 /** Where the presenter is in the run. Everything is keyed by demo step id or competitor card id. */
 export interface DemoRunState {
@@ -45,13 +46,15 @@ export type DemoRunRescue = Pick<DemoRescueAnswer, 'id' | 'question' | 'answer' 
  * What `GET /api/demos/:id/run` answers: the run (null before it starts), the answers Rescue Me searches, and
  * whether copied documentation covers the demo's products (v1.510.0), so Rescue Me offers to search it, and
  * whether the caller can ask the AI Assistant for a short answer from what was found (v1.511.0): the owner only,
- * while the AI Assistant, the Rescue Me feature and the team's AI switch are on and within budget.
+ * while the AI Assistant, the Rescue Me feature and the team's AI switch are on and within budget. `scripts`
+ * (v1.568.0) is what each use case of the demo's products picked to say: value statements, stories and questions.
  */
 export interface DemoRunView {
   run: DemoRun | null
   rescue: DemoRunRescue[]
   docs: boolean
   ask: boolean
+  scripts: DemoUseCaseScript[]
 }
 
 /** The most documentation passages Rescue Me shows for one question. */

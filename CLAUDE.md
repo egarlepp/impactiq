@@ -1619,7 +1619,7 @@ All team-scoped screens require an active team; global sections live under Globa
   and what it draws on (`demo_use_case_links`); its steps are demo steps pointing at it (`demo_steps.use_case_id`). A
   product's step `position` always runs use case by use case: any write that adds, moves, deletes or reorders a step or a
   use case calls `regroupSteps(tx, productId)`, so readers keep ordering steps by `position` alone. A use case with steps
-  is never deleted. Outside Playbooks read `approvedUseCases()`. *(v1.567+)* Every list of a demo's steps groups them with `groupStepsByUseCase()` under `UseCaseGroupHead` (the demo sends `useCases`, `planUseCases()`); it never reorders steps. Picking use cases per demo is not built yet.
+  is never deleted. Outside Playbooks read `approvedUseCases()`. *(v1.567+)* Every list of a demo's steps groups them with `groupStepsByUseCase()` under `UseCaseGroupHead` (the demo sends `useCases`, `planUseCases()`); it never reorders steps. *(v1.568+)* The presenter view sits on a stage (`STAGE_BG`) and its step card shows the script of the step's use case (`DemoRunView.scripts`, `useCaseScripts()`, `pickForUseCase()`: approved items still offered for the use case's product, folds closed by default); a new kind of script content goes in `DemoUseCaseScript`. Picking use cases per demo is not built yet.
 - *(v1.537+)* **Outcomes** (`routes/playbooks/demoOutcomes.ts`, `DemoOutcomesConfig.tsx`, `plan/PlanOutcomes.tsx`): the built-in
   outcomes stay keys (`EXPECTED_OUTCOME_KEYS`, `expected_outcomes`); added ones are `demo_outcomes` rows, scoped and approved
   like pains (kind `outcomes`). A demo and a Demo Template keep the ones picked as `{ id, label }[]` in `custom_outcomes`:
