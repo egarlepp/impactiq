@@ -995,12 +995,17 @@ demosRouter.get('/:id', async (req, res) => {
   const attachedNotes = attached.filter((n) => !n.isPrivate || n.createdBy === req.user!.id || seesPrivate).map((n) => noteRef(n))
   const iso = <T extends { updatedAt: Date }>(r: T): Omit<T, 'updatedAt'> & { updatedAt: string } => ({ ...r, updatedAt: r.updatedAt.toISOString() })
   const { activity, project } = await linkedActivity(row, req.user!.id)
-  const plan = buildDemoPlan<DemoStep>(ids, steps.map((s) => iso(s)), row.meetingMinutes)
+  // The presenter's script decides the middle of the plan (v1.571.0); with none picked the plan is fitted to the meeting.
+  const plan = buildDemoPlan<DemoStep>(ids, steps.map((s) => iso(s)), row.meetingMinutes, summary!.script)
+  const shownUseCaseIds = [...new Set(plan.steps.flatMap((st) => (st.useCaseId ? [st.useCaseId] : [])))]
   const data: DemoDetail = {
     ...summary!,
     plan,
-    // Only the use cases a step of this plan points at, in the demo's product order.
-    useCases: ids.flatMap((id) => useCaseRows.filter((u) => u.productId === id && steps.some((st) => st.useCaseId === u.id))),
+    // Only the use cases a step of this plan points at: in the script's order when the plan follows one, else in
+    // the demo's product order (every use case with a step, shown or cut for time).
+    useCases: plan.scripted
+      ? shownUseCaseIds.flatMap((id) => useCaseRows.filter((u) => u.id === id))
+      : ids.flatMap((id) => useCaseRows.filter((u) => u.productId === id && steps.some((st) => st.useCaseId === u.id))),
     activity,
     project,
     attachedNotes,

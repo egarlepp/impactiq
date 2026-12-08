@@ -923,6 +923,22 @@ describe('use cases behind a plan\'s steps (v1.567.0)', () => {
       expect(detail.json.data.useCases).toEqual([{ id: shown!.id, productId: ids.vault, title: 'Restore in minutes', goal: 'Nobody waits a day for a file', successSignal: 'The restore ticket queue is empty' }])
       // The plan itself is unchanged: same steps, same order.
       expect(detail.json.data.plan.steps.map((st) => st.title)).toEqual(['Vault welcome', 'Vault restore', 'Vault reports', 'Shield policies', 'Vault close'])
+      expect(detail.json.data.plan.scripted).toBe(false)
+
+      // v1.571.0: with a script picked, the demo's plan is the script's use cases between the opening and closing.
+      const scripted = await call<DemoSummary>(ids.rep, 'PATCH', `/${created.json.data.id}`, { script: [{ useCaseId: unused!.id, skipStepIds: [] }, { useCaseId: shown!.id, skipStepIds: [] }] })
+      expect(scripted.status).toBe(200)
+      const followed = await call<DemoDetail>(ids.rep, 'GET', `/${created.json.data.id}`)
+      expect(followed.json.data.plan.scripted).toBe(true)
+      expect(followed.json.data.plan.steps.map((st) => st.title)).toEqual(['Vault welcome', 'Vault restore', 'Vault close'])
+      // The main steps of use cases the script does not pick are listed as left out, not dropped silently.
+      expect(followed.json.data.plan.cut.filter((c) => c.reason === 'script').map((c) => c.step.title)).toEqual(['Vault reports', 'Shield policies'])
+      expect(followed.json.data.useCases.map((u) => u.id)).toEqual([shown!.id])
+      // A script whose use cases are all gone changes nothing.
+      await call(ids.rep, 'PATCH', `/${created.json.data.id}`, { script: [{ useCaseId: waiting!.id.replace(/.$/, '0'), skipStepIds: [] }] })
+      const fallback = await call<DemoDetail>(ids.rep, 'GET', `/${created.json.data.id}`)
+      expect(fallback.json.data.plan.scripted).toBe(false)
+      expect(fallback.json.data.plan.steps.map((st) => st.title)).toEqual(['Vault welcome', 'Vault restore', 'Vault reports', 'Shield policies', 'Vault close'])
       await call(ids.rep, 'DELETE', `/${created.json.data.id}`)
     } finally {
       for (const u of [shown, waiting, unused]) await testDb.delete(schema.demoUseCases).where(eq(schema.demoUseCases.id, u!.id))

@@ -1,6 +1,8 @@
 // The Demo Library (docs/demos.md, phase 3): everything a team's published
 // products have for a demo, to read and search before one is planned. Pure
 // types and helpers, shared by the route and the page.
+import { buildDemoPlan } from './demoPlan.js'
+import type { DemoScriptItem } from './demoScript.js'
 import type { DemoCompetitorCard, DemoDiscoveryQuestion, DemoObjection, DemoRescueAnswer } from './demoContent.js'
 import type { DemoProductRef } from './demoRecord.js'
 import type { DemoOpenQuestion, DemoStory, DemoValueStatement } from './demoScriptLibrary.js'
@@ -173,7 +175,9 @@ export function toggleLibraryCategoryShown(prefs: DemoLibraryCategoryPrefs, cate
  * Rescue Me answer shared by two products is listed once. Products the team
  * cannot demo are named in `missing`.
  */
-export function libraryTemplateContent(template: Pick<DemoLibraryTemplate, 'products'>, library: readonly DemoLibraryProduct[]): {
+export function libraryTemplateContent(template: Pick<DemoLibraryTemplate, 'products'> & { script?: readonly DemoScriptItem[] }, library: readonly DemoLibraryProduct[]): {
+  /** Whether the steps follow the template's script (v1.571.0): its use cases in its order, unticked steps out. */
+  scripted: boolean
   products: DemoLibraryProduct[]
   missing: string[]
   useCases: DemoLibraryUseCase[]
@@ -191,11 +195,15 @@ export function libraryTemplateContent(template: Pick<DemoLibraryTemplate, 'prod
   const seen = new Set<string>()
   // Content kept for All products is listed under every product, so it is taken once here.
   const once = <T extends { id: string }>(rows: T[]): T[] => { const had = new Set<string>(); return rows.filter((r) => (had.has(r.id) ? false : (had.add(r.id), true))) }
+  const allSteps = products.flatMap((p) => p.steps)
+  // A template with a script lists the steps a demo planned from it would run; no meeting length, so nothing else is cut.
+  const plan = buildDemoPlan(products.map((p) => p.id), allSteps, null, template.script ?? [])
   return {
+    scripted: plan.scripted,
     products,
     missing: template.products.filter((ref) => !products.some((p) => p.id === ref.id)).map((ref) => ref.name),
     useCases: products.flatMap((p) => p.useCases),
-    steps: products.flatMap((p) => p.steps),
+    steps: plan.scripted ? plan.steps : allSteps,
     discovery: once(products.flatMap((p) => p.discovery)),
     closingQuestions: products.filter((p) => p.closingQuestion.trim()).map((p) => ({ productId: p.id, productName: p.name, question: p.closingQuestion })),
     objections: once(products.flatMap((p) => p.objections)),

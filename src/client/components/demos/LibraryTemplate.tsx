@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, Boxes, Clock, ListChecks, Presentation, Tag, Target, UserRound, Users } from 'lucide-react'
+import { AlertTriangle, Boxes, Clock, ListChecks, MonitorPlay, Presentation, Tag, Target, UserRound, Users } from 'lucide-react'
 import { cn } from '../../lib/utils.js'
 import { buttonVariants } from '../ui/button.js'
 import { libraryMinutes, libraryTemplateContent, type DemoLibraryProduct } from '../../../shared/demoLibrary.js'
@@ -38,6 +38,7 @@ export function LibraryTemplate({ template, library, onOpenProduct }: {
           {template.scope === 'team' && template.teamName && <span className={MUTED_PILL}><Users className="h-3 w-3" />{template.teamName}</span>}
           {template.subtypeName && <span className={MUTED_PILL}><Tag className="h-3 w-3" />{template.subtypeName}</span>}
           <span className={MUTED_PILL}><ListChecks className="h-3 w-3" />{t('demos.library.steps_count', { count: content.steps.length })}</span>
+          {content.scripted && <span className={INFO_PILL}><MonitorPlay className="h-3 w-3" />{t('demos.script.followed', { count: template.script.length })}</span>}
           <span className={MUTED_PILL}><Clock className="h-3 w-3" />{template.meetingMinutes ? t('demos.minutes', { count: template.meetingMinutes }) : t('demos.minutes', { count: content.products.reduce((n, p) => n + libraryMinutes(p), 0) })}</span>
           <Link to={`/demos/new?template=${encodeURIComponent(template.id)}`} className={cn(buttonVariants({ size: 'sm' }), 'ml-auto')}>
             <Presentation className="h-3.5 w-3.5" />{t('demos.library.template_plan')}

@@ -15,6 +15,7 @@ import { DynamicIcon } from '../ui/icon-picker.js'
 import { Select } from '../ui/select.js'
 import { Spinner } from '../ui/spinner.js'
 import { Textarea } from '../ui/textarea.js'
+import { ScriptPlanPills } from './DemoScriptMarks.js'
 import { groupStepsByUseCase, hasNamedGroup, scriptHasContent, type DemoUseCaseScript } from '../../../shared/demoUseCases.js'
 import { UseCaseGroupHead } from './UseCaseGroupHead.js'
 import type { DemoDetail } from '../../../shared/demoRecord.js'
@@ -253,6 +254,7 @@ export function DemoRunner({ demoId }: { demoId: string }) {
         <div className="flex flex-wrap justify-center gap-1">
           {demo.products.map((p) => <ProductPill key={p.id} product={p} />)}
           <span className={OK_PILL}><ListChecks className="h-3 w-3" />{t('demos.plan.steps_minutes', { count: demo.plan.steps.length, minutes: demo.plan.plannedMinutes })}</span>
+          <ScriptPlanPills plan={demo.plan} />
         </div>
         <DemoStartFacts demo={demo} />
         {demo.plan.steps.length === 0

@@ -145,9 +145,12 @@ the `playbooks` page key instead of App Admin. Every route uses `requireDemosEna
   the plan is then the script's use cases in its order without the unticked steps, nothing is cut for time (the Run
   Timeline shows minutes over instead), and a script naming no use case of the steps counts as none. "Recommended" is
   `isRecommendedUseCase()`: the use case serves an outcome the demo expects, or one of its value statements answers
-  the demo's pain; read from the Playbooks links, never an AI call. In v1.570.0 only the Plan a Demo form passes the
-  script to the builder; the readers on the server (the demo's plan, run sheet, presenter view, prep brief, MCP) do so
-  in the next release.
+  the demo's pain; read from the Playbooks links, never an AI call. Since v1.571.0 every reader passes the
+  script to the builder: the demo's detail (so the Overview, run sheet and presenter view), the prep brief, MCP's
+  `demos.get` and the Demo Library's template view. A scripted plan says so (`plan.scripted`) and lists the main
+  steps the script leaves out as cut with the reason `script`; `ScriptPlanPills` / `ScriptLeftOut`
+  (`demos/DemoScriptMarks.tsx`) show both wherever a plan's steps are listed, and the demo's `useCases` are then the
+  script's use cases in its order, so the presenter's script panels cover only what will be shown.
 - **Routes** (`routes/playbooks/demoDiscovery.ts`, `routes/playbooks/demoObjections.ts`): the same six as Demo Steps under
   `/api/playbooks/demo-discovery-questions` and `/api/playbooks/demo-objections`. Audited `demo_discovery.*` and
   `demo_objection.*` (deletes are destructive). At most 100 of each per product (`errors.demos.content_limit`).

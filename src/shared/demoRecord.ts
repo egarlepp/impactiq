@@ -381,6 +381,8 @@ export interface DemoDetail extends DemoSummary {
   plan: {
     steps: DemoStep[]
     cut: { step: DemoStep; reason: CutReason }[]
+    /** Whether the plan follows the presenter's script (v1.571.0). */
+    scripted: boolean
     meetingMinutes: number | null
     reserveMinutes: number
     budgetMinutes: number | null

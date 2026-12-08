@@ -1,7 +1,8 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 import { db } from '../../db/index.js'
-import { activities, activityNotes, demoCompetitorCards, demoNotes, demoPains, demoProducts, demos, demoSteps, demoTemplateProducts, demoTemplates, products, teamActivityTypes, teamActivityTypeSubtypes } from '../../../../drizzle/schema.js'
+import { activities, activityNotes, demoCompetitorCards, demoNotes, demoPains, demoProducts, demos, demoSteps, demoTemplateProducts, demoTemplates, demoUseCases, products, teamActivityTypes, teamActivityTypeSubtypes } from '../../../../drizzle/schema.js'
 import { buildDemoPlan, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../../shared/demoPlan.js'
+import type { DemoScriptItem } from '../../../shared/demoScript.js'
 import { formatRunClock, summarizeRun, type DemoRunEvent, type DemoRunState } from '../../../shared/demoRun.js'
 import { applyWrapupToNotes, buildWrapupText } from '../../../shared/demoWrapup.js'
 import type { ExpectedOutcomeKey } from '../../../shared/demoRecord.js'
@@ -369,6 +370,24 @@ export async function seedDemoRecords(opts: {
     return { steps: buildDemoPlan(productIds, rows, minutes).steps, competitor: card ?? null }
   }
 
+  /**
+   * A sample script (v1.571.0): the first two approved use cases with a main step of each product, in the demo's
+   * product order, every step ticked. Products with more use cases show what a script leaves out.
+   */
+  async function sampleScript(productIds: string[]): Promise<DemoScriptItem[]> {
+    const [useCaseRows, stepRows] = await Promise.all([
+      db.select({ id: demoUseCases.id, productId: demoUseCases.productId }).from(demoUseCases)
+        .where(and(inArray(demoUseCases.productId, productIds), isNotNull(demoUseCases.approvedAt)))
+        .orderBy(asc(demoUseCases.position), asc(demoUseCases.createdAt)),
+      db.select({ useCaseId: demoSteps.useCaseId }).from(demoSteps)
+        .where(and(inArray(demoSteps.productId, productIds), isNotNull(demoSteps.approvedAt), eq(demoSteps.role, 'core'))),
+    ])
+    const shown = new Set(stepRows.map((st) => st.useCaseId))
+    return productIds.flatMap((productId) =>
+      useCaseRows.filter((u) => u.productId === productId && shown.has(u.id)).slice(0, 2).map((u) => ({ useCaseId: u.id, skipStepIds: [] })))
+  }
+  let scriptTurn = 0
+
   async function plan(args: { userId: string; title: (audience: string) => string; start: Date | null; minutes: number | null; activityId: string | null; reviewed?: boolean; brief?: boolean; deal?: DemoRecordDeal | null; run?: SampleRunKind; wrapup?: boolean }): Promise<void> {
     const fixture = DEMO_RECORD_FIXTURES[turn % DEMO_RECORD_FIXTURES.length]!
     turn += 1
@@ -382,6 +401,8 @@ export async function seedDemoRecords(opts: {
     const material = args.run ? await runMaterial(productIds, args.minutes) : null
     const run = args.run && material ? sampleRunColumns({ kind: args.run, steps: material.steps, start: args.start, competitorId: material.competitor?.id ?? null, now }) : {}
     const title = args.title(fixture.audience)
+    // Every second demo still to be presented has a script picked; the others run every use case, as before v1.570.0.
+    const script = !args.run && !args.reviewed && scriptTurn++ % 2 === 0 ? await sampleScript(productIds) : []
     const [row] = await db.insert(demos).values({
       userId: args.userId,
       teamId,
@@ -397,6 +418,7 @@ export async function seedDemoRecords(opts: {
       partnerPeople: (fixture.partner ?? []).map(([name, role]) => ({ name, role })),
       expectedOutcomes: fixture.outcomes,
       notes: fixture.notes,
+      script,
       subtypeId: subtype?.id ?? null,
       subtypeName: subtype?.name ?? null,
       ...dealColumns(args.activityId ? null : args.deal ?? null),
