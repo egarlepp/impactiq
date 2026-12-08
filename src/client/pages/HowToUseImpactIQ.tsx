@@ -1,10 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
-import { BookOpenCheck, ArrowLeft } from 'lucide-react'
+import { BookOpenCheck, ArrowLeft, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
 import { PageHeader } from '../components/ui/page-header.js'
 import { MarkdownProse } from '../components/ui/markdown-prose.js'
-import { howToUseSections } from '../lib/howToUse.js'
+import { howToUseSections, type HowToUseSectionId } from '../lib/howToUse.js'
 import { useDemosEnabled } from '../store/demos.js'
 
 // v1.367.0: a standalone, app-wide "user manual" — distinct from Guide.tsx,
@@ -30,9 +30,31 @@ export default function HowToUseImpactIQ() {
   const { hash } = useLocation()
   const demosEnabled = useDemosEnabled()
   const sections = howToUseSections(demosEnabled)
+  // v1.564.0: each section card folds. Only the first section starts open, so
+  // the page reads as a list of topics; a section reached by link (the ?
+  // button, search, the contents) opens itself. Open state stays in the
+  // browser for this visit only, like My Settings' groups.
+  const [open, setOpen] = useState<ReadonlySet<HowToUseSectionId>>(() => new Set<HowToUseSectionId>(['overview']))
+  const allOpen = sections.every((s) => open.has(s.id))
+  function toggleSection(id: HowToUseSectionId) {
+    setOpen((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+  function openSection(id: HowToUseSectionId) {
+    setOpen((prev) => (prev.has(id) ? prev : new Set(prev).add(id)))
+  }
+  function toggleAll() {
+    setOpen(allOpen ? new Set<HowToUseSectionId>() : new Set(sections.map((s) => s.id)))
+  }
   useEffect(() => {
     if (!hash) return
     const id = decodeURIComponent(hash.slice(1))
+    const target = howToUseSections(demosEnabled).find((s) => `howto-${s.id}` === id)
+    if (target) openSection(target.id)
     const frame = requestAnimationFrame(() => { document.getElementById(id)?.scrollIntoView({ block: 'start' }) })
     return () => cancelAnimationFrame(frame)
   // demosEnabled: the Demos section renders only once the Demos setting has loaded.
@@ -44,6 +66,17 @@ export default function HowToUseImpactIQ() {
         icon={BookOpenCheck}
         title={t('how_to_use.title', 'How to Use ImpactIQ')}
         subtitle={t('how_to_use.subtitle', "A complete walkthrough of the app for every role — start here if you're new.")}
+        right={
+          <button
+            type="button"
+            onClick={toggleAll}
+            title={allOpen ? t('activity.collapse_all', 'Collapse all') : t('activity.expand_all', 'Expand all')}
+            aria-label={allOpen ? t('activity.collapse_all', 'Collapse all') : t('activity.expand_all', 'Expand all')}
+            className="flex h-9 w-9 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100"
+          >
+            {allOpen ? <ChevronsDownUp className="h-4 w-4" /> : <ChevronsUpDown className="h-4 w-4" />}
+          </button>
+        }
       />
 
       <div className="relative flex-1 overflow-y-auto bg-gray-100 p-6 dark:bg-gray-900">
@@ -86,6 +119,7 @@ export default function HowToUseImpactIQ() {
                 <a
                   key={id}
                   href={`#howto-${id}`}
+                  onClick={() => openSection(id)}
                   className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
                 >
                   <Icon className="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" />
@@ -95,21 +129,37 @@ export default function HowToUseImpactIQ() {
             </nav>
           </div>
 
-          {sections.map(({ id, icon: Icon }) => (
-            <section
-              key={id}
-              id={`howto-${id}`}
-              className="scroll-mt-6 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
-            >
-              <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100">
-                <Icon className="h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" />
-                {t(`how_to_use.${id}_title`)}
-              </h2>
-              <MarkdownProse className="text-sm text-gray-700 dark:text-gray-300">
-                {t(`how_to_use.${id}_body`)}
-              </MarkdownProse>
-            </section>
-          ))}
+          {sections.map(({ id, icon: Icon }) => {
+            const isOpen = open.has(id)
+            return (
+              <section
+                key={id}
+                id={`howto-${id}`}
+                className="scroll-mt-6 rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
+              >
+                <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                  <button
+                    type="button"
+                    onClick={() => toggleSection(id)}
+                    aria-expanded={isOpen}
+                    aria-controls={`howto-${id}-body`}
+                    className="flex w-full items-center gap-2 rounded-lg p-5 text-left hover:bg-gray-50 dark:hover:bg-gray-800/60"
+                  >
+                    <Icon className="h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" />
+                    <span className="flex-1">{t(`how_to_use.${id}_title`)}</span>
+                    {isOpen
+                      ? <ChevronDown className="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" />
+                      : <ChevronRight className="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" />}
+                  </button>
+                </h2>
+                <div id={`howto-${id}-body`} hidden={!isOpen} className="px-5 pb-5">
+                  <MarkdownProse className="text-sm text-gray-700 dark:text-gray-300">
+                    {t(`how_to_use.${id}_body`)}
+                  </MarkdownProse>
+                </div>
+              </section>
+            )
+          })}
         </div>
       </div>
     </div>
