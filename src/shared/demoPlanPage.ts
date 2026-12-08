@@ -234,7 +234,7 @@ export type DiscoveryStepFlag = 'stress' | 'decide'
 const FLAG_MIN_WORD = 5
 const FLAG_STOP_WORDS = new Set(['about', 'after', 'before', 'every', 'their', 'there', 'these', 'those', 'which', 'where', 'would', 'should', 'without', 'other', 'still', 'first'])
 
-function flagWords(text: string): Set<string> {
+export function flagWords(text: string): Set<string> {
   return new Set(
     text.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= FLAG_MIN_WORD && !FLAG_STOP_WORDS.has(w)),
   )
