@@ -7515,7 +7515,8 @@
       "hidden_title": "Ausgeblendet",
       "show": "Anzeigen",
       "show_hint": "Die Präsentatoransicht wieder anzeigen (H oder Esc)",
-      "summary_auto_ended": "Am {{time}} automatisch beendet: Die Demo war länger als das Limit von {{hours}} Stunden pausiert."
+      "summary_auto_ended": "Am {{time}} automatisch beendet: Die Demo war länger als das Limit von {{hours}} Stunden pausiert.",
+      "auto_ended_mark": "Automatisch beendet: länger als {{hours}} Stunden pausiert"
     },
     "wrapup": {
       "title": "Zur Aktivität hinzufügen",

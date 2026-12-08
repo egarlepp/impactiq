@@ -7515,7 +7515,8 @@
       "hidden_title": "Masqué",
       "show": "Afficher",
       "show_hint": "Réafficher la vue présentateur (H ou Échap)",
-      "summary_auto_ended": "Terminée automatiquement le {{time}} : la démo est restée en pause au-delà de la limite de {{hours}} heures."
+      "summary_auto_ended": "Terminée automatiquement le {{time}} : la démo est restée en pause au-delà de la limite de {{hours}} heures.",
+      "auto_ended_mark": "Terminée automatiquement : en pause plus de {{hours}} heures"
     },
     "wrapup": {
       "title": "Ajouter à l'activité",

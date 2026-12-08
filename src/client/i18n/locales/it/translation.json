@@ -7515,7 +7515,8 @@
       "hidden_title": "Nascosto",
       "show": "Mostra",
       "show_hint": "Mostra di nuovo la vista del presentatore (H o Esc)",
-      "summary_auto_ended": "Terminata automaticamente il {{time}}: la demo è rimasta in pausa oltre il limite di {{hours}} ore."
+      "summary_auto_ended": "Terminata automaticamente il {{time}}: la demo è rimasta in pausa oltre il limite di {{hours}} ore.",
+      "auto_ended_mark": "Terminata automaticamente: in pausa per più di {{hours}} ore"
     },
     "wrapup": {
       "title": "Aggiungi all'attività",

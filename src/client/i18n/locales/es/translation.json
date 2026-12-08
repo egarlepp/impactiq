@@ -7515,7 +7515,8 @@
       "hidden_title": "Oculto",
       "show": "Mostrar",
       "show_hint": "Volver a mostrar la vista del presentador (H o Esc)",
-      "summary_auto_ended": "Finalizada automáticamente el {{time}}: la demo estuvo en pausa más del límite de {{hours}} horas."
+      "summary_auto_ended": "Finalizada automáticamente el {{time}}: la demo estuvo en pausa más del límite de {{hours}} horas.",
+      "auto_ended_mark": "Finalizada automáticamente: en pausa más de {{hours}} horas"
     },
     "wrapup": {
       "title": "Añadir a la actividad",

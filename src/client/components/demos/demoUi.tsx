@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CalendarClock, CheckCircle2, ClipboardCheck, LayoutTemplate, Package, PauseCircle, PlayCircle, Radio, XCircle } from 'lucide-react'
+import { CalendarClock, CheckCircle2, ClipboardCheck, LayoutTemplate, Package, PauseCircle, PlayCircle, Radio, TimerOff, XCircle } from 'lucide-react'
 import { DynamicIcon, getIconComponent } from '../ui/icon-picker.js'
 import { type DemoProductRef, type DemoSummary } from '../../../shared/demoRecord.js'
 import { demoCardStatus, demoLiveState, type DemoCardStatus } from '../../../shared/demoBoard.js'
-import { formatRunClock } from '../../../shared/demoRun.js'
+import { DEMO_AUTO_END_PAUSE_HOURS, formatRunClock } from '../../../shared/demoRun.js'
 
 // Small pieces shared by the Demos page's list, form and run sheet.
 
@@ -156,6 +156,18 @@ export function DemoTemplateMark({ demo, className = 'h-3.5 w-3.5' }: { demo: Pi
   return (
     <span role="img" title={label} aria-label={label} className="inline-flex shrink-0 text-violet-600 dark:text-violet-400">
       <LayoutTemplate className={className} aria-hidden="true" />
+    </span>
+  )
+}
+
+/** The mark on a demo whose run ended on its own after the pause limit, in the Review note's amber. Nothing otherwise. */
+export function DemoAutoEndedMark({ demo, className = 'h-3.5 w-3.5' }: { demo: Pick<DemoSummary, 'runAutoEnded'>; className?: string }) {
+  const { t } = useTranslation()
+  if (!demo.runAutoEnded) return null
+  const label = t('demos.run.auto_ended_mark', { hours: DEMO_AUTO_END_PAUSE_HOURS })
+  return (
+    <span role="img" title={label} aria-label={label} className="inline-flex shrink-0 text-amber-800 dark:text-amber-300">
+      <TimerOff className={className} aria-hidden="true" />
     </span>
   )
 }
