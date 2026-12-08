@@ -2,7 +2,7 @@ import { asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { demoSteps, demoUseCaseLinks, demoUseCases } from '../../../../drizzle/schema.js'
 import { EXPECTED_OUTCOME_KEYS } from '../../../shared/demoRecord.js'
-import { stepsInUseCaseOrder, type DemoUseCase } from '../../../shared/demoUseCases.js'
+import { stepsInUseCaseOrder, type DemoPlanUseCase, type DemoUseCase } from '../../../shared/demoUseCases.js'
 
 // Use Cases (src/shared/demoUseCases.ts): rows shaped the way the Playbooks
 // page and the Demo Library read them, and the one rule that keeps a product's
@@ -45,6 +45,20 @@ export async function approvedUseCases(productIds: readonly string[]): Promise<D
     .where(sql`${inArray(demoUseCases.productId, [...productIds])} and ${isNotNull(demoUseCases.approvedAt)}`)
     .orderBy(asc(demoUseCases.productId), asc(demoUseCases.position), asc(demoUseCases.createdAt))
   return shapeUseCases(rows)
+}
+
+/**
+ * The approved use cases a demo's steps belong to, as the screens that list those steps name them (v1.567.0):
+ * title, goal and success signal only, in product then position order. A step whose use case is not approved
+ * yet is listed under no use case.
+ */
+export async function planUseCases(productIds: readonly string[]): Promise<DemoPlanUseCase[]> {
+  if (productIds.length === 0) return []
+  return db.select({
+    id: demoUseCases.id, productId: demoUseCases.productId, title: demoUseCases.title, goal: demoUseCases.goal, successSignal: demoUseCases.successSignal,
+  }).from(demoUseCases)
+    .where(sql`${inArray(demoUseCases.productId, [...productIds])} and ${isNotNull(demoUseCases.approvedAt)}`)
+    .orderBy(asc(demoUseCases.productId), asc(demoUseCases.position), asc(demoUseCases.createdAt))
 }
 
 /**

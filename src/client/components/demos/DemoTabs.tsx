@@ -1,3 +1,5 @@
+import { groupStepsByUseCase, hasNamedGroup } from '../../../shared/demoUseCases.js'
+import { UseCaseGroupHead } from './UseCaseGroupHead.js'
 import { useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -57,6 +59,9 @@ export function DemoOverviewTab({ demo, onTab }: { demo: DemoDetail; onTab: (tab
   const { t, i18n } = useTranslation()
   const outcomes = useExpectedOutcomes(demo)
   const timeCut = demo.plan.cut.filter((c) => c.reason === 'time')
+  // The plan's steps under their use cases (v1.567.0); with none named, the list is as it was.
+  const stepGroups = groupStepsByUseCase(demo.plan.steps, demo.useCases)
+  const grouped = hasNamedGroup(stepGroups)
   const facts: { icon: Icon; label: string; value: string }[] = [
     { icon: CalendarClock, label: t('demos.sheet.when'), value: demo.scheduledStart ? formatDemoTime(demo.scheduledStart, i18n.language) : t('demos.no_time') },
     { icon: Clock, label: t('demos.sheet.length'), value: demo.meetingMinutes === null ? t('demos.no_length') : t('demos.minutes', { count: demo.meetingMinutes }) },
@@ -99,15 +104,22 @@ export function DemoOverviewTab({ demo, onTab }: { demo: DemoDetail; onTab: (tab
               {demo.plan.meetingMinutes !== null && <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('demos.plan.reserve', { minutes: demo.plan.reserveMinutes })}</span>}
               {timeCut.length > 0 && <span className={WARN_PILL}><Scissors className="h-3 w-3" />{t('demos.plan.cut_count', { count: timeCut.length })}</span>}
             </div>
-            <ol className="flex flex-col divide-y divide-gray-100 dark:divide-gray-700">
-              {demo.plan.steps.map((s, i) => (
-                <li key={s.id} className="flex items-center gap-2 py-1.5">
-                  <DynamicIcon name={s.icon} className="h-4 w-4 shrink-0" style={s.iconColor ? { color: s.iconColor } : undefined} />
-                  <span className={cn(BODY, 'min-w-0 flex-1 break-words')}>{i + 1}. {s.title}</span>
-                  <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{t('demos.minutes', { count: s.durationMinutes })}</span>
-                </li>
+            <div className="flex flex-col gap-3">
+              {stepGroups.map((g) => (
+                <div key={g.steps[0]!.id}>
+                  {grouped && <UseCaseGroupHead useCase={g.useCase} className="mb-1" />}
+                  <ol className={cn('flex flex-col divide-y divide-gray-100 dark:divide-gray-700', grouped && 'pl-5')}>
+                    {g.steps.map((s, j) => (
+                      <li key={s.id} className="flex items-center gap-2 py-1.5">
+                        <DynamicIcon name={s.icon} className="h-4 w-4 shrink-0" style={s.iconColor ? { color: s.iconColor } : undefined} />
+                        <span className={cn(BODY, 'min-w-0 flex-1 break-words')}>{g.start + j + 1}. {s.title}</span>
+                        <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{t('demos.minutes', { count: s.durationMinutes })}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
               ))}
-            </ol>
+            </div>
             <div className="mt-3">
               <Button size="sm" variant="outline" onClick={() => onTab('runsheet')}><ListChecks className="h-3.5 w-3.5" />{t('demos.overview.open_run_sheet')}</Button>
             </div>

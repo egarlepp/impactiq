@@ -54,6 +54,8 @@ export function reserveMinutesFor(meetingMinutes: number): number {
 export interface PlanStepInput {
   id: string
   productId: string
+  /** The use case the step shows (src/shared/demoUseCases.ts); the plan builder does not read it. */
+  useCaseId?: string | null
   position: number
   title: string
   durationMinutes: number

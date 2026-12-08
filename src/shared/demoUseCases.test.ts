@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { emptyUseCaseSections, stepsInUseCaseOrder, useCaseTime } from './demoUseCases.js'
+import { emptyUseCaseSections, groupStepsByUseCase, hasNamedGroup, stepsInUseCaseOrder, useCaseTime } from './demoUseCases.js'
 
 const step = (id: string, useCaseId: string | null, durationMinutes = 5, optional = false) => ({ id, useCaseId, durationMinutes, optional })
 
@@ -29,5 +29,28 @@ describe('emptyUseCaseSections', () => {
     expect(emptyUseCaseSections({ goal: '  ', valueIds: [], storyIds: [], questionIds: [] }, 0)).toEqual(['goal', 'value', 'show', 'story', 'engage'])
     expect(emptyUseCaseSections({ goal: 'A goal', valueIds: ['v'], storyIds: [], questionIds: ['q'] }, 2)).toEqual(['story'])
     expect(emptyUseCaseSections({ goal: 'A goal', valueIds: ['v'], storyIds: ['s'], questionIds: ['q'] }, 1)).toEqual([])
+  })
+})
+
+describe('groupStepsByUseCase', () => {
+  const useCases = [{ id: 'u1', title: 'First' }, { id: 'u2', title: 'Second' }]
+
+  it('keeps the order and groups each run of neighbouring steps that share a use case', () => {
+    const steps = [step('a', 'u1'), step('b', 'u1'), step('c', 'u2'), step('d', null), step('e', 'u1')]
+    const groups = groupStepsByUseCase(steps, useCases)
+    expect(groups.map((g) => [g.useCase?.id ?? null, g.start, g.steps.map((s) => s.id)])).toEqual([
+      ['u1', 0, ['a', 'b']], ['u2', 2, ['c']], [null, 3, ['d']], ['u1', 4, ['e']],
+    ])
+    expect(groups.flatMap((g) => g.steps)).toEqual(steps)
+    expect(hasNamedGroup(groups)).toBe(true)
+  })
+
+  it('lists a step under no use case when its use case was not sent, and joins it with loose neighbours', () => {
+    const loose: { id: string; useCaseId?: string | null }[] = [step('a', 'hidden'), step('b', null), { id: 'c' }]
+    const groups = groupStepsByUseCase(loose, useCases)
+    expect(groups).toHaveLength(1)
+    expect(groups[0]!.useCase).toBeNull()
+    expect(hasNamedGroup(groups)).toBe(false)
+    expect(groupStepsByUseCase([], useCases)).toEqual([])
   })
 })

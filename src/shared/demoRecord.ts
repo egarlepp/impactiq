@@ -6,6 +6,7 @@
 import type { CutReason, PlanStepInput } from './demoPlan.js'
 import type { DemoCompetitorCard, DemoCustomOutcome, DemoDiscoveryQuestion, DemoObjection, DemoOutcome, DemoPain, DemoRole } from './demoContent.js'
 import type { DemoStep } from './demoSteps.js'
+import type { DemoPlanUseCase } from './demoUseCases.js'
 import type { DemoAutoEndReason } from './demoRun.js'
 import type { DemoFollowUp, DemoOutcomeKey } from './demoReview.js'
 import type { DemoPerson, DemoPresenter } from './demoPeople.js'
@@ -362,6 +363,8 @@ export interface DemoPlanningOptions {
    * included with `approval.approved` false: the form lists them under Add a Question, never in a demo by default.
    */
   discovery: DemoDiscoveryQuestion[]
+  /** The approved use cases of the products' steps (v1.567.0), for the Run Timeline's groups. */
+  useCases: DemoPlanUseCase[]
   /** Email domains counted as ours (Admin's Outlook internal domains, else the caller's own), to sort a meeting's invitees. */
   internalDomains: string[]
   /** The person planning (v1.534.0): Presenters calls them "You" and starts them on every product when they are on the call. */
@@ -378,6 +381,8 @@ export interface DemoDetail extends DemoSummary {
     budgetMinutes: number | null
     plannedMinutes: number
   }
+  /** The approved use cases the plan's steps (kept or cut) belong to (v1.567.0). */
+  useCases: DemoPlanUseCase[]
   discovery: DemoDiscoveryQuestion[]
   objections: DemoObjection[]
   competitors: DemoCompetitorCard[]

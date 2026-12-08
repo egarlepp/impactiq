@@ -650,7 +650,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
         </aside>
       </div>
 
-      <PlanTimeline plan={plan} productIds={productIds} productNames={productNames} focus={focus} flags={stepFlags} presenters={timelinePresenters} />
+      <PlanTimeline plan={plan} productIds={productIds} productNames={productNames} focus={focus} flags={stepFlags} presenters={timelinePresenters} useCases={options?.useCases ?? []} />
     </div>
   )
 }
