@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentType } from 'react'
+import { Link } from 'react-router-dom'
+import { format } from 'date-fns'
 import { useTranslation } from 'react-i18next'
 import { CircleSlash, Eye, CheckCircle2, Circle } from 'lucide-react'
 import { Spinner } from '../ui/spinner.js'
@@ -134,7 +136,7 @@ export function ActivityHealth() {
                     {new Date(r.submittedAt ?? r.createdAt).toLocaleString()}
                   </td>
                   <td className="px-3 py-2">
-                    <a href={`/activities?open=${r.id}`} className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400">{r.title}</a>
+                    <Link to={`/activities?openActivityId=${encodeURIComponent(r.id)}&startDate=${format(new Date(r.startDatetime), 'yyyy-MM-dd')}`} className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400">{r.title}</Link>
                     <div className="text-[10px] text-gray-400">{new Date(r.startDatetime).toLocaleString()}</div>
                   </td>
                   <td className="max-w-md px-3 py-2 text-sm text-gray-700 dark:text-gray-300">{r.meetingTypeReason}</td>

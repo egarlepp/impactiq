@@ -12,7 +12,7 @@ It is being built in phases. This file is the reference for the area; add to it 
   `isDemosEnabled()` (`src/server/services/demos/settings.ts`). A new Demos route refuses when it is off; a new Demos
   screen or button does not render. The setting is `system_settings.demos_settings` (`src/shared/demos.ts`), cached 30
   seconds and cleared on write and after a restore.
-- **Products stay Products.** Demos uses the existing `products` catalog (Admin → Workplace → Products), not a second
+- **Products stay Products.** Demos uses the existing `products` catalog (Playbooks → Products), not a second
   list. Demo screens say Product.
 - **Like the rest of the app:** every string through `t()` in all seven locales, light and dark, theme colors, team
   scoping, Role Management page keys (an absent key is denied), nothing sent to the CRM unless a phase says so.
@@ -33,7 +33,7 @@ It is being built in phases. This file is the reference for the area; add to it 
 - **Demo status** is `draft` | `published` | `retired`, separate from `is_active`. `is_active` decides whether a product
   can be picked on an activity; the demo status decides whether it is offered when planning a demo. Existing products
   start as `draft`. Each status change is audited (`product.demo_status.update`).
-- **Reviewed.** `PATCH /api/admin/products/:id` with `markDemoReviewed: true` stamps now and the caller
+- **Reviewed.** `PATCH /api/playbooks/products/:id` with `markDemoReviewed: true` stamps now and the caller
   (`product.demo_reviewed`). Content not reviewed for `DEMO_REVIEW_STALE_DAYS` (180) is flagged on the Products page.
 - **The plan builder** (`src/shared/demoPlan.ts`, pure, no I/O): `buildDemoPlan(productIds, steps, meetingMinutes)`.
   One opening and one closing step (from the first product that has one), required steps before optional ones, products
@@ -43,7 +43,7 @@ It is being built in phases. This file is the reference for the area; add to it 
 
 ## Import products from CriteriaIQ (v1.484.0)
 
-Admin → Products → **Import from CriteriaIQ** (App Admin only, shown once CriteriaIQ is connected) brings in CriteriaIQ's
+Playbooks → Products → **Import from CriteriaIQ** (anyone with the Playbooks page, shown once CriteriaIQ is connected) brings in CriteriaIQ's
 active solutions and components, so both apps list the same ones. It works whether Demos is on or off.
 
 - **Source.** `listCriteriaIqSolutions()` (`services/criteriaiq/client.ts`) reads `GET /api/v1/solutions` with the same
@@ -53,11 +53,11 @@ active solutions and components, so both apps list the same ones. It works wheth
   (family = the solution, component = the component, name "Family - Component"); a solution without components becomes
   one product. Each product remembers its source in `products.criteriaiq_ref` (`solution:<id>` or
   `component:<solution id>:<component id>`, unique when set, migration 0189).
-- **What an import does** (`routes/admin/productsImport.ts`): *new* adds an active product with demo status Draft and
+- **What an import does** (`routes/playbooks/productsImport.ts`): *new* adds an active product with demo status Draft and
   no team; *match* (exactly one unlinked product with the same name, or the same family and component) links it and sets
   family and component but keeps its name; *linked* refreshes family and component. An icon is only set on a product
   that has none. Nothing is deleted, and two candidates for one item is treated as no match.
-- **Preview then apply.** `GET /api/admin/products/criteriaiq-import` lists every item with its state and changes
+- **Preview then apply.** `GET /api/playbooks/products/criteriaiq-import` lists every item with its state and changes
   nothing; `POST` with `{ refs }` reads CriteriaIQ again and applies in one transaction (audit
   `product.criteriaiq_import` with the counts). A ref CriteriaIQ no longer lists is skipped and counted.
 - **Not imported:** the uploaded solution graphic (its file route needs a different CriteriaIQ key scope) and the
@@ -635,14 +635,21 @@ From Eric's review: demo content should not need Admin, so the people who write 
 
 - **Sidebar.** One link, **Playbooks**, right after Demos (`APP_PAGES`), opens a second-tier menu like Admin's
   (`pages/Playbooks.tsx`, `/playbooks?section=<key>`). The sections and their groups are in `lib/playbookSections.ts`,
-  which the page, the header search and Role Management read. Today there are two groups: Demo Content, with the seven
-  pages, and Documentation (v1.509.0); a later playbook that is not demo content gets its own group there, and the entry then drops `needsDemos`.
+  which the page, the header search and Role Management read. The groups are Plan The Demo, Build The Script, In The
+  Room and Products (Products and Documentation Sources, v1.562.0). The sidebar entry is not behind the Demos switch:
+  with Demos off the page shows the Products section only (`visiblePlaybookGroups()`), since the Log Activity form uses
+  products too.
 - **Permission.** One Role Management key, `playbooks`, covers every section. App Admins and team `admin` members
   always have it; since v1.535.0 `leader` and `team_admin` are granted it by default (migration 0215), because they approve content. The server check is `hasPlaybooksAccess()`
   (`services/playbooks/access.ts`), used by `requirePlaybooks` on every `/api/playbooks` route. The router is not under
   `adminRouter`, whose blanket gate turns away non-admins.
 - **Products for the pickers.** `GET /api/playbooks/products` answers every product's id, name, demo status and active
-  flag (demo content is app-wide, not per team). Adding or publishing a product is still Admin → Products, App Admin only.
+  flag (demo content is app-wide, not per team).
+- **Products** (v1.562.0, moved from Admin → Workplace): `pages/Playbooks.tsx` renders `ProductsConfig` as the
+  `products` section. Its routes are `routes/playbooks/products.ts` (`GET /products/catalog`, `POST /products`,
+  `PATCH` and `DELETE /products/:id`) and `routes/playbooks/productsImport.ts`, behind `requirePlaybooks` only, not
+  `requireDemosEnabled`. Anyone with the key adds, edits, publishes, deletes and imports products, on any team; the
+  Role Management row for `admin.products` is gone. `GET /api/admin/products` stays for Activity Templates.
 - **System Demo Templates** can be managed by anyone with the `playbooks` key, as well as App Admins
   (`routes/demoTemplates.ts`, `managesSystem`).
 - **Demo Settings** stays in Admin, App Admin only, now in the Integrations group. The per-page `admin.demo_*` Role
@@ -717,7 +724,7 @@ From Eric: while planning a demo, people add their own discovery questions and p
 
 ### Documentation Sources (v1.509.0)
 
-Playbooks → Documentation → Documentation Sources. An admin points ImpactIQ at a GitHub repository of product
+Playbooks → Products → Documentation Sources. An admin points ImpactIQ at a GitHub repository of product
 documentation; its Markdown pages are copied on a schedule and searched by word. **No AI call**: copying is retrieval
 and the search is Postgres full-text search.
 

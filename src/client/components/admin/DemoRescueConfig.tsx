@@ -17,6 +17,7 @@ import { FieldLabel, FormSaveBar } from './FormSection.js'
 import { MUTED_PILL } from './demoContent/ProductContentShell.js'
 import { ProductScopeField, ProductScopePills, WARN_PILL, scopeIsSet } from './demoContent/ProductScopeField.js'
 import type { ProductOption } from './demoContent/useProductContent.js'
+import { PlaybookIntro } from './demoContent/PlaybookIntro.js'
 
 // Playbooks → Demo Content → Rescue Me Answers (docs/demos.md, phase 2). Ready
 // answers to questions that come up mid-demo. A presenter types the question
@@ -158,13 +159,7 @@ export function DemoRescueConfig() {
   )
 
   const header = (
-    <>
-      <div className="mb-2 flex items-center gap-2">
-        <LifeBuoy className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.demo_rescue.title')}</h2>
-      </div>
-      <p className="mb-3 max-w-prose text-sm text-gray-500 dark:text-gray-400">{t('admin.demo_rescue.description')}</p>
-    </>
+    <PlaybookIntro>{t('admin.demo_rescue.description')}</PlaybookIntro>
   )
 
   if (!answers) return <section>{header}<div className="flex justify-center p-6"><Spinner /></div></section>

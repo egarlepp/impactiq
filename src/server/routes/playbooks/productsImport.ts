@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../../db/index.js'
 import { products } from '../../../../drizzle/schema.js'
-import { requireAppAdmin } from '../../middleware/rbac.js'
+import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { logAudit } from '../../services/audit/log.js'
 import { CriteriaIqError, listCriteriaIqSolutions } from '../../services/criteriaiq/client.js'
 import { isCriteriaIqConfigured } from '../../services/criteriaiq/config.js'
@@ -13,8 +13,9 @@ import {
   matchCriteriaIqImportItem, type CriteriaIqImportExisting, type CriteriaIqImportItem,
 } from '../../../shared/criteriaiqImport.js'
 
-// Admin → Products → Import from CriteriaIQ (v1.484.0). App Admin only, like
-// every other change to the product catalog. Read-only towards CriteriaIQ.
+// Playbooks → Products → Import from CriteriaIQ (v1.484.0; moved out of Admin
+// in v1.562.0). Anyone with the "playbooks" page key, like every other change
+// to the product catalog. Read-only towards CriteriaIQ.
 //
 // What an import does to a product:
 //   new     — adds it (active, demo status Draft, on no team yet).
@@ -54,12 +55,12 @@ function sendCriteriaIqError(res: import('express').Response, err: unknown): voi
 }
 
 // Whether the Products page should offer the import at all.
-productsImportRoutes.get('/products/criteriaiq-import/status', requireAppAdmin, async (_req, res) => {
+productsImportRoutes.get('/products/criteriaiq-import/status', requirePlaybooks, async (_req, res) => {
   res.json({ data: { configured: await isCriteriaIqConfigured() }, error: null, meta: {} })
 })
 
 // What an import would do, item by item. Changes nothing.
-productsImportRoutes.get('/products/criteriaiq-import', requireAppAdmin, async (_req, res) => {
+productsImportRoutes.get('/products/criteriaiq-import', requirePlaybooks, async (_req, res) => {
   let items: CriteriaIqImportItem[]
   try {
     items = criteriaIqImportItems(await listCriteriaIqSolutions())
@@ -94,7 +95,7 @@ const applySchema = z.object({
 // Imports the chosen items. CriteriaIQ is read again here, so the result
 // never depends on what the preview showed; a ref CriteriaIQ no longer lists
 // is skipped and counted.
-productsImportRoutes.post('/products/criteriaiq-import', requireAppAdmin, async (req, res) => {
+productsImportRoutes.post('/products/criteriaiq-import', requirePlaybooks, async (req, res) => {
   const parsed = applySchema.safeParse(req.body)
   if (!parsed.success) { res.status(400).json({ data: null, error: 'errors.products.import_invalid', meta: {} }); return }
   const wanted = new Set(parsed.data.refs)

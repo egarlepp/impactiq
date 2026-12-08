@@ -13,6 +13,7 @@ import { FieldLabel, FormSaveBar } from './FormSection.js'
 import { MUTED_PILL } from './demoContent/ProductContentShell.js'
 import { ProductScopeField, ProductScopePills, scopeIsSet, type ProductScope } from './demoContent/ProductScopeField.js'
 import type { ProductOption } from './demoContent/useProductContent.js'
+import { PlaybookIntro } from './demoContent/PlaybookIntro.js'
 
 // Playbooks → Demo Content → Pains (docs/demos.md, phase 2). The problem a demo is
 // aimed at. A presenter picks one when planning; each pain is for every
@@ -129,13 +130,7 @@ export function DemoPainsConfig() {
   )
 
   const header = (
-    <>
-      <div className="mb-2 flex items-center gap-2">
-        <Flame className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.demo_pains.title')}</h2>
-      </div>
-      <p className="mb-3 max-w-prose text-sm text-gray-500 dark:text-gray-400">{t('admin.demo_pains.description')}</p>
-    </>
+    <PlaybookIntro>{t('admin.demo_pains.description')}</PlaybookIntro>
   )
 
   if (!pains) return <section>{header}<div className="flex justify-center p-6"><Spinner /></div></section>

@@ -142,7 +142,7 @@ The API is **unversioned**. Breaking changes will be communicated via the CHANGE
 
 <!-- BEGIN AUTOGEN -->
 
-Total endpoints: **750**. Source: `node scripts/gen-api-routes.mjs --write`.
+Total endpoints: **751**. Source: `node scripts/gen-api-routes.mjs --write`.
 
 ## `index.ts` (3 endpoints)
 
@@ -299,7 +299,7 @@ Total endpoints: **750**. Source: `node scripts/gen-api-routes.mjs --write`.
 | GET | `/api/admin/fx-rates` | app-admin |  |
 | POST | `/api/admin/fx-rates/refresh` | app-admin |  |
 
-## `routes/admin/catalog.ts` (10 endpoints)
+## `routes/admin/catalog.ts` (7 endpoints)
 
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
@@ -310,9 +310,6 @@ Total endpoints: **750**. Source: `node scripts/gen-api-routes.mjs --write`.
 | POST | `/api/admin/activity-templates/:id/clone` | app-admin |  |
 | PATCH | `/api/admin/fiscal-year` | app-admin |  |
 | GET | `/api/admin/products` | admin | own records, app admin rule |
-| POST | `/api/admin/products` | app-admin |  |
-| DELETE | `/api/admin/products/:id` | app-admin |  |
-| PATCH | `/api/admin/products/:id` | app-admin | caller's own data |
 
 ## `routes/admin/crmMetadata.ts` (8 endpoints)
 
@@ -510,14 +507,6 @@ Total endpoints: **750**. Source: `node scripts/gen-api-routes.mjs --write`.
 | GET | `/api/admin/sync-history` | app-admin |  |
 | GET | `/api/admin/sync-issues` | app-admin |  |
 | POST | `/api/admin/sync-issues/:source/:id/resolve` | app-admin | caller's own data |
-
-## `routes/admin/productsImport.ts` (3 endpoints)
-
-| Method | Path | Auth | Also checks |
-|--------|------|------|-------------|
-| GET | `/api/admin/products/criteriaiq-import` | app-admin |  |
-| POST | `/api/admin/products/criteriaiq-import` | app-admin |  |
-| GET | `/api/admin/products/criteriaiq-import/status` | app-admin |  |
 
 ## `routes/admin/rules.ts` (18 endpoints)
 
@@ -1299,6 +1288,23 @@ Total endpoints: **750**. Source: `node scripts/gen-api-routes.mjs --write`.
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
 | GET | `/api/playbooks/products` | playbooks | Demos on |
+
+## `routes/playbooks/products.ts` (4 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| POST | `/api/playbooks/products` | playbooks |  |
+| DELETE | `/api/playbooks/products/:id` | playbooks |  |
+| PATCH | `/api/playbooks/products/:id` | playbooks | caller's own data |
+| GET | `/api/playbooks/products/catalog` | playbooks |  |
+
+## `routes/playbooks/productsImport.ts` (3 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| GET | `/api/playbooks/products/criteriaiq-import` | playbooks |  |
+| POST | `/api/playbooks/products/criteriaiq-import` | playbooks |  |
+| GET | `/api/playbooks/products/criteriaiq-import/status` | playbooks |  |
 
 ## `routes/salesforce.ts` (29 endpoints)
 

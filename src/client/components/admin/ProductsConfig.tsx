@@ -130,19 +130,19 @@ export function ProductsConfig() {
 
   async function reload() {
     setLoading(true)
-    const res = await api.get<Product[]>('/api/admin/products')
+    const res = await api.get<Product[]>('/api/playbooks/products/catalog')
     setRows(res.data ?? [])
     setLoading(false)
   }
   useEffect(() => { void reload() }, [])
 
-  // Import from CriteriaIQ: offered to App Admins once CriteriaIQ is connected
-  // (the status route answers 403 to anyone else).
+  // Import from CriteriaIQ: offered once CriteriaIQ is connected, to anyone
+  // who can open Playbooks (the page's own key, v1.562.0).
   const [importOpen, setImportOpen] = useState(false)
   const [canImport, setCanImport] = useState(false)
   useEffect(() => {
     let alive = true
-    void api.get<{ configured: boolean }>('/api/admin/products/criteriaiq-import/status').then((res) => {
+    void api.get<{ configured: boolean }>('/api/playbooks/products/criteriaiq-import/status').then((res) => {
       if (alive) setCanImport(!!res.data?.configured)
     })
     return () => { alive = false }
@@ -151,7 +151,7 @@ export function ProductsConfig() {
   async function submitCreate() {
     if (!createForm.name.trim()) return
     setSaving('create')
-    await api.post('/api/admin/products', {
+    await api.post('/api/playbooks/products', {
       name: createForm.name.trim(),
       space: createForm.space.trim() || undefined,
       abbreviation: createForm.abbreviation.trim() || undefined,
@@ -190,14 +190,14 @@ export function ProductsConfig() {
   async function setDemoStatus(p: Product, demoStatus: ProductDemoStatus) {
     if (demoStatus === 'retired' && !window.confirm(t('admin.products.demo_retire_confirm', { name: p.name }))) return
     setSaving(p.id)
-    await api.patch(`/api/admin/products/${p.id}`, { demoStatus })
+    await api.patch(`/api/playbooks/products/${p.id}`, { demoStatus })
     setSaving(null)
     void reload()
   }
 
   async function markReviewed(p: Product) {
     setSaving(p.id)
-    await api.patch(`/api/admin/products/${p.id}`, { markDemoReviewed: true })
+    await api.patch(`/api/playbooks/products/${p.id}`, { markDemoReviewed: true })
     setSaving(null)
     void reload()
   }
@@ -205,7 +205,7 @@ export function ProductsConfig() {
   async function submitEdit() {
     if (!editingId || !editForm.name.trim()) return
     setSaving(editingId)
-    await api.patch(`/api/admin/products/${editingId}`, {
+    await api.patch(`/api/playbooks/products/${editingId}`, {
       name: editForm.name.trim(),
       space: editForm.space.trim() || null,
       abbreviation: editForm.abbreviation.trim() || null,
@@ -222,7 +222,7 @@ export function ProductsConfig() {
   async function remove(p: Product) {
     if (!window.confirm(t('admin.products.delete_confirm', { name: p.name }))) return
     setSaving(p.id)
-    await api.delete(`/api/admin/products/${p.id}`)
+    await api.delete(`/api/playbooks/products/${p.id}`)
     setSaving(null)
     void reload()
   }

@@ -18,6 +18,8 @@ import { demoValueStatementsRoutes } from './demoValueStatements.js'
 import { demoStoriesRoutes } from './demoStories.js'
 import { docSourcesRoutes } from './docSources.js'
 import { contentApprovalRoutes } from './approval.js'
+import { productsRoutes } from './products.js'
+import { productsImportRoutes } from './productsImport.js'
 
 // Playbooks (v1.504.0), mounted at /api/playbooks behind requireAuth: the demo
 // content pages that used to sit under Playbooks → Demo Content. Not on
@@ -29,13 +31,17 @@ export const playbooksRouter = Router()
 
 // GET /api/playbooks/products: the products demo content hangs off, for the
 // pages' product picker. Every product, whatever its team: demo content is
-// app-wide. Names and demo status only; Admin → Products keeps the rest.
+// app-wide. Names and demo status only; GET /products/catalog has the rest.
 playbooksRouter.get('/products', requireDemosEnabled, requirePlaybooks, async (_req, res) => {
   const rows = await db.select({ id: products.id, name: products.name, demoStatus: products.demoStatus, isActive: products.isActive })
     .from(products).orderBy(asc(products.name))
   res.json({ data: rows, error: null, meta: {} })
 })
 
+// The product catalog and its CriteriaIQ import (v1.562.0): page key only, not
+// the Demos switch, since the Log Activity form uses products too.
+playbooksRouter.use(productsRoutes)
+playbooksRouter.use(productsImportRoutes)
 playbooksRouter.use(demoStepsRoutes)
 playbooksRouter.use(demoUseCasesRoutes)
 playbooksRouter.use(demoDiscoveryRoutes)

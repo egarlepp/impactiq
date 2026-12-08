@@ -14,6 +14,7 @@ import { FieldLabel, FormSaveBar } from './FormSection.js'
 import { MUTED_PILL } from './demoContent/ProductContentShell.js'
 import { ProductScopeField, ProductScopePills, scopeIsSet, type ProductScope } from './demoContent/ProductScopeField.js'
 import type { ProductOption } from './demoContent/useProductContent.js'
+import { PlaybookIntro } from './demoContent/PlaybookIntro.js'
 
 // Playbooks → Outcomes (v1.537.0, docs/demos.md). What a demo is expected to
 // lead to. Every install has the built-in list (EXPECTED_OUTCOME_KEYS), shown
@@ -131,13 +132,7 @@ export function DemoOutcomesConfig() {
   )
 
   const header = (
-    <>
-      <div className="mb-2 flex items-center gap-2">
-        <Target className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.demo_outcomes.title')}</h2>
-      </div>
-      <p className="mb-3 max-w-prose text-sm text-gray-500 dark:text-gray-400">{t('admin.demo_outcomes.description')}</p>
-    </>
+    <PlaybookIntro>{t('admin.demo_outcomes.description')}</PlaybookIntro>
   )
 
   if (!outcomes) return <section>{header}<div className="flex justify-center p-6"><Spinner /></div></section>

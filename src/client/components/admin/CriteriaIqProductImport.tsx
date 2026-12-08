@@ -6,7 +6,7 @@ import { Button } from '../ui/button.js'
 import { Dialog } from '../ui/dialog.js'
 import { Spinner } from '../ui/spinner.js'
 
-// Admin → Products → Import from CriteriaIQ. Shows what an import would do,
+// Playbooks → Products → Import from CriteriaIQ. Shows what an import would do,
 // item by item, before anything changes; the server reads CriteriaIQ again
 // when Import is pressed.
 
@@ -57,7 +57,7 @@ export function CriteriaIqProductImport({ open, onClose, onImported }: { open: b
   async function load() {
     setItems(null)
     setError(null)
-    const res = await api.get<{ items: ImportItem[] }>('/api/admin/products/criteriaiq-import')
+    const res = await api.get<{ items: ImportItem[] }>('/api/playbooks/products/criteriaiq-import')
     if (res.error || !res.data) { setError(res.error ?? t('admin.products.import.failed')); setItems([]); return }
     setItems(res.data.items)
     setSelected(new Set(res.data.items.filter((i) => !i.upToDate).map((i) => i.ref)))
@@ -91,7 +91,7 @@ export function CriteriaIqProductImport({ open, onClose, onImported }: { open: b
     if (selected.size === 0) return
     setImporting(true)
     setError(null)
-    const res = await api.post<ImportCounts>('/api/admin/products/criteriaiq-import', { refs: [...selected] })
+    const res = await api.post<ImportCounts>('/api/playbooks/products/criteriaiq-import', { refs: [...selected] })
     setImporting(false)
     if (res.error || !res.data) { setError(res.error ?? t('admin.products.import.failed')); return }
     setResult(res.data)

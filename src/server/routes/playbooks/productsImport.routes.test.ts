@@ -1,4 +1,4 @@
-// Admin → Products → Import from CriteriaIQ (v1.484.0), against pglite with
+// Playbooks → Products → Import from CriteriaIQ (v1.484.0), against pglite with
 // CriteriaIQ's answer stubbed.
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import express from 'express'
@@ -11,10 +11,9 @@ vi.mock('../../db/index.js', async () => {
   const { createTestDb } = await import('../../db/testDb.js')
   return { ...actual, db: await createTestDb() }
 })
-vi.mock('../../middleware/rbac.js', async () => {
-  const actual = await vi.importActual<typeof import('../../middleware/rbac.js')>('../../middleware/rbac.js')
+vi.mock('../../middleware/playbooks.js', () => {
   const pass = (_req: unknown, _res: unknown, next: () => void) => next()
-  return { ...actual, requireAppAdmin: pass }
+  return { requirePlaybooks: pass }
 })
 
 const criteriaIq = vi.hoisted(() => ({ list: vi.fn(), configured: vi.fn(async () => true) }))
@@ -44,7 +43,7 @@ interface PreviewItem { ref: string; name: string; state: string; productId: str
 interface Counts { created: number; linked: number; updated: number; unchanged: number; missing: number }
 
 async function call<T = unknown>(method: string, path: string, body?: unknown) {
-  const res = await fetch(`${base}/api/admin${path}`, {
+  const res = await fetch(`${base}/api/playbooks${path}`, {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? null : JSON.stringify(body),
@@ -61,7 +60,7 @@ beforeAll(async () => {
   const app = express()
   app.use(express.json())
   app.use((req, _res, next) => { (req as unknown as { user: { id: string; email: string } }).user = { id: adminId, email: 'admin@example.com' }; next() })
-  app.use('/api/admin', productsImportRoutes)
+  app.use('/api/playbooks', productsImportRoutes)
   const server = app.listen(0)
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 })

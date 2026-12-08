@@ -157,11 +157,12 @@ const PAGE_TREE: PageGroup[] = [
     labelKey: 'admin.role_mgmt.page.demos',
     pages: [{ key: 'demos', labelKey: 'admin.role_mgmt.page.demos' }],
   },
-  // v1.504.0: Playbooks, the demo content pages that used to be Playbooks → Demo Content. One key for all of them.
+  // v1.504.0: Playbooks, the demo content pages. One key for all of them,
+  // Products included since v1.562.0 (it left Admin → Workplace).
   {
     key: 'playbooks',
     labelKey: 'admin.role_mgmt.page.playbooks',
-    pages: [{ key: 'playbooks', labelKey: 'admin.role_mgmt.page.playbooks' }],
+    pages: [{ key: 'playbooks', labelKey: 'admin.role_mgmt.page.playbooks_all' }],
   },
   {
     key: 'my_history',
@@ -211,7 +212,6 @@ const PAGE_TREE: PageGroup[] = [
         labelKey: 'admin.categories.workplace',
         pages: [
           { key: 'admin.calendars', labelKey: 'admin.role_mgmt.page.admin_calendars' },
-          { key: 'admin.products', labelKey: 'admin.role_mgmt.page.admin_products' },
           { key: 'admin.terminology', labelKey: 'admin.role_mgmt.page.admin_terminology' },
           { key: 'admin.flight_deck', labelKey: 'admin.role_mgmt.page.admin_flight_deck' },
           { key: 'admin.announcements', labelKey: 'admin.role_mgmt.page.admin_announcements' },

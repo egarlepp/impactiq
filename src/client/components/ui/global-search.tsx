@@ -14,7 +14,7 @@ import { dashboardHref, visibleDashboardGroups } from '../../lib/dashboardTabs.j
 import { GUIDE_DISTINCTIONS_ANCHOR, guideCardTypes, guideTypeAnchor } from '../../lib/activityTypeGuide.js'
 import { SETTINGS_PAGE, visibleAppPages } from '../../lib/appPages.js'
 import { ADMIN_CATEGORIES, SECTION_ICONS, canOpenAdminSection } from '../../lib/adminSections.js'
-import { PLAYBOOK_GROUPS, PLAYBOOK_SECTION_ICONS, PLAYBOOKS_PAGE_KEY } from '../../lib/playbookSections.js'
+import { PLAYBOOK_SECTION_ICONS, PLAYBOOKS_PAGE_KEY, visiblePlaybookGroups } from '../../lib/playbookSections.js'
 import { useDemosEnabled } from '../../store/demos.js'
 import { useHistorySetup } from '../../store/historySetup.js'
 import { HOW_TO_USE_SECTION_PAGE_KEY, howToUseHref, howToUseSections } from '../../lib/howToUse.js'
@@ -228,9 +228,9 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
         .slice(0, LOCAL_RESULTS_PER_GROUP)
       : []
 
-    // Playbooks: the demo content pages, for anyone with the page key while Demos is on.
-    const playbookItems: ResultItem[] = demosEnabled && hasPermission(user, PLAYBOOKS_PAGE_KEY)
-      ? PLAYBOOK_GROUPS.flatMap((group) => group.items.map((key) => ({
+    // Playbooks: for anyone with the page key; with Demos off only Products shows (v1.562.0).
+    const playbookItems: ResultItem[] = hasPermission(user, PLAYBOOKS_PAGE_KEY)
+      ? visiblePlaybookGroups(demosEnabled).flatMap((group) => group.items.map((key) => ({
         key: `playbooks:${key}`,
         label: t(`admin.sections.${key}`),
         detail: `${t('nav.playbooks')} › ${t(group.labelKey)}`,

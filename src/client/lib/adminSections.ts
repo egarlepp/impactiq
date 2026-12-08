@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import {
-  Building2, ListChecks, ArrowLeftRight, BellRing, Users, Tags, BarChart3, Palette, Plug, ShieldCheck, Sparkles, CalendarClock, Package, FileClock, Monitor, Upload, DollarSign, Handshake, History, Bookmark, Mail, Clock, Bot, Activity as ActivityIcon, Link2, Gauge, RefreshCw, PlaneTakeoff, HeartPulse, Megaphone, DatabaseBackup, Webhook, SpellCheck, ClipboardCheck, Presentation,
+  Building2, ListChecks, ArrowLeftRight, BellRing, Users, Tags, BarChart3, Palette, Plug, ShieldCheck, Sparkles, CalendarClock, FileClock, Monitor, Upload, DollarSign, Handshake, History, Bookmark, Mail, Clock, Bot, Activity as ActivityIcon, Link2, Gauge, RefreshCw, PlaneTakeoff, HeartPulse, Megaphone, DatabaseBackup, Webhook, SpellCheck, ClipboardCheck, Presentation,
 } from 'lucide-react'
 import { hasPermission, type CurrentUser } from '../hooks/useCurrentUser.js'
 
@@ -23,7 +23,6 @@ export type Section =
   | 'theming'
   | 'integrations'
   | 'calendars'
-  | 'products'
   | 'flight_deck'
   | 'announcements'
   | 'terminology'
@@ -47,7 +46,7 @@ export type Section =
   | 'backup'
   | 'demo_settings'
 
-export const GLOBAL_SECTIONS: Section[] = ['teams', 'theming', 'integrations', 'email_communications', 'role_management', 'demo_data', 'calendars', 'products', 'audit_log', 'login_history', 'crm_sync', 'activity_health', 'capacity_groups', 'cost_groups', 'activity_templates', 'scheduling', 'db_health', 'mcp_server', 'ai_assistant', 'event_webhooks', 'mcp_activity', 'historical_import', 'backup', 'terminology', 'demo_settings']
+export const GLOBAL_SECTIONS: Section[] = ['teams', 'theming', 'integrations', 'email_communications', 'role_management', 'demo_data', 'calendars', 'audit_log', 'login_history', 'crm_sync', 'activity_health', 'capacity_groups', 'cost_groups', 'activity_templates', 'scheduling', 'db_health', 'mcp_server', 'ai_assistant', 'event_webhooks', 'mcp_activity', 'historical_import', 'backup', 'terminology', 'demo_settings']
 
 // Sections only the App Admin can see. Team admins manage day-to-day rules,
 // users, picklists and capacity, but cannot touch SF field mappings, theming,
@@ -77,7 +76,6 @@ export const SECTION_ICONS: Record<Section, ComponentType<{ className?: string }
   role_management: ShieldCheck,
   demo_data: Sparkles,
   calendars: CalendarClock,
-  products: Package,
   flight_deck: PlaneTakeoff,
   announcements: Megaphone,
   terminology: SpellCheck,
@@ -129,7 +127,7 @@ export const ADMIN_CATEGORIES: { key: string; labelKey: string; items: Section[]
   {
     key: 'workplace',
     labelKey: 'admin.categories.workplace',
-    items: ['calendars', 'products', 'terminology', 'flight_deck', 'announcements'],
+    items: ['calendars', 'terminology', 'flight_deck', 'announcements'],
   },
   {
     key: 'integrations_cat',
@@ -175,7 +173,6 @@ export const SECTION_TO_PAGE_KEY: Record<Section, string> = {
   cost_groups: 'admin.cost_groups',
   sales_team_alignment: 'admin.sales_team_alignment',
   calendars: 'admin.calendars',
-  products: 'admin.products',
   flight_deck: 'admin.flight_deck',
   announcements: 'admin.announcements',
   terminology: 'admin.terminology',
