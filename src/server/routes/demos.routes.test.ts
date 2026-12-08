@@ -892,3 +892,37 @@ describe('content kept for All products (v1.541.0)', () => {
     }
   })
 })
+
+describe('use cases behind a plan\'s steps (v1.567.0)', () => {
+  it('sends the approved use cases the steps point at, with the options and with the demo', async () => {
+    const [shown] = await testDb.insert(schema.demoUseCases).values({ productId: ids.vault, position: 0, title: 'Restore in minutes', goal: 'Nobody waits a day for a file', successSignal: 'The restore ticket queue is empty' }).returning()
+    const [waiting] = await testDb.insert(schema.demoUseCases).values({ productId: ids.vault, position: 1, title: 'Waiting for approval', approvedAt: null }).returning()
+    const [unused] = await testDb.insert(schema.demoUseCases).values({ productId: ids.shield, position: 0, title: 'No step shows this' }).returning()
+    const vaultSteps = await testDb.select().from(schema.demoSteps).where(eq(schema.demoSteps.productId, ids.vault))
+    const restore = vaultSteps.find((s) => s.title === 'Vault restore')!
+    const reports = vaultSteps.find((s) => s.title === 'Vault reports')!
+    await testDb.update(schema.demoSteps).set({ useCaseId: shown!.id }).where(eq(schema.demoSteps.id, restore.id))
+    await testDb.update(schema.demoSteps).set({ useCaseId: waiting!.id }).where(eq(schema.demoSteps.id, reports.id))
+    // An earlier test retired the product; this one plans with it.
+    await testDb.update(schema.products).set({ demoStatus: 'published' }).where(eq(schema.products.id, ids.vault))
+    try {
+      const options = await call<DemoPlanningOptions>(ids.rep, 'GET', `/options?teamId=${ids.team}`)
+      // Approved ones only, whether or not a step shows them yet; each step says which it shows.
+      expect(options.json.data.useCases.map((u) => u.title).sort()).toEqual(['No step shows this', 'Restore in minutes'])
+      const vault = options.json.data.products.find((p) => p.id === ids.vault)!
+      expect(vault.steps.find((st) => st.id === restore.id)?.useCaseId).toBe(shown!.id)
+
+      const created = await call<DemoSummary>(ids.rep, 'POST', '', { teamId: ids.team, title: 'Use case demo', productIds: [ids.vault, ids.shield], meetingMinutes: null })
+      expect(created.status).toBe(201)
+      const detail = await call<DemoDetail>(ids.rep, 'GET', `/${created.json.data.id}`)
+      // Only what a step of this plan points at: not the one waiting for approval, not the one with no step.
+      expect(detail.json.data.useCases).toEqual([{ id: shown!.id, productId: ids.vault, title: 'Restore in minutes', goal: 'Nobody waits a day for a file', successSignal: 'The restore ticket queue is empty' }])
+      // The plan itself is unchanged: same steps, same order.
+      expect(detail.json.data.plan.steps.map((st) => st.title)).toEqual(['Vault welcome', 'Vault restore', 'Vault reports', 'Shield policies', 'Vault close'])
+      await call(ids.rep, 'DELETE', `/${created.json.data.id}`)
+    } finally {
+      for (const u of [shown, waiting, unused]) await testDb.delete(schema.demoUseCases).where(eq(schema.demoUseCases.id, u!.id))
+      await testDb.update(schema.products).set({ demoStatus: 'retired' }).where(eq(schema.products.id, ids.vault))
+    }
+  })
+})

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  AlertCircle, AlertTriangle, AppWindow, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, Clock, ExternalLink, Eye, EyeOff, Flag, HelpCircle, Info, Keyboard, LibraryBig, LifeBuoy, Lightbulb,
+  AlertCircle, AlertTriangle, AppWindow, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, Clock, ExternalLink, Eye, EyeOff, Flag, Goal, HelpCircle, Info, Keyboard, LibraryBig, LifeBuoy, Lightbulb,
   ListChecks, Maximize2, MessageCircleQuestion, Pause, PictureInPicture2, Play, Presentation, Search, ShieldQuestion, SkipForward, Sparkles, StickyNote, Swords, Target,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
@@ -18,6 +18,8 @@ import { Spinner } from '../ui/spinner.js'
 import { Textarea } from '../ui/textarea.js'
 import { OpenQuestionGroups } from './DemoRunSheet.js'
 import { groupOpenQuestions, rescueScore, type DiscoveryImpactType } from '../../../shared/demoContent.js'
+import { groupStepsByUseCase, hasNamedGroup } from '../../../shared/demoUseCases.js'
+import { UseCaseGroupHead } from './UseCaseGroupHead.js'
 import type { DemoDetail } from '../../../shared/demoRecord.js'
 import type { DemoStep } from '../../../shared/demoSteps.js'
 import type { DocSearchHit } from '../../../shared/docSources.js'
@@ -534,6 +536,10 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
   const { t } = useTranslation()
   const navigate = useNavigate()
   const steps = demo.plan.steps
+  // The steps under their use cases (v1.567.0); the order and the numbering are the plan's own.
+  const stepGroups = useMemo(() => groupStepsByUseCase(steps, demo.useCases), [steps, demo.useCases])
+  const groupedSteps = hasNamedGroup(stepGroups)
+  const stepUseCase = (id: string | null | undefined) => (id ? demo.useCases.find((u) => u.id === id) ?? null : null)
   const base = `/api/demos/${encodeURIComponent(demo.id)}/run`
   const { save, flush, state: saveState } = useRunAutosave(demo.id)
   const [run, setRun] = useState<DemoRun>(initial)
@@ -760,8 +766,13 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
             </Select>
           </div>
           <div className={cn(CARD, 'hidden p-1.5 lg:block')}>
-            <ol className="flex flex-col gap-0.5">
-              {steps.map((s, i) => {
+            <div className="flex flex-col gap-2">
+              {stepGroups.map((g) => (
+                <div key={g.steps[0]!.id}>
+                  {groupedSteps && <UseCaseGroupHead useCase={g.useCase} className="px-2 pb-1 pt-1.5" clamp />}
+                  <ol className="flex flex-col gap-0.5">
+                    {g.steps.map((s, j) => {
+                const i = g.start + j
                 const isSkipped = skipped.includes(s.id)
                 const seconds = clock.secondsOn(s.id)
                 const isDone = i < index && !isSkipped && seconds > 0
@@ -792,7 +803,10 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
                   </li>
                 )
               })}
-            </ol>
+                  </ol>
+                </div>
+              ))}
+            </div>
             <p className="px-2 pb-1 pt-2 text-xs text-gray-500 dark:text-gray-400">{t('demos.run.done_count', { count: doneCount })}{skipped.length > 0 ? ` · ${t('demos.run.skipped_count', { count: skipped.length })}` : ''}</p>
           </div>
         </nav>
@@ -807,6 +821,7 @@ function Running({ demo, initial, rescue, docs, ask, ownWindow, openOwnWindow }:
                   {step.optional && <span className={MUTED_PILL}><HelpCircle className="h-3 w-3" />{t('admin.demo_steps.optional')}</span>}
                   {several && <span className={MUTED_PILL}>{productName.get(step.productId)}</span>}
                   {skipped.includes(step.id) && <span className={WARN_PILL}><SkipForward className="h-3 w-3" />{t('demos.run.skipped')}</span>}
+                  {stepUseCase(step.useCaseId) && <span className={MUTED_PILL} title={stepUseCase(step.useCaseId)!.goal || undefined}><Goal className="h-3 w-3" />{stepUseCase(step.useCaseId)!.title}</span>}
                 </p>
                 <h2 className="break-words text-xl font-semibold text-gray-900 dark:text-gray-100 sm:text-2xl">{step.title}</h2>
               </div>

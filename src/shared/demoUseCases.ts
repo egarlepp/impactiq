@@ -89,3 +89,37 @@ export function emptyUseCaseSections(useCase: Pick<DemoUseCase, 'goal' | 'valueI
     ...(useCase.questionIds.length === 0 ? ['engage' as const] : []),
   ]
 }
+
+/** What a screen that lists a demo's steps needs of the use case behind them (v1.567.0). */
+export type DemoPlanUseCase = Pick<DemoUseCase, 'id' | 'productId' | 'title' | 'goal' | 'successSignal'>
+
+export interface StepGroup<S, U> {
+  /** The use case these steps show; null for steps in none, or in one the reader was not sent. */
+  useCase: U | null
+  /** The index of the group's first step in the list given. */
+  start: number
+  steps: S[]
+}
+
+/**
+ * A demo's steps under their use cases, without changing their order: each run
+ * of neighbouring steps that share a use case is one group. A use case whose
+ * steps are apart (a plan opens and closes with the first product's own steps)
+ * gets a group for each run.
+ */
+export function groupStepsByUseCase<S extends { useCaseId?: string | null }, U extends { id: string }>(steps: readonly S[], useCases: readonly U[]): StepGroup<S, U>[] {
+  const byId = new Map(useCases.map((u) => [u.id, u]))
+  const groups: StepGroup<S, U>[] = []
+  for (const [index, step] of steps.entries()) {
+    const useCase = (step.useCaseId ? byId.get(step.useCaseId) : undefined) ?? null
+    const last = groups[groups.length - 1]
+    if (last && last.useCase === useCase) last.steps.push(step)
+    else groups.push({ useCase, start: index, steps: [step] })
+  }
+  return groups
+}
+
+/** Whether any group names a use case: with none, a screen lists the steps as it did before use cases. */
+export function hasNamedGroup(groups: readonly StepGroup<unknown, unknown>[]): boolean {
+  return groups.some((g) => g.useCase !== null)
+}

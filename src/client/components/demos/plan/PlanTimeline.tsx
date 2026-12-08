@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { HelpCircle, Star, Timer, X } from 'lucide-react'
+import { Goal, HelpCircle, Star, Timer, X } from 'lucide-react'
 import type { CutReason, PlanStepInput } from '../../../../shared/demoPlan.js'
 import { timelinePartsFor, type DemoPlanSectionKey, type DemoTimelinePart, type DiscoveryStepFlag } from '../../../../shared/demoPlanPage.js'
+import { groupStepsByUseCase, hasNamedGroup, type DemoPlanUseCase } from '../../../../shared/demoUseCases.js'
 import { cn } from '../../../lib/utils.js'
 import { HINT, THEME_BORDER, THEME_EDGE_BOTTOM, THEME_OUTLINE, THEME_TEXT } from './planUi.js'
 
@@ -14,6 +15,8 @@ import { HINT, THEME_BORDER, THEME_EDGE_BOTTOM, THEME_OUTLINE, THEME_TEXT } from
 // discovery lights both up; a step cut for time gets an X.
 // v1.534.0: the theme tint with a bottom edge, and the presenters' initials on
 // each product's first step and beside its name under the bar.
+// v1.567.0: the steps that show one use case sit under its name, so the bar
+// reads use case by use case; with no use case named the bar is as it was.
 
 // One tone per product, in the order picked (MAX_DEMO_PRODUCTS is 4).
 const PRODUCT_TONES = [
@@ -57,9 +60,11 @@ interface Segment {
   tone: string
   flag: DiscoveryStepFlag | null
   productId: string | null
+  /** The use case a kept step shows; never set on the discovery minutes or on a step cut for time. */
+  useCaseId: string | null
 }
 
-export function PlanTimeline({ plan, productIds, productNames, focus, flags, presenters }: {
+export function PlanTimeline({ plan, productIds, productNames, focus, flags, presenters, useCases }: {
   plan: { steps: PlanStepInput[]; cut: { step: PlanStepInput; reason: CutReason }[]; reserveMinutes: number; plannedMinutes: number; meetingMinutes: number | null }
   productIds: readonly string[]
   productNames: ReadonlyMap<string, string>
@@ -68,15 +73,19 @@ export function PlanTimeline({ plan, productIds, productNames, focus, flags, pre
   flags: ReadonlyMap<string, DiscoveryStepFlag>
   /** Who presents each product, by product id. */
   presenters: ReadonlyMap<string, readonly TimelinePresenter[]>
+  /** The approved use cases of the products picked. */
+  useCases: readonly Pick<DemoPlanUseCase, 'id' | 'title' | 'goal'>[]
 }) {
   const { t } = useTranslation()
   const tone = (productId: string) => PRODUCT_TONES[Math.max(0, productIds.indexOf(productId)) % PRODUCT_TONES.length]!
   const segments: Segment[] = [
-    ...(plan.reserveMinutes > 0 ? [{ key: 'reserve', label: t('demos.plan_page.timeline_discovery'), minutes: plan.reserveMinutes, part: 'discovery' as const, tone: 'bg-gray-100 dark:bg-gray-700/60', flag: null, productId: null }] : []),
-    ...plan.steps.map((s) => ({ key: s.id, label: s.title, minutes: s.durationMinutes, part: s.role, tone: tone(s.productId), flag: flags.get(s.id) ?? null, productId: s.productId })),
-    ...plan.cut.filter((c) => c.reason === 'time').map((c) => ({ key: c.step.id, label: c.step.title, minutes: c.step.durationMinutes, part: 'cut' as const, tone: cn(STRIPES, 'bg-gray-50 dark:bg-gray-900'), flag: null, productId: null })),
+    ...(plan.reserveMinutes > 0 ? [{ key: 'reserve', label: t('demos.plan_page.timeline_discovery'), minutes: plan.reserveMinutes, part: 'discovery' as const, tone: 'bg-gray-100 dark:bg-gray-700/60', flag: null, productId: null, useCaseId: null }] : []),
+    ...plan.steps.map((s) => ({ key: s.id, label: s.title, minutes: s.durationMinutes, part: s.role, tone: tone(s.productId), flag: flags.get(s.id) ?? null, productId: s.productId, useCaseId: s.useCaseId ?? null })),
+    ...plan.cut.filter((c) => c.reason === 'time').map((c) => ({ key: c.step.id, label: c.step.title, minutes: c.step.durationMinutes, part: 'cut' as const, tone: cn(STRIPES, 'bg-gray-50 dark:bg-gray-900'), flag: null, productId: null, useCaseId: null })),
   ]
   const lit = new Set(timelinePartsFor(focus))
+  const groups = groupStepsByUseCase(segments, useCases)
+  const named = hasNamedGroup(groups)
   const used = plan.reserveMinutes + plan.plannedMinutes
   // The presenters' initials go on the first step of each product in run order.
   const firstOfProduct = new Set<string>()
@@ -98,8 +107,20 @@ export function PlanTimeline({ plan, productIds, productNames, focus, flags, pre
       {segments.length === 0
         ? <p className={HINT}>{t('demos.form.plan_empty')}</p>
         : (
-          <ol className="flex min-h-[3.5rem] gap-0.5 overflow-hidden">
-            {segments.map((s) => {
+          <div className="flex gap-0.5 overflow-hidden">
+            {groups.map((g) => (
+              // A group is as wide as its steps' minutes together; the run order is the list order.
+              <div key={g.steps[0]!.key} className="flex min-w-0 flex-col gap-0.5" style={{ flex: `${g.steps.reduce((n, x) => n + x.minutes, 0)} 1 0` }}>
+                {named && (
+                  <p
+                    title={g.useCase ? [g.useCase.title, g.useCase.goal.trim()].filter(Boolean).join(' · ') : undefined}
+                    className={cn('flex h-4 min-w-0 items-center gap-1 px-0.5 text-[10px] font-semibold text-gray-600 dark:text-gray-300', g.useCase && 'border-b-2', g.useCase && THEME_BORDER, focus !== null && 'opacity-60')}
+                  >
+                    {g.useCase && <><Goal className={cn('h-3 w-3 shrink-0', THEME_TEXT)} aria-label={t('demos.use_case.label')} /><span className="truncate">{g.useCase.title}</span></>}
+                  </p>
+                )}
+                <ol className="flex min-h-[3.5rem] flex-1 gap-0.5 overflow-hidden">
+                  {g.steps.map((s) => {
               const on = focus !== null && (lit.has(s.part) || (focus === 'discovery' && s.flag !== null))
               const dim = focus !== null && !on
               return (
@@ -128,8 +149,11 @@ export function PlanTimeline({ plan, productIds, productNames, focus, flags, pre
                   </span>
                 </li>
               )
-            })}
-          </ol>
+                  })}
+                </ol>
+              </div>
+            ))}
+          </div>
         )}
       {productIds.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-gray-500 dark:text-gray-400">

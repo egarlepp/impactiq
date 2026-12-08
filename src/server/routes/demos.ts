@@ -11,6 +11,7 @@ import { definedEntries } from '../lib/records.js'
 import { buildDemoPlan, MAX_DEMO_PRODUCTS, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../shared/demoPlan.js'
 import { cleanCustomOutcomes, DEMO_CUSTOM_OUTCOMES_PER_DEMO_MAX, type DemoCompetitorCard, type DemoDiscoveryQuestion, type DemoObjection, type DemoOutcome, type DemoPain, type DemoRole, personasForLabels } from '../../shared/demoContent.js'
 import { shapeDemoRole } from '../services/demos/personas.js'
+import { planUseCases } from '../services/playbooks/useCases.js'
 import { customOutcomesFor } from '../services/demos/customOutcomes.js'
 import type { DemoStep } from '../../shared/demoSteps.js'
 import {
@@ -425,9 +426,9 @@ demosRouter.get('/options', async (req, res) => {
     .where(and(eq(productTeams.teamId, teamId.data), eq(products.demoStatus, 'published')))
     .orderBy(asc(products.name))
   const ids = productRows.map((p) => p.id)
-  const [stepRows, roleRows, painRows, painLinks, outcomeRows, outcomeLinks, subtypes, discoveryRows, internalDomains] = await Promise.all([
+  const [stepRows, roleRows, painRows, painLinks, outcomeRows, outcomeLinks, subtypes, discoveryRows, internalDomains, useCases] = await Promise.all([
     ids.length === 0 ? [] : db.select({
-      id: demoSteps.id, productId: demoSteps.productId, position: demoSteps.position, title: demoSteps.title,
+      id: demoSteps.id, productId: demoSteps.productId, useCaseId: demoSteps.useCaseId, position: demoSteps.position, title: demoSteps.title,
       durationMinutes: demoSteps.durationMinutes, optional: demoSteps.optional, role: demoSteps.role,
     }).from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))).orderBy(asc(demoSteps.position)),
     db.select().from(demoRoles).where(isNotNull(demoRoles.approvedAt)),
@@ -442,6 +443,7 @@ demosRouter.get('/options', async (req, res) => {
       .where(and(eq(demoDiscoveryQuestions.kind, 'choice'), or(inArray(demoDiscoveryQuestions.productId, ids), isNull(demoDiscoveryQuestions.productId))))
       .orderBy(asc(demoDiscoveryQuestions.position)),
     demoInternalDomains(req.user!.email),
+    planUseCases(ids),
   ])
   const linked = new Map<string, string[]>()
   for (const l of painLinks) linked.set(l.painId, [...(linked.get(l.painId) ?? []), l.productId])
@@ -449,6 +451,7 @@ demosRouter.get('/options', async (req, res) => {
   for (const l of outcomeLinks) outcomeProducts.set(l.outcomeId, [...(outcomeProducts.get(l.outcomeId) ?? []), l.productId])
   const data: DemoPlanningOptions = {
     products: productRows.map((p) => ({ ...p, steps: stepRows.filter((s) => s.productId === p.id) })),
+    useCases,
     roles: roleRows.map((r): DemoRole => shapeDemoRole(r)),
     pains: await stampShaped(req, painRows, painRows.map((p): DemoPain => ({
       id: p.id, label: p.label, allProducts: p.allProducts,
@@ -966,7 +969,7 @@ demosRouter.get('/:id', async (req, res) => {
   const byProduct = <T extends { productId: string | null; position: number }>(rows: T[]): T[] =>
     [...rows].sort((a, b) => rank(a.productId) - rank(b.productId) || a.position - b.position)
   const none = ids.length === 0
-  const [steps, discovery, objections, competitors, closing, attached, personaRows] = await Promise.all([
+  const [steps, discovery, objections, competitors, closing, attached, personaRows, useCaseRows] = await Promise.all([
     none ? [] : db.select().from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))),
     none ? [] : db.select().from(demoDiscoveryQuestions).where(and(or(inArray(demoDiscoveryQuestions.productId, ids), isNull(demoDiscoveryQuestions.productId)), isNotNull(demoDiscoveryQuestions.approvedAt))),
     none ? [] : db.select().from(demoObjections).where(and(or(inArray(demoObjections.productId, ids), isNull(demoObjections.productId)), isNotNull(demoObjections.approvedAt))),
@@ -978,6 +981,7 @@ demosRouter.get('/:id', async (req, res) => {
       .where(eq(demoNotes.demoId, row.id))
       .orderBy(asc(demoNotes.position)),
     row.roles.length === 0 ? [] : db.select().from(demoRoles).where(isNotNull(demoRoles.approvedAt)),
+    planUseCases(ids),
   ])
   // A note marked private stays with its author and App Admins, the same as on My Notes; a leader reading the demo does not get it.
   const seesPrivate = accessOf(req).isAppAdmin
@@ -988,6 +992,8 @@ demosRouter.get('/:id', async (req, res) => {
   const data: DemoDetail = {
     ...summary!,
     plan,
+    // Only the use cases a step of this plan points at, in the demo's product order.
+    useCases: ids.flatMap((id) => useCaseRows.filter((u) => u.productId === id && steps.some((st) => st.useCaseId === u.id))),
     activity,
     project,
     attachedNotes,

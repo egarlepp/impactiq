@@ -12,7 +12,8 @@ import type { DemoDetail, DemoProductRef } from '../../../shared/demoRecord.js'
 import type { DemoStep } from '../../../shared/demoSteps.js'
 import type { DemoLibraryOpenQuestion, DemoLibraryStory, DemoLibraryUseCase, DemoLibraryValueStatement } from '../../../shared/demoLibrary.js'
 import { STORY_FIELDS, VALUE_KINDS, groupByHeading, valueStatementsByKind, type ValueKind } from '../../../shared/demoScriptLibrary.js'
-import { useCaseTime } from '../../../shared/demoUseCases.js'
+import { groupStepsByUseCase, hasNamedGroup, useCaseTime, type DemoPlanUseCase } from '../../../shared/demoUseCases.js'
+import { UseCaseGroupHead } from './UseCaseGroupHead.js'
 import { MarkdownProse } from '../ui/markdown-prose.js'
 import { NoteTitle } from './DemoNotePicker.js'
 import { PersonaProfiles } from './PersonaProfiles.js'
@@ -101,6 +102,8 @@ export interface DemoSheetContent {
   rescue?: Pick<DemoRescueAnswer, 'id' | 'question' | 'answer'>[]
   /** Use cases (v1.547.0): the demo told goal first; only the Demo Library lists them. */
   useCases?: DemoLibraryUseCase[]
+  /** The use cases the steps belong to (v1.567.0): the steps are listed under them. The Demo Library's own `useCases` are used when this is left out. */
+  stepUseCases?: readonly Pick<DemoPlanUseCase, 'id' | 'title' | 'goal'>[]
   /** Script libraries (v1.543.0); only the Demo Library lists them. */
   valueStatements?: DemoLibraryValueStatement[]
   stories?: DemoLibraryStory[]
@@ -126,6 +129,8 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
   const valuesByKind = valueStatementsByKind(values)
   const stories = content.stories ?? []
   const useCases = content.useCases ?? []
+  const stepGroups = groupStepsByUseCase(content.steps, content.stepUseCases ?? useCases)
+  const groupedSteps = hasNamedGroup(stepGroups)
   const engage = groupByHeading(content.openQuestions ?? [])
   // Steps the reader has folded, by id.
   const [foldedSteps, setFoldedSteps] = useState<ReadonlySet<string>>(new Set())
@@ -272,13 +277,17 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
         ) : (
           <>
             {stepsHead}
-            <ol className="flex flex-col gap-3">
-              {content.steps.map((s, i) => (
+            <div className="flex flex-col gap-4">
+              {stepGroups.map((g) => (
+                <div key={g.steps[0]!.id}>
+                  {groupedSteps && <UseCaseGroupHead useCase={g.useCase} className="mb-2 break-after-avoid" />}
+                  <ol className="flex flex-col gap-3">
+                    {g.steps.map((s, j) => (
                 <li key={s.id} className="break-inside-avoid rounded-md border border-gray-200 p-3 dark:border-gray-700">
                   <button type="button" onClick={() => toggleStep(s.id)} aria-expanded={!foldedSteps.has(s.id)} className="flex w-full flex-wrap items-center gap-2 text-left">
                     {foldedSteps.has(s.id) ? <ChevronRight className="h-4 w-4 shrink-0 text-gray-400 print:hidden" /> : <ChevronDown className="h-4 w-4 shrink-0 text-gray-400 print:hidden" />}
                     <DynamicIcon name={s.icon} className="h-4 w-4 shrink-0" style={s.iconColor ? { color: s.iconColor } : undefined} />
-                    <span className="min-w-0 break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{i + 1}. {s.title}</span>
+                    <span className="min-w-0 break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{g.start + j + 1}. {s.title}</span>
                     <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('demos.minutes', { count: s.durationMinutes })}</span>
                     {s.optional && <span className={MUTED_PILL}><HelpCircle className="h-3 w-3" />{t('admin.demo_steps.optional')}</span>}
                     {several && <span className="text-xs text-gray-500 dark:text-gray-400">{productName.get(s.productId)}</span>}
@@ -319,8 +328,11 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
                   )}
                   </div>
                 </li>
+                    ))}
+                  </ol>
+                </div>
               ))}
-            </ol>
+            </div>
             {stepsFoot}
           </>
         )}
@@ -521,7 +533,7 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
       </section>
 
       <DemoSheetSections
-        content={{ products: demo.products, personas: demo.personas, steps: demo.plan.steps, discovery: demo.discovery, closingQuestions: demo.closingQuestions, objections: demo.objections, competitors: demo.competitors }}
+        content={{ products: demo.products, personas: demo.personas, steps: demo.plan.steps, stepUseCases: demo.useCases, discovery: demo.discovery, closingQuestions: demo.closingQuestions, objections: demo.objections, competitors: demo.competitors }}
         stepsHead={(
             <div className="mb-3 flex flex-wrap gap-1">
               <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.plan.steps_minutes', { count: demo.plan.steps.length, minutes: demo.plan.plannedMinutes })}</span>
