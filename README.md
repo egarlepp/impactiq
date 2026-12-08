@@ -575,6 +575,23 @@ All user-facing strings go through `react-i18next`. Translation files live in `s
 
 Supported: `en`, `de`, `fr`, `es`, `ja`, `pt`, `it` — all seven are fully translated as of v1.326.0, not just key-parity-complete.
 
+## Roadmap possibilities
+
+Ideas that are written up but not built or scheduled. Each one says what it is, the value it could bring and what it would take.
+
+### Separate CriteriaIQ API address
+
+**What it is.** Today the CriteriaIQ connection (Admin → Integrations → Projects (POC|POV)) has one address. ImpactIQ uses it both to read project data with the read-only key and to build the "Open in CriteriaIQ" links people click. Some teams give CriteriaIQ a second address just for machine-to-machine calls, such as `api.criteriaiq.example.com`. It is usually not a second server: the reverse proxy routes both addresses to the same CriteriaIQ container.
+
+**Value it could bring.**
+- **Tighter security.** People reach the main CriteriaIQ address through SSO and MFA, while the API address can be limited on its own, for example to ImpactIQ's server only, with its own rate limits and logging.
+- **A private main site.** The CriteriaIQ app can stay behind a VPN or an identity-aware proxy while only the API address is reachable from where ImpactIQ runs.
+- **Room to scale.** If API traffic grows, the API address can later point at its own server without changing anything in ImpactIQ.
+
+**What works already.** Pointing the CriteriaIQ address at an API host works today for project data and Live refresh. The Live refresh webhook is set up by hand in CriteriaIQ with ImpactIQ's own endpoint URL, its signature covers only the time and the body, and ImpactIQ reads the changed project back through the configured address.
+
+**What it would take.** Project links are built as `<configured address>/project/<id>`, so with an API host they would open on the API address and show "not found" or ask people to sign in again. The fix is an optional **CriteriaIQ app URL** field on the connection card, used only for those links and falling back to the API address when blank. It is one optional setting with no database migration and no change in CriteriaIQ. Leaving it blank keeps today's behavior.
+
 ## Contributing
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) to get started, and [CLAUDE.md](./CLAUDE.md) for the full architecture spec, locked decisions, data model, and coding conventions. All PRs must follow the conventions in that file. Please read the [Code of Conduct](./CODE_OF_CONDUCT.md), and report security issues as described in [SECURITY.md](./SECURITY.md).
