@@ -17,6 +17,20 @@ export interface DemoRunState {
   stepNotes: Record<string, string>
   /** Competitor cards the presenter marked as mentioned on the call. */
   competitorIds: string[]
+  /**
+   * When the presenter moved to a step, paused and resumed (v1.569.0), oldest first. Written by the server only,
+   * at its own clock; a run from before this has none and its timeline shows no dots.
+   */
+  events: DemoRunEvent[]
+  /** People listed on the call the presenter marked as not there (v1.569.0), by demoPersonKey(). */
+  absentPeople: string[]
+}
+
+/** One moment of the run for its timeline. `stepId` is the step moved to, on a `step` event. */
+export interface DemoRunEvent {
+  at: string
+  kind: 'step' | 'pause' | 'resume'
+  stepId?: string
 }
 
 export interface DemoRun {
@@ -110,7 +124,45 @@ export const DEMO_RUN_ID_MAX = 64
 /** The most seconds one step can hold: a day. */
 export const DEMO_RUN_STEP_SECONDS_MAX = 86_400
 
-export const EMPTY_RUN_STATE: DemoRunState = { currentStepId: null, stepSeconds: {}, skippedStepIds: [], stepNotes: {}, competitorIds: [] }
+/** The most timeline events one run keeps; later ones are not recorded. */
+export const DEMO_RUN_EVENTS_MAX = 400
+/** The most people one run can mark as not on the call, and the longest key. */
+export const DEMO_RUN_ABSENT_MAX = 100
+export const DEMO_RUN_PERSON_KEY_MAX = 160
+
+export const EMPTY_RUN_STATE: DemoRunState = { currentStepId: null, stepSeconds: {}, skippedStepIds: [], stepNotes: {}, competitorIds: [], events: [], absentPeople: [] }
+
+/**
+ * The key a run marks a listed person by: their side and name, or the persona when the demo lists it with no name.
+ * Never an email, and it holds no more than the demo already shows.
+ */
+export function demoPersonKey(side: 'customer' | 'partner' | 'role', name: string): string {
+  return `${side}:${name.trim().toLowerCase()}`.slice(0, DEMO_RUN_PERSON_KEY_MAX)
+}
+
+/** Stored events as the type: known kinds with a real time, in time order, at most DEMO_RUN_EVENTS_MAX. */
+export function cleanRunEvents(input: unknown): DemoRunEvent[] {
+  if (!Array.isArray(input)) return []
+  const out: DemoRunEvent[] = []
+  for (const raw of input) {
+    if (out.length === DEMO_RUN_EVENTS_MAX) break
+    if (!isRecord(raw)) continue
+    const kind = raw['kind']
+    const at = typeof raw['at'] === 'string' ? Date.parse(raw['at']) : NaN
+    if ((kind !== 'step' && kind !== 'pause' && kind !== 'resume') || !Number.isFinite(at)) continue
+    const stepId = raw['stepId']
+    if (kind === 'step' && !isId(stepId)) continue
+    out.push(kind === 'step' ? { at: new Date(at).toISOString(), kind, stepId: stepId as string } : { at: new Date(at).toISOString(), kind })
+  }
+  return out.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+}
+
+/** Person keys from whatever was stored or sent: strings of a sane length, each once. */
+export function cleanAbsentPeople(input: unknown): string[] {
+  if (!Array.isArray(input)) return []
+  const keys = input.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= DEMO_RUN_PERSON_KEY_MAX)
+  return [...new Set(keys)].slice(0, DEMO_RUN_ABSENT_MAX)
+}
 
 const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= DEMO_RUN_ID_MAX
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -150,6 +202,8 @@ export function cleanRunState(input: unknown): DemoRunState {
     skippedStepIds: idList(src['skippedStepIds']),
     stepNotes: Object.fromEntries(stepNotes),
     competitorIds: idList(src['competitorIds']),
+    events: cleanRunEvents(src['events']),
+    absentPeople: cleanAbsentPeople(src['absentPeople']),
   }
 }
 
@@ -257,4 +311,90 @@ export function runOverrunDeadline(d: { scheduledStart: string | Date | null; me
 /** Seconds an automatic end counts as presented: what was presented, at most the meeting's length. */
 export function autoEndPresentedSeconds(presentedSeconds: number, meetingMinutes: number | null): number {
   return Math.max(0, Math.min(Math.round(presentedSeconds), (meetingMinutes ?? DEMO_DEFAULT_MEETING_MINUTES) * 60))
+}
+
+// The run's timeline and the time signals (v1.569.0). The timeline runs on the wall clock from the run's start, so a
+// pause has a width; the signals count down to when the demo should be over: the time planned plus the time paused,
+// or the meeting's scheduled end when that comes sooner.
+
+export type RunSignal = 'ten' | 'five'
+
+/** Seconds before the end at which each signal starts. */
+export const RUN_SIGNAL_SECONDS: Record<RunSignal, number> = { ten: 600, five: 300 }
+
+/**
+ * When the demo should be over, in seconds from the run's start: the planned minutes plus the time paused so far, or
+ * the meeting's scheduled end when it is sooner and still after the start.
+ */
+export function runDeadlineSeconds(d: { startedAt: string | Date; plannedMinutes: number; pausedSeconds: number; scheduledStart: string | Date | null; meetingMinutes: number | null }): number {
+  const planned = Math.max(0, d.plannedMinutes) * 60 + Math.max(0, d.pausedSeconds)
+  if (!d.scheduledStart) return planned
+  const meetingEnd = (ms(d.scheduledStart) + (d.meetingMinutes ?? DEMO_DEFAULT_MEETING_MINUTES) * 60_000 - ms(d.startedAt)) / 1000
+  return Number.isFinite(meetingEnd) && meetingEnd > 0 ? Math.min(planned, Math.round(meetingEnd)) : planned
+}
+
+/**
+ * The signal showing with `leftSeconds` to go out of a run of `deadlineSeconds`. A signal is only for a run at least
+ * twice as long as its warning, so a 10 minute rehearsal does not open on "10 minutes left".
+ */
+export function runSignal(leftSeconds: number, deadlineSeconds: number): RunSignal | null {
+  if (leftSeconds <= RUN_SIGNAL_SECONDS.five && deadlineSeconds >= RUN_SIGNAL_SECONDS.five * 2) return 'five'
+  if (leftSeconds <= RUN_SIGNAL_SECONDS.ten && deadlineSeconds >= RUN_SIGNAL_SECONDS.ten * 2) return 'ten'
+  return null
+}
+
+/** A stretch of the run on its timeline, in seconds from the start: on a step (null before the first), or paused. */
+export interface RunSpan {
+  kind: 'step' | 'pause'
+  stepId: string | null
+  from: number
+  to: number
+}
+
+/** A dot on the timeline, in seconds from the start. */
+export interface RunMark {
+  kind: 'step' | 'pause' | 'resume'
+  at: number
+  stepId: string | null
+}
+
+/**
+ * The run so far as stretches and dots, from its recorded events. The first step change is the step the run opened
+ * on, so it is no dot. Stretches under a second are dropped.
+ */
+export function runTimeline(run: Pick<DemoRun, 'startedAt' | 'endedAt'> & { state: Pick<DemoRunState, 'events'> }, now: Date = new Date()): { spans: RunSpan[]; marks: RunMark[]; total: number } {
+  const start = ms(run.startedAt)
+  const total = Math.max(0, ((run.endedAt ? ms(run.endedAt) : now.getTime()) - start) / 1000)
+  const spans: RunSpan[] = []
+  const marks: RunMark[] = []
+  let from = 0
+  let stepId: string | null = null
+  let paused = false
+  let seenStep = false
+  const close = (to: number) => {
+    if (to - from >= 1) spans.push({ kind: paused ? 'pause' : 'step', stepId: paused ? null : stepId, from, to })
+    from = Math.max(from, to)
+  }
+  for (const e of run.state.events) {
+    const at = Math.min(total, Math.max(from, (ms(e.at) - start) / 1000))
+    if (e.kind === 'step') {
+      const next = e.stepId ?? null
+      // The first one is the step the run opened on: it counts from the start and is no dot.
+      if (!seenStep) { seenStep = true; stepId = next; continue }
+      if (next === stepId) continue
+      if (!paused) close(at)
+      marks.push({ kind: 'step', at, stepId: next })
+      stepId = next
+    } else if (e.kind === 'pause' && !paused) {
+      close(at)
+      paused = true
+      marks.push({ kind: 'pause', at, stepId: null })
+    } else if (e.kind === 'resume' && paused) {
+      close(at)
+      paused = false
+      marks.push({ kind: 'resume', at, stepId: null })
+    }
+  }
+  close(total)
+  return { spans, marks, total }
 }

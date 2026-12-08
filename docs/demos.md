@@ -130,7 +130,11 @@ the `playbooks` page key instead of App Admin. Every route uses `requireDemosEna
   Run Timeline on Plan a Demo, the presenter view) shows them under their use case and its goal
   (`groupStepsByUseCase()`, `UseCaseGroupHead`); the steps and their order are unchanged. Since v1.568.0 the presenter
   view's step card also shows what the step's use case picked to say (`DemoRunView.scripts`, `useCaseScripts()`): Value,
-  Story and Ask folds, closed by default, on a dark stage in the theme color. Picking use cases for one demo is the
+  Story and Ask folds, closed by default, on a dark stage in the theme color. Since v1.569.0 the presenter's tools
+  are panels on an icon dock (`DemoRunTools.tsx`): pinned beside the step (a column that only exists while something
+  is pinned; pins kept in the browser) or opened as a drawer; above the step sit the Run timeline (`run_state.events`,
+  written by the server on a step change, pause and resume) and On the call (`run_state.absentPeople`); and 10 and 5
+  minutes before the end (`runDeadlineSeconds()`) the frame turns amber, then red. Picking use cases for one demo is the
   Deliver The Demo work, not started.
 - **Routes** (`routes/playbooks/demoDiscovery.ts`, `routes/playbooks/demoObjections.ts`): the same six as Demo Steps under
   `/api/playbooks/demo-discovery-questions` and `/api/playbooks/demo-objections`. Audited `demo_discovery.*` and

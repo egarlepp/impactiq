@@ -12,8 +12,8 @@ import { rateLimit } from '../middleware/rate-limit.js'
 import { emitDemoEvent } from '../services/webhooks/events.js'
 import { DOC_SEARCH_QUERY_MAX } from '../../shared/docSources.js'
 import {
-  cleanAutoEndReason, cleanRunState, DEMO_DEFAULT_MEETING_MINUTES, DEMO_RUN_ASK_QUESTION_MAX, DEMO_RUN_DOC_HITS, DEMO_RUN_ID_MAX, DEMO_RUN_KEYS_MAX, DEMO_RUN_STEP_NOTE_MAX, DEMO_RUN_STEP_SECONDS_MAX,
-  type DemoRun, type DemoRunRescue, type DemoRunState, type DemoRunView,
+  cleanAutoEndReason, cleanRunState, DEMO_DEFAULT_MEETING_MINUTES, DEMO_RUN_ABSENT_MAX, DEMO_RUN_EVENTS_MAX, DEMO_RUN_PERSON_KEY_MAX, DEMO_RUN_ASK_QUESTION_MAX, DEMO_RUN_DOC_HITS, DEMO_RUN_ID_MAX, DEMO_RUN_KEYS_MAX, DEMO_RUN_STEP_NOTE_MAX, DEMO_RUN_STEP_SECONDS_MAX,
+  type DemoRun, type DemoRunEvent, type DemoRunRescue, type DemoRunState, type DemoRunView,
 } from '../../shared/demoRun.js'
 
 // Running a demo (docs/demos.md, phase 4), mounted at /api/demos/:id/run
@@ -42,7 +42,23 @@ const stateSchema = z.object({
   skippedStepIds: z.array(id).max(DEMO_RUN_KEYS_MAX),
   stepNotes: z.record(id, z.string().max(DEMO_RUN_STEP_NOTE_MAX)).refine((v) => Object.keys(v).length <= DEMO_RUN_KEYS_MAX),
   competitorIds: z.array(id).max(DEMO_RUN_KEYS_MAX),
+  absentPeople: z.array(z.string().min(1).max(DEMO_RUN_PERSON_KEY_MAX)).max(DEMO_RUN_ABSENT_MAX),
 }).partial()
+
+/**
+ * The run state with `changes` laid over it and, when given, one timeline event added (v1.569.0), as one SQL
+ * expression: a save and a pause that cross never drop each other's part, and the events are only ever added to
+ * here, at the server's clock.
+ */
+function runStateWith(changes: Partial<DemoRunState>, event: DemoRunEvent | null) {
+  const merged = sql`(${demos.runState} || ${JSON.stringify(changes)}::jsonb)`
+  if (!event) return merged
+  return sql`jsonb_set(${merged}, '{events}', coalesce(${demos.runState}->'events', '[]'::jsonb) || ${JSON.stringify([event])}::jsonb)`
+}
+
+/** A timeline event to record now, unless the run already holds as many as it keeps. */
+const eventNow = (row: DemoRow, now: Date, kind: DemoRunEvent['kind'], stepId?: string): DemoRunEvent | null =>
+  cleanRunState(row.runState).events.length >= DEMO_RUN_EVENTS_MAX ? null : { at: now.toISOString(), kind, ...(stepId ? { stepId } : {}) }
 
 export async function loadDemo(req: Request, res: Response, write: boolean): Promise<DemoRow | null> {
   const demoId = uuid.safeParse((req.params as Record<string, string | undefined>)['id'])
@@ -166,18 +182,22 @@ demoRunRouter.patch('/', async (req, res) => {
   if (!parsed.success) { res.status(400).json(invalid); return }
   const current = cleanRunState(row.runState)
   const body = parsed.data
-  const merged: DemoRunState = cleanRunState({
-    currentStepId: body.currentStepId === undefined ? current.currentStepId : body.currentStepId,
-    stepSeconds: body.stepSeconds ?? current.stepSeconds,
-    skippedStepIds: body.skippedStepIds ?? current.skippedStepIds,
-    stepNotes: body.stepNotes ?? current.stepNotes,
-    competitorIds: body.competitorIds ?? current.competitorIds,
-  })
-  // Once the run has ended its clock is closed: only the notes and competitors can still change.
-  const next: DemoRunState = row.runEndedAt
-    ? { ...current, stepNotes: merged.stepNotes, competitorIds: merged.competitorIds }
-    : merged
-  const [updated] = await db.update(demos).set({ runState: next as unknown as Record<string, unknown>, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()
+  // Only what was sent is written, cleaned the way the whole state is.
+  const sent = cleanRunState(body)
+  const open = !row.runEndedAt
+  const changes: Partial<DemoRunState> = {
+    // Once the run has ended its clock is closed: only the notes and competitors can still change.
+    ...(open && body.currentStepId !== undefined ? { currentStepId: sent.currentStepId } : {}),
+    ...(open && body.stepSeconds ? { stepSeconds: sent.stepSeconds } : {}),
+    ...(open && body.skippedStepIds ? { skippedStepIds: sent.skippedStepIds } : {}),
+    ...(open && body.absentPeople ? { absentPeople: sent.absentPeople } : {}),
+    ...(body.stepNotes ? { stepNotes: sent.stepNotes } : {}),
+    ...(body.competitorIds ? { competitorIds: sent.competitorIds } : {}),
+  }
+  const now = new Date()
+  // Moving to another step is a dot on the run's timeline.
+  const moved = changes.currentStepId && changes.currentStepId !== current.currentStepId ? eventNow(row, now, 'step', changes.currentStepId) : null
+  const [updated] = await db.update(demos).set({ runState: runStateWith(changes, moved), updatedAt: now }).where(eq(demos.id, row.id)).returning()
   send(res, updated!, req.user!.id)
 })
 
@@ -188,7 +208,7 @@ demoRunRouter.post('/pause', async (req, res) => {
   if (!row.runStartedAt || row.runEndedAt) { res.status(409).json(notRunning); return }
   if (row.runPausedAt) { send(res, row, req.user!.id); return }
   const now = new Date()
-  const [updated] = await db.update(demos).set({ runPausedAt: now, runPauseCount: sql`${demos.runPauseCount} + 1`, updatedAt: now }).where(eq(demos.id, row.id)).returning()
+  const [updated] = await db.update(demos).set({ runPausedAt: now, runPauseCount: sql`${demos.runPauseCount} + 1`, runState: runStateWith({}, eventNow(row, now, 'pause')), updatedAt: now }).where(eq(demos.id, row.id)).returning()
   send(res, updated!, req.user!.id)
 })
 
@@ -200,7 +220,7 @@ demoRunRouter.post('/resume', async (req, res) => {
   if (!row.runPausedAt) { send(res, row, req.user!.id); return }
   const now = new Date()
   const [updated] = await db.update(demos).set({
-    runPausedAt: null, runPausedSeconds: row.runPausedSeconds + openPauseSeconds(row, now), updatedAt: now,
+    runPausedAt: null, runPausedSeconds: row.runPausedSeconds + openPauseSeconds(row, now), runState: runStateWith({}, eventNow(row, now, 'resume')), updatedAt: now,
   }).where(eq(demos.id, row.id)).returning()
   send(res, updated!, req.user!.id)
 })

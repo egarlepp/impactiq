@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  AlertCircle, AlertTriangle, AppWindow, ArrowLeft, ArrowRight, BookOpen, BookOpenText, Check, CheckCircle2, ChevronDown, Clock, ExternalLink, Eye, EyeOff, Flag, Gem, HelpCircle, Info, Keyboard, LibraryBig, LifeBuoy, Lightbulb,
-  ListChecks, Maximize2, MessageCircleQuestion, MessagesSquare, Pause, PictureInPicture2, Play, Presentation, Search, ShieldQuestion, SkipForward, Sparkles, StickyNote, Swords, Target,
+  AlarmClock, AlertCircle, AppWindow, ArrowLeft, ArrowRight, BookOpenText, Check, ChevronDown, Clock, Eye, EyeOff, Flag, Gem, HelpCircle, Keyboard, Lightbulb,
+  ListChecks, Maximize2, MessageCircleQuestion, MessagesSquare, Pause, PictureInPicture2, Play, Presentation, SkipForward, StickyNote, Target, X,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { isRunPopOut, runPopOutUrl, runWindowAlive, runWindowName, RUN_WINDOW_BEAT_MS } from '../../lib/demoRunWindow.js'
@@ -12,25 +12,23 @@ import { cn } from '../../lib/utils.js'
 import { Button, buttonVariants } from '../ui/button.js'
 import { Dialog } from '../ui/dialog.js'
 import { DynamicIcon } from '../ui/icon-picker.js'
-import { Input } from '../ui/input.js'
 import { Select } from '../ui/select.js'
 import { Spinner } from '../ui/spinner.js'
 import { Textarea } from '../ui/textarea.js'
-import { OpenQuestionGroups } from './DemoRunSheet.js'
-import { groupOpenQuestions, rescueScore, type DiscoveryImpactType } from '../../../shared/demoContent.js'
-import { STORY_FIELDS } from '../../../shared/demoScriptLibrary.js'
 import { groupStepsByUseCase, hasNamedGroup, scriptHasContent, type DemoUseCaseScript } from '../../../shared/demoUseCases.js'
 import { UseCaseGroupHead } from './UseCaseGroupHead.js'
 import type { DemoDetail } from '../../../shared/demoRecord.js'
 import type { DemoStep } from '../../../shared/demoSteps.js'
-import type { DocSearchHit } from '../../../shared/docSources.js'
 import {
-  cleanRunState, DEMO_RUN_STEP_NOTE_MAX, formatRunClock, runElapsedSeconds, runPace, runPausedSeconds,
-  type DemoRun, type DemoRunAskResult, type DemoRunRescue, type DemoRunState, type DemoRunView, type RunPace,
+  cleanRunState, DEMO_RUN_EVENTS_MAX, DEMO_RUN_STEP_NOTE_MAX, formatRunClock, runDeadlineSeconds, runElapsedSeconds, runPace, runPausedSeconds, runSignal,
+  type DemoRun, type DemoRunEvent, type DemoRunRescue, type DemoRunState, type DemoRunView, type RunPace, type RunSignal,
 } from '../../../shared/demoRun.js'
+import type { RunPanelKey } from '../../../shared/demoRunPanels.js'
 import { CARD, ERROR_BOX, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL } from './demoUi.js'
+import { DemoRunAttendees } from './DemoRunAttendees.js'
+import { DemoRunTimeline } from './DemoRunTimeline.js'
+import { RunDock, RunPanelBody, RunPanelCard, runPanelId, ScriptQuestions, ScriptStories, ScriptValues, usePinnedPanels } from './DemoRunTools.js'
 import { DemoStartFacts } from './DemoStartFacts.js'
-import { DocHitCard } from './DocHits.js'
 import { THEME_FILL, THEME_SOFT } from './plan/planUi.js'
 import { useFloatingWindow, useRunAutosave, useRunChannel, useStepClock, type RunSaveState } from './useDemoRun.js'
 
@@ -49,6 +47,12 @@ import { useFloatingWindow, useRunAutosave, useRunChannel, useStepClock, type Ru
 // the theme color, so it never reads as one more page of the app, and the step
 // card carries the script of the step's use case (value statements, stories,
 // questions to ask) as folds that start closed.
+//
+// v1.569.0, the presenter's tools: the answers to reach for are panels on an
+// icon dock (DemoRunTools.tsx), pinned beside the step or opened as a drawer;
+// above the step sit the run's timeline (DemoRunTimeline.tsx) and who is on the
+// call (DemoRunAttendees.tsx); and with 10 and 5 minutes left the stage's frame
+// turns amber, then red, with a line saying what is still to show.
 
 const LABEL = 'text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'
 const PACE: Record<RunPace, string> = {
@@ -60,11 +64,6 @@ const STEP_PACE: Record<RunPace, string> = {
   ok: 'text-gray-500 dark:text-gray-400',
   close: 'text-amber-600 dark:text-amber-400',
   over: 'text-red-600 dark:text-red-400',
-}
-const IMPACT: Record<DiscoveryImpactType, { icon: typeof Info; className: string }> = {
-  ok: { icon: CheckCircle2, className: 'text-emerald-600 dark:text-emerald-400' },
-  warn: { icon: AlertTriangle, className: 'text-amber-600 dark:text-amber-400' },
-  info: { icon: Info, className: 'text-sky-600 dark:text-sky-400' },
 }
 // The stage: the theme color mixed into near-black, the same in light and dark mode but for the mix.
 const STAGE_BG = 'bg-[color-mix(in_srgb,var(--color-primary-light,#2563eb)_22%,#0b1220)] dark:bg-[color-mix(in_srgb,var(--color-primary-dark,#3b82f6)_14%,#030712)]'
@@ -78,19 +77,15 @@ const SCRIPT_TONE: Record<ScriptPart, { box: string; head: string; sub: string }
   story: { box: 'border-violet-200 bg-violet-50/60 dark:border-violet-800 dark:bg-violet-950/30', head: 'text-violet-900 dark:text-violet-100', sub: 'text-violet-700 dark:text-violet-300' },
   ask: { box: 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/30', head: 'text-emerald-900 dark:text-emerald-100', sub: 'text-emerald-700 dark:text-emerald-300' },
 }
-const VALUE_KIND_PILL = {
-  business: 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200',
-  technology: 'bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-200',
-} as const
 const KBD = 'inline-flex min-w-6 items-center justify-center rounded border border-gray-300 bg-gray-50 px-1.5 py-0.5 font-mono text-[11px] text-gray-700 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200'
 
-type ToolTab = 'rescue' | 'objections' | 'competitors' | 'discovery'
-const TOOL_TABS: { key: ToolTab; icon: ComponentType<{ className?: string }> }[] = [
-  { key: 'rescue', icon: LifeBuoy },
-  { key: 'objections', icon: ShieldQuestion },
-  { key: 'competitors', icon: Swords },
-  { key: 'discovery', icon: MessageCircleQuestion },
-]
+// The frame around the stage, and around the floating window, once a time signal shows.
+const SIGNAL_RING: Record<RunSignal, string> = { ten: 'ring-4 ring-amber-400', five: 'ring-4 ring-red-500' }
+const SIGNAL_BORDER: Record<RunSignal, string> = { ten: 'border-4 border-amber-400', five: 'border-4 border-red-500' }
+const SIGNAL_BANNER: Record<RunSignal, string> = {
+  ten: 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100',
+  five: 'border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100',
+}
 
 const SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: ['→', 'J'], label: 'next' },
@@ -129,7 +124,10 @@ function PrivacyScreen({ onShow, mini = false }: { onShow: () => void; mini?: bo
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target instanceof HTMLElement ? target : null
-  return !!el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
+  if (!el) return false
+  // A ticked box (who is on the call) is not a field: the step keys keep working after a click on one.
+  if (el instanceof HTMLInputElement && ['checkbox', 'radio', 'button'].includes(el.type)) return false
+  return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)
 }
 
 export function DemoRunner({ demoId }: { demoId: string }) {
@@ -362,19 +360,11 @@ function ScriptFold({ part, icon: Icon, title, summary, open, onToggle, children
 /** What the step's use case picked to say (v1.568.0): value statements, stories and questions to ask. */
 function StepScript({ script, open, onToggle }: { script: DemoUseCaseScript; open: Record<ScriptPart, boolean>; onToggle: (part: ScriptPart) => void }) {
   const { t } = useTranslation()
-  const body = 'text-sm text-gray-700 dark:text-gray-300'
   return (
     <section aria-label={t('demos.run.script_label')} className="mt-4 flex flex-col gap-2">
       {script.values.length > 0 && (
         <ScriptFold part="value" icon={Gem} title={t('demos.use_case.value')} summary={String(script.values.length)} open={open.value} onToggle={() => onToggle('value')}>
-          <ul className="flex flex-col gap-1.5">
-            {script.values.map((v) => (
-              <li key={v.id} className={cn(body, 'flex items-start gap-1.5')}>
-                <span className={cn('mt-0.5 shrink-0 rounded px-1.5 text-[11px] font-semibold', VALUE_KIND_PILL[v.kind])}>{t(`demos.value_kind.${v.kind}`)}</span>
-                <span className="min-w-0 break-words">{v.statement}</span>
-              </li>
-            ))}
-          </ul>
+          <ScriptValues values={script.values} />
         </ScriptFold>
       )}
       {script.stories.length > 0 && (
@@ -382,184 +372,20 @@ function StepScript({ script, open, onToggle }: { script: DemoUseCaseScript; ope
           part="story" icon={BookOpenText} title={t('demos.use_case.story')} open={open.story} onToggle={() => onToggle('story')}
           summary={script.stories.length > 1 ? `${script.stories[0]!.title} +${script.stories.length - 1}` : script.stories[0]!.title}
         >
-          <div className="flex flex-col gap-3">
-            {script.stories.map((story) => (
-              <article key={story.id}>
-                <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100">{story.title}</h4>
-                <dl className="mt-1 grid grid-cols-1 gap-x-4 gap-y-1.5 md:grid-cols-3">
-                  {STORY_FIELDS.filter((f) => story[f].trim() !== '').map((f) => (
-                    <div key={f} className={cn(f === 'customerProfile' && 'md:col-span-3')}>
-                      <dt className="text-xs font-semibold text-gray-900 dark:text-gray-100">{t(`demos.story.${f}`)}</dt>
-                      <dd className={cn(body, 'whitespace-pre-wrap break-words')}>{story[f]}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </article>
-            ))}
-          </div>
+          <ScriptStories stories={script.stories} wide />
         </ScriptFold>
       )}
       {script.questions.length > 0 && (
         <ScriptFold part="ask" icon={MessagesSquare} title={t('demos.run.script_ask')} summary={String(script.questions.length)} open={open.ask} onToggle={() => onToggle('ask')}>
-          <ul className="flex flex-col gap-1">
-            {script.questions.map((q) => <li key={q.id} className="break-words text-sm italic text-gray-800 dark:text-gray-200">{q.question}</li>)}
-          </ul>
+          <ScriptQuestions questions={script.questions} />
         </ScriptFold>
       )}
     </section>
   )
 }
 
-type DocLookup = { state: 'idle' | 'loading' | 'done' | 'error'; hits: DocSearchHit[] }
-type AiAnswer = { state: 'idle' | 'loading' } | { state: 'done'; result: DemoRunAskResult } | { state: 'error'; error: string }
-
-function RescuePanel({ demoId, rescue, docs, ask: canAsk, inputRef }: {
-  demoId: string
-  rescue: DemoRunRescue[]
-  /** Copied documentation covers this demo's products, so Find searches it too. */
-  docs: boolean
-  /** The presenter can ask the AI Assistant for a short answer from what Find shows. */
-  ask: boolean
-  inputRef: React.RefObject<HTMLInputElement | null>
-}) {
-  const { t } = useTranslation()
-  const [query, setQuery] = useState('')
-  const [asked, setAsked] = useState<string | null>(null)
-  const [browse, setBrowse] = useState(false)
-  const [found, setFound] = useState<DocLookup>({ state: 'idle', hits: [] })
-  const [ai, setAi] = useState<AiAnswer>({ state: 'idle' })
-  // Only the answer to the latest question is shown, whichever request comes back last.
-  const asking = useRef(0)
-  // The answers are already the ones for this demo's products; plain word matching, best three.
-  const matches = useMemo(() => (asked
-    ? rescue.map((entry) => ({ entry, score: rescueScore(entry, asked) })).filter((m) => m.score > 0).sort((a, b) => b.score - a.score).slice(0, 3)
-    : []), [rescue, asked])
-  const ask = (e: FormEvent) => {
-    e.preventDefault()
-    const q = query.trim()
-    if (!q) return
-    setAsked(q)
-    // A new question drops the AI answer to the last one, and any answer still on its way.
-    const turn = ++asking.current
-    setAi({ state: 'idle' })
-    if (!docs) return
-    // The documentation is searched on the server (full-text search, no AI), once per click of Find.
-    setFound({ state: 'loading', hits: [] })
-    void api.get<DocSearchHit[]>(`/api/demos/${encodeURIComponent(demoId)}/run/docs?q=${encodeURIComponent(q)}`).then((res) => {
-      if (turn !== asking.current) return
-      setFound(res.data ? { state: 'done', hits: res.data } : { state: 'error', hits: [] })
-    })
-  }
-
-  // One AI call per click of Ask AI, for the question Find last ran, and never on its own.
-  const askAi = () => {
-    if (!asked || ai.state === 'loading') return
-    const turn = asking.current
-    setAi({ state: 'loading' })
-    void api.post<DemoRunAskResult>(`/api/demos/${encodeURIComponent(demoId)}/run/ask`, { q: asked }).then((res) => {
-      if (turn !== asking.current) return
-      setAi(res.data ? { state: 'done', result: res.data } : { state: 'error', error: res.error ?? 'errors.network' })
-    })
-  }
-
-  if (rescue.length === 0 && !docs) return <p className="text-sm text-gray-500 dark:text-gray-400">{t('demos.run.rescue_empty')}</p>
-  // Offered once Find has something to read: a saved answer or a documentation passage.
-  const canAskNow = canAsk && !!asked && found.state !== 'loading' && (matches.length > 0 || found.hits.length > 0)
-  const nothing = !!asked && matches.length === 0 && (!docs || (found.state === 'done' && found.hits.length === 0))
-  return (
-    <div className="flex flex-col gap-3">
-      <form onSubmit={ask} className="flex gap-2">
-        <Input ref={inputRef} value={query} maxLength={300} placeholder={t('demos.run.rescue_placeholder')} aria-label={t('demos.run.rescue_placeholder')} onChange={(e) => setQuery(e.target.value)} />
-        <Button type="submit" size="sm"><Search className="h-3.5 w-3.5" />{t('demos.run.rescue_find')}</Button>
-      </form>
-      {nothing && <p className="text-sm text-gray-500 dark:text-gray-400">{t(docs ? 'demos.run.rescue_none_docs' : 'demos.run.rescue_none')}</p>}
-      {canAskNow && (
-        <section className="flex flex-col gap-2 rounded-lg border border-violet-200 bg-violet-50/60 p-3 dark:border-violet-900 dark:bg-violet-950/30" aria-live="polite">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-violet-800 dark:text-violet-200">
-              <Sparkles className="h-3.5 w-3.5" />{t('demos.run.rescue_ai_title')}
-            </h3>
-            <Button type="button" size="sm" variant="outline" disabled={ai.state === 'loading'} title={t('demos.run.rescue_ai_hint')} onClick={askAi}>
-              {ai.state === 'loading' ? <Spinner className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
-              {t(ai.state === 'loading' ? 'demos.run.rescue_ai_loading' : ai.state === 'done' || ai.state === 'error' ? 'demos.run.rescue_ai_again' : 'demos.run.rescue_ai_ask')}
-            </Button>
-          </div>
-          {ai.state === 'idle' && <p className="text-xs text-gray-600 dark:text-gray-400">{t('demos.run.rescue_ai_hint')}</p>}
-          {ai.state === 'error' && <p className="flex items-start gap-2 text-sm text-rose-700 dark:text-rose-300"><AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t(ai.error)}</p>}
-          {ai.state === 'done' && (
-            <>
-              {!ai.result.covered && <p className="flex items-start gap-2 text-xs font-medium text-amber-800 dark:text-amber-200"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('demos.run.rescue_ai_uncovered')}</p>}
-              <p className="whitespace-pre-wrap text-sm text-gray-900 dark:text-gray-100">{ai.result.answer}</p>
-              {ai.result.sources.length > 0 && (
-                <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 dark:text-gray-400">
-                  <li className="font-medium">{t('demos.run.rescue_ai_sources')}</li>
-                  {ai.result.sources.map((s, i) => (
-                    <li key={`${i}:${s.title}`}>
-                      {s.url
-                        ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-indigo-700 hover:underline dark:text-indigo-300"><ExternalLink className="h-3 w-3" />{s.title}</a>
-                        : <span className="inline-flex items-center gap-1"><LifeBuoy className="h-3 w-3" />{s.title}</span>}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="text-xs text-gray-500 dark:text-gray-400">{t('demos.run.rescue_ai_check')}</p>
-            </>
-          )}
-        </section>
-      )}
-      {matches.map(({ entry }) => (
-        <div key={entry.id} className="rounded-lg border border-gray-200 p-3 dark:border-gray-700">
-          <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{entry.question}</p>
-          <p className="mt-1 whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300">{entry.answer}</p>
-        </div>
-      ))}
-      {docs && asked && found.state !== 'idle' && !nothing && (
-        <section className="flex flex-col gap-2" aria-live="polite">
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-            <LibraryBig className="h-3.5 w-3.5" />{t('demos.run.rescue_docs_title')}
-          </h3>
-          {found.state === 'loading' && <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"><Spinner className="h-3.5 w-3.5" />{t('demos.run.rescue_docs_loading')}</div>}
-          {found.state === 'error' && <p className="flex items-center gap-2 text-sm text-rose-700 dark:text-rose-300"><AlertCircle className="h-3.5 w-3.5 shrink-0" />{t('demos.run.rescue_docs_error')}</p>}
-          {found.state === 'done' && found.hits.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">{t('demos.run.rescue_docs_none')}</p>}
-          {found.hits.map((hit) => <DocHitCard key={hit.chunkId} hit={hit} />)}
-        </section>
-      )}
-      {rescue.length > 0 && (
-        <button type="button" onClick={() => setBrowse((b) => !b)} aria-expanded={browse} className="inline-flex items-center gap-1 self-start text-sm text-indigo-700 hover:underline dark:text-indigo-300">
-          <BookOpen className="h-3.5 w-3.5" />{browse ? t('demos.run.rescue_hide') : t('demos.run.rescue_browse', { count: rescue.length })}
-        </button>
-      )}
-      {browse && (
-        <ul className="flex flex-col gap-2">
-          {rescue.map((r) => (
-            <li key={r.id}>
-              <details className="rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-700">
-                <summary className="cursor-pointer font-medium text-gray-900 dark:text-gray-100">{r.question}</summary>
-                <p className="mt-1 whitespace-pre-wrap text-gray-700 dark:text-gray-300">{r.answer}</p>
-              </details>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
-/** A row that opens to show its answer. */
-function Fold({ title, open, onToggle, children }: { title: React.ReactNode; open: boolean; onToggle: () => void; children: React.ReactNode }) {
-  return (
-    <div className="rounded-lg border border-gray-200 dark:border-gray-700">
-      <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-start justify-between gap-2 px-3 py-2 text-left text-sm font-medium text-gray-900 dark:text-gray-100">
-        <span className="min-w-0 break-words">{title}</span>
-        <ChevronDown className={cn('mt-0.5 h-4 w-4 shrink-0 text-gray-400 transition-transform', open && 'rotate-180')} />
-      </button>
-      {open && <div className="px-3 pb-3">{children}</div>}
-    </div>
-  )
-}
-
 /** The floating window's content: the current step and the clock, small enough to sit over the screen being shared. */
-function MiniRunner({ title, step, index, total, nextTitle, elapsed, targetMinutes, stepSeconds, paused, busy, onPrev, onNext, onSkip, onPause, onFull }: {
+function MiniRunner({ title, step, index, total, nextTitle, elapsed, targetMinutes, stepSeconds, paused, busy, signal, onPrev, onNext, onSkip, onPause, onFull }: {
   title: string
   step: DemoStep
   index: number
@@ -570,6 +396,8 @@ function MiniRunner({ title, step, index, total, nextTitle, elapsed, targetMinut
   stepSeconds: number
   paused: boolean
   busy: boolean
+  /** The time signal showing, so this window's border matches the stage's frame. */
+  signal: RunSignal | null
   onPrev: () => void
   onNext: () => void
   onSkip: () => void
@@ -578,7 +406,7 @@ function MiniRunner({ title, step, index, total, nextTitle, elapsed, targetMinut
 }) {
   const { t } = useTranslation()
   return (
-    <div className="flex h-screen flex-col gap-2 p-2 text-gray-900 dark:text-gray-100">
+    <div className={cn('flex h-screen flex-col gap-2 p-2 text-gray-900 dark:text-gray-100', signal && SIGNAL_BORDER[signal])}>
       <div className={cn(CARD, 'flex items-center justify-between gap-2 p-2')}>
         <p className="flex min-w-0 items-center gap-1.5 text-xs font-semibold"><Presentation className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" /><span className="truncate">{title}</span></p>
         <span className={cn('shrink-0 font-mono text-base font-semibold tabular-nums', paused ? PACE.close : PACE[runPace(elapsed, targetMinutes)])}>
@@ -650,8 +478,17 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
   const [skipped, setSkipped] = useState<string[]>(start.skippedStepIds)
   const [notes, setNotes] = useState<Record<string, string>>(start.stepNotes)
   const [mentioned, setMentioned] = useState<string[]>(start.competitorIds)
-  const [tab, setTab] = useState<ToolTab>('rescue')
-  const [openId, setOpenId] = useState<string | null>(null)
+  // The dock: the pinned panels are the presenter's own (kept in the browser); one other panel can be open as a drawer.
+  const { pinned, toggle: togglePin } = usePinnedPanels()
+  const [drawer, setDrawer] = useState<RunPanelKey | null>(null)
+  // The run's timeline. The server records the same moments at its own clock; these are for the screen until a reload.
+  const [events, setEvents] = useState<DemoRunEvent[]>(start.events)
+  const addEvent = useCallback((kind: DemoRunEvent['kind'], stepId?: string) => {
+    setEvents((prev) => (prev.length >= DEMO_RUN_EVENTS_MAX ? prev : [...prev, { at: new Date().toISOString(), kind, ...(stepId ? { stepId } : {}) }]))
+  }, [])
+  const [absent, setAbsent] = useState<string[]>(start.absentPeople)
+  // The time signal the presenter closed; the 5 minute one comes back after the 10 minute one was closed.
+  const [signalClosed, setSignalClosed] = useState<RunSignal | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
   // The script folds and the notes start closed and keep their state from step to step.
   const [scriptOpen, setScriptOpen] = useState<Record<ScriptPart, boolean>>({ value: false, story: false, ask: false })
@@ -683,7 +520,7 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
 
   // The step the presenter opened on is where the run is, even before they move.
   useEffect(() => {
-    if (start.currentStepId !== step.id) save({ currentStepId: step.id })
+    if (start.currentStepId !== step.id) { save({ currentStepId: step.id }); addEvent('step', step.id) }
     // Only on opening the view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -701,8 +538,9 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
     setBusy(false)
     if (!res.data) { setActionError(res.error ?? 'errors.network'); return null }
     setRun(res.data)
+    if (action !== 'end') addEvent(action)
     return res.data
-  }, [base])
+  }, [addEvent, base])
 
   const togglePause = useCallback(async () => {
     if (busy) return
@@ -719,8 +557,9 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
     setSkipped(nextSkipped)
     setIndex(next)
     save({ currentStepId: target, stepSeconds: switchTo(target), skippedStepIds: nextSkipped }, true)
+    addEvent('step', target)
     document.getElementById('demo-run-step')?.scrollIntoView({ block: 'start' })
-  }, [index, paused, save, skipped, step.id, steps, switchTo])
+  }, [addEvent, index, paused, save, skipped, step.id, steps, switchTo])
 
   const saveAll = useCallback(async () => {
     save({ stepSeconds: commit(), currentStepId: step.id }, true)
@@ -765,6 +604,19 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
     save({ competitorIds: next })
   }
 
+  const toggleAbsent = (key: string) => {
+    const next = absent.includes(key) ? absent.filter((k) => k !== key) : [...absent, key]
+    setAbsent(next)
+    save({ absentPeople: next })
+  }
+
+  // A pinned panel's icon brings its card into view; any other icon opens or closes that panel's drawer.
+  const pickPanel = useCallback((panel: RunPanelKey) => {
+    if (pinned.includes(panel)) { setDrawer(null); document.getElementById(runPanelId(panel))?.scrollIntoView({ block: 'nearest' }); return }
+    setDrawer((d) => (d === panel ? null : panel))
+  }, [pinned])
+  const pinPanel = (panel: RunPanelKey) => { togglePin(panel); setDrawer(null) }
+
   // The floating window has the step keys only: the help, Rescue Me and the notes are on the page.
   const onKey = useCallback((e: KeyboardEvent, mini: boolean) => {
     if (helpOpen || e.altKey || e.ctrlKey || e.metaKey) return
@@ -774,21 +626,21 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
       if (k === 'h' || k === 'Escape') { e.preventDefault(); setHidden(false) }
       return
     }
-    // Esc hides from anywhere, a field being typed in included; H only outside one.
-    if (k === 'Escape') { e.preventDefault(); setHidden(true); return }
+    // Esc closes an open drawer first. With none open it hides from anywhere, a field being typed in included; H only outside one.
+    if (k === 'Escape') { e.preventDefault(); if (drawer && !mini) setDrawer(null); else setHidden(true); return }
     if (!mini && isTyping(e.target)) return
     if (k === 'h') { setHidden(true); return }
     if (k === 'p') { void togglePause(); return }
     if (!mini) {
       if (k === '?') { setHelpOpen(true); return }
-      if (k === '/') { e.preventDefault(); setTab('rescue'); window.requestAnimationFrame(() => rescueInput.current?.focus()); return }
+      if (k === '/') { e.preventDefault(); setDrawer(pinned.includes('rescue') ? null : 'rescue'); window.requestAnimationFrame(() => rescueInput.current?.focus()); return }
       if (k === 'n') { e.preventDefault(); setNotesOpen(true); window.requestAnimationFrame(() => notesRef.current?.focus()); return }
     }
     if (paused) return
     if (k === 'ArrowRight' || k === 'j') goTo(index + 1)
     else if (k === 'ArrowLeft' || k === 'k') goTo(index - 1)
     else if (k === 's') goTo(index + 1, true)
-  }, [goTo, helpOpen, hidden, index, paused, setHidden, togglePause])
+  }, [drawer, goTo, helpOpen, hidden, index, paused, pinned, setHidden, togglePause])
 
   useEffect(() => {
     const onPage = (e: KeyboardEvent) => onKey(e, false)
@@ -818,10 +670,21 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
   const script = scripts.find((sc) => sc.useCaseId === step.useCaseId && scriptHasContent(sc)) ?? null
   const leftSeconds = targetMinutes * 60 - elapsed
   const note = (notes[step.id] ?? '').trim()
-  const empty = (key: string) => <p className="text-sm text-gray-500 dark:text-gray-400">{t(key)}</p>
+  // The time signals count down to when the demo should be over: the plan plus the pauses, or the meeting's end if sooner.
+  const deadlineSeconds = runDeadlineSeconds({ startedAt: run.startedAt, plannedMinutes: targetMinutes, pausedSeconds: runPausedSeconds(run, nowDate), scheduledStart: demo.scheduledStart, meetingMinutes: demo.meetingMinutes })
+  const wallSeconds = Math.max(0, (clock.now - Date.parse(run.startedAt)) / 1000)
+  const signal = runSignal(deadlineSeconds - wallSeconds, deadlineSeconds)
+  const stillToShow = steps.slice(index + 1).filter((s) => !skipped.includes(s.id))
+  const hasPins = pinned.length > 0
+  const panelBody = (panel: RunPanelKey) => (
+    <RunPanelBody
+      panel={panel} demo={demo} rescue={rescue} docs={docs} ask={ask} scripts={scripts} currentUseCaseId={step.useCaseId ?? null}
+      mentioned={mentioned} onToggleMentioned={toggleMentioned} rescueInput={rescueInput}
+    />
+  )
 
   return (
-    <div className={cn('flex flex-col gap-3 rounded-xl p-3 sm:p-4', STAGE_BG)}>
+    <div className={cn('flex flex-col gap-3 rounded-xl p-3 sm:p-4', STAGE_BG, signal && SIGNAL_RING[signal])}>
       {/* The clock and End stay in reach while the step scrolls under them. The negative top is the page's own padding (pages/Demos.tsx), so no strip of the step shows above the bar. */}
       <div className={cn('sticky -top-4 z-10 md:-top-6 -mx-3 -mt-3 flex flex-col gap-2 rounded-t-xl px-3 pb-1 pt-3 sm:-mx-4 sm:-mt-4 sm:px-4 sm:pt-4', STAGE_BG)}>
       <div className="flex flex-wrap items-center justify-between gap-3 text-white">
@@ -866,10 +729,25 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
           <Button size="sm" disabled={busy} onClick={() => void togglePause()}><Play className="h-3.5 w-3.5" />{t('demos.run.resume')}</Button>
         </div>
       )}
+      {signal && signalClosed !== signal && (
+        <div role="status" aria-live="polite" className={cn('flex items-start justify-between gap-3 rounded-lg border px-4 py-2.5 text-sm', SIGNAL_BANNER[signal])}>
+          <p className="flex min-w-0 items-start gap-2">
+            <AlarmClock className="mt-0.5 h-4 w-4 shrink-0" />
+            <span className="min-w-0 break-words">
+              <span className="font-semibold">{t(`demos.run.signal_${signal}`)}</span>
+              {' · '}{stillToShow.length > 0 ? t('demos.run.signal_still', { steps: stillToShow.map((s) => s.title).join(', ') }) : t('demos.run.signal_last')}
+            </span>
+          </p>
+          <button type="button" onClick={() => setSignalClosed(signal)} title={t('demos.run.signal_dismiss')} aria-label={t('demos.run.signal_dismiss')} className="shrink-0 rounded p-0.5 hover:bg-black/10 dark:hover:bg-white/10"><X className="h-4 w-4" /></button>
+        </div>
+      )}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_360px]">
-        <nav aria-label={t('demos.run.steps_label')} className={cn('lg:sticky lg:top-24 lg:self-start', paused && 'opacity-60')}>
+      <DemoRunTimeline startedAt={run.startedAt} events={events} now={clock.now} deadlineSeconds={deadlineSeconds} signal={signal} steps={steps} useCases={demo.useCases} skipped={skipped} index={index} />
+      <DemoRunAttendees demo={demo} absent={absent} onToggle={toggleAbsent} />
+
+      <div className={cn('grid grid-cols-1 gap-3 lg:grid-cols-[230px_minmax(0,1fr)_52px]', hasPins && 'xl:grid-cols-[230px_minmax(0,1fr)_320px_52px]')}>
+        <nav aria-label={t('demos.run.steps_label')} className={cn('lg:sticky lg:top-24 lg:col-start-1 lg:row-start-1 lg:self-start', paused && 'opacity-60')}>
           <div className="lg:hidden">
             <Select value={index} disabled={paused} aria-label={t('demos.run.jump')} onChange={(e) => goTo(Number(e.target.value))}>
               {steps.map((s, i) => <option key={s.id} value={i}>{i + 1}. {s.title}{skipped.includes(s.id) ? ` (${t('demos.run.skipped')})` : ''}</option>)}
@@ -921,7 +799,7 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
           </div>
         </nav>
 
-        <section id="demo-run-step" className={cn(CARD, 'scroll-mt-24 sm:p-6')}>
+        <section id="demo-run-step" className={cn(CARD, 'scroll-mt-24 sm:p-6 lg:col-start-2 lg:row-start-1')}>
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div className="flex min-w-0 items-start gap-3">
               <DynamicIcon name={step.icon} className="mt-1 h-6 w-6 shrink-0" style={step.iconColor ? { color: step.iconColor } : undefined} />
@@ -979,86 +857,28 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
           </div>
         </section>
 
-        <aside aria-label={t('demos.run.tools_label')} className={cn(CARD, 'flex flex-col overflow-hidden p-0 lg:col-span-2 xl:sticky xl:top-24 xl:col-span-1 xl:max-h-[calc(100vh-17rem)] xl:self-start')}>
-          <div role="tablist" aria-label={t('demos.run.tools_label')} className="grid grid-cols-4 gap-1 border-b border-gray-200 p-1.5 dark:border-gray-700">
-            {TOOL_TABS.map(({ key, icon: Icon }) => (
-              <button
-                key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => { setTab(key); setOpenId(null) }}
-                className={cn(
-                  'flex min-w-0 flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-xs',
-                  tab === key ? 'bg-indigo-50 font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300' : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100',
-                )}
-              >
-                <Icon className="h-4 w-4" /><span className="max-w-full truncate">{t(`demos.run.tab.${key}`)}</span>
-              </button>
-            ))}
-          </div>
-          <div role="tabpanel" className="flex-1 overflow-y-auto p-3">
-            {tab === 'rescue' && <RescuePanel demoId={demo.id} rescue={rescue} docs={docs} ask={ask} inputRef={rescueInput} />}
+        {/* The dock, with the drawer hanging off it so both stay in view while the step scrolls. */}
+        <div className={cn('relative lg:sticky lg:top-24 lg:col-start-3 lg:row-start-1 lg:self-start', hasPins && 'xl:col-start-4')}>
+          <RunDock pinned={pinned} open={drawer} onPick={pickPanel} />
+          {drawer && !pinned.includes(drawer) && (
+            <RunPanelCard
+              panel={drawer} mode="drawer" onPin={() => pinPanel(drawer)} onClose={() => setDrawer(null)}
+              className={cn(
+                'absolute inset-x-0 top-full z-20 mt-2 max-h-[calc(100vh-12rem)] overflow-y-auto shadow-2xl lg:inset-x-auto lg:right-full lg:top-0 lg:mr-3 lg:mt-0 lg:w-[340px]',
+                hasPins && 'xl:mr-[calc(320px+1.5rem)]',
+              )}
+            >
+              {panelBody(drawer)}
+            </RunPanelCard>
+          )}
+        </div>
 
-            {tab === 'objections' && (demo.objections.length === 0 ? empty('demos.run.objections_empty') : (
-              <div className="flex flex-col gap-2">
-                {demo.objections.map((o) => (
-                  <Fold key={o.id} title={o.question} open={openId === o.id} onToggle={() => setOpenId(openId === o.id ? null : o.id)}>
-                    <p className="whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300">{o.answer}</p>
-                  </Fold>
-                ))}
-              </div>
-            ))}
-
-            {tab === 'competitors' && (demo.competitors.length === 0 ? empty('demos.run.competitors_empty') : (
-              <div className="flex flex-col gap-2">
-                <p className="text-xs text-gray-500 dark:text-gray-400">{t('demos.run.mentioned_hint')}</p>
-                {demo.competitors.map((c) => {
-                  const isMentioned = mentioned.includes(c.id)
-                  return (
-                    <Fold
-                      key={c.id} open={openId === c.id || isMentioned} onToggle={() => setOpenId(openId === c.id ? null : c.id)}
-                      title={<span className="flex flex-wrap items-center gap-1.5">{c.competitor}{several && <span className="text-xs font-normal text-gray-500 dark:text-gray-400">{c.productId === null ? t('demos.all_products') : productName.get(c.productId)}</span>}{isMentioned && <span className={WARN_PILL}><Flag className="h-3 w-3" />{t('demos.run.mentioned')}</span>}</span>}
-                    >
-                      <ul className="flex flex-col gap-2">
-                        {c.points.map((p, j) => (
-                          <li key={j} className="text-sm text-gray-700 dark:text-gray-300">
-                            <span className="font-medium text-gray-900 dark:text-gray-100">{p.headline}</span>
-                            {p.detail && <span className="block text-gray-500 dark:text-gray-400">{p.detail}</span>}
-                          </li>
-                        ))}
-                      </ul>
-                      <Button size="sm" variant={isMentioned ? 'secondary' : 'outline'} className="mt-2" aria-pressed={isMentioned} onClick={() => toggleMentioned(c.id)}>
-                        <Flag className="h-3.5 w-3.5" />{t(isMentioned ? 'demos.run.unmark_mentioned' : 'demos.run.mark_mentioned')}
-                      </Button>
-                    </Fold>
-                  )
-                })}
-              </div>
-            ))}
-
-            {tab === 'discovery' && (demo.discovery.length === 0 ? empty('demos.run.discovery_empty') : (
-              <div>
-              <ul className="flex flex-col gap-3">
-                {demo.discovery.filter((q) => q.kind !== 'open').map((q) => (
-                  <li key={q.id}>
-                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{q.question}</p>
-                    {q.hint && <p className="text-xs text-gray-500 dark:text-gray-400">{q.hint}</p>}
-                    <ul className="mt-1 flex flex-col gap-1">
-                      {q.options.map((o) => {
-                        const Impact = IMPACT[o.impactType].icon
-                        return (
-                          <li key={o.label} className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
-                            <Impact className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', IMPACT[o.impactType].className)} />
-                            <span><span className="font-medium">{o.label}</span>{o.impactText && <span className="text-gray-500 dark:text-gray-400"> · {o.impactText}</span>}</span>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-              <OpenQuestionGroups groups={groupOpenQuestions(demo.discovery)} className="mt-3" />
-              </div>
-            ))}
-          </div>
-        </aside>
+        {/* The pinned column: only there while a panel is pinned. Under the step on a narrower screen. */}
+        {hasPins && (
+          <aside aria-label={t('demos.run.pinned_label')} className="flex flex-col gap-3 lg:col-span-3 lg:row-start-2 xl:sticky xl:top-24 xl:col-span-1 xl:col-start-3 xl:row-start-1 xl:max-h-[calc(100vh-8rem)] xl:self-start xl:overflow-y-auto">
+            {pinned.map((panel) => <RunPanelCard key={panel} panel={panel} mode="pinned" onPin={() => togglePin(panel)}>{panelBody(panel)}</RunPanelCard>)}
+          </aside>
+        )}
       </div>
 
       {hidden && <PrivacyScreen onShow={() => setHidden(false)} />}
@@ -1066,7 +886,7 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
       {floatingWin && createPortal(
         hidden ? <PrivacyScreen mini onShow={() => setHidden(false)} /> : <MiniRunner
           title={demo.title} step={step} index={index} total={steps.length} nextTitle={isLast ? null : steps[index + 1]!.title}
-          elapsed={elapsed} targetMinutes={targetMinutes} stepSeconds={clock.secondsOn(step.id)} paused={paused} busy={busy}
+          elapsed={elapsed} targetMinutes={targetMinutes} stepSeconds={clock.secondsOn(step.id)} paused={paused} busy={busy} signal={signal}
           onPrev={() => goTo(index - 1)} onNext={() => goTo(index + 1)} onSkip={() => goTo(index + 1, true)} onPause={() => void togglePause()}
           onFull={() => { floating.close(); window.focus() }}
         />,

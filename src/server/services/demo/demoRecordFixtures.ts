@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { activities, activityNotes, demoCompetitorCards, demoNotes, demoPains, demoProducts, demos, demoSteps, demoTemplateProducts, demoTemplates, products, teamActivityTypes, teamActivityTypeSubtypes } from '../../../../drizzle/schema.js'
 import { buildDemoPlan, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../../shared/demoPlan.js'
-import { formatRunClock, summarizeRun, type DemoRunState } from '../../../shared/demoRun.js'
+import { formatRunClock, summarizeRun, type DemoRunEvent, type DemoRunState } from '../../../shared/demoRun.js'
 import { applyWrapupToNotes, buildWrapupText } from '../../../shared/demoWrapup.js'
 import type { ExpectedOutcomeKey } from '../../../shared/demoRecord.js'
 import type { DemoBriefContent } from '../../../shared/demoBrief.js'
@@ -252,6 +252,8 @@ export function sampleRunColumns(args: {
     skippedStepIds: skipped ? [skipped.id] : [],
     stepNotes: kind === 'finished' && firstCore ? { [firstCore.id]: SAMPLE_STEP_NOTE } : {},
     competitorIds: kind === 'finished' && args.competitorId ? [args.competitorId] : [],
+    events: sampleRunEvents(startedAt, shown.filter((x) => stepSeconds[x.id] !== undefined).map((x) => ({ id: x.id, seconds: stepSeconds[x.id]! })), kind === 'paused' ? new Date(presentedUntil) : null),
+    absentPeople: [],
   }
   const ended = kind === 'finished' ? new Date(Math.min(now.getTime(), startedAt.getTime() + (used + pause) * 1000)) : null
   return {
@@ -264,6 +266,18 @@ export function sampleRunColumns(args: {
     runPauseCount: kind === 'live' ? 0 : 1,
     runState: state as unknown as Record<string, unknown>,
   }
+}
+
+/** The step changes of a sample run, one after the time on each step, and the pause still open when there is one. */
+function sampleRunEvents(startedAt: Date, shown: readonly { id: string; seconds: number }[], pausedAt: Date | null): DemoRunEvent[] {
+  const events: DemoRunEvent[] = []
+  let at = startedAt.getTime()
+  for (const step of shown) {
+    events.push({ at: new Date(at).toISOString(), kind: 'step', stepId: step.id })
+    at += step.seconds * 1000
+  }
+  if (pausedAt) events.push({ at: pausedAt.toISOString(), kind: 'pause' })
+  return events
 }
 
 /** The wrap-up a presenter adds to the activity after a reviewed demo, in the English the sample data is written in. */

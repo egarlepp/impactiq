@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { autoEndPresentedSeconds, cleanAutoEndReason, cleanRunState, formatRunClock, runElapsedSeconds, runOverrunDeadline, runPace, runPausedSeconds, summarizeRun } from './demoRun.js'
+import {
+  autoEndPresentedSeconds, cleanAutoEndReason, cleanRunEvents, cleanRunState, DEMO_RUN_EVENTS_MAX, demoPersonKey, formatRunClock, runDeadlineSeconds, runElapsedSeconds, runOverrunDeadline, runPace,
+  runPausedSeconds, runSignal, runTimeline, summarizeRun,
+} from './demoRun.js'
 import { demoIsRunning, demoNeedsReview } from './demoBoard.js'
 
 const t = (minute: number, second = 0) => new Date(2026, 11, 2, 10, minute, second)
@@ -26,15 +29,77 @@ describe('demoRun', () => {
   })
 
   it('cleans a run state: unknown keys, bad ids, blank notes and odd seconds go', () => {
-    expect(cleanRunState(null)).toEqual({ currentStepId: null, stepSeconds: {}, skippedStepIds: [], stepNotes: {}, competitorIds: [] })
+    expect(cleanRunState(null)).toEqual({ currentStepId: null, stepSeconds: {}, skippedStepIds: [], stepNotes: {}, competitorIds: [], events: [], absentPeople: [] })
     expect(cleanRunState({
       currentStepId: 'a', extra: 1,
       stepSeconds: { a: 12.6, b: -4, c: 'x', d: 0, e: 999_999 },
       skippedStepIds: ['b', 'b', 7, ''],
       stepNotes: { a: 'kept', b: '  ', c: 3 },
       competitorIds: 'nope',
-    })).toEqual({ currentStepId: 'a', stepSeconds: { a: 13, e: 86_400 }, skippedStepIds: ['b'], stepNotes: { a: 'kept' }, competitorIds: [] })
+    })).toEqual({ currentStepId: 'a', stepSeconds: { a: 13, e: 86_400 }, skippedStepIds: ['b'], stepNotes: { a: 'kept' }, competitorIds: [], events: [], absentPeople: [] })
     expect(cleanRunState({ currentStepId: 'x'.repeat(65) }).currentStepId).toBeNull()
+  })
+
+  it('keeps a run\'s timeline events and absent people clean (v1.569.0)', () => {
+    const iso = (minute: number, second = 0) => t(minute, second).toISOString()
+    expect(cleanRunEvents('nope')).toEqual([])
+    expect(cleanRunEvents([
+      { at: iso(5), kind: 'pause' }, { at: iso(1), kind: 'step', stepId: 'a' }, { at: iso(2), kind: 'step' }, { at: 'when', kind: 'resume' }, { at: iso(3), kind: 'jump' }, null,
+      { at: iso(6), kind: 'resume', stepId: 'ignored' },
+    ])).toEqual([{ at: iso(1), kind: 'step', stepId: 'a' }, { at: iso(5), kind: 'pause' }, { at: iso(6), kind: 'resume' }])
+    expect(cleanRunEvents(Array.from({ length: DEMO_RUN_EVENTS_MAX + 20 }, () => ({ at: iso(1), kind: 'pause' })))).toHaveLength(DEMO_RUN_EVENTS_MAX)
+    expect(cleanRunState({ absentPeople: ['customer:dana lee', 'customer:dana lee', 7, '', 'x'.repeat(161)] }).absentPeople).toEqual(['customer:dana lee'])
+    expect(demoPersonKey('customer', '  Dana LEE ')).toBe('customer:dana lee')
+    expect(demoPersonKey('partner', 'Dana Lee')).not.toBe(demoPersonKey('customer', 'Dana Lee'))
+  })
+
+  it('counts the time signals to the plan plus the pauses, or to the meeting\'s end when that is sooner (v1.569.0)', () => {
+    const startedAt = t(0)
+    expect(runDeadlineSeconds({ startedAt, plannedMinutes: 30, pausedSeconds: 0, scheduledStart: null, meetingMinutes: null })).toBe(1800)
+    expect(runDeadlineSeconds({ startedAt, plannedMinutes: 30, pausedSeconds: 90, scheduledStart: null, meetingMinutes: null })).toBe(1890)
+    // The meeting began 10 minutes before the run and lasts 30: 20 minutes are left of it, less than the plan.
+    expect(runDeadlineSeconds({ startedAt: t(10), plannedMinutes: 30, pausedSeconds: 0, scheduledStart: t(0), meetingMinutes: 30 })).toBe(1200)
+    // A meeting already over when the run starts says nothing, and one with no length counts 60 minutes.
+    expect(runDeadlineSeconds({ startedAt: t(50), plannedMinutes: 30, pausedSeconds: 0, scheduledStart: t(0), meetingMinutes: 30 })).toBe(1800)
+    expect(runDeadlineSeconds({ startedAt, plannedMinutes: 90, pausedSeconds: 0, scheduledStart: t(0), meetingMinutes: null })).toBe(3600)
+
+    expect(runSignal(601, 1800)).toBeNull()
+    expect(runSignal(600, 1800)).toBe('ten')
+    expect(runSignal(300, 1800)).toBe('five')
+    expect(runSignal(-40, 1800)).toBe('five')
+    // A short run has no warning longer than half of it.
+    expect(runSignal(500, 900)).toBeNull()
+    expect(runSignal(290, 900)).toBe('five')
+    expect(runSignal(100, 500)).toBeNull()
+  })
+
+  it('lays a run out as stretches and dots from its events (v1.569.0)', () => {
+    const iso = (minute: number, second = 0) => t(minute, second).toISOString()
+    const run = (events: { at: string; kind: 'step' | 'pause' | 'resume'; stepId?: string }[], endedAt: string | null = null) => ({ startedAt: iso(0), endedAt, state: { events } })
+    // No events (a run from before the timeline): one stretch on no step, no dots.
+    expect(runTimeline(run([]), t(10))).toEqual({ spans: [{ kind: 'step', stepId: null, from: 0, to: 600 }], marks: [], total: 600 })
+
+    const tl = runTimeline(run([
+      { at: iso(0, 1), kind: 'step', stepId: 'a' },
+      { at: iso(3), kind: 'step', stepId: 'b' },
+      { at: iso(3, 30), kind: 'step', stepId: 'b' },
+      { at: iso(5), kind: 'pause' },
+      { at: iso(5, 30), kind: 'pause' },
+      { at: iso(6), kind: 'resume' },
+      { at: iso(8), kind: 'step', stepId: 'c' },
+    ]), t(10))
+    expect(tl.total).toBe(600)
+    // The step the run opened on is no dot; a move to the step already on screen is none either.
+    expect(tl.marks).toEqual([
+      { kind: 'step', at: 180, stepId: 'b' }, { kind: 'pause', at: 300, stepId: null }, { kind: 'resume', at: 360, stepId: null }, { kind: 'step', at: 480, stepId: 'c' },
+    ])
+    expect(tl.spans).toEqual([
+      { kind: 'step', stepId: 'a', from: 0, to: 180 }, { kind: 'step', stepId: 'b', from: 180, to: 300 }, { kind: 'pause', stepId: null, from: 300, to: 360 },
+      { kind: 'step', stepId: 'b', from: 360, to: 480 }, { kind: 'step', stepId: 'c', from: 480, to: 600 },
+    ])
+    // A pause still open runs to now; an ended run stops at its end, and events past it are held to it.
+    expect(runTimeline(run([{ at: iso(0), kind: 'step', stepId: 'a' }, { at: iso(4), kind: 'pause' }]), t(9)).spans.at(-1)).toEqual({ kind: 'pause', stepId: null, from: 240, to: 540 })
+    expect(runTimeline(run([{ at: iso(0), kind: 'step', stepId: 'a' }, { at: iso(30), kind: 'step', stepId: 'b' }], iso(20)), t(50))).toMatchObject({ total: 1200, spans: [{ stepId: 'a', from: 0, to: 1200 }] })
   })
 
   it('does not count paused time, including a pause still open', () => {

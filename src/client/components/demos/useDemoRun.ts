@@ -57,6 +57,9 @@ export function useStepClock(base: Record<string, number>, currentStepId: string
   return { now, commit, switchTo, secondsOn, tick }
 }
 
+/** What the presenter view saves; the timeline's events are the server's to write. */
+export type RunSavePatch = Partial<Omit<DemoRunState, 'events'>>
+
 export type RunSaveState = 'idle' | 'saving' | 'saved' | 'error'
 
 /**
@@ -65,7 +68,7 @@ export type RunSaveState = 'idle' | 'saving' | 'saved' | 'error'
  * next one, and `flush` sends whatever is waiting now.
  */
 export function useRunAutosave(demoId: string) {
-  const pending = useRef<Partial<DemoRunState>>({})
+  const pending = useRef<RunSavePatch>({})
   const timer = useRef<number | null>(null)
   const inFlight = useRef<Promise<void> | null>(null)
   const [state, setState] = useState<RunSaveState>('idle')
@@ -88,7 +91,7 @@ export function useRunAutosave(demoId: string) {
     inFlight.current = null
   }, [demoId])
 
-  const save = useCallback((patch: Partial<DemoRunState>, immediate = false) => {
+  const save = useCallback((patch: RunSavePatch, immediate = false) => {
     pending.current = { ...pending.current, ...patch }
     if (timer.current !== null) window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => { timer.current = null; void send() }, immediate ? 0 : 800)

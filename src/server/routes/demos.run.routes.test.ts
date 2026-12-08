@@ -127,11 +127,31 @@ describe('running a demo', () => {
 
   it('saves only what was sent, and cleans it', async () => {
     const first = await run(ids.rep, 'PATCH', '', { currentStepId: steps[1], stepSeconds: { [steps[0]!]: 61.4 }, stepNotes: { [steps[0]!]: 'Asked about audits', [steps[1]!]: '   ' } })
-    expect(first.json.data!.state).toEqual({ currentStepId: steps[1], stepSeconds: { [steps[0]!]: 61 }, skippedStepIds: [], stepNotes: { [steps[0]!]: 'Asked about audits' }, competitorIds: [] })
+    expect(first.json.data!.state).toMatchObject({ currentStepId: steps[1], stepSeconds: { [steps[0]!]: 61 }, skippedStepIds: [], stepNotes: { [steps[0]!]: 'Asked about audits' }, competitorIds: [], absentPeople: [] })
     const second = await run(ids.rep, 'PATCH', '', { skippedStepIds: [steps[1], steps[1]] })
     expect(second.json.data!.state).toMatchObject({ currentStepId: steps[1], stepSeconds: { [steps[0]!]: 61 }, skippedStepIds: [steps[1]] })
     expect((await run(ids.rep, 'PATCH', '', { stepSeconds: { [steps[0]!]: -1 } })).json.error).toBe('errors.demos.run_invalid')
     expect((await run(ids.rep, 'PATCH', '', { stepNotes: { [steps[0]!]: 'x'.repeat(2001) } })).status).toBe(400)
+  })
+
+  it('records each move to another step for the timeline, at the server\'s clock, and who is not on the call (v1.569.0)', async () => {
+    const kinds = (r: { json: { data: DemoRun | null } }) => r.json.data!.state.events.map((e) => [e.kind, e.stepId ?? null])
+    // The save above moved to the second step: one dot so far.
+    const same = await run(ids.rep, 'PATCH', '', { currentStepId: steps[1] })
+    expect(kinds(same)).toEqual([['step', steps[1]]])
+    // Events a client sends are not taken; only the move itself is recorded.
+    const moved = await run(ids.rep, 'PATCH', '', { currentStepId: steps[0], events: [{ at: '2020-01-01T00:00:00.000Z', kind: 'pause' }] })
+    expect(kinds(moved)).toEqual([['step', steps[1]], ['step', steps[0]]])
+    expect(Date.now() - Date.parse(moved.json.data!.state.events[1]!.at)).toBeLessThan(60_000)
+    const back = await run(ids.rep, 'PATCH', '', { currentStepId: steps[1], stepNotes: { [steps[0]!]: 'Asked about audits' } })
+    expect(kinds(back)).toHaveLength(3)
+    expect(back.json.data!.state.stepSeconds).toEqual({ [steps[0]!]: 61 })
+
+    const absent = await run(ids.rep, 'PATCH', '', { absentPeople: ['customer:dana lee', 'customer:dana lee', 'partner:sam ortiz'] })
+    expect(absent.json.data!.state.absentPeople).toEqual(['customer:dana lee', 'partner:sam ortiz'])
+    expect(absent.json.data!.state.events).toHaveLength(3)
+    expect((await run(ids.rep, 'PATCH', '', { absentPeople: ['x'.repeat(161)] })).status).toBe(400)
+    expect((await run(ids.rep, 'PATCH', '', { absentPeople: [] })).json.data!.state.absentPeople).toEqual([])
   })
 
   it('shows a teammate the run without the presenter\'s step notes', async () => {
@@ -146,12 +166,16 @@ describe('running a demo', () => {
     expect(paused.json.data).toMatchObject({ pauseCount: 1 })
     expect(paused.json.data!.pausedAt).not.toBeNull()
     expect((await run(ids.rep, 'POST', '/pause')).json.data!.pauseCount).toBe(1)
+    // One pause dot, however often Pause is clicked.
+    expect(paused.json.data!.state.events.at(-1)).toMatchObject({ kind: 'pause' })
+    expect((await run(ids.rep, 'POST', '/pause')).json.data!.state.events.filter((e) => e.kind === 'pause')).toHaveLength(1)
     // The pause began 90 seconds ago.
     await testDb.update(schema.demos).set({ runPausedAt: new Date(Date.now() - 90_000) }).where(eq(schema.demos.id, ids.demo))
     const resumed = await run(ids.rep, 'POST', '/resume')
     expect(resumed.json.data!.pausedAt).toBeNull()
     expect(resumed.json.data!.pausedSeconds).toBeGreaterThanOrEqual(90)
     expect(resumed.json.data!.pausedSeconds).toBeLessThan(95)
+    expect(resumed.json.data!.state.events.slice(-2).map((e) => e.kind)).toEqual(['pause', 'resume'])
 
     await run(ids.rep, 'POST', '/pause')
     await testDb.update(schema.demos).set({ runPausedAt: new Date(Date.now() - 30_000) }).where(eq(schema.demos.id, ids.demo))
@@ -166,6 +190,9 @@ describe('running a demo', () => {
   it('keeps the clock closed after the end, but a step note can still be finished', async () => {
     const res = await run(ids.rep, 'PATCH', '', { currentStepId: steps[2], stepSeconds: { [steps[0]!]: 999 }, stepNotes: { [steps[0]!]: 'Asked about audits and retention' } })
     expect(res.json.data!.state).toMatchObject({ currentStepId: steps[1], stepSeconds: { [steps[0]!]: 61 }, stepNotes: { [steps[0]!]: 'Asked about audits and retention' } })
+    // No dot is added once the run has ended, and who was on the call is closed with it.
+    expect(res.json.data!.state.events.at(-1)).toMatchObject({ kind: 'pause' })
+    expect((await run(ids.rep, 'PATCH', '', { absentPeople: ['customer:dana lee'] })).json.data!.state.absentPeople).toEqual([])
     expect((await run(ids.rep, 'POST', '/start')).json.error).toBe('errors.demos.run_closed')
   })
 
@@ -186,6 +213,7 @@ describe('running a demo', () => {
     expect([summary.status, summary.runStartedAt, summary.runEndedAt]).toEqual(['planned', null, null])
     const started = await run(ids.rep, 'POST', '/start')
     expect(started.json.data!.state.stepSeconds).toEqual({})
+    expect(started.json.data!.state.events).toEqual([])
   })
 
   it('answers 404 for a demo that does not exist', async () => {
