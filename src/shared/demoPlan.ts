@@ -16,6 +16,7 @@
  * With a script (v1.570.0, src/shared/demoScript.ts) the middle of the plan is what the presenter picked:
  * the script's use cases in its order, each one's main steps in their own order without the ones unticked.
  * Nothing is cut for time then: a script longer than the meeting shows as over, for the presenter to trim.
+ * The main steps the script leaves out are listed as cut with the reason "script" (v1.571.0).
  * The opening and closing are chosen as before. A script naming no use case of these steps counts as none.
  */
 
@@ -70,12 +71,15 @@ export interface PlanStepInput {
   role: StepRole
 }
 
-export type CutReason = 'time' | 'duplicate'
+/** Why a step is not in the plan; "script" (v1.571.0): the presenter's script does not pick its use case, or unticked the step. */
+export type CutReason = 'time' | 'duplicate' | 'script'
 
 export interface DemoPlan<S extends PlanStepInput> {
   steps: S[]
   /** Steps left out, in story order: "duplicate" for another product's opening or closing, "time" to fit the meeting. */
   cut: { step: S; reason: CutReason }[]
+  /** Whether the middle of the plan follows the presenter's script (v1.571.0); false when it is fitted to the meeting. */
+  scripted: boolean
   /** The meeting length, or null when none was given (then nothing is cut for time). */
   meetingMinutes: number | null
   /** Minutes kept for discovery and questions; 0 without a meeting length. */
@@ -122,9 +126,17 @@ export function buildDemoPlan<S extends PlanStepInput>(
     const steps = core.flat().filter((s) => s.useCaseId === item.useCaseId)
     return steps.length > 0 ? [steps.filter((s) => !item.skipStepIds.includes(s.id))] : []
   })
+  const rank = new Map(allSteps.map((s) => [s.id, order.indexOf(s.productId) * 10_000 + s.position]))
+  const inStory = (a: { step: S }, b: { step: S }): number => (rank.get(a.step.id) ?? 0) - (rank.get(b.step.id) ?? 0)
+
   if (scripted.length > 0) {
-    const steps = [...(opening ? [opening] : []), ...scripted.flat(), ...(closing ? [closing] : [])]
-    return { steps, cut, meetingMinutes: meeting, reserveMinutes, budgetMinutes, plannedMinutes: sum(steps) }
+    const middle = scripted.flat()
+    const shown = new Set(middle.map((s) => s.id))
+    // What the script leaves out: the main steps of a use case it does not pick, and the steps it unticked.
+    for (const s of core.flat()) if (!shown.has(s.id)) cut.push({ step: s, reason: 'script' })
+    cut.sort(inStory)
+    const steps = [...(opening ? [opening] : []), ...middle, ...(closing ? [closing] : [])]
+    return { steps, cut, scripted: true, meetingMinutes: meeting, reserveMinutes, budgetMinutes, plannedMinutes: sum(steps) }
   }
 
   if (budgetMinutes === null) {
@@ -154,9 +166,8 @@ export function buildDemoPlan<S extends PlanStepInput>(
     }
   }
   const steps = [...(opening ? [opening] : []), ...middle, ...(closing ? [closing] : [])]
-  const rank = new Map(allSteps.map((s) => [s.id, order.indexOf(s.productId) * 10_000 + s.position]))
-  cut.sort((a, b) => (rank.get(a.step.id) ?? 0) - (rank.get(b.step.id) ?? 0))
-  return { steps, cut, meetingMinutes: meeting, reserveMinutes, budgetMinutes, plannedMinutes: sum(steps) }
+  cut.sort(inStory)
+  return { steps, cut, scripted: false, meetingMinutes: meeting, reserveMinutes, budgetMinutes, plannedMinutes: sum(steps) }
 }
 
 /**

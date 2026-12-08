@@ -10,6 +10,7 @@ import {
 } from '../../../shared/demoBrief.js'
 import { demoCustomerSide, cleanCustomerPeople } from '../../../shared/demoPeople.js'
 import { buildDemoPlan } from '../../../shared/demoPlan.js'
+import { cleanDemoScript } from '../../../shared/demoScript.js'
 import { runAi } from '../ai/gateway.js'
 import { getAiNotesTeam, teamOverLimit } from '../aiNotes/generate.js'
 import { BLOCKED_ERROR, aiError, runBlockedReason } from './assessment.js'
@@ -186,7 +187,8 @@ export async function briefMaterial(callerId: string, demo: BriefDemo, productId
       label: demoRoles.label, goals: demoRoles.goals, context: demoRoles.context, frustrations: demoRoles.frustrations,
     }).from(demoRoles).where(isNotNull(demoRoles.approvedAt)),
   ])
-  const plan = buildDemoPlan(ids, stepRows, demo.meetingMinutes)
+  // The brief reads the plan the presenter will run: their script when one is picked (v1.571.0).
+  const plan = buildDemoPlan(ids, stepRows, demo.meetingMinutes, cleanDemoScript(demo.script))
   const rank = (productId: string | null): number => (productId === null ? ids.length : ids.indexOf(productId))
   const order = <T extends { productId: string | null; position: number }>(rows: T[]): T[] =>
     [...rows].sort((a, b) => rank(a.productId) - rank(b.productId) || a.position - b.position)

@@ -148,9 +148,10 @@ export async function mcpDemoGet(userId: string, id: string, now: Date = new Dat
   const productIds = summary!.products.map((p) => p.id)
   const steps = productIds.length === 0 ? [] : await db.select({
     id: demoSteps.id, productId: demoSteps.productId, title: demoSteps.title, durationMinutes: demoSteps.durationMinutes,
-    optional: demoSteps.optional, role: demoSteps.role, position: demoSteps.position,
+    optional: demoSteps.optional, role: demoSteps.role, position: demoSteps.position, useCaseId: demoSteps.useCaseId,
   }).from(demoSteps).where(and(inArray(demoSteps.productId, productIds), isNotNull(demoSteps.approvedAt)))
-  const plan = buildDemoPlan(productIds, steps, row.meetingMinutes)
+  // The plan follows the presenter's script when one is picked (v1.571.0), as the Demos page shows it.
+  const plan = buildDemoPlan(productIds, steps, row.meetingMinutes, summary!.script)
   const productName = new Map(summary!.products.map((p) => [p.id, p.name]))
   return {
     data: {
@@ -162,6 +163,7 @@ export async function mcpDemoGet(userId: string, id: string, now: Date = new Dat
       plan: {
         meetingMinutes: plan.meetingMinutes,
         plannedMinutes: plan.plannedMinutes,
+        followsScript: plan.scripted,
         steps: plan.steps.map((s) => ({ title: s.title, product: productName.get(s.productId) ?? null, minutes: s.durationMinutes, role: s.role, optional: s.optional })),
         cut: plan.cut.map((c) => ({ title: c.step.title, reason: c.reason })),
       },
@@ -283,7 +285,7 @@ export function registerDemoTools(server: McpServer, context: { userId: string }
   }, async (args) => json(await mcpDemosList(context.userId, args)))
 
   server.registerTool('demos.get', {
-    description: "One demo by id, as demos.list shows it, plus its personas, pain, expected outcomes and run plan (steps per product with minutes, and steps cut for time). Only a demo the caller can read on the Demos page. Read-only.",
+    description: "One demo by id, as demos.list shows it, plus its personas, pain, expected outcomes and run plan (steps with minutes, in the presenter's script order when one is picked, and the steps left out: cut for time, or not in the script). Only a demo the caller can read on the Demos page. Read-only.",
     inputSchema: { id: z.string().uuid() },
   }, async ({ id }) => json(await mcpDemoGet(context.userId, id)))
 

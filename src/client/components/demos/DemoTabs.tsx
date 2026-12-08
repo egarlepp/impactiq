@@ -1,5 +1,6 @@
 import { groupStepsByUseCase, hasNamedGroup } from '../../../shared/demoUseCases.js'
 import { UseCaseGroupHead } from './UseCaseGroupHead.js'
+import { ScriptLeftOut, ScriptPlanPills } from './DemoScriptMarks.js'
 import { useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -103,6 +104,7 @@ export function DemoOverviewTab({ demo, onTab }: { demo: DemoDetail; onTab: (tab
               <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.plan.steps_minutes', { count: demo.plan.steps.length, minutes: demo.plan.plannedMinutes })}</span>
               {demo.plan.meetingMinutes !== null && <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('demos.plan.reserve', { minutes: demo.plan.reserveMinutes })}</span>}
               {timeCut.length > 0 && <span className={WARN_PILL}><Scissors className="h-3 w-3" />{t('demos.plan.cut_count', { count: timeCut.length })}</span>}
+              <ScriptPlanPills plan={demo.plan} />
             </div>
             <div className="flex flex-col gap-3">
               {stepGroups.map((g) => (
@@ -120,6 +122,7 @@ export function DemoOverviewTab({ demo, onTab }: { demo: DemoDetail; onTab: (tab
                 </div>
               ))}
             </div>
+            <ScriptLeftOut plan={demo.plan} className="mt-3" />
             <div className="mt-3">
               <Button size="sm" variant="outline" onClick={() => onTab('runsheet')}><ListChecks className="h-3.5 w-3.5" />{t('demos.overview.open_run_sheet')}</Button>
             </div>

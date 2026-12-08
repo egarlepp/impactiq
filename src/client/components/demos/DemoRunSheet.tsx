@@ -6,6 +6,7 @@ import {
   BadgeCheck, Handshake, Presentation,
 } from 'lucide-react'
 import { DynamicIcon } from '../ui/icon-picker.js'
+import { ScriptLeftOut, ScriptPlanPills, scriptLeftOut } from './DemoScriptMarks.js'
 import { cn } from '../../lib/utils.js'
 import { groupOpenQuestions, type DemoCompetitorCard, type DemoDiscoveryQuestion, type DemoObjection, type DemoRescueAnswer, type DemoRole, type DiscoveryImpactType } from '../../../shared/demoContent.js'
 import type { DemoDetail, DemoProductRef } from '../../../shared/demoRecord.js'
@@ -539,13 +540,19 @@ export function DemoRunSheet({ demo }: { demo: DemoDetail }) {
               <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.plan.steps_minutes', { count: demo.plan.steps.length, minutes: demo.plan.plannedMinutes })}</span>
               {demo.plan.meetingMinutes !== null && <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('demos.plan.reserve', { minutes: demo.plan.reserveMinutes })}</span>}
               {timeCut.length > 0 && <span className={WARN_PILL}><Scissors className="h-3 w-3" />{t('demos.plan.cut_count', { count: timeCut.length })}</span>}
+              <ScriptPlanPills plan={demo.plan} />
             </div>
         )}
-        stepsFoot={timeCut.length > 0 && (
+        stepsFoot={(timeCut.length > 0 || scriptLeftOut(demo.plan).length > 0) && (
+          <>
+            {timeCut.length > 0 && (
               <div className="mt-3 break-inside-avoid border-t border-gray-200 pt-3 dark:border-gray-700">
                 <p className={LABEL}>{t('demos.plan.cut_title')}</p>
                 <p className={cn(BODY, 'mt-1')}>{timeCut.map((c) => `${c.step.title} (${t('demos.minutes', { count: c.step.durationMinutes })})`).join(' · ')}</p>
               </div>
+            )}
+            <ScriptLeftOut plan={demo.plan} className="mt-3" />
+          </>
         )}
       />
     </div>

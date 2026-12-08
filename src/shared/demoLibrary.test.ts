@@ -118,5 +118,23 @@ describe('the Demo Library template categories', () => {
     expect(content.steps.map((s) => s.id)).toEqual(['s9', 's1', 's2'])
     expect(content.closingQuestions.map((q) => q.productId)).toEqual(['p1'])
     expect(content.rescue.map((r) => r.id)).toEqual(['r1'])
+    expect(content.scripted).toBe(false)
+  })
+
+  it('lists a scripted template\'s steps as a demo planned from it would run them (v1.571.0)', () => {
+    const p = product({ steps: [
+      step('s1', 'Welcome', { role: 'opening', position: 0 }),
+      step('s2', 'Run a restore', { useCaseId: 'u1', position: 1 }),
+      step('s3', 'Schedule backups', { useCaseId: 'u2', position: 2 }),
+      step('s4', 'Check the report', { useCaseId: 'u2', position: 3 }),
+    ] })
+    const template = { products: [{ id: 'p1', name: 'Acme Vault' }] }
+    const content = libraryTemplateContent({ ...template, script: [{ useCaseId: 'u2', skipStepIds: ['s4'] }, { useCaseId: 'u1', skipStepIds: [] }] }, [p])
+    expect(content.scripted).toBe(true)
+    expect(content.steps.map((s) => s.id)).toEqual(['s1', 's3', 's2'])
+    // A script naming nothing these products still have lists every step, as a template with no script does.
+    const gone = libraryTemplateContent({ ...template, script: [{ useCaseId: 'gone', skipStepIds: [] }] }, [p])
+    expect(gone.scripted).toBe(false)
+    expect(gone.steps.map((s) => s.id)).toEqual(['s1', 's2', 's3', 's4'])
   })
 })
