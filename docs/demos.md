@@ -134,8 +134,20 @@ the `playbooks` page key instead of App Admin. Every route uses `requireDemosEna
   are panels on an icon dock (`DemoRunTools.tsx`): pinned beside the step (a column that only exists while something
   is pinned; pins kept in the browser) or opened as a drawer; above the step sit the Run timeline (`run_state.events`,
   written by the server on a step change, pause and resume) and On the call (`run_state.absentPeople`); and 10 and 5
-  minutes before the end (`runDeadlineSeconds()`) the frame turns amber, then red. Picking use cases for one demo is the
-  Deliver The Demo work, not started.
+  minutes before the end (`runDeadlineSeconds()`) the frame turns amber, then red. Since v1.570.0 Plan a Demo has
+  a fourth phase, Deliver The Demo, with the Script card (`plan/PlanScript.tsx`, `src/shared/demoScript.ts`): the
+  approved use cases of the products picked on the left, the demo's script on the right, between the demo's own
+  opening and closing steps. A use case is added by dragging or its Add button and reordered by dragging or its
+  arrows; its (i) opens its context (goal, success signal, outcomes, value statements, steps, stories, questions) in a
+  side drawer, where a step of a use case in the script can be unticked. The script is `demos.script`
+  (`[{ useCaseId, skipStepIds }]`, migration 0229), also kept on a Demo Template (`demo_templates.script`). It starts
+  empty and an empty script changes nothing. `buildDemoPlan()` takes the script as its fourth argument: the middle of
+  the plan is then the script's use cases in its order without the unticked steps, nothing is cut for time (the Run
+  Timeline shows minutes over instead), and a script naming no use case of the steps counts as none. "Recommended" is
+  `isRecommendedUseCase()`: the use case serves an outcome the demo expects, or one of its value statements answers
+  the demo's pain; read from the Playbooks links, never an AI call. In v1.570.0 only the Plan a Demo form passes the
+  script to the builder; the readers on the server (the demo's plan, run sheet, presenter view, prep brief, MCP) do so
+  in the next release.
 - **Routes** (`routes/playbooks/demoDiscovery.ts`, `routes/playbooks/demoObjections.ts`): the same six as Demo Steps under
   `/api/playbooks/demo-discovery-questions` and `/api/playbooks/demo-objections`. Audited `demo_discovery.*` and
   `demo_objection.*` (deletes are destructive). At most 100 of each per product (`errors.demos.content_limit`).

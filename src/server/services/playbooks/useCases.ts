@@ -1,8 +1,9 @@
 import { asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
-import { demoSteps, demoUseCaseLinks, demoUseCases } from '../../../../drizzle/schema.js'
+import { demoOutcomes, demoSteps, demoUseCaseLinks, demoUseCases } from '../../../../drizzle/schema.js'
 import { EXPECTED_OUTCOME_KEYS } from '../../../shared/demoRecord.js'
 import { pickForUseCase, scriptHasContent, stepsInUseCaseOrder, type DemoPlanUseCase, type DemoUseCase, type DemoUseCaseScript } from '../../../shared/demoUseCases.js'
+import type { DemoScriptUseCase } from '../../../shared/demoScript.js'
 import { approvedScriptLibrary } from './scriptLibrary.js'
 
 // Use Cases (src/shared/demoUseCases.ts): rows shaped the way the Playbooks
@@ -78,6 +79,35 @@ export async function useCaseScripts(productIds: readonly string[]): Promise<Dem
     })),
     questions: pickForUseCase(u.questionIds, library.openQuestions, u.productId).map((q) => ({ id: q.id, question: q.question })),
   })).filter(scriptHasContent)
+}
+
+/**
+ * The approved use cases of the given products as Plan a Demo's script builder offers them (v1.570.0): what each
+ * serves, the pains its value statements answer, and its script from the approved libraries. Product then
+ * position order, like planUseCases.
+ */
+export async function scriptUseCasesFor(productIds: readonly string[]): Promise<DemoScriptUseCase[]> {
+  const useCases = await approvedUseCases(productIds)
+  if (useCases.length === 0) return []
+  const [library, outcomeRows] = await Promise.all([
+    approvedScriptLibrary(),
+    db.select({ id: demoOutcomes.id, label: demoOutcomes.label }).from(demoOutcomes).where(isNotNull(demoOutcomes.approvedAt)),
+  ])
+  const outcomeLabel = new Map(outcomeRows.map((o) => [o.id, o.label]))
+  return useCases.map((u): DemoScriptUseCase => {
+    const values = pickForUseCase(u.valueIds, library.valueStatements, u.productId)
+    return {
+      id: u.id, productId: u.productId, title: u.title, goal: u.goal, successSignal: u.successSignal,
+      outcomeKeys: u.outcomeKeys,
+      outcomes: u.outcomeIds.flatMap((id) => { const label = outcomeLabel.get(id); return label === undefined ? [] : [{ id, label }] }),
+      painIds: [...new Set(values.flatMap((v) => v.painIds))],
+      values: values.map((v) => ({ id: v.id, statement: v.statement, kind: v.kind })),
+      stories: pickForUseCase(u.storyIds, library.stories, u.productId).map((s) => ({
+        id: s.id, title: s.title, customerProfile: s.customerProfile, situation: s.situation, approach: s.approach, result: s.result,
+      })),
+      questions: pickForUseCase(u.questionIds, library.openQuestions, u.productId).map((q) => ({ id: q.id, question: q.question })),
+    }
+  })
 }
 
 /**

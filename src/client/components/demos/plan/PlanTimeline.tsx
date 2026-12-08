@@ -25,7 +25,7 @@ const PRODUCT_TONES = [
   'bg-amber-100 dark:bg-amber-500/20',
   'bg-sky-100 dark:bg-sky-500/20',
 ] as const
-const SWATCHES = ['bg-indigo-400', 'bg-emerald-400', 'bg-amber-400', 'bg-sky-400'] as const
+export const PRODUCT_SWATCHES = ['bg-indigo-400', 'bg-emerald-400', 'bg-amber-400', 'bg-sky-400'] as const
 const STRIPES = 'bg-[repeating-linear-gradient(45deg,rgba(156,163,175,0.3)_0_6px,transparent_6px_12px)]'
 
 /** Someone presenting a product, as the timeline marks them. */
@@ -64,7 +64,7 @@ interface Segment {
   useCaseId: string | null
 }
 
-export function PlanTimeline({ plan, productIds, productNames, focus, flags, presenters, useCases }: {
+export function PlanTimeline({ plan, productIds, productNames, focus, flags, presenters, useCases, scripted = false }: {
   plan: { steps: PlanStepInput[]; cut: { step: PlanStepInput; reason: CutReason }[]; reserveMinutes: number; plannedMinutes: number; meetingMinutes: number | null }
   productIds: readonly string[]
   productNames: ReadonlyMap<string, string>
@@ -75,6 +75,8 @@ export function PlanTimeline({ plan, productIds, productNames, focus, flags, pre
   presenters: ReadonlyMap<string, readonly TimelinePresenter[]>
   /** The approved use cases of the products picked. */
   useCases: readonly Pick<DemoPlanUseCase, 'id' | 'title' | 'goal'>[]
+  /** The demo has a script (v1.570.0): nothing is cut to fit, so the title says how far over the meeting it runs. */
+  scripted?: boolean
 }) {
   const { t } = useTranslation()
   const tone = (productId: string) => PRODUCT_TONES[Math.max(0, productIds.indexOf(productId)) % PRODUCT_TONES.length]!
@@ -101,6 +103,9 @@ export function PlanTimeline({ plan, productIds, productNames, focus, flags, pre
           {plan.meetingMinutes !== null
             ? t('demos.plan_page.timeline_title_of', { used, total: plan.meetingMinutes })
             : t('demos.plan_page.timeline_title', { used })}
+          {scripted && plan.meetingMinutes !== null && used > plan.meetingMinutes && (
+            <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">{t('demos.script.over', { count: used - plan.meetingMinutes })}</span>
+          )}
         </h2>
         <span className={HINT}>{t(focus ? `demos.plan_page.timeline_caption_${focus}` : 'demos.plan_page.timeline_caption_all')}</span>
       </div>
@@ -158,7 +163,7 @@ export function PlanTimeline({ plan, productIds, productNames, focus, flags, pre
       {productIds.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-gray-500 dark:text-gray-400">
           {productIds.map((id, i) => (
-            <span key={id} className="flex items-center gap-1"><span className={cn('h-2 w-2 rounded-sm', SWATCHES[i % SWATCHES.length])} />{productNames.get(id) ?? ''}<Initials people={presenters.get(id) ?? []} /></span>
+            <span key={id} className="flex items-center gap-1"><span className={cn('h-2 w-2 rounded-sm', PRODUCT_SWATCHES[i % PRODUCT_SWATCHES.length])} />{productNames.get(id) ?? ''}<Initials people={presenters.get(id) ?? []} /></span>
           ))}
           {segments.some((s) => s.flag === 'stress') && <span className="flex items-center gap-1"><Star className={cn('h-3 w-3 fill-current', THEME_TEXT)} />{t('demos.plan_page.timeline_stress_legend')}</span>}
           {segments.some((s) => s.flag === 'decide') && <span className="flex items-center gap-1"><HelpCircle className="h-3 w-3 text-amber-600 dark:text-amber-400" />{t('demos.plan_page.timeline_decide_legend')}</span>}

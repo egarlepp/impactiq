@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Flame, MessageCircleQuestion, MousePointerClick, NotebookPen, Package, Presentation, Save, Target, Users, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Flame, ListOrdered, MessageCircleQuestion, MousePointerClick, NotebookPen, Package, Presentation, Save, Target, Users, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Button, buttonVariants } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
@@ -34,6 +34,8 @@ import { PlanFocus, PlanReady } from './plan/PlanFocus.js'
 import { PlanDiscovery } from './plan/PlanDiscovery.js'
 import { PlanPeople } from './plan/PlanPeople.js'
 import { PlanPresenters } from './plan/PlanPresenters.js'
+import { PlanScript } from './plan/PlanScript.js'
+import { scriptForProducts, scriptItemTime, type DemoScriptItem } from '../../../shared/demoScript.js'
 import type { TimelinePresenter } from './plan/PlanTimeline.js'
 import type { DemoPresenter } from '../../../shared/demoPeople.js'
 import { PlanGoal, PlanNotes, PlanProducts } from './plan/PlanFields.js'
@@ -47,7 +49,7 @@ import { PlanMeetingFields } from './plan/PlanMeetingFields.js'
 // same builder the server uses when the demo is opened, and lights up the part
 // of the run the card open last shapes.
 
-const STEP_ICON = { meeting: Target, products: Package, people: Users, discovery: MessageCircleQuestion, pain: Flame, presenters: Presentation, notes: NotebookPen } as const
+const STEP_ICON = { meeting: Target, products: Package, people: Users, discovery: MessageCircleQuestion, pain: Flame, presenters: Presentation, notes: NotebookPen, script: ListOrdered } as const
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -144,6 +146,8 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   const [answers, setAnswers] = useState<Record<string, string>>(demo?.discoveryAnswers ?? {})
   // Questions waiting for approval that this demo asks anyway (Quick discovery → Add a Question).
   const [addedQuestions, setAddedQuestions] = useState<string[]>(demo?.discoveryAdded ?? [])
+  // The use cases picked for this demo, in order (Deliver The Demo → Script). Empty: the demo runs them all.
+  const [script, setScript] = useState<DemoScriptItem[]>(demo?.script ?? [])
   const [painId, setPainId] = useState<string | null>(demo?.painId ?? null)
   const [subtypeId, setSubtypeId] = useState<string | null>(demo ? demo.subtypeId : activity?.subtypeId ?? null)
   const [outcomes, setOutcomes] = useState<ExpectedOutcomeKey[]>(demo?.expectedOutcomes ?? [])
@@ -246,7 +250,11 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   }, [startTemplate, options])
 
   const retired = useMemo(() => (demo?.products ?? []).filter((p) => options && !options.products.some((o) => o.id === p.id)), [demo, options])
-  const plan = useMemo(() => buildDemoPlan(productIds, (options?.products ?? []).flatMap((p) => p.steps), minutes), [productIds, options, minutes])
+  const productSteps = useMemo(() => (options?.products ?? []).filter((p) => productIds.includes(p.id)).flatMap((p) => p.steps), [options, productIds])
+  // Use cases in the order the products were picked; the script kept to the ones still on offer.
+  const scriptUseCases = useMemo(() => productIds.flatMap((id) => (options?.scriptUseCases ?? []).filter((u) => u.productId === id)), [options, productIds])
+  const shownScript = useMemo(() => scriptForProducts(script, scriptUseCases, productIds, productSteps).filter((i) => scriptItemTime(i.useCaseId, productSteps).steps > 0), [script, scriptUseCases, productIds, productSteps])
+  const plan = useMemo(() => buildDemoPlan(productIds, (options?.products ?? []).flatMap((p) => p.steps), minutes, shownScript), [productIds, options, minutes, shownScript])
   const productNames = useMemo(() => new Map([...(options?.products ?? []), ...retired].map((p) => [p.id, p.name])), [options, retired])
   const pains = useMemo(() => painsForProducts(options?.pains ?? [], productIds), [options, productIds])
   const offeredOutcomes = useMemo(() => painsForProducts(options?.outcomes ?? [], productIds), [options, productIds])
@@ -318,7 +326,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
     setTemplateTouched(true)
     setTemplateSkipped([])
     if (!next || !options) return
-    const c = demoTemplateChoices(next, options.products.map((p) => p.id), options.pains, MAX_DEMO_PRODUCTS, activity ? activity.meetingMinutes : meetingId ? minutes : undefined, options.subtypes, options.outcomes, options.discovery)
+    const c = demoTemplateChoices(next, options.products.map((p) => p.id), options.pains, MAX_DEMO_PRODUCTS, activity ? activity.meetingMinutes : meetingId ? minutes : undefined, options.subtypes, options.outcomes, options.discovery, options.scriptUseCases)
     setProductIds(c.productIds)
     setMinutes(c.meetingMinutes)
     setPainId(c.painId)
@@ -327,6 +335,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
     setOutcomeOther(c.expectedOutcomeOther)
     setCustomOutcomes(c.customOutcomeIds.flatMap((id) => { const o = options.outcomes.find((x) => x.id === id); return o ? [{ id: o.id, label: o.label }] : [] }))
     setAddedQuestions(c.discoveryAdded)
+    setScript(c.script)
     setNotes(c.notes)
     if (c.subtypeId) setSubtypeId(c.subtypeId)
     setTemplateSkipped(c.skippedProducts)
@@ -368,6 +377,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
     pain: painId || outcomes.length > 0 || customOutcomes.length > 0 ? 'done' : 'todo',
     presenters: productIds.length > 0 && productsCovered === productIds.length ? 'done' : productsCovered > 0 ? 'partial' : 'todo',
     notes: notes.trim() || noteIds.length > 0 ? 'done' : 'todo',
+    script: shownScript.length > 0 ? 'done' : 'todo',
   }
   const done = [
     ...(title.trim() && !subtypeMissing ? [t('demos.plan_page.ready_who', { name: title.trim() })] : []),
@@ -395,8 +405,11 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
         ? t('demos.plan_page.summary_no_presenters')
         : `${[...new Map(shownPresenters.map((p) => [presenterKey(p), presenterName(p)])).values()].join(', ')} · ${t('demos.plan_page.summary_presenters_covered', { covered: productsCovered, total: productIds.length })}`,
     notes: notes.trim() ? notes.trim().slice(0, 80) : noteIds.length > 0 ? t('demos.plan_page.summary_notes_attached', { count: noteIds.length }) : t('demos.plan_page.summary_nothing'),
+    script: shownScript.length === 0
+      ? t('demos.script.summary_none')
+      : t('demos.script.summary', { count: shownScript.length, minutes: shownScript.reduce((n, i) => n + scriptItemTime(i.useCaseId, productSteps, i.skipStepIds).minutes, 0) }),
   }
-  const phaseSummary = { setup: `${summaries.meeting} · ${productText || t('demos.plan_page.summary_no_products')}`, audience: `${summaries.people} · ${summaries.presenters}`, shape: `${summaries.discovery} · ${summaries.pain}` }
+  const phaseSummary = { setup: `${summaries.meeting} · ${productText || t('demos.plan_page.summary_no_products')}`, audience: `${summaries.people} · ${summaries.presenters}`, shape: `${summaries.discovery} · ${summaries.pain}`, deliver: summaries.script }
 
   function pickStep(step: DemoPlanSectionKey) {
     open.open([`phase:${phaseOf(step)}`, `step:${step}`])
@@ -443,6 +456,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
       // Only answers to questions of the products still picked.
       discoveryAnswers: Object.fromEntries([...questions.filter((q) => answers[q.id]).map((q) => [q.id, answers[q.id]!] as const), ...keptAnswers.map((k) => [k.id, k.answer] as const)]),
       discoveryAdded: addedQuestions.filter((id) => questions.some((q) => q.id === id)),
+      script: shownScript,
       ...(fromActivity ? {} : { crmLink }),
       ...(demo && !templateTouched ? {} : { templateId: template?.id ?? null }),
       ...(subtypeKept || demo?.subtypeFromActivity ? {} : { subtypeId: subtype?.id ?? null }),
@@ -530,6 +544,16 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
             onChange={setPresenters}
           />
         )
+      case 'script':
+        return (
+          <PlanScript
+            useCases={scriptUseCases} steps={productSteps} script={shownScript} onChange={setScript}
+            productIds={productIds} productNames={productNames}
+            recommend={{ painId: painGone ? null : painId, outcomeKeys: outcomes, outcomeIds: customOutcomes.map((o) => o.id) }}
+            opening={plan.steps.find((st) => st.role === 'opening') ?? null} closing={plan.steps.find((st) => st.role === 'closing') ?? null}
+            clock={{ reserveMinutes: plan.reserveMinutes, plannedMinutes: plan.plannedMinutes, budgetMinutes: plan.budgetMinutes }}
+          />
+        )
       case 'notes':
         return <PlanNotes notes={notes} onNotes={setNotes} noteIds={noteIds} onNoteIds={setNoteIds} attached={demo?.attachedNotes ?? []} />
     }
@@ -604,6 +628,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
               productIds, meetingMinutes: minutesValid ? minutes : null, painId: painGone ? null : painId, roles: peopleBody.roles,
               expectedOutcomes: outcomes, expectedOutcomeOther: outcomes.includes('other') ? outcomeOther.trim() : '', customOutcomeIds: customOutcomes.map((o) => o.id), notes,
               discoveryAdded: addedQuestions.filter((id) => questions.some((q) => q.id === id)),
+              script: shownScript,
               subtypeName: subtype?.name ?? (subtypeKept ? demo?.subtypeName ?? null : null),
             })}
           />
@@ -650,7 +675,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
         </aside>
       </div>
 
-      <PlanTimeline plan={plan} productIds={productIds} productNames={productNames} focus={focus} flags={stepFlags} presenters={timelinePresenters} useCases={options?.useCases ?? []} />
+      <PlanTimeline plan={plan} productIds={productIds} productNames={productNames} focus={focus} flags={stepFlags} presenters={timelinePresenters} useCases={options?.useCases ?? []} scripted={shownScript.length > 0} />
     </div>
   )
 }

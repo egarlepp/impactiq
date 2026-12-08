@@ -179,6 +179,30 @@ describe('what a Demo Template keeps (v1.538.0)', () => {
     expect(cleared.json.data.discoveryAdded).toEqual([])
     expect((await call('rep', 'POST', '/templates', { scope: 'personal', name: 'Bad id', discoveryAdded: ['nope'] })).status).toBe(400)
   })
+
+  it('a demo and a template keep the script, each use case once, and replace it on a change (v1.570.0)', async () => {
+    const u1 = '00000000-0000-4000-8000-000000000001'
+    const u2 = '00000000-0000-4000-8000-000000000002'
+    const st = '00000000-0000-4000-8000-000000000009'
+    const script = [{ useCaseId: u2, skipStepIds: [st, st] }, { useCaseId: u1 }, { useCaseId: u2 }]
+    const kept = [{ useCaseId: u2, skipStepIds: [st] }, { useCaseId: u1, skipStepIds: [] }]
+    const demo = await call<DemoSummary>('rep', 'POST', '/', { teamId, title: 'Scripted', productIds: [productId], meetingMinutes: 30, script })
+    expect(demo.status).toBe(201)
+    expect(demo.json.data.script).toEqual(kept)
+    const renamed = await call<DemoSummary>('rep', 'PATCH', `/${demo.json.data.id}`, { title: 'Scripted, renamed' })
+    expect(renamed.json.data.script).toEqual(kept)
+    const cleared = await call<DemoSummary>('rep', 'PATCH', `/${demo.json.data.id}`, { script: [] })
+    expect(cleared.json.data.script).toEqual([])
+    expect((await call('rep', 'PATCH', `/${demo.json.data.id}`, { script: [{ useCaseId: 'nope' }] })).status).toBe(400)
+    // A demo saved with no script has none: it runs every approved use case, as before.
+    expect((await call<DemoSummary>('rep', 'POST', '/', { teamId, title: 'Plain', productIds: [productId] })).json.data.script).toEqual([])
+
+    const made = await call<{ id: string; script: unknown }>('rep', 'POST', '/templates', { scope: 'personal', name: 'With a script', productIds: [productId], script })
+    expect(made.status).toBe(201)
+    expect(made.json.data.script).toEqual(kept)
+    const emptied = await call<{ script: unknown }>('rep', 'PATCH', `/templates/${made.json.data.id}`, { script: [] })
+    expect(emptied.json.data.script).toEqual([])
+  })
 })
 
 describe('adding a pain from Plan a Demo', () => {

@@ -909,6 +909,10 @@ describe('use cases behind a plan\'s steps (v1.567.0)', () => {
       const options = await call<DemoPlanningOptions>(ids.rep, 'GET', `/options?teamId=${ids.team}`)
       // Approved ones only, whether or not a step shows them yet; each step says which it shows.
       expect(options.json.data.useCases.map((u) => u.title).sort()).toEqual(['No step shows this', 'Restore in minutes'])
+      // v1.570.0: the same approved use cases for the script builder, with what they serve and their script.
+      const offered = options.json.data.scriptUseCases.find((u) => u.id === shown!.id)!
+      expect(options.json.data.scriptUseCases.map((u) => u.title).sort()).toEqual(['No step shows this', 'Restore in minutes'])
+      expect(offered).toMatchObject({ goal: 'Nobody waits a day for a file', outcomeKeys: [], outcomes: [], painIds: [], values: [], stories: [], questions: [] })
       const vault = options.json.data.products.find((p) => p.id === ids.vault)!
       expect(vault.steps.find((st) => st.id === restore.id)?.useCaseId).toBe(shown!.id)
 

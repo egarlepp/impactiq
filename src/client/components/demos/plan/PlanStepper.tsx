@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Shapes, UsersRound, Wrench, type LucideIcon } from 'lucide-react'
+import { MonitorPlay, Shapes, UsersRound, Wrench, type LucideIcon } from 'lucide-react'
 import type { DemoPlanSectionKey } from '../../../../shared/demoPlanPage.js'
 import { cn } from '../../../lib/utils.js'
 import { StepDot, THEME_BORDER, THEME_FILL, THEME_TEXT, type PlanStepState } from './planUi.js'
@@ -8,16 +8,18 @@ import { StepDot, THEME_BORDER, THEME_FILL, THEME_TEXT, type PlanStepState } fro
 // phases. A step's number turns into a tick once its required fields are
 // filled; clicking it opens its phase and card and scrolls there.
 
-export type PlanPhaseKey = 'setup' | 'audience' | 'shape'
+export type PlanPhaseKey = 'setup' | 'audience' | 'shape' | 'deliver'
 
 export const PLAN_PHASES: readonly { key: PlanPhaseKey; steps: readonly DemoPlanSectionKey[] }[] = [
   { key: 'setup', steps: ['meeting', 'products'] },
   { key: 'audience', steps: ['people', 'presenters'] },
   { key: 'shape', steps: ['discovery', 'pain', 'notes'] },
+  // v1.570.0: Deliver The Demo, where the script is built from the products' use cases.
+  { key: 'deliver', steps: ['script'] },
 ]
 
 /** Each phase's icon, beside its name in the stepper and on its heading. */
-export const PHASE_ICON: Record<PlanPhaseKey, LucideIcon> = { setup: Wrench, audience: UsersRound, shape: Shapes }
+export const PHASE_ICON: Record<PlanPhaseKey, LucideIcon> = { setup: Wrench, audience: UsersRound, shape: Shapes, deliver: MonitorPlay }
 
 export const PLAN_STEP_ORDER: readonly DemoPlanSectionKey[] = PLAN_PHASES.flatMap((p) => p.steps)
 
@@ -33,7 +35,7 @@ export function PlanStepper({ states, focus, onPick }: {
 }) {
   const { t } = useTranslation()
   return (
-    <nav aria-label={t('demos.plan_page.steps_title')} className="grid grid-cols-1 gap-2 md:grid-cols-3">
+    <nav aria-label={t('demos.plan_page.steps_title')} className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-[2fr_2fr_3fr_1fr]">
       {PLAN_PHASES.map((phase, p) => {
         const PhaseIcon = PHASE_ICON[phase.key]
         const done = phase.steps.filter((s) => states[s] === 'done').length
@@ -43,7 +45,7 @@ export function PlanStepper({ states, focus, onPick }: {
               <span className="flex items-center gap-1.5"><PhaseIcon className={cn('h-3.5 w-3.5 shrink-0', THEME_TEXT)} />{p + 1} · {t(`demos.plan_page.phase_${phase.key}`)}</span>
               <span>{t('demos.plan_page.phase_count', { done, total: phase.steps.length })}</span>
             </div>
-            <ol className={cn('grid gap-2', phase.steps.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
+            <ol className={cn('grid gap-2', phase.steps.length === 3 ? 'grid-cols-3' : phase.steps.length === 1 ? 'grid-cols-1' : 'grid-cols-2')}>
               {phase.steps.map((step) => {
                 const n = PLAN_STEP_ORDER.indexOf(step) + 1
                 const state = states[step]
