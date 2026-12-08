@@ -7515,7 +7515,8 @@
       "hidden_title": "Hidden",
       "show": "Show",
       "show_hint": "Show the presenter view again (H or Esc)",
-      "summary_auto_ended": "Ended automatically on {{time}}: the demo stayed paused longer than the {{hours}}-hour limit."
+      "summary_auto_ended": "Ended automatically on {{time}}: the demo stayed paused longer than the {{hours}}-hour limit.",
+      "auto_ended_mark": "Ended automatically: paused longer than {{hours}} hours"
     },
     "wrapup": {
       "title": "Add to the Activity",

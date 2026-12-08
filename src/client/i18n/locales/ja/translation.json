@@ -7515,7 +7515,8 @@
       "hidden_title": "非表示中",
       "show": "表示",
       "show_hint": "プレゼンタービューを再表示します（H または Esc）",
-      "summary_auto_ended": "{{time}} に自動終了：デモが {{hours}} 時間の上限を超えて一時停止されていました。"
+      "summary_auto_ended": "{{time}} に自動終了：デモが {{hours}} 時間の上限を超えて一時停止されていました。",
+      "auto_ended_mark": "自動終了：{{hours}} 時間を超えて一時停止されていました"
     },
     "wrapup": {
       "title": "アクティビティに追加",

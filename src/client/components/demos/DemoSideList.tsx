@@ -5,7 +5,7 @@ import { CalendarClock, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, C
 import { cn } from '../../lib/utils.js'
 import { demoCardIsDone, demoCardStatus, groupDemosByDate, groupDemosByStatus, runningDemos, type DemoQuarterConfig } from '../../../shared/demoBoard.js'
 import type { DemoSummary } from '../../../shared/demoRecord.js'
-import { DemoStatusIcon, DemoStatusPill, DemoTemplateMark, SIDE_CARD_TONE, demoStatusEdge, formatDemoTime } from './demoUi.js'
+import { DemoStatusIcon, DemoStatusPill, DemoAutoEndedMark, DemoTemplateMark, SIDE_CARD_TONE, demoStatusEdge, formatDemoTime } from './demoUi.js'
 
 // The left pane of the Demos page: the demos, grouped by date (Today, This
 // week, This quarter month by month, Last quarter, Other) or by status (Upcoming, Needs
@@ -44,7 +44,7 @@ function Item({ demo, selected, showOwner, href, resume = false }: { demo: DemoS
       )}
     >
       <span className="flex items-start gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
-        <DemoStatusIcon status={status} /><span className="min-w-0 flex-1 break-words">{demo.title}</span><span className="mt-0.5"><DemoTemplateMark demo={demo} /></span>
+        <DemoStatusIcon status={status} /><span className="min-w-0 flex-1 break-words">{demo.title}</span><span className="mt-0.5 inline-flex items-center gap-1"><DemoAutoEndedMark demo={demo} /><DemoTemplateMark demo={demo} /></span>
       </span>
       <span className="flex min-w-0 items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
         {demo.subtypeName && (
