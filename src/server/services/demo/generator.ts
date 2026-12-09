@@ -1319,6 +1319,7 @@ async function seedDemoCoverage(now: Date, seName: (oppId: string) => string | n
       stageName: demoStage(o.stage, crm),
       forecastCategory: demoForecast(o.forecast, crm),
       isClosed: o.isClosed,
+      isWon: o.isWon,
       fieldValues: se ? { [fieldKey]: [se] } : {},
       ownerId: owner.id,
       ownerName: owner.name,

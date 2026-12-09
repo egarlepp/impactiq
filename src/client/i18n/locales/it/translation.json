@@ -282,7 +282,7 @@
       "not_set": "Non impostata",
       "managed_by_admin": "Impostata dal tuo amministratore tramite i Gruppi di costo.",
       "preferred_currency": "Mostra costi in",
-      "preferred_currency_hint": "Si applica al riquadro Impatto sui Ricavi Settimanali e ad altre visualizzazioni monetarie. Usa l'ultima tabella dei tassi di cambio aggiornata da un amministratore ({{asOf}})."
+      "preferred_currency_hint": "Si applica all'indicatore settimanale Pipeline influenzata e ad altre visualizzazioni monetarie. Usa l'ultima tabella dei tassi di cambio aggiornata da un amministratore ({{asOf}})."
     },
     "recent_logins": {
       "section_title": "Accessi recenti",
@@ -681,7 +681,8 @@
       "meetings_hint": "Riunioni Outlook questa settimana",
       "approved_hint": "Attività approvate questa settimana",
       "hours_hint": "Totale ore attività approvate questa settimana",
-      "weekly_incidental_tooltip": "Costi incidentali on-site — Tasso di cambio ({{asOf}}, {{rate}} per USD)"
+      "weekly_incidental_tooltip": "Costi incidentali on-site — Tasso di cambio ({{asOf}}, {{rate}} per USD)",
+      "weekly_acv_tooltip": "Pipeline influenzata toccata questa settimana: {{pipeline}}\nACV conseguito (vinto): {{won}}\nPerso: {{lost}}\nTasso di cambio {{rate}} per USD, al {{asOf}}"
     },
     "products_label": "Prodotti",
     "meeting_owner": "Organizzatore della riunione",
@@ -1495,7 +1496,8 @@
       "total_acv": "ACV totale",
       "total_cost": "Costo totale",
       "total_hours": "Ore totali",
-      "table_title": "Team"
+      "table_title": "Team",
+      "biggest_impact_hint": "La persona con più ACV conseguito: trattative vinte su cui ha registrato attività, ciascuna contata una volta. Annullate e duplicate sono escluse."
     },
     "presets": {
       "title": "Preset",
@@ -1590,20 +1592,21 @@
     },
     "user_leaderboard": {
       "title": "Classifica utenti",
-      "description": "Totali per utente. Rapporto di efficienza = ACV chiuso ÷ costo totale.",
+      "description": "Totali per utente. L'ACV conseguito sono le trattative vinte e l'ACV perso quelle perse; annullate e duplicate sono escluse. Rapporto di efficienza = ACV conseguito ÷ costo totale.",
       "chart_title": "Top 10 per {{metric}}",
       "chart_metric_label": "Ordina per",
       "col_user": "Utente",
       "col_team": "Team",
       "col_subteam": "Sottogruppo principale",
       "col_acv": "ACV totale",
-      "col_closed": "ACV chiuso",
+      "col_closed": "ACV conseguito",
       "col_cost": "Costo",
       "col_margin": "Margine netto",
       "col_efficiency": "Rapporto di efficienza",
       "col_activities": "Attività",
       "col_opps": "Opportunità",
-      "table_title": "Tutti gli utenti"
+      "table_title": "Tutti gli utenti",
+      "col_lost": "ACV perso"
     },
     "team_activity_deep_dive": {
       "title": "Analisi approfondita dell'attività del team",
@@ -2051,12 +2054,14 @@
       "opportunities_to_review": "Opportunità da rivedere",
       "amount": "Importo",
       "linked_activities": "Attività collegate",
-      "closed_acv": "ACV chiuso",
+      "closed_acv": "ACV conseguito",
       "net_deal_margin": "Margine netto dell'affare",
       "most_efficient": "Più efficiente",
       "top_subteam": "Sottoteam principale",
       "activities_count": "{{count}} attività",
-      "top_person": "Persona principale"
+      "top_person": "Persona principale",
+      "closed_acv_hint": "ACV delle opportunità vinte su cui ogni persona ha registrato attività, ciascuna contata una volta. Le perse sono mostrate sotto la cifra.",
+      "lost_acv_sub": "Perso: {{amount}}"
     },
     "nav": {
       "home_title": "Dashboard",
@@ -2166,7 +2171,8 @@
       "demo_outcomes": "Risultati",
       "demo_value_statements": "Dichiarazioni di valore",
       "demo_stories": "Storie",
-      "demo_open_questions": "Domande aperte"
+      "demo_open_questions": "Domande aperte",
+      "sales_stages": "Fasi di vendita"
     },
     "role_mgmt": {
       "intro": "Imposta cosa può aprire ogni ruolo, un'area alla volta. Fai clic su un livello per cambiarlo. Gli App Admin hanno sempre tutto.",
@@ -3437,7 +3443,7 @@
       "crm_teams_empty": "Questo proprietario non fa parte di alcun team {{crm}}.",
       "crm_teams_empty_hubspot": "Questo proprietario non fa parte di alcun team HubSpot, oppure l'elenco dei proprietari non è stato aggiornato dopo l'impostazione dei team.",
       "preferred_currency_label": "Valuta di visualizzazione",
-      "preferred_currency_hint": "Applicata all'indicatore dell'impatto settimanale sui ricavi e agli altri importi mostrati all'utente. Sincronizzata con la scelta dell'utente in Le mie impostazioni.",
+      "preferred_currency_hint": "Applicata all'indicatore settimanale Pipeline influenzata e agli altri importi mostrati all'utente. Sincronizzata con la scelta dell'utente in Le mie impostazioni.",
       "send_invitation": "Invia email d'invito",
       "send_invitation_hint": "Include la password iniziale; l'utente deve cambiarla al primo accesso.",
       "send_welcome": "Invia email di benvenuto",
@@ -5491,6 +5497,47 @@
       "summary": "Casi d'uso: {{count}}",
       "loose_title": "Passaggi senza caso d'uso",
       "loose_hint": "Questi passaggi fanno ancora parte della demo. Modifica un passaggio per inserirlo in un caso d'uso."
+    },
+    "sales_stages": {
+      "title": "Fasi di vendita",
+      "description": "Indica a cosa corrisponde ogni fase di vendita di {{crm}}. La pipeline influenzata sono tutte le trattative aperte, l'ACV conseguito quelle vinte, le perse sono mostrate accanto e quelle annullate o duplicate non contano da nessuna parte. Una fase non salvata segue gli indicatori di chiusura e vittoria di {{crm}}.",
+      "outcome": {
+        "pipeline": "Pipeline influenzata",
+        "won": "ACV conseguito (vinto)",
+        "lost": "Perso",
+        "cancelled": "Annullato",
+        "duplicate": "Duplicato"
+      },
+      "outcome_hint": {
+        "pipeline": "La trattativa è ancora aperta. Conta come pipeline influenzata.",
+        "won": "Conta come ACV conseguito, la cifra principale.",
+        "lost": "Mostrato accanto all'ACV conseguito su una riga propria, mai sommato.",
+        "cancelled": "Né influenzato né conseguito. Mai contato né mostrato.",
+        "duplicate": "Un record duplicato. Mai contato né mostrato."
+      },
+      "crm_default": {
+        "pipeline": "Aperta",
+        "won": "Vinta",
+        "lost": "Chiusa, non vinta"
+      },
+      "no_crm": "Nessun CRM è ancora scelto. Scegline uno in Admin → Integrazioni, poi torna a impostare le sue fasi di vendita.",
+      "not_live": "Non è stato possibile leggere ora l'elenco delle fasi di {{crm}}; sono mostrate le fasi viste sulle trattative e quelle già salvate.",
+      "unsaved_banner_one": "{{count}} fase è nuova o è stata rinominata dall'ultimo salvataggio. Controlla a cosa corrisponde, poi salva.",
+      "unsaved_banner_other": "{{count}} fasi sono nuove o sono state rinominate dall'ultimo salvataggio. Controlla a cosa corrispondono, poi salva.",
+      "empty": "Nessuna fase di vendita trovata per ora.",
+      "col_stage": "Fase",
+      "col_pipeline": "Pipeline",
+      "col_crm_says": "Secondo {{crm}}",
+      "col_counts_as": "Conta come",
+      "new": "Nuova",
+      "new_hint": "Non ancora salvata: segue {{crm}} finché non salvi.",
+      "not_in_crm": "Non in {{crm}}",
+      "not_in_crm_hint": "{{crm}} non elenca più questa fase. Le trattative che la riportano ancora mantengono questa impostazione.",
+      "save": "Salva",
+      "reset": "Ripristina secondo {{crm}}",
+      "saved": "Salvato. Tutte le schermate ora contano queste fasi così.",
+      "affects_title": "Dove si applica",
+      "affects_desc": "I riquadri e l'indicatore ACV conseguito e Pipeline influenzata in Attività, le schede Demo e i dettagli della demo, l'ACV conseguito e l'ACV perso della classifica utenti, e il Maggiore impatto della vista multi-team. È uguale per tutti i team."
     }
   },
   "nudge": {
@@ -6178,6 +6225,10 @@
       "unreachable": "Impossibile raggiungere lo spazio di esportazione di Kaia.",
       "bad_response": "Lo spazio di esportazione di Kaia ha inviato una risposta che ImpactIQ non è riuscito a leggere.",
       "settings_invalid": "Alcune impostazioni di Kaia non sono valide."
+    },
+    "sales_stages": {
+      "invalid": "Questo elenco di fasi di vendita non è valido.",
+      "no_crm": "Scegli un CRM prima di impostare le sue fasi di vendita."
     }
   },
   "updates": {
@@ -6379,13 +6430,17 @@
   },
   "weekly": {
     "acv_impact": {
-      "title": "Impatto ACV",
+      "title": "ACV conseguito",
       "basis_label": "Periodo per",
       "basis_close": "Data di chiusura",
       "basis_created": "Data di creazione",
-      "cfq": "Impatto ACV CFQ",
-      "cfy": "Impatto ACV CFY",
-      "as_of": "Al {{date}}"
+      "cfq": "ACV conseguito CFQ",
+      "cfy": "ACV conseguito CFY",
+      "as_of": "Al {{date}}",
+      "lost": "Perso: {{amount}}",
+      "impacted_hint": "Trattative vinte (Closed Won) a cui sei associato, secondo la data scelta in questo periodo fiscale. Le perse sono mostrate sotto la cifra; quelle annullate e duplicate sono escluse.",
+      "pipeline": "Pipeline influenzata",
+      "pipeline_hint": "Trattative aperte a cui sei associato, qualunque sia la data di chiusura. Vinte, perse, annullate e duplicate sono escluse."
     },
     "prev_week": "Settimana precedente",
     "next_week": "Settimana successiva",
@@ -6561,7 +6616,7 @@
     "demo_run_title": "Presentare una demo",
     "demo_run_body": "#### La scaletta\nApri una demo e scegli **Scaletta**: le persone presenti alla chiamata, i casi d'uso, i passi (cosa dire, cosa fare, cosa far arrivare), le dichiarazioni di valore, le storie, le domande di discovery e aperte, la domanda di chiusura, le obiezioni probabili, le schede concorrenti e le risposte Soccorso. Le icone in alto portano a una sezione, e l'ultima comprime o espande tutte le sezioni. **Stampa** ti dà una pagina da portare con te.\n\n#### Condurre la demo\nFai clic su **Avvia una demo** sulla demo, oppure sulla sua attività nell'ora prima della riunione. La vista presentatore mostra un passo alla volta (cosa dire, cosa fare, cosa far arrivare) con l'orologio accanto al tempo previsto. Spostati con **Successivo**, **Indietro** e **Salta**, o con la tastiera (premi **?** per le scorciatoie), e scrivi una nota su qualsiasi passo; quelle note le vedi solo tu.\n- **Finestra propria** sposta la vista presentatore in una finestra a sé, per un secondo monitor.\n- **Finestra mobile** tiene il passo corrente e l'orologio in una piccola finestra sopra ciò che stai mostrando, per un solo monitor (Chrome ed Edge).\n- Obiezioni, schede concorrenti e domande di discovery sono a un clic; segna un concorrente che è stato nominato.\n\nTutto viene salvato man mano, quindi puoi chiudere la pagina e fare **Riprendi demo** più tardi. **Termina demo** ferma l'orologio e ti porta alla revisione. **Azzera esecuzione** scarta una prova.\n\n#### Dal vivo e in pausa\nMentre presenti, la demo mostra **Dal vivo** con il tempo presentato, pause escluse. **Pausa** ferma l'orologio e la demo mostra **Sospeso** e da quanto tempo. Una demo lasciata in pausa per più di 6 ore termina da sola, e le ore in più contano come pausa. Anche una demo ancora **Dal vivo** 2 ore dopo la fine prevista della sua riunione termina da sola (una demo senza orario di riunione, o avviata in ritardo, conta la riunione da quando hai fatto clic su **Avvia una demo**). Quando ImpactIQ termina una demo, il tempo presentato conta al massimo la durata della riunione, e un'icona **Terminata automaticamente** compare accanto al titolo, nell'elenco delle demo e sulla bacheca del team. Rivedila come sempre.\n\n#### Soccorso\nAccanto al passo, **Soccorso** trova una risposta salvata a una domanda che ti hanno fatto e, se è stata copiata documentazione per i prodotti della demo, i passaggi che rispondono. È una ricerca per parole, senza IA. Se l'Assistente IA è attivo, **Chiedi all'IA** scrive poi una breve risposta partendo da quelle risposte e quei passaggi: una richiesta IA per clic, visibile solo a te.\n\n#### Nascondere lo schermo\nSe la finestra sbagliata finisce sullo schermo condiviso, premi **H** (o **Esc**, che funziona anche mentre scrivi una nota) o fai clic sull'occhio barrato. La vista presentatore e la finestra mobile vengono coperte subito da una schermata vuota, l'orologio continua a girare e nessun tasto cambia la demo finché non premi di nuovo. Copre solo le finestre di ImpactIQ, non il resto dello schermo.\n\n#### Gli strumenti del presentatore\nSopra il passo, **Cronologia** mostra a che punto è la demo, con un punto per ogni cambio di passo e ogni pausa; aprila per confrontare il piano con ciò che è successo. **In chiamata** elenca le persone del cliente e i partner: togli la spunta a chi non partecipa e apri la scheda per vedere obiettivi, contesto e frustrazioni di ogni persona. Sul bordo destro, la barra delle icone apre Soccorso, Obiezioni, Concorrenti, Discovery, Valore, Storie e Domande. Un pannello si apre sopra il passo e si chiude con la X o con **Esc**; **Fissa** lo tiene in una colonna accanto al passo, che esiste solo finché qualcosa è fissato. Soccorso e Discovery partono fissati, e le tue scelte restano memorizzate in questo browser. Quando mancano 10 e poi 5 minuti (contati fino alla durata pianificata più le pause, o fino alla fine della riunione se arriva prima), la cornice diventa ambra e poi rossa, e una riga dice cosa resta da mostrare.",
     "demo_after_title": "Dopo la demo",
-    "demo_after_body": "#### Revisione\nUna demo mostra **Da rivedere** quando la sua riunione è finita. Nella scheda **Revisione**, registra l'esito, un riepilogo, il passo successivo e i follow-up; **L'esecuzione** mostra il tempo presentato e i passi mostrati o saltati. Quando una demo è passata, il suo pulsante **Avvia una demo** diventa grigio (**Demo presentata** dopo un'esecuzione, **Demo completata** dopo la revisione); passaci sopra per vedere il perché. Per presentare una demo la cui riunione è passata, cambia l'orario della riunione.\n\n#### Aggiungere la demo alla sua attività\nQuando l'esecuzione è terminata o la revisione ha un esito, **Aggiungi all'attività** nella scheda Revisione inserisce un riepilogo nelle note dell'attività da cui è stata pianificata la demo.\n- **Manuale**: spunta una parte e si apre il suo campo, compilato dalla tua revisione e dall'esecuzione; modificalo e il testo sotto si aggiorna.\n- **Dalla trascrizione**: spunta le parti che vuoi, incolla o carica la trascrizione della chiamata, oppure usa le registrazioni collegate all'attività, e fai clic una volta. L'IA scrive una bozza di quei campi in un'unica richiesta, e tu li controlli e li modifichi. La trascrizione non viene conservata.\n\nLe tue note sui passi restano fuori a meno che tu non le spunti. Puoi anche impostare le ore dell'attività sul tempo presentato. Nulla viene aggiunto prima del tuo clic, e aggiungere di nuovo sostituisce il testo precedente.\n\n#### Coaching\nNella scheda **Coaching**, avvia una valutazione IA della trascrizione della chiamata. Tu ricevi il coaching; i livelli e i punteggi vanno solo ai tuoi Leader, e un Leader può aggiungere il proprio punteggio complessivo. Parte solo con un tuo clic.\n\n#### Cronologia e progetti\n**Cronologia** elenca le attività sulla stessa opportunità. **Progetti** elenca i progetti che altre attività collegano alla stessa opportunità e, compressi, quelli precedenti del suo account. Una demo non collega mai direttamente un progetto, quindi una demo non pianificata da un'attività non ne mostra nessuno. Se l'attività della demo è collegata a un'opportunità con un ACV, i dettagli della demo lo mostrano come **Pipeline influenzata**.\n\n#### Chi vede cosa\n- I colleghi possono leggere le demo degli altri; solo il titolare può modificarne una.\n- Le tue note sui passi, le note private e il brief sono solo tuoi.\n- I Leader hanno anche la bacheca del team, i punteggi delle valutazioni e le dashboard delle demo. Il punteggio delle tue demo non ti viene mai mostrato.\n\n#### Dashboard delle demo (Leader)\n**Dashboard → Demo** mostra le demo del team nel periodo: quante si sono tenute, quante attendono ancora la revisione, gli esiti e la suddivisione per settimana, prodotto e sottotipo, con una tabella per persona per i Leader del team. **Demo orfane** elenca le demo la cui attività, o il cui record di {{crm}}, è stato eliminato, perché si possano ricollegare. Entrambe leggono solo demo salvate e non fanno richieste IA.",
+    "demo_after_body": "#### Revisione\nUna demo mostra **Da rivedere** quando la sua riunione è finita. Nella scheda **Revisione**, registra l'esito, un riepilogo, il passo successivo e i follow-up; **L'esecuzione** mostra il tempo presentato e i passi mostrati o saltati. Quando una demo è passata, il suo pulsante **Avvia una demo** diventa grigio (**Demo presentata** dopo un'esecuzione, **Demo completata** dopo la revisione); passaci sopra per vedere il perché. Per presentare una demo la cui riunione è passata, cambia l'orario della riunione.\n\n#### Aggiungere la demo alla sua attività\nQuando l'esecuzione è terminata o la revisione ha un esito, **Aggiungi all'attività** nella scheda Revisione inserisce un riepilogo nelle note dell'attività da cui è stata pianificata la demo.\n- **Manuale**: spunta una parte e si apre il suo campo, compilato dalla tua revisione e dall'esecuzione; modificalo e il testo sotto si aggiorna.\n- **Dalla trascrizione**: spunta le parti che vuoi, incolla o carica la trascrizione della chiamata, oppure usa le registrazioni collegate all'attività, e fai clic una volta. L'IA scrive una bozza di quei campi in un'unica richiesta, e tu li controlli e li modifichi. La trascrizione non viene conservata.\n\nLe tue note sui passi restano fuori a meno che tu non le spunti. Puoi anche impostare le ore dell'attività sul tempo presentato. Nulla viene aggiunto prima del tuo clic, e aggiungere di nuovo sostituisce il testo precedente.\n\n#### Coaching\nNella scheda **Coaching**, avvia una valutazione IA della trascrizione della chiamata. Tu ricevi il coaching; i livelli e i punteggi vanno solo ai tuoi Leader, e un Leader può aggiungere il proprio punteggio complessivo. Parte solo con un tuo clic.\n\n#### Cronologia e progetti\n**Cronologia** elenca le attività sulla stessa opportunità. **Progetti** elenca i progetti che altre attività collegano alla stessa opportunità e, compressi, quelli precedenti del suo account. Una demo non collega mai direttamente un progetto, quindi una demo non pianificata da un'attività non ne mostra nessuno. Se l'attività della demo è collegata a un'opportunità con un ACV, i dettagli della demo lo mostrano come **Pipeline influenzata** finché la trattativa è aperta, **ACV conseguito** quando è vinta e **ACV perso** quando è persa; una trattativa annullata o duplicata non mostra ACV (Admin → Attività e regole → Fasi di vendita stabilisce quale fase è quale).\n\n#### Chi vede cosa\n- I colleghi possono leggere le demo degli altri; solo il titolare può modificarne una.\n- Le tue note sui passi, le note private e il brief sono solo tuoi.\n- I Leader hanno anche la bacheca del team, i punteggi delle valutazioni e le dashboard delle demo. Il punteggio delle tue demo non ti viene mai mostrato.\n\n#### Dashboard delle demo (Leader)\n**Dashboard → Demo** mostra le demo del team nel periodo: quante si sono tenute, quante attendono ancora la revisione, gli esiti e la suddivisione per settimana, prodotto e sottotipo, con una tabella per persona per i Leader del team. **Demo orfane** elenca le demo la cui attività, o il cui record di {{crm}}, è stato eliminato, perché si possano ricollegare. Entrambe leggono solo demo salvate e non fanno richieste IA.",
     "demo_library_title": "Libreria demo",
     "demo_library_body": "La **Libreria demo** (barra laterale, sotto Impara) mostra la demo completa di ogni prodotto pubblicato: prima i casi d'uso, poi i passi, le domande, le obiezioni, le schede concorrenti, le dichiarazioni di valore, le storie e le risposte Soccorso. Usala per prepararti prima di avere una riunione da pianificare. È di sola lettura; i contenuti si scrivono nei Playbook.\n\n- **Cerca** filtra tutta la pagina mentre scrivi. Se per un prodotto è stata copiata della documentazione, premi Invio o fai clic su **Cerca nella documentazione** per portare lì la ricerca (una ricerca per parole, senza IA).\n- **La colonna sinistra** ha tre categorie: **Sistema** (i prodotti, con i modelli di sistema), **I miei modelli** e **Modelli del team**. Le icone in alto mostrano o nascondono una categoria, e il pulsante con le frecce le comprime o espande tutte.\n- **Un modello** mostra cosa imposta e la demo completa dei suoi prodotti; fai clic su **Pianifica una demo da questo modello** per partire da lì. I modelli si salvano e si modificano nel modulo Pianifica una demo.",
     "playbooks_title": "Playbook",
@@ -7091,11 +7146,11 @@
       "quarter_value": "Demo: {{count}} · {{hours}}",
       "quarter": "Questo trimestre",
       "pipeline_week": "Pipeline influenzata con demo questa settimana",
-      "pipeline_week_hint": "ACV delle opportunità aperte con demo svolte questa settimana. Vinte, perse e annullate sono escluse. Un'opportunità con più demo viene contata una sola volta.",
-      "pipeline_week_hint_hubspot": "ACV dei Deal aperti con demo svolte questa settimana. Vinti, persi e annullati sono esclusi. Un Deal con più demo viene contato una sola volta.",
-      "revenue_month": "Ricavi influenzati questo mese",
-      "revenue_month_hint": "ACV delle opportunità con demo vinte questo mese, in base alla data di chiusura in {{crm}}. Un'opportunità con più demo viene contata una sola volta.",
-      "revenue_month_hint_hubspot": "ACV dei Deal con demo vinti questo mese, in base alla data di chiusura in {{crm}}. Un Deal con più demo viene contato una sola volta."
+      "pipeline_week_hint": "ACV delle opportunità aperte con demo svolte questa settimana. Vinte, perse, annullate e duplicate sono escluse. Un'opportunità con più demo conta una volta.",
+      "pipeline_week_hint_hubspot": "ACV delle trattative aperte con demo svolte questa settimana. Vinte, perse, annullate e duplicate sono escluse. Una trattativa con più demo conta una volta.",
+      "impacted_month": "ACV conseguito questo mese",
+      "impacted_month_hint": "ACV delle opportunità con demo vinte questo mese, secondo la data di chiusura in {{crm}}. Un'opportunità con più demo conta una volta. Perse questo mese: {{lost}}. Annullate e duplicate sono escluse.",
+      "impacted_month_hint_hubspot": "ACV delle trattative con demo vinte questo mese, secondo la data di chiusura in {{crm}}. Una trattativa con più demo conta una volta. Perse questo mese: {{lost}}. Annullate e duplicate sono escluse."
     },
     "tabs": {
       "overview": "Panoramica",
@@ -7112,7 +7167,9 @@
       "plan_title": "Il piano",
       "open_run_sheet": "Apri la scaletta",
       "details_title": "Dettagli della demo",
-      "pipeline": "Pipeline influenzata"
+      "acv_open": "Pipeline influenzata",
+      "acv_won": "ACV conseguito",
+      "acv_lost": "ACV perso"
     },
     "lifecycle": {
       "now": "Adesso",

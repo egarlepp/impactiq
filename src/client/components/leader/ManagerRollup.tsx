@@ -190,7 +190,8 @@ function ManagerRollupTable({ rows, subteamsByTeam, totals, maxHours, mostExpens
           color="amber"
         />
         <ColorStatCard
-          label={t('leader.manager_rollup.biggest_impact', 'Biggest impact')}
+          label={t('leader.manager_rollup.biggest_impact')}
+          title={t('leader.manager_rollup.biggest_impact_hint')}
           value={topUser ? fmtCurrency(topUser.acv) : '—'}
           sub={topUser?.displayName ?? ''}
           Icon={Award}

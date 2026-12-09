@@ -282,7 +282,7 @@
       "not_set": "Non défini",
       "managed_by_admin": "Défini par votre administrateur via les groupes de coût.",
       "preferred_currency": "Afficher les coûts en",
-      "preferred_currency_hint": "S'applique à l'indicateur d'impact hebdomadaire et aux affichages monétaires. Utilise le dernier tableau FX actualisé par un administrateur ({{asOf}})."
+      "preferred_currency_hint": "S'applique à la pastille hebdomadaire Pipeline influencé et aux affichages monétaires. Utilise le dernier tableau FX actualisé par un administrateur ({{asOf}})."
     },
     "recent_logins": {
       "section_title": "Connexions récentes",
@@ -681,7 +681,8 @@
       "meetings_hint": "Réunions Outlook cette semaine",
       "approved_hint": "Activités approuvées cette semaine",
       "hours_hint": "Total des heures d'activité approuvées cette semaine",
-      "weekly_incidental_tooltip": "Frais accessoires sur site — Taux de change ({{asOf}}, {{rate}} par USD)"
+      "weekly_incidental_tooltip": "Frais accessoires sur site — Taux de change ({{asOf}}, {{rate}} par USD)",
+      "weekly_acv_tooltip": "Pipeline influencé touché cette semaine : {{pipeline}}\nACV impacté (gagné) : {{won}}\nPerdu : {{lost}}\nTaux de change {{rate}} par USD, au {{asOf}}"
     },
     "products_label": "Produits",
     "meeting_owner": "Organisateur de la réunion",
@@ -1475,7 +1476,8 @@
       "col_campaigns": "Campagnes",
       "most_expensive_account": "Compte le plus coûteux",
       "biggest_impact": "Plus grand impact",
-      "table_title": "Équipes"
+      "table_title": "Équipes",
+      "biggest_impact_hint": "La personne avec le plus d'ACV impacté : affaires gagnées sur lesquelles elle a saisi une activité, chacune comptée une fois. Les affaires annulées et en double sont exclues."
     },
     "presets": {
       "title": "Préréglages",
@@ -1570,20 +1572,21 @@
     },
     "user_leaderboard": {
       "title": "Classement des utilisateurs",
-      "description": "Totaux par utilisateur. Ratio d'efficacité = ACV gagné ÷ coût total.",
+      "description": "Totaux par utilisateur. L'ACV impacté correspond aux affaires gagnées et l'ACV perdu aux affaires perdues ; les affaires annulées et en double sont exclues. Ratio d'efficacité = ACV impacté ÷ coût total.",
       "chart_title": "Top 10 par {{metric}}",
       "chart_metric_label": "Classer par",
       "col_user": "Utilisateur",
       "col_team": "Équipe",
       "col_subteam": "Sous-équipe principale",
       "col_acv": "ACV total",
-      "col_closed": "ACV gagné",
+      "col_closed": "ACV impacté",
       "col_cost": "Coût",
       "col_margin": "Marge nette",
       "col_efficiency": "Ratio d'efficacité",
       "col_activities": "Activités",
       "col_opps": "Opportunités",
-      "table_title": "Tous les utilisateurs"
+      "table_title": "Tous les utilisateurs",
+      "col_lost": "ACV perdu"
     },
     "team_activity_deep_dive": {
       "title": "Analyse approfondie de l'activité de l'équipe",
@@ -2031,12 +2034,14 @@
       "opportunities_to_review": "Opportunités à examiner",
       "amount": "Montant",
       "linked_activities": "Activités liées",
-      "closed_acv": "ACV conclu",
+      "closed_acv": "ACV impacté",
       "net_deal_margin": "Marge nette des affaires",
       "most_efficient": "Le plus efficace",
       "top_subteam": "Sous-équipe principale",
       "activities_count": "{{count}} activités",
-      "top_person": "Personne principale"
+      "top_person": "Personne principale",
+      "closed_acv_hint": "ACV des opportunités gagnées sur lesquelles chaque personne a saisi une activité, chacune comptée une fois. Les perdues s'affichent sous le montant.",
+      "lost_acv_sub": "Perdu : {{amount}}"
     },
     "nav": {
       "home_title": "Tableaux de bord",
@@ -2146,7 +2151,8 @@
       "demo_outcomes": "Résultats",
       "demo_value_statements": "Énoncés de valeur",
       "demo_stories": "Récits",
-      "demo_open_questions": "Questions ouvertes"
+      "demo_open_questions": "Questions ouvertes",
+      "sales_stages": "Étapes de vente"
     },
     "role_mgmt": {
       "intro": "Définissez ce que chaque rôle peut ouvrir, une zone à la fois. Cliquez sur un niveau pour le modifier. Les App Admins ont toujours tout.",
@@ -3417,7 +3423,7 @@
       "crm_teams_empty": "Ce propriétaire ne fait partie d'aucune équipe {{crm}}.",
       "crm_teams_empty_hubspot": "Ce propriétaire ne fait partie d'aucune équipe HubSpot, ou la liste des propriétaires n'a pas été actualisée depuis la définition des équipes.",
       "preferred_currency_label": "Devise d'affichage",
-      "preferred_currency_hint": "Appliquée à la pastille Impact hebdomadaire sur le chiffre d'affaires et aux autres montants affichés. Synchronisée avec le choix de l'utilisateur dans Mes paramètres.",
+      "preferred_currency_hint": "Appliquée à la pastille hebdomadaire Pipeline influencé et aux autres montants affichés. Synchronisée avec le choix de l'utilisateur dans Mes paramètres.",
       "send_invitation": "Envoyer l'e-mail d'invitation",
       "send_invitation_hint": "Inclut le mot de passe initial ; l'utilisateur doit le changer à la première connexion.",
       "send_welcome": "Envoyer l'e-mail de bienvenue",
@@ -5471,6 +5477,47 @@
       "summary": "Cas d'usage : {{count}}",
       "loose_title": "Étapes sans cas d'usage",
       "loose_hint": "Ces étapes font toujours partie de la démo. Modifiez une étape pour la placer dans un cas d'usage."
+    },
+    "sales_stages": {
+      "title": "Étapes de vente",
+      "description": "Indiquez à quoi correspond chaque étape de vente de {{crm}}. Le pipeline influencé regroupe toutes les affaires ouvertes, l'ACV impacté les affaires gagnées, les perdues s'affichent à côté, et les affaires annulées ou en double ne comptent nulle part. Une étape non enregistrée suit les indicateurs fermé et gagné de {{crm}}.",
+      "outcome": {
+        "pipeline": "Pipeline influencé",
+        "won": "ACV impacté (gagné)",
+        "lost": "Perdu",
+        "cancelled": "Annulé",
+        "duplicate": "Doublon"
+      },
+      "outcome_hint": {
+        "pipeline": "L'affaire est encore ouverte. Compte comme pipeline influencé.",
+        "won": "Compte comme ACV impacté, le chiffre principal.",
+        "lost": "Affiché à côté de l'ACV impacté sur sa propre ligne, jamais ajouté.",
+        "cancelled": "Ni influencé ni impacté. Jamais compté ni affiché.",
+        "duplicate": "Un enregistrement en double. Jamais compté ni affiché."
+      },
+      "crm_default": {
+        "pipeline": "Ouverte",
+        "won": "Gagnée",
+        "lost": "Fermée, non gagnée"
+      },
+      "no_crm": "Aucun CRM n'est encore choisi. Choisissez-en un dans Admin → Intégrations, puis revenez définir ses étapes de vente.",
+      "not_live": "La liste des étapes de {{crm}} n'a pas pu être lue pour l'instant ; voici les étapes vues sur les affaires et celles déjà enregistrées.",
+      "unsaved_banner_one": "{{count}} étape est nouvelle ou a été renommée depuis le dernier enregistrement. Vérifiez à quoi elle correspond, puis enregistrez.",
+      "unsaved_banner_other": "{{count}} étapes sont nouvelles ou ont été renommées depuis le dernier enregistrement. Vérifiez à quoi elles correspondent, puis enregistrez.",
+      "empty": "Aucune étape de vente trouvée pour le moment.",
+      "col_stage": "Étape",
+      "col_pipeline": "Pipeline",
+      "col_crm_says": "Selon {{crm}}",
+      "col_counts_as": "Compte comme",
+      "new": "Nouvelle",
+      "new_hint": "Pas encore enregistrée : elle suit {{crm}} jusqu'à l'enregistrement.",
+      "not_in_crm": "Absente de {{crm}}",
+      "not_in_crm_hint": "{{crm}} ne liste plus cette étape. Les affaires qui la portent encore gardent ce réglage.",
+      "save": "Enregistrer",
+      "reset": "Rétablir selon {{crm}}",
+      "saved": "Enregistré. Tous les écrans comptent désormais ces étapes ainsi.",
+      "affects_title": "Où cela s'applique",
+      "affects_desc": "Les tuiles et la pastille ACV impacté et Pipeline influencé dans Activités, les cartes Démos et les détails de la démo, l'ACV impacté et l'ACV perdu du classement des utilisateurs, et le Plus grand impact de la vue multi-équipes. C'est identique pour toutes les équipes."
     }
   },
   "nudge": {
@@ -6158,6 +6205,10 @@
       "unreachable": "Le stockage d'export de Kaia n'a pas pu être joint.",
       "bad_response": "Le stockage d'export de Kaia a envoyé une réponse qu'ImpactIQ n'a pas pu lire.",
       "settings_invalid": "Certains paramètres Kaia ne sont pas valides."
+    },
+    "sales_stages": {
+      "invalid": "Cette liste d'étapes de vente n'est pas valide.",
+      "no_crm": "Choisissez un CRM avant de définir ses étapes de vente."
     }
   },
   "updates": {
@@ -6356,13 +6407,17 @@
   },
   "weekly": {
     "acv_impact": {
-      "title": "Impact ACV",
+      "title": "ACV impacté",
       "basis_label": "Période par",
       "basis_close": "Date de clôture",
       "basis_created": "Date de création",
-      "cfq": "Impact ACV CFQ",
-      "cfy": "Impact ACV CFY",
-      "as_of": "Au {{date}}"
+      "cfq": "ACV impacté CFQ",
+      "cfy": "ACV impacté CFY",
+      "as_of": "Au {{date}}",
+      "lost": "Perdu : {{amount}}",
+      "impacted_hint": "Affaires gagnées (Closed Won) auxquelles vous êtes rattaché, selon la date choisie dans cette période fiscale. Les affaires perdues s'affichent sous le montant ; les affaires annulées et en double sont exclues.",
+      "pipeline": "Pipeline influencé",
+      "pipeline_hint": "Affaires ouvertes auxquelles vous êtes rattaché, quelle que soit leur date de clôture. Les affaires gagnées, perdues, annulées et en double sont exclues."
     },
     "expand": "Développer",
     "expand_right_panel": "Développer le panneau droit",
@@ -6561,7 +6616,7 @@
     "demo_run_title": "Présenter une démo",
     "demo_run_body": "#### La feuille de route\nOuvrez une démo et choisissez **Feuille de route** : les personas présents, les cas d'usage, les étapes (quoi dire, quoi faire, quoi faire retenir), les énoncés de valeur, les récits, les questions de découverte et ouvertes, la question de clôture, les objections probables, les fiches concurrents et les réponses Secours. Les icônes du haut mènent à une section, et la dernière replie ou déplie toutes les sections. **Imprimer** vous donne une page à emporter.\n\n#### Mener la démo\nCliquez sur **Démarrer une démo** sur la démo, ou sur son activité dans l'heure qui précède la réunion. La vue présentateur montre une étape à la fois (quoi dire, quoi faire, quoi faire retenir) avec le chronomètre à côté du temps prévu. Avancez avec **Suivant**, **Retour** et **Ignorer**, ou au clavier (appuyez sur **?** pour les raccourcis), et écrivez une note sur n'importe quelle étape ; vous seul voyez ces notes.\n- **Fenêtre séparée** déplace la vue présentateur dans sa propre fenêtre, pour un second écran.\n- **Fenêtre flottante** garde l'étape en cours et le chronomètre dans une petite fenêtre au-dessus de ce que vous montrez, pour un seul écran (Chrome et Edge).\n- Objections, fiches concurrents et questions de découverte sont à un clic ; marquez un concurrent qui a été évoqué.\n\nTout est enregistré au fil de l'eau : vous pouvez fermer la page et **Reprendre la démo** plus tard. **Terminer la démo** arrête le chronomètre et mène à la revue. **Réinitialiser le passage** efface une répétition.\n\n#### En direct et suspendue\nPendant que vous présentez, la démo affiche **En direct** avec le temps présenté, pauses non comprises. **Mettre en pause** arrête le chronomètre et la démo affiche **Suspendu** et depuis combien de temps. Une démo laissée en pause plus de 6 heures se termine d'elle-même, et les heures en plus comptent comme pause. Une démo encore **En direct** 2 heures après la fin prévue de sa réunion se termine aussi d'elle-même (une démo sans heure de réunion, ou démarrée en retard, compte la réunion à partir du clic sur **Démarrer une démo**). Quand ImpactIQ termine une démo, le temps présenté compte au plus la durée de la réunion, et une icône **Terminée automatiquement** apparaît à côté de son titre, dans la liste des démos et sur le tableau de l'équipe. Revoyez-la comme d'habitude.\n\n#### Secours\nÀ côté de l'étape, **Secours** trouve une réponse enregistrée à une question qu'on vous a posée et, si de la documentation a été copiée pour les produits de la démo, les passages qui y répondent. C'est une recherche par mots, sans IA. Si l'Assistant IA est activé, **Demander à l'IA** rédige ensuite une courte réponse à partir de ces réponses et passages : une requête IA par clic, visible de vous seul.\n\n#### Masquer l'écran\nSi la mauvaise fenêtre se retrouve à l'écran partagé, appuyez sur **H** (ou **Échap**, qui fonctionne aussi pendant la saisie d'une note) ou cliquez sur l'œil barré. La vue présentateur et la fenêtre flottante sont aussitôt couvertes d'un écran vide, le chronomètre continue, et aucune touche ne modifie la démo tant que vous n'appuyez pas de nouveau. Cela ne couvre que les fenêtres d'ImpactIQ, pas le reste de votre écran.\n\n#### Les outils du présentateur\nAu-dessus de l'étape, **Chronologie** montre où en est la démo, avec un point pour chaque changement d'étape et chaque pause ; ouvrez-la pour comparer le plan et ce qui s'est passé. **Participants** liste les personnes du client et les partenaires : décochez les absents, et ouvrez la carte pour voir les objectifs, le contexte et les frustrations de chaque persona. Sur le bord droit, la barre d'icônes ouvre Secours, Objections, Concurrents, Découverte, Valeur, Récits et Questions. Un panneau s'ouvre au-dessus de l'étape et se ferme avec son X ou **Échap** ; **Épingler** le garde dans une colonne à côté de l'étape, qui n'existe que tant que quelque chose est épinglé. Secours et Découverte sont épinglés au départ, et vos choix sont mémorisés dans ce navigateur. À 10 puis 5 minutes de la fin (comptées jusqu'à la durée prévue plus les pauses, ou jusqu'à la fin de la réunion si elle arrive avant), le cadre devient orange, puis rouge, et une ligne indique ce qu'il reste à montrer.",
     "demo_after_title": "Après la démo",
-    "demo_after_body": "#### Revue\nUne démo affiche **À revoir** une fois sa réunion terminée. Dans l'onglet **Revue**, notez le résultat, un résumé, la prochaine étape et les suivis ; **Le passage** montre le temps présenté et les étapes montrées ou ignorées. Une fois la démo passée, son bouton **Démarrer une démo** devient gris (**Démo présentée** après un passage, **Démo terminée** une fois revue) ; survolez-le pour savoir pourquoi. Pour présenter une démo dont la réunion est passée, changez l'horaire de sa réunion.\n\n#### Ajouter la démo à son activité\nUne fois le passage terminé ou la revue dotée d'un résultat, **Ajouter à l'activité** dans l'onglet Revue place un résumé dans les notes de l'activité à partir de laquelle la démo a été planifiée.\n- **Manuel** : cochez une partie et son champ s'ouvre, rempli à partir de votre revue et du passage ; modifiez-le et le texte en dessous suit.\n- **Depuis la transcription** : cochez les parties voulues, collez ou importez la transcription de l'appel, ou utilisez les enregistrements liés à l'activité, et cliquez une fois. L'IA rédige ces champs en une seule requête, et vous les vérifiez et les modifiez. La transcription n'est pas conservée.\n\nVos notes d'étape restent à l'écart sauf si vous les cochez. Vous pouvez aussi régler les heures de l'activité sur le temps présenté. Rien n'est ajouté avant votre clic, et un nouvel ajout remplace le texte précédent.\n\n#### Coaching\nDans l'onglet **Coaching**, lancez une évaluation IA de la transcription de l'appel. Vous recevez du coaching ; les niveaux et les scores vont à vos Leaders seulement, et un Leader peut ajouter sa propre note globale. Elle ne se lance que sur votre clic.\n\n#### Historique et projets\n**Historique** liste les activités de la même opportunité. **Projets** liste les projets que d'autres activités lient à la même opportunité et, repliés, les plus anciens de son compte. Une démo ne lie jamais elle-même un projet ; une démo qui n'a pas été planifiée depuis une activité n'en montre donc aucun. Si l'activité de la démo est liée à une opportunité avec un ACV, les détails de la démo l'affichent comme **Pipeline influencé**.\n\n#### Qui voit quoi\n- Les collègues peuvent lire les démos des autres ; seul le propriétaire peut en modifier une.\n- Vos notes d'étape, vos notes privées et votre brief ne sont visibles que de vous.\n- Les Leaders ont aussi le tableau de l'équipe, les scores d'évaluation et les tableaux de bord des démos. Le score de vos propres démos ne vous est jamais montré.\n\n#### Tableaux de bord des démos (Leaders)\n**Tableau de bord → Démos** montre les démos de l'équipe sur la période : combien ont eu lieu, combien attendent encore leur revue, les résultats, et la répartition par semaine, produit et sous-type, avec un tableau par personne pour les Leaders de l'équipe. **Démos orphelines** liste les démos dont l'activité, ou l'enregistrement {{crm}}, a été supprimé, pour pouvoir les lier à nouveau. Les deux ne lisent que les démos enregistrées et ne font aucune requête IA.",
+    "demo_after_body": "#### Revue\nUne démo affiche **À revoir** une fois sa réunion terminée. Dans l'onglet **Revue**, notez le résultat, un résumé, la prochaine étape et les suivis ; **Le passage** montre le temps présenté et les étapes montrées ou ignorées. Une fois la démo passée, son bouton **Démarrer une démo** devient gris (**Démo présentée** après un passage, **Démo terminée** une fois revue) ; survolez-le pour savoir pourquoi. Pour présenter une démo dont la réunion est passée, changez l'horaire de sa réunion.\n\n#### Ajouter la démo à son activité\nUne fois le passage terminé ou la revue dotée d'un résultat, **Ajouter à l'activité** dans l'onglet Revue place un résumé dans les notes de l'activité à partir de laquelle la démo a été planifiée.\n- **Manuel** : cochez une partie et son champ s'ouvre, rempli à partir de votre revue et du passage ; modifiez-le et le texte en dessous suit.\n- **Depuis la transcription** : cochez les parties voulues, collez ou importez la transcription de l'appel, ou utilisez les enregistrements liés à l'activité, et cliquez une fois. L'IA rédige ces champs en une seule requête, et vous les vérifiez et les modifiez. La transcription n'est pas conservée.\n\nVos notes d'étape restent à l'écart sauf si vous les cochez. Vous pouvez aussi régler les heures de l'activité sur le temps présenté. Rien n'est ajouté avant votre clic, et un nouvel ajout remplace le texte précédent.\n\n#### Coaching\nDans l'onglet **Coaching**, lancez une évaluation IA de la transcription de l'appel. Vous recevez du coaching ; les niveaux et les scores vont à vos Leaders seulement, et un Leader peut ajouter sa propre note globale. Elle ne se lance que sur votre clic.\n\n#### Historique et projets\n**Historique** liste les activités de la même opportunité. **Projets** liste les projets que d'autres activités lient à la même opportunité et, repliés, les plus anciens de son compte. Une démo ne lie jamais elle-même un projet ; une démo qui n'a pas été planifiée depuis une activité n'en montre donc aucun. Si l'activité de la démo est liée à une opportunité avec un ACV, les détails de la démo l'affichent comme **Pipeline influencé** tant que l'affaire est ouverte, **ACV impacté** une fois gagnée et **ACV perdu** une fois perdue ; une affaire annulée ou en double n'affiche aucun ACV (Admin → Activités et règles → Étapes de vente décide quelle étape est quoi).\n\n#### Qui voit quoi\n- Les collègues peuvent lire les démos des autres ; seul le propriétaire peut en modifier une.\n- Vos notes d'étape, vos notes privées et votre brief ne sont visibles que de vous.\n- Les Leaders ont aussi le tableau de l'équipe, les scores d'évaluation et les tableaux de bord des démos. Le score de vos propres démos ne vous est jamais montré.\n\n#### Tableaux de bord des démos (Leaders)\n**Tableau de bord → Démos** montre les démos de l'équipe sur la période : combien ont eu lieu, combien attendent encore leur revue, les résultats, et la répartition par semaine, produit et sous-type, avec un tableau par personne pour les Leaders de l'équipe. **Démos orphelines** liste les démos dont l'activité, ou l'enregistrement {{crm}}, a été supprimé, pour pouvoir les lier à nouveau. Les deux ne lisent que les démos enregistrées et ne font aucune requête IA.",
     "demo_library_title": "Bibliothèque de démos",
     "demo_library_body": "La **Bibliothèque de démos** (barre latérale, sous Apprendre) montre la démo complète de chaque produit publié : d'abord ses cas d'usage, puis les étapes, les questions, les objections, les fiches concurrents, les énoncés de valeur, les récits et les réponses Secours. Utilisez-la pour vous préparer avant d'avoir une réunion à planifier. Elle est en lecture seule ; le contenu se rédige dans les Playbooks.\n\n- **Rechercher** filtre toute la page pendant la saisie. Si de la documentation a été copiée pour un produit, appuyez sur Entrée ou cliquez sur **Rechercher dans la documentation** pour y prolonger la recherche (une recherche par mots, sans IA).\n- **La colonne de gauche** a trois catégories : **Système** (les produits, avec les modèles système), **Mes modèles** et **Modèles de l'équipe**. Les icônes du haut affichent ou masquent une catégorie, et le bouton à flèches les replie ou les déplie toutes.\n- **Un modèle** montre ce qu'il définit et la démo complète de ses produits ; cliquez sur **Planifier une démo à partir de ce modèle** pour partir de lui. Les modèles s'enregistrent et se modifient dans le formulaire Planifier une démo.",
     "playbooks_title": "Playbooks",
@@ -7091,11 +7146,11 @@
       "quarter_value": "Démos : {{count}} · {{hours}}",
       "quarter": "Ce trimestre",
       "pipeline_week": "Pipeline influencé avec des démos cette semaine",
-      "pipeline_week_hint": "ACV des opportunités ouvertes avec des démos réalisées cette semaine. Les opportunités gagnées, perdues et annulées sont exclues. Une opportunité avec plusieurs démos est comptée une seule fois.",
-      "pipeline_week_hint_hubspot": "ACV des Deals ouverts avec des démos réalisées cette semaine. Les Deals gagnés, perdus et annulés sont exclus. Un Deal avec plusieurs démos est compté une seule fois.",
-      "revenue_month": "Chiffre d'affaires impacté ce mois-ci",
-      "revenue_month_hint": "ACV des opportunités avec des démos gagnées ce mois-ci, selon leur date de clôture dans {{crm}}. Une opportunité avec plusieurs démos est comptée une seule fois.",
-      "revenue_month_hint_hubspot": "ACV des Deals avec des démos gagnés ce mois-ci, selon leur date de clôture dans {{crm}}. Un Deal avec plusieurs démos est compté une seule fois."
+      "pipeline_week_hint": "ACV des opportunités ouvertes avec des démos réalisées cette semaine. Les gagnées, perdues, annulées et en double sont exclues. Une opportunité avec plusieurs démos compte une fois.",
+      "pipeline_week_hint_hubspot": "ACV des transactions ouvertes avec des démos réalisées cette semaine. Les gagnées, perdues, annulées et en double sont exclues. Une transaction avec plusieurs démos compte une fois.",
+      "impacted_month": "ACV impacté ce mois-ci",
+      "impacted_month_hint": "ACV des opportunités avec des démos gagnées ce mois-ci, selon leur date de clôture dans {{crm}}. Une opportunité avec plusieurs démos compte une fois. Perdues ce mois-ci : {{lost}}. Les annulées et en double sont exclues.",
+      "impacted_month_hint_hubspot": "ACV des transactions avec des démos gagnées ce mois-ci, selon leur date de clôture dans {{crm}}. Une transaction avec plusieurs démos compte une fois. Perdues ce mois-ci : {{lost}}. Les annulées et en double sont exclues."
     },
     "tabs": {
       "overview": "Aperçu",
@@ -7112,7 +7167,9 @@
       "plan_title": "Le plan",
       "open_run_sheet": "Ouvrir le déroulé",
       "details_title": "Détails de la démo",
-      "pipeline": "Pipeline influencé"
+      "acv_open": "Pipeline influencé",
+      "acv_won": "ACV impacté",
+      "acv_lost": "ACV perdu"
     },
     "lifecycle": {
       "now": "Maintenant",

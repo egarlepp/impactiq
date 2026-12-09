@@ -70,7 +70,8 @@ export function DemoOverviewTab({ demo, onTab }: { demo: DemoDetail; onTab: (tab
     ...(demo.subtypeName ? [{ icon: MonitorPlay, label: t('demos.form.field_subtype'), value: demo.subtypeName }] : []),
     { icon: Flame, label: t('demos.form.field_pain'), value: demo.painLabel ?? t('demos.sheet.not_set') },
     { icon: Target, label: t('demos.form.field_outcomes'), value: outcomes.join('; ') || t('demos.sheet.not_set') },
-    ...(demo.pipeline ? [{ icon: TrendingUp, label: t('demos.overview.pipeline'), value: formatDemoAcv(demo.pipeline.acv, i18n.language) }] : []),
+    // Influenced Pipeline while the deal is open, Impacted ACV once won, Lost ACV once lost (src/shared/stageOutcomes.ts).
+    ...(demo.pipeline ? [{ icon: TrendingUp, label: t(`demos.overview.acv_${demo.pipeline.stage}`), value: formatDemoAcv(demo.pipeline.acv, i18n.language) }] : []),
     { icon: User, label: t('demos.sheet.owner'), value: demo.ownerName },
   ]
   return (

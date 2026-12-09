@@ -27,6 +27,7 @@ interface Row {
   subteamName: string | null
   totalAcv: number
   closedAcv: number
+  lostAcv: number
   totalCost: number
   netDealMargin: number
   efficiencyRatio: number | null
@@ -73,6 +74,7 @@ export function UserLeaderboard({ weeksBack, stages = [], forecast = [], acv = [
     subteam: (r: Row) => r.subteamName ?? '',
     acv: (r: Row) => String(r.totalAcv),
     closed: (r: Row) => String(r.closedAcv),
+    lost: (r: Row) => String(r.lostAcv),
     cost: (r: Row) => String(r.totalCost),
     margin: (r: Row) => String(r.netDealMargin),
     efficiency: (r: Row) => String(r.efficiencyRatio ?? -1),
@@ -94,8 +96,8 @@ export function UserLeaderboard({ weeksBack, stages = [], forecast = [], acv = [
     efficiency: (r) => r.efficiencyRatio,
   }
   const metricLabels: Record<ChartMetric, string> = {
-    acv: t('leader.user_leaderboard.col_acv', 'Total ACV'),
-    closed: t('leader.user_leaderboard.col_closed', 'Closed ACV'),
+    acv: t('leader.user_leaderboard.col_acv'),
+    closed: t('leader.user_leaderboard.col_closed'),
     margin: t('leader.user_leaderboard.col_margin', 'Net Deal Margin'),
     efficiency: t('leader.user_leaderboard.col_efficiency', 'Efficiency Ratio'),
   }
@@ -121,6 +123,7 @@ export function UserLeaderboard({ weeksBack, stages = [], forecast = [], acv = [
 
   const sumAcv = rows.reduce((s, r) => s + r.totalAcv, 0)
   const sumClosed = rows.reduce((s, r) => s + r.closedAcv, 0)
+  const sumLost = rows.reduce((s, r) => s + r.lostAcv, 0)
   const sumCost = rows.reduce((s, r) => s + r.totalCost, 0)
   const sumMargin = rows.reduce((s, r) => s + r.netDealMargin, 0)
   const best = [...rows].filter((r) => r.efficiencyRatio !== null).sort((a, b) => (b.efficiencyRatio ?? 0) - (a.efficiencyRatio ?? 0))[0]
@@ -128,12 +131,12 @@ export function UserLeaderboard({ weeksBack, stages = [], forecast = [], acv = [
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-600 dark:text-gray-400">
-        {t('leader.user_leaderboard.description', 'Per-user totals. Efficiency Ratio = closed-won ACV ÷ total cost.')}
+        {t('leader.user_leaderboard.description')}
       </p>
 
       <KpiGrid>
         <KpiCard label={t('leader.kpi.total_acv')} value={fmtCurrency(sumAcv)} Icon={TrendingUp} color="emerald" />
-        <KpiCard label={t('leader.kpi.closed_acv')} value={fmtCurrency(sumClosed)} Icon={Trophy} color="amber" />
+        <KpiCard label={t('leader.kpi.closed_acv')} title={t('leader.kpi.closed_acv_hint')} value={fmtCurrency(sumClosed)} sub={sumLost > 0 ? t('leader.kpi.lost_acv_sub', { amount: fmtCurrency(sumLost) }) : undefined} Icon={Trophy} color="amber" />
         <KpiCard label={t('leader.kpi.total_cost')} value={fmtCurrency(sumCost)} Icon={DollarSign} color="rose" />
         <KpiCard label={t('leader.kpi.net_deal_margin')} value={fmtCurrency(sumMargin)} Icon={Scale} color="indigo" />
         <KpiCard label={t('leader.kpi.most_efficient')} value={best?.efficiencyRatio != null ? best.efficiencyRatio.toFixed(2) : '—'} sub={best?.displayName} Icon={Award} color="violet" />
@@ -175,8 +178,9 @@ export function UserLeaderboard({ weeksBack, stages = [], forecast = [], acv = [
               <SortableTh label={t('leader.user_leaderboard.col_user', 'User')} colKey="user" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} align="left" />
               <SortableTh label={t('leader.user_leaderboard.col_team', 'Team')} colKey="team" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} align="left" />
               <SortableTh label={t('leader.user_leaderboard.col_subteam', 'Main Subteam')} colKey="subteam" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} align="left" />
-              <SortableTh label={t('leader.user_leaderboard.col_acv', 'Total ACV')} colKey="acv" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} align="center" />
-              <SortableTh label={t('leader.user_leaderboard.col_closed', 'Closed ACV')} colKey="closed" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} align="center" />
+              <SortableTh label={t('leader.user_leaderboard.col_acv')} colKey="acv" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} align="center" />
+              <SortableTh label={t('leader.user_leaderboard.col_closed')} colKey="closed" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} align="center" />
+              <SortableTh label={t('leader.user_leaderboard.col_lost')} colKey="lost" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} align="center" />
               <SortableTh label={t('leader.user_leaderboard.col_cost', 'Cost')} colKey="cost" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} align="center" />
               <SortableTh label={t('leader.user_leaderboard.col_margin', 'Net Deal Margin')} colKey="margin" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} align="center" />
               <SortableTh label={t('leader.user_leaderboard.col_efficiency', 'Efficiency Ratio')} colKey="efficiency" sortKey={view.sortKey} sortDir={view.sortDir} onToggle={view.toggleSort} align="center" />
@@ -192,6 +196,7 @@ export function UserLeaderboard({ weeksBack, stages = [], forecast = [], acv = [
                 <td className="px-3 py-2 text-gray-600 dark:text-gray-300">{r.subteamName || '—'}</td>
                 <td className="px-3 py-2 text-center tabular-nums">{fmtCurrency(r.totalAcv)}</td>
                 <td className="px-3 py-2 text-center tabular-nums">{fmtCurrency(r.closedAcv)}</td>
+                <td className="px-3 py-2 text-center tabular-nums text-gray-500 dark:text-gray-400">{fmtCurrency(r.lostAcv)}</td>
                 <td className="px-3 py-2 text-center tabular-nums">{fmtCurrency(r.totalCost)}</td>
                 <td className={`px-3 py-2 text-center tabular-nums ${r.netDealMargin < 0 ? 'text-rose-600 dark:text-rose-400' : ''}`}>{fmtCurrency(r.netDealMargin)}</td>
                 <td className="px-3 py-2 text-center tabular-nums">{r.efficiencyRatio !== null ? r.efficiencyRatio.toFixed(2) : '—'}</td>

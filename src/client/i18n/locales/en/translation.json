@@ -289,7 +289,7 @@
       "not_set": "Not set",
       "managed_by_admin": "Set by your admin via Cost Groups.",
       "preferred_currency": "Show costs in",
-      "preferred_currency_hint": "Applies to the Weekly Revenue Impact pill and other user-facing money displays. Uses the latest FX rate table refreshed by an admin ({{asOf}})."
+      "preferred_currency_hint": "Applies to the weekly Influenced Pipeline pill and other user-facing money displays. Uses the latest FX rate table refreshed by an admin ({{asOf}})."
     },
     "group": {
       "connections": "Connections",
@@ -704,7 +704,8 @@
       "meetings_hint": "Outlook meetings this week",
       "approved_hint": "Approved activities this week",
       "hours_hint": "Total Activity Hours Approved This Week",
-      "weekly_incidental_tooltip": "Onsite Incidental Costs — FX Rate ({{asOf}}, {{rate}} per USD)"
+      "weekly_incidental_tooltip": "Onsite Incidental Costs — FX Rate ({{asOf}}, {{rate}} per USD)",
+      "weekly_acv_tooltip": "Influenced Pipeline touched this week: {{pipeline}}\nImpacted ACV (Closed Won): {{won}}\nClosed Lost: {{lost}}\nFX rate {{rate}} per USD, as of {{asOf}}"
     },
     "products_label": "Products",
     "meeting_owner": "Meeting owner",
@@ -1319,7 +1320,8 @@
       "col_campaigns": "Campaigns",
       "most_expensive_account": "Most Expensive Account",
       "biggest_impact": "Biggest Impact",
-      "table_title": "Teams"
+      "table_title": "Teams",
+      "biggest_impact_hint": "The person with the most Impacted ACV: Closed Won deals they logged activity on, each counted once. Cancelled and Duplicate deals are left out."
     },
     "opp_roi": {
       "title": "Opportunity ROI",
@@ -1617,20 +1619,21 @@
     },
     "user_leaderboard": {
       "title": "User Leaderboard",
-      "description": "Per-user totals. Efficiency Ratio = closed-won ACV ÷ total cost.",
+      "description": "Per-user totals. Impacted ACV is Closed Won and Lost ACV is Closed Lost; Cancelled and Duplicate deals are left out. Efficiency Ratio = Impacted ACV ÷ total cost.",
       "chart_title": "Top 10 by {{metric}}",
       "chart_metric_label": "Rank By",
       "col_user": "User",
       "col_team": "Team",
       "col_subteam": "Main Subteam",
       "col_acv": "Total ACV",
-      "col_closed": "Closed ACV",
+      "col_closed": "Impacted ACV",
       "col_cost": "Cost",
       "col_margin": "Net Deal Margin",
       "col_efficiency": "Efficiency Ratio",
       "col_activities": "Activities",
       "col_opps": "Opps",
-      "table_title": "All Users"
+      "table_title": "All Users",
+      "col_lost": "Lost ACV"
     },
     "team_activity_deep_dive": {
       "title": "Team Activity Deep-Dive",
@@ -2051,12 +2054,14 @@
       "opportunities_to_review": "Opportunities to Review",
       "amount": "Amount",
       "linked_activities": "Linked Activities",
-      "closed_acv": "Closed ACV",
+      "closed_acv": "Impacted ACV",
       "net_deal_margin": "Net Deal Margin",
       "most_efficient": "Most Efficient",
       "top_subteam": "Top Subteam",
       "activities_count": "{{count}} activities",
-      "top_person": "Top Person"
+      "top_person": "Top Person",
+      "closed_acv_hint": "Closed Won ACV on the Opportunities each person logged activity on, each counted once. Closed Lost is shown below the figure.",
+      "lost_acv_sub": "Lost: {{amount}}"
     },
     "nav": {
       "home_title": "Dashboards",
@@ -2166,7 +2171,8 @@
       "demo_outcomes": "Outcomes",
       "demo_value_statements": "Value Statements",
       "demo_stories": "Stories",
-      "demo_open_questions": "Open-Ended Questions"
+      "demo_open_questions": "Open-Ended Questions",
+      "sales_stages": "Sales Stages"
     },
     "sync_issues": {
       "empty": "No {{crm}} sync issues right now. 🎉",
@@ -3693,7 +3699,7 @@
       "crm_teams_empty": "This owner is on no {{crm}} team.",
       "crm_teams_empty_hubspot": "This owner is on no HubSpot team, or the owner list hasn't been refreshed since teams were set.",
       "preferred_currency_label": "Display Currency",
-      "preferred_currency_hint": "Applied to the Weekly Revenue Impact pill and other user-facing money displays. Kept in sync with the user's own My Settings picker.",
+      "preferred_currency_hint": "Applied to the weekly Influenced Pipeline pill and other user-facing money displays. Kept in sync with the user's own My Settings picker.",
       "send_invitation": "Send invitation email",
       "send_invitation_hint": "Includes the initial password; user must change it on first sign-in.",
       "send_welcome": "Send welcome email",
@@ -5491,6 +5497,47 @@
       "summary": "Use cases: {{count}}",
       "loose_title": "Steps In No Use Case",
       "loose_hint": "These steps are still part of the demo. Edit a step to put it in a use case."
+    },
+    "sales_stages": {
+      "title": "Sales Stages",
+      "description": "Say what each {{crm}} sales stage counts as. Influenced Pipeline is every open deal, Impacted ACV is Closed Won, Closed Lost is shown beside it, and Cancelled or Duplicate deals count nowhere. A stage you haven't saved follows {{crm}}'s own closed and won flags.",
+      "outcome": {
+        "pipeline": "Influenced Pipeline",
+        "won": "Impacted ACV (Closed Won)",
+        "lost": "Closed Lost",
+        "cancelled": "Cancelled",
+        "duplicate": "Duplicate"
+      },
+      "outcome_hint": {
+        "pipeline": "The deal is still open. Counted as Influenced Pipeline.",
+        "won": "Counted as Impacted ACV, the headline figure.",
+        "lost": "Shown beside Impacted ACV on its own line, never added to it.",
+        "cancelled": "Neither influenced nor impacted. Never counted or shown.",
+        "duplicate": "A duplicate record. Never counted or shown."
+      },
+      "crm_default": {
+        "pipeline": "Open",
+        "won": "Closed Won",
+        "lost": "Closed, not won"
+      },
+      "no_crm": "No CRM is chosen yet. Choose one on Admin → Integrations, then come back to set its sales stages.",
+      "not_live": "{{crm}}'s stage list couldn't be read just now, so this shows the stages seen on deals and the ones already saved.",
+      "unsaved_banner_one": "{{count}} stage is new or was renamed since the last save. Check what it counts as, then save.",
+      "unsaved_banner_other": "{{count}} stages are new or were renamed since the last save. Check what they count as, then save.",
+      "empty": "No sales stages found yet.",
+      "col_stage": "Stage",
+      "col_pipeline": "Pipeline",
+      "col_crm_says": "{{crm}} Says",
+      "col_counts_as": "Counts As",
+      "new": "New",
+      "new_hint": "Not saved yet: it follows {{crm}} until you save.",
+      "not_in_crm": "Not in {{crm}}",
+      "not_in_crm_hint": "{{crm}} doesn't list this stage any more. Deals that still carry it keep this setting.",
+      "save": "Save",
+      "reset": "Reset to {{crm}}",
+      "saved": "Saved. Every screen now counts these stages this way.",
+      "affects_title": "Where this applies",
+      "affects_desc": "The Impacted ACV and Influenced Pipeline tiles and pill on Activities, the Demos cards and Demo Details, the User Leaderboard's Impacted ACV and Lost ACV, and Team-of-Teams' Biggest Impact. It is the same for every team."
     }
   },
   "nudge": {
@@ -6178,6 +6225,10 @@
       "unreachable": "The Kaia export storage couldn't be reached.",
       "bad_response": "The Kaia export storage sent an answer ImpactIQ couldn't read.",
       "settings_invalid": "Some Kaia settings aren't valid."
+    },
+    "sales_stages": {
+      "invalid": "That list of sales stages isn't valid.",
+      "no_crm": "Choose a CRM before setting its sales stages."
     }
   },
   "changelog": {
@@ -6346,13 +6397,17 @@
   },
   "weekly": {
     "acv_impact": {
-      "title": "ACV Impact",
+      "title": "Impacted ACV",
       "basis_label": "Period By",
       "basis_close": "Close Date",
       "basis_created": "Created Date",
-      "cfq": "ACV Impact CFQ",
-      "cfy": "ACV Impact CFY",
-      "as_of": "As of {{date}}"
+      "cfq": "Impacted ACV CFQ",
+      "cfy": "Impacted ACV CFY",
+      "as_of": "As of {{date}}",
+      "lost": "Lost: {{amount}}",
+      "impacted_hint": "Closed Won deals you're attached to, by the chosen date in this fiscal period. Closed Lost is shown below the figure; Cancelled and Duplicate deals are left out.",
+      "pipeline": "Influenced Pipeline",
+      "pipeline_hint": "Open deals you're attached to, whatever their close date. Closed Won, Closed Lost, Cancelled and Duplicate are left out."
     },
     "resize_calendar_height": "Resize calendar height",
     "resize_calendar_column": "Resize calendar column",
@@ -6561,7 +6616,7 @@
     "demo_run_title": "Presenting a demo",
     "demo_run_body": "#### The run sheet\nOpen a demo and choose **Run sheet**: the personas on the call, the use cases, the steps (what to say, what to do, what to land), value statements, stories, discovery and open-ended questions, the closing question, likely objections, competitor cards and Rescue Me answers. The icons on top jump to a section, and the last one folds or opens every section. **Print** gives you a page to take along.\n\n#### Running the demo\nClick **Start Demo** on the demo, or on its activity in the hour before the meeting. The presenter view shows one step at a time (what to say, what to do, what to land) with the clock beside the time planned. Move with **Next**, **Back** and **Skip**, or the keyboard (press **?** for the shortcuts), and write a note on any step; only you see those notes.\n- **Own Window** moves the presenter view into its own window, for a second monitor.\n- **Floating Window** keeps the current step and the clock in a small window on top of what you are showing, for a single monitor (Chrome and Edge).\n- Objections, competitor cards and discovery questions are one click away; mark a competitor that came up.\n\nEverything is saved as you go, so you can close the page and **Resume Demo** later. **End Demo** stops the clock and takes you to the review. **Reset Run** throws a rehearsal away.\n\n#### Live and Paused\nWhile you present, the demo shows **Live** with the time presented, not counting pauses. **Pause** stops the clock and the demo shows **Paused** and for how long. A demo left paused for more than 6 hours ends on its own, the extra hours counted as paused. A demo still **Live** 2 hours after its meeting's scheduled end also ends on its own (a demo with no meeting time, or one started late, counts the meeting from when you clicked **Start Demo**). When ImpactIQ ends a demo, the time presented counts at most the meeting's length, and an **Ended automatically** icon shows beside its title, in the Demos list and on the team board. Review it as usual.\n\n#### Rescue Me\nBeside the step, **Rescue Me** finds a saved answer to a question you were asked and, where documentation has been copied for the demo's products, the passages that answer it. It is a word search with no AI. Where the AI Assistant is on, **Ask AI** then writes a short answer from those answers and passages: one AI request per click, shown only to you.\n\n#### Hide the screen\nIf the wrong window ends up on the shared screen, press **H** (or **Esc**, which also works while you are typing a note) or click the crossed-out eye. The presenter view and the floating window are covered at once by a blank screen, the clock keeps running, and no key changes the demo until you press it again. It covers ImpactIQ's own windows only, not the rest of your screen.\n\n#### The presenter's tools\nAbove the step, **Run timeline** shows how far the demo is, with a dot for each step change and each pause; open it to compare the plan with what happened. **On the call** lists the customer's people and partners: untick anyone who did not join, and open the card for each persona's goals, context and frustrations. On the right edge, the icon dock opens Rescue Me, Objections, Competitors, Discovery, Value, Stories and Questions. A panel opens over the step and closes with its X or **Esc**; **Pin** keeps it in a column beside the step, and that column is only there while something is pinned. Rescue Me and Discovery start pinned, and your pins are remembered in this browser. With 10 and then 5 minutes left (counted to the planned length plus pauses, or the meeting's end if sooner), the frame turns amber, then red, and a line says what is still to show.",
     "demo_after_title": "After the demo",
-    "demo_after_body": "#### Review\nA demo shows **Needs review** once its meeting has ended. On the **Review** tab, record the outcome, a summary, the next step and follow-ups; **The Run** shows the time presented and the steps shown or skipped. Once a demo is over, its **Start Demo** button turns gray (**Demo Presented** after a run, **Demo Completed** once reviewed); point at it to see why. To present a demo whose meeting has passed, change its meeting time.\n\n#### Adding the demo to its activity\nOnce the run has ended or the review has an outcome, **Add to the Activity** on the Review tab puts a summary into the notes of the activity the demo was planned from.\n- **Manual**: tick a part and its field opens, filled in from your review and the run; edit it and the text below follows.\n- **From Transcript**: tick the parts you want, then paste or upload the call's transcript, or use the call recordings linked to the activity, and click once. AI drafts those fields in a single request, and you check and edit them. The transcript is not kept.\n\nYour step notes stay out unless you tick them. You can also set the activity's hours to the time presented. Nothing is added until you click, and adding it again replaces the earlier text.\n\n#### Coaching\nOn the **Coaching** tab, run an AI assessment of the call's transcript. You get coaching; the levels and scores go to your leaders only, and a leader can add their own overall score. It runs only when you click it.\n\n#### History and Projects\n**History** lists the activities on the same Opportunity. **Projects** lists the Projects that other activities link on the same Opportunity and, folded, the earlier ones on its Account. A demo never links a Project itself, so a demo not planned from an activity shows none. Where the demo's activity is linked to an Opportunity with an ACV, Demo Details shows it as **Pipeline Influenced**.\n\n#### Who sees what\n- Teammates can read each other's demos; only the owner can change one.\n- Your step notes, private notes and prep brief are yours alone.\n- Leaders also get the Team board, the assessment scores and the Demos dashboards. The score on your own demos is never shown to you.\n\n#### Demos dashboards (leaders)\n**Dashboard → Demos** shows the team's demos in the date range: how many were held, how many still need their review, the outcomes, and the split by week, product and Subtype, with a table by person for the team's leaders. **Orphaned Demos** lists demos whose activity, or whose {{crm}} record, was deleted, so they can be linked again. Both read saved demos only and make no AI request.",
+    "demo_after_body": "#### Review\nA demo shows **Needs review** once its meeting has ended. On the **Review** tab, record the outcome, a summary, the next step and follow-ups; **The Run** shows the time presented and the steps shown or skipped. Once a demo is over, its **Start Demo** button turns gray (**Demo Presented** after a run, **Demo Completed** once reviewed); point at it to see why. To present a demo whose meeting has passed, change its meeting time.\n\n#### Adding the demo to its activity\nOnce the run has ended or the review has an outcome, **Add to the Activity** on the Review tab puts a summary into the notes of the activity the demo was planned from.\n- **Manual**: tick a part and its field opens, filled in from your review and the run; edit it and the text below follows.\n- **From Transcript**: tick the parts you want, then paste or upload the call's transcript, or use the call recordings linked to the activity, and click once. AI drafts those fields in a single request, and you check and edit them. The transcript is not kept.\n\nYour step notes stay out unless you tick them. You can also set the activity's hours to the time presented. Nothing is added until you click, and adding it again replaces the earlier text.\n\n#### Coaching\nOn the **Coaching** tab, run an AI assessment of the call's transcript. You get coaching; the levels and scores go to your leaders only, and a leader can add their own overall score. It runs only when you click it.\n\n#### History and Projects\n**History** lists the activities on the same Opportunity. **Projects** lists the Projects that other activities link on the same Opportunity and, folded, the earlier ones on its Account. A demo never links a Project itself, so a demo not planned from an activity shows none. Where the demo's activity is linked to an Opportunity with an ACV, Demo Details shows it as **Influenced Pipeline** while the deal is open, **Impacted ACV** once it is won and **Lost ACV** once it is lost; a Cancelled or Duplicate deal shows no ACV (Admin → Activities and Rules → Sales Stages decides which stages are which).\n\n#### Who sees what\n- Teammates can read each other's demos; only the owner can change one.\n- Your step notes, private notes and prep brief are yours alone.\n- Leaders also get the Team board, the assessment scores and the Demos dashboards. The score on your own demos is never shown to you.\n\n#### Demos dashboards (leaders)\n**Dashboard → Demos** shows the team's demos in the date range: how many were held, how many still need their review, the outcomes, and the split by week, product and Subtype, with a table by person for the team's leaders. **Orphaned Demos** lists demos whose activity, or whose {{crm}} record, was deleted, so they can be linked again. Both read saved demos only and make no AI request.",
     "demo_library_title": "Demo Library",
     "demo_library_body": "**Demo Library** (sidebar, under Learn) shows every published product's full demo: its use cases first, then the steps, the questions, objections, competitor cards, value statements, stories and Rescue Me answers. Use it to prepare before there is a meeting to plan. It is read only; the content is written in Playbooks.\n\n- **Search** filters everything on the page as you type. Where documentation has been copied for a product, press Enter or click **Search the documentation** to carry the search into it (a word search, no AI).\n- **The left column** has three categories: **System** (the products, with the system templates), **My Templates** and **Team Templates**. The icons on top show or hide a category, and the arrows button folds or opens them all.\n- **A template** shows what it sets and the full demo of its products; click **Plan a Demo from This Template** to start from it. Templates are saved and changed on the Plan a Demo form.",
     "playbooks_title": "Playbooks",
@@ -7090,12 +7145,12 @@
       "hours_week": "Hours this week",
       "quarter_value": "Demos: {{count}} · {{hours}}",
       "quarter": "This quarter",
-      "pipeline_week": "Pipeline influenced with Demos this week",
-      "pipeline_week_hint": "ACV of the open Opportunities with Demos done this week. Closed Won, Closed Lost and Cancelled are left out. An Opportunity with several demos is counted once.",
-      "pipeline_week_hint_hubspot": "ACV of the open Deals with Demos done this week. Closed Won, Closed Lost and Cancelled are left out. A Deal with several demos is counted once.",
-      "revenue_month": "Revenue impacted this month",
-      "revenue_month_hint": "ACV of the Opportunities with Demos that closed won this month, by their close date in {{crm}}. An Opportunity with several demos is counted once.",
-      "revenue_month_hint_hubspot": "ACV of the Deals with Demos that closed won this month, by their close date in {{crm}}. A Deal with several demos is counted once."
+      "pipeline_week": "Influenced Pipeline with Demos this week",
+      "pipeline_week_hint": "ACV of the open Opportunities with Demos done this week. Closed Won, Closed Lost, Cancelled and Duplicate are left out. An Opportunity with several demos is counted once.",
+      "pipeline_week_hint_hubspot": "ACV of the open Deals with Demos done this week. Closed Won, Closed Lost, Cancelled and Duplicate are left out. A Deal with several demos is counted once.",
+      "impacted_month": "Impacted ACV this month",
+      "impacted_month_hint": "ACV of the Opportunities with Demos that closed won this month, by their close date in {{crm}}. An Opportunity with several demos is counted once. Closed lost this month: {{lost}}. Cancelled and Duplicate are left out.",
+      "impacted_month_hint_hubspot": "ACV of the Deals with Demos that closed won this month, by their close date in {{crm}}. A Deal with several demos is counted once. Closed lost this month: {{lost}}. Cancelled and Duplicate are left out."
     },
     "tabs": {
       "overview": "Overview",
@@ -7112,7 +7167,9 @@
       "plan_title": "The plan",
       "open_run_sheet": "Open Run Sheet",
       "details_title": "Demo Details",
-      "pipeline": "Pipeline Influenced"
+      "acv_open": "Influenced Pipeline",
+      "acv_won": "Impacted ACV",
+      "acv_lost": "Lost ACV"
     },
     "lifecycle": {
       "now": "Now",

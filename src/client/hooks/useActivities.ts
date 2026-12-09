@@ -25,6 +25,9 @@ export interface Activity {
   costFood?: string | null
   incidentalCurrency?: string | null
   salesStage?: string | null
+  /** The CRM's closed / won flags, as last refreshed (src/shared/stageOutcomes.ts). */
+  crmIsClosed?: boolean | null
+  crmIsWon?: boolean | null
   forecastCategory?: string | null
   oppAmount?: string | null
   oppCloseDate?: string | null

@@ -13,7 +13,9 @@ import { getDealFilterOptions } from '../../services/hubspot/metadata.js'
 import { refreshOppCoverage } from '../../services/salesforce/refreshOppCoverage.js'
 import { refreshHubspotOppCoverage } from '../../services/hubspot/attachCoverage.js'
 import { getSfConnection } from '../../services/salesforce/client.js'
-import { and, eq, gte, lte, inArray, isNotNull } from 'drizzle-orm'
+import { and, eq, gte, lte, inArray, isNotNull, or } from 'drizzle-orm'
+import { getStageOutcomeMap } from '../../services/crm/stageOutcomes.js'
+import { stageOutcomeOf } from '../../../shared/stageOutcomes.js'
 import { getFiscalConfig, type FiscalConfig } from '../../services/config/fiscal.js'
 import { detectAnomalies } from '../../services/dashboards/anomalies.js'
 import { requireRole, requireAnyLeaderOrAdmin } from '../../middleware/rbac.js'
@@ -191,16 +193,19 @@ function currentFiscalWindows(cfg: FiscalConfig, today: Date): { cfqStart: strin
 }
 
 // GET /api/dashboards/my-acv-impact?basis=close|created
-// The signed-in user's ACV impact — Σ Total_Acv__c over every Opportunity
-// where they're the Assigned SE or listed on an Evaluation (Primary /
-// Supporting / Secondary Engineer), deduplicated across roles, for the
-// current fiscal quarter (cfq) and fiscal year (cfy). Reads the local
+// The signed-in user's Impacted ACV and Influenced Pipeline (v1.574.0,
+// src/shared/stageOutcomes.ts) over every Opportunity where they're the
+// Assigned SE or listed on an Evaluation (Primary / Supporting / Secondary
+// Engineer), deduplicated across roles. Impacted ACV is Closed Won, with
+// Closed Lost beside it, for the current fiscal quarter (cfq) and fiscal year
+// (cfy); Influenced Pipeline is every open deal, whatever its date. Cancelled
+// and Duplicate deals count nowhere. Reads the local
 // crm_opportunity_coverage snapshot — no live Salesforce call, so it's a cheap
 // per-request aggregation (one bounded scan). basis selects the date column
 // that places an opp in the period: close (CloseDate) or created (CreatedDate).
 opportunityDataDashRoutes.get('/my-acv-impact', async (req, res) => {
   const basis: 'close' | 'created' = req.query['basis'] === 'created' ? 'created' : 'close'
-  const empty = { cfq: 0, cfy: 0, basis, snapshotAt: null as string | null, configured: false }
+  const empty = { cfq: { won: 0, lost: 0 }, cfy: { won: 0, lost: 0 }, pipeline: 0, basis, snapshotAt: null as string | null, configured: false }
 
   const uid = req.user?.id
   if (!uid) { res.json({ data: empty, error: null }); return }
@@ -236,25 +241,35 @@ opportunityDataDashRoutes.get('/my-acv-impact', async (req, res) => {
   // and applies the per-user role-membership test.
   const { cfqStart, cfqEnd, cfyStart, cfyEnd } = currentFiscalWindows(await getFiscalConfig(), new Date())
   const dateCol = basis === 'created' ? crmOpportunityCoverage.createdDate : crmOpportunityCoverage.closeDate
-  const rows = await db
-    .select({
-      closeDate: crmOpportunityCoverage.closeDate,
-      createdDate: crmOpportunityCoverage.createdDate,
-      amount: crmOpportunityCoverage.amount,
-      totalAcv: crmOpportunityCoverage.totalAcv,
-      fieldValues: crmOpportunityCoverage.fieldValues,
-      snapshotAt: crmOpportunityCoverage.snapshotAt,
-    })
-    .from(crmOpportunityCoverage)
-    .where(and(
-      isNotNull(dateCol),
-      gte(dateCol, cfyStart),
-      lte(dateCol, cfyEnd),
-      isNotNull(crmOpportunityCoverage.fieldValues),
-    ))
+  // Closed deals in the current fiscal year, plus every open deal (Influenced
+  // Pipeline has no period).
+  const [rows, outcomes] = await Promise.all([
+    db
+      .select({
+        closeDate: crmOpportunityCoverage.closeDate,
+        createdDate: crmOpportunityCoverage.createdDate,
+        stageName: crmOpportunityCoverage.stageName,
+        isClosed: crmOpportunityCoverage.isClosed,
+        isWon: crmOpportunityCoverage.isWon,
+        amount: crmOpportunityCoverage.amount,
+        totalAcv: crmOpportunityCoverage.totalAcv,
+        fieldValues: crmOpportunityCoverage.fieldValues,
+        snapshotAt: crmOpportunityCoverage.snapshotAt,
+      })
+      .from(crmOpportunityCoverage)
+      .where(and(
+        isNotNull(crmOpportunityCoverage.fieldValues),
+        or(
+          and(isNotNull(dateCol), gte(dateCol, cfyStart), lte(dateCol, cfyEnd)),
+          eq(crmOpportunityCoverage.isClosed, false),
+        ),
+      )),
+    getStageOutcomeMap(),
+  ])
 
-  let cfq = 0
-  let cfy = 0
+  const cfq = { won: 0, lost: 0 }
+  const cfy = { won: 0, lost: 0 }
+  let pipeline = 0
   let snapshotAt: string | null = null
   for (const r of rows) {
     if (r.snapshotAt) { const s = r.snapshotAt.toISOString(); if (!snapshotAt || s > snapshotAt) snapshotAt = s }
@@ -265,12 +280,15 @@ opportunityDataDashRoutes.get('/my-acv-impact', async (req, res) => {
       if (Array.isArray(vals) && vals.some(matches)) { mine = true; break }
     }
     if (!mine) continue
+    const acv = Number(r.totalAcv ?? r.amount ?? 0) || 0
+    const outcome = stageOutcomeOf({ stage: r.stageName, isClosed: r.isClosed, isWon: r.isWon }, outcomes)
+    if (outcome === 'pipeline') { pipeline += acv; continue }
+    if (outcome !== 'won' && outcome !== 'lost') continue
     const date = basis === 'created' ? r.createdDate : r.closeDate
     if (!date) continue
-    const acv = Number(r.totalAcv ?? r.amount ?? 0) || 0
-    if (date >= cfyStart && date <= cfyEnd) cfy += acv
-    if (date >= cfqStart && date <= cfqEnd) cfq += acv
+    if (date >= cfyStart && date <= cfyEnd) cfy[outcome] += acv
+    if (date >= cfqStart && date <= cfqEnd) cfq[outcome] += acv
   }
 
-  res.json({ data: { cfq, cfy, basis, snapshotAt, configured: true }, error: null })
+  res.json({ data: { cfq, cfy, pipeline, basis, snapshotAt, configured: true }, error: null })
 })

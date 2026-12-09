@@ -68,7 +68,7 @@ export function DemoMetricCards({ metrics, quarterLabel }: { metrics: DemoMetric
       <Card icon={CheckCircle2} tone="ok" value={String(metrics.completedToday)} label={t('demos.metrics.completed_today')} />
       <Card icon={Clock} tone="plain" value={hours(metrics.hoursThisWeek)} label={t('demos.metrics.hours_week')} />
       <Card icon={TrendingUp} tone={metrics.pipelineThisWeek > 0 ? 'ok' : 'plain'} value={formatDemoAcv(metrics.pipelineThisWeek, i18n.language, true)} label={t('demos.metrics.pipeline_week')} title={t('demos.metrics.pipeline_week_hint', { context: crmCtx })} />
-      <Card icon={Trophy} tone={metrics.revenueThisMonth > 0 ? 'ok' : 'plain'} value={formatDemoAcv(metrics.revenueThisMonth, i18n.language, true)} label={t('demos.metrics.revenue_month')} title={t('demos.metrics.revenue_month_hint', { context: crmCtx })} />
+      <Card icon={Trophy} tone={metrics.impactedThisMonth > 0 ? 'ok' : 'plain'} value={formatDemoAcv(metrics.impactedThisMonth, i18n.language, true)} label={t('demos.metrics.impacted_month')} title={t('demos.metrics.impacted_month_hint', { context: crmCtx, lost: formatDemoAcv(metrics.lostThisMonth, i18n.language, true) })} />
       <Card icon={BarChart3} tone="plain" small value={t('demos.metrics.quarter_value', { count: metrics.quarterDemos, hours: hours(metrics.quarterHours).replace(/ /g, '\u00a0') })} label={`${t('demos.metrics.quarter')} · ${quarterLabel}`} />
     </div>
   )
