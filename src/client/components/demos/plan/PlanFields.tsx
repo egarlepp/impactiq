@@ -150,6 +150,7 @@ export function PlanGoal({ pains, painId, keptPainLabel, onPain, teamId, product
       </div>
       <fieldset>
         <legend className="mb-1"><FieldLabel optional>{t('demos.form.field_outcomes')}</FieldLabel></legend>
+        <p className="mb-1.5 text-xs text-gray-500 dark:text-gray-400">{t('demos.form.field_outcomes_hint')}</p>
         <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
           {EXPECTED_OUTCOME_KEYS.map((key) => (
             <label key={key} className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">

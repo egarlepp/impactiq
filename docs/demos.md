@@ -703,7 +703,9 @@ From Eric: people who are not admins should be able to add content, and it shoul
 - **Order.** A product's ordered list keeps one run of positions; the pages order approved items by hand and send the
   unapproved ids after them on a reorder.
 
-### Outcomes (v1.537.0)
+### Outcomes (v1.537.0), Expected Next Steps since v1.579.0
+
+Every screen calls these **Expected Next Steps** since v1.579.0 (Eric, 2026-12-09), to keep them apart from what came of a demo on its Review tab. Only the wording changed; tables, routes and keys keep the `outcome` names.
 
 From Eric: an Outcomes page that follows the other Playbooks pages, and outcomes people add while planning.
 
