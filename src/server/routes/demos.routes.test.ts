@@ -932,7 +932,7 @@ describe('reviewing a demo and its history', () => {
     expect((await call(ids.leader, 'PATCH', `/${demo.first}/review`, { disposition: 'no_show' })).status).toBe(403)
     expect((await call(ids.otherLeader, 'PATCH', `/${demo.first}/review`, { disposition: 'no_show' })).status).toBe(404)
     expect((await call(ids.rep, 'PATCH', `/${demo.first}/review`, { disposition: 'great' })).status).toBe(400)
-    const base = async (kind: string, key: string) => (await testDb.select().from(schema.demoReviewChoices)
+    const base = async (kind: 'assessment' | 'sentiment' | 'next_step' | 'follow_up', key: string) => (await testDb.select().from(schema.demoReviewChoices)
       .where(and(eq(schema.demoReviewChoices.kind, kind), eq(schema.demoReviewChoices.key, key))))[0]!
     const strong = await base('assessment', 'strong_fit')
     const champion = await base('sentiment', 'champion_engaged')
