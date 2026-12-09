@@ -23,7 +23,7 @@ function Row({ icon: Icon, label, children }: { icon: typeof User; label: string
 
 export function PlanActivityPanel({ title, details, kind = 'activity', onEdit, action }: {
   title: string
-  /** v1.574.0: a small button at the right of the heading (New activity, on a meeting nobody has logged). */
+  /** v1.576.0: a small button at the right of the heading (New activity, on a meeting nobody has logged). */
   action?: React.ReactNode
   details: DemoActivityDetails
   /** Opens the activity's edit drawer on this page (v1.539.0); not offered for a meeting nobody has logged. */

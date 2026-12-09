@@ -117,7 +117,7 @@ const crmLink = z.object({
   closeDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
   ownerName: crmText,
 }).nullable()
-// v1.574.0: the deal typed on the form when no CRM Opportunity is picked; empty clears it.
+// v1.576.0: the deal typed on the form when no CRM Opportunity is picked; empty clears it.
 const dealName = z.string().trim().max(DEMO_CRM_TEXT_MAX).nullable()
 const customerPeople = z.array(person).max(DEMO_CUSTOMER_PEOPLE_MAX)
 const internalPeople = z.array(person).max(DEMO_INTERNAL_PEOPLE_MAX)

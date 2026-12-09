@@ -3,7 +3,7 @@ import type { DemoMeetingPrefill } from '../../../../shared/demoMeeting.js'
 
 // What Plan a Demo starts from for a meeting suggested on the Activities page:
 // its type, owner, the people on the invite and the suggested record. Used by
-// the suggested card's Plan Demo button and, since v1.574.0, by the Outlook
+// the suggested card's Plan Demo button and, since v1.576.0, by the Outlook
 // meeting picker on Plan a Demo itself. A private meeting's subject and
 // invitees stay behind.
 

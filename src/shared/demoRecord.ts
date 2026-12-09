@@ -118,9 +118,9 @@ export interface DemoSummary {
   crm: DemoCrmContext | null
   /** The CRM record picked on Plan a Demo for a demo with no activity, with its id. Owner only; null otherwise. */
   crmLink: DemoCrmLink | null
-  /** v1.574.0: the deal typed on Plan a Demo when no CRM Opportunity is linked; null when none was typed. */
+  /** v1.576.0: the deal typed on Plan a Demo when no CRM Opportunity is linked; null when none was typed. */
   dealName: string | null
-  /** v1.574.0: the presenter marked the demo "No deal yet" (an early prospect, a partner demo, a practice run). */
+  /** v1.576.0: the presenter marked the demo "No deal yet" (an early prospect, a partner demo, a practice run). */
   noDeal: boolean
   /** The activity the demo was planned from was deleted and no other is linked yet (v1.542.0); null otherwise. */
   deletedActivity: DemoDeletedActivity | null
@@ -445,7 +445,7 @@ export function demoPhase(scheduledStart: string | Date | null, meetingMinutes: 
 }
 
 /**
- * v1.574.0: the company and deal typed on Plan a Demo, for a demo with no CRM record of that kind: the company is
+ * v1.576.0: the company and deal typed on Plan a Demo, for a demo with no CRM record of that kind: the company is
  * the demo's title, shown only when a deal was typed or marked "No deal yet". Null where the CRM gives them.
  */
 export function typedDemoDeal(demo: Pick<DemoSummary, 'title' | 'crm' | 'dealName' | 'noDeal'>): { company: string | null; deal: string | null; noDeal: boolean } | null {

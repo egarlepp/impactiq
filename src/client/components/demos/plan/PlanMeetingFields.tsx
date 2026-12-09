@@ -17,7 +17,7 @@ import { HINT, THEME_TEXT } from './planUi.js'
 // and its time and length. Planned from an activity, the meeting is shown by
 // name (it is the activity's own). Otherwise the demo can go on one of the
 // presenter's own meetings of a demo type (PlanMeetingPicker) or ask for a
-// calendar block. v1.574.0: who the demo is for is the company in the deal
+// calendar block. v1.576.0: who the demo is for is the company in the deal
 // bar, so this card no longer asks for it.
 
 const LINK = 'font-medium text-[var(--color-primary-light,#2563eb)] hover:underline dark:text-[var(--color-primary-dark,#3b82f6)]'

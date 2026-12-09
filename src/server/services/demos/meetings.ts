@@ -114,7 +114,7 @@ export async function demoStateOnMeetings(userId: string, eventIds: readonly str
 }
 
 /**
- * v1.574.0: the caller's own activities logged from these meetings (or written back as them), with their type and
+ * v1.576.0: the caller's own activities logged from these meetings (or written back as them), with their type and
  * any demo already planned from them, by meeting id. Archived activities are left out.
  */
 export async function activitiesOnMeetings(userId: string, eventIds: readonly string[]): Promise<Map<string, DemoMeetingActivity>> {

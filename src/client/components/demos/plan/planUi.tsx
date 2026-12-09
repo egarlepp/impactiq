@@ -36,7 +36,7 @@ export interface PlanOpenState {
 }
 
 /**
- * Which phases and cards are open. v1.574.0: nothing is remembered between
+ * Which phases and cards are open. v1.576.0: nothing is remembered between
  * visits; the form opens step 1 on a new plan and the first unfinished step
  * on a saved demo (`only`), and the person opens the rest.
  */

@@ -8,7 +8,7 @@ import { Spinner } from '../../ui/spinner.js'
 import { localDay } from '../demoUi.js'
 import { THEME_SOFT, THEME_TEXT } from './planUi.js'
 
-// v1.574.0: the Outlook meeting on Plan a Demo. Every meeting in the next two
+// v1.576.0: the Outlook meeting on Plan a Demo. Every meeting in the next two
 // weeks is listed with its activity type (the logged activity's type, or the
 // type the Activities page suggests for it), but only a meeting of a demo
 // type can be picked; the rest are grayed out with the reason as a tooltip.

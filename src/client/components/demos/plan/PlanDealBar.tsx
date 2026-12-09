@@ -14,7 +14,7 @@ import { DEMO_TITLE_MAX } from '../../../../shared/demoRecord.js'
 // Opportunity (or Deal) its Sales Stage and Forecast Category as the active
 // CRM last gave them. From the linked activity these are the nightly refresh;
 // from a record picked on the form, what the search returned at the time.
-// v1.574.0: the company and the deal are required. An icon toggle switches
+// v1.576.0: the company and the deal are required. An icon toggle switches
 // between picking them from the CRM and typing their names; a typed deal can
 // also be "No deal yet". Typed names show no Stage, Forecast, Amount or Close.
 
@@ -50,7 +50,7 @@ function PickSlot({ label, icon, tab, picker, children, required, missing }: {
   icon: ReactNode
   tab: SearchTab
   picker: PlanDealPicker
-  /** v1.574.0: the slot must be filled; outlined in red while `missing`. */
+  /** v1.576.0: the slot must be filled; outlined in red while `missing`. */
   required?: boolean
   missing?: boolean
   /** What the slot shows once something is picked; the button becomes a small change icon beside it. */
@@ -93,7 +93,7 @@ function PickSlot({ label, icon, tab, picker, children, required, missing }: {
   )
 }
 
-/** v1.574.0: the names typed in the bar when they are not picked from the CRM, and "No deal yet". */
+/** v1.576.0: the names typed in the bar when they are not picked from the CRM, and "No deal yet". */
 export interface PlanDealTyped {
   company: string
   deal: string
@@ -134,7 +134,7 @@ export function PlanDealBar({ deal, leading, picker, emptyText, typed, mode = 'c
   picker?: PlanDealPicker | null
   /** Why nothing can be picked here (an activity with no record): the tooltip on the empty slots. */
   emptyText?: string
-  /** v1.574.0: typing the names. Without it the bar only shows what the CRM gave. */
+  /** v1.576.0: typing the names. Without it the bar only shows what the CRM gave. */
   typed?: PlanDealTyped
   /** With a picker: whether the names are picked from the CRM or typed. */
   mode?: PlanDealMode

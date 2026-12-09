@@ -2173,7 +2173,7 @@ export const demos = pgTable('demos', {
   outlookBlock: boolean('outlook_block').notNull().default(false),
   // Who the demo is for (the customer or prospect), or any name the presenter gives it.
   title: text('title').notNull(),
-  // v1.574.0: the deal typed on Plan a Demo when no CRM record is picked, or "No deal yet".
+  // v1.576.0: the deal typed on Plan a Demo when no CRM record is picked, or "No deal yet".
   dealName: text('deal_name'),
   noDeal: boolean('no_deal').notNull().default(false),
   status: text('status').$type<'planned' | 'in_progress' | 'completed' | 'abandoned'>().default('planned').notNull(),

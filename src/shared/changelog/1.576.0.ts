@@ -1,7 +1,7 @@
 import type { ChangelogEntry } from '../changelog.js'
 
 const entry: ChangelogEntry = {
-  version: '1.574.0',
+  version: '1.576.0',
   date: '2026-12-09',
   highlights: [
     { category: 'improvement', text: 'Plan a Demo: a new plan opens step 1 only, and a saved demo opens its first unfinished step' },

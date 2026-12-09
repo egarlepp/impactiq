@@ -26,11 +26,11 @@ export interface DemoMeetingChoice {
   minutes: number
   /** One of the caller's demos already on this meeting, if any. */
   demoId: string | null
-  /** v1.574.0: the caller's own activity logged from this meeting, if any, with its type. */
+  /** v1.576.0: the caller's own activity logged from this meeting, if any, with its type. */
   activity: DemoMeetingActivity | null
 }
 
-/** The activity logged from a meeting, as the meeting list shows it (v1.574.0). */
+/** The activity logged from a meeting, as the meeting list shows it (v1.576.0). */
 export interface DemoMeetingActivity {
   id: string
   typeName: string | null

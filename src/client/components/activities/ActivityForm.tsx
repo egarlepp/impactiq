@@ -105,12 +105,12 @@ export interface CalendarEventPrefill {
   // confidential). Snapshotted into activities.isPrivateMeeting on save —
   // see CLAUDE.md §7 Private Meetings.
   isPrivate?: boolean
-  // v1.574.0: the CRM record to start linked to (Plan a Demo's deal bar).
+  // v1.576.0: the CRM record to start linked to (Plan a Demo's deal bar).
   crm?: SfSelection | null
 }
 
 /**
- * v1.574.0: a new activity filled in on Plan a Demo and saved only together
+ * v1.576.0: a new activity filled in on Plan a Demo and saved only together
  * with the demo. `run` saves it as it was when its Save was clicked and
  * answers the new activity's id, or the error key.
  */
@@ -145,7 +145,7 @@ interface ActivityFormProps {
   // v1.460.0: tab to show when the drawer opens on an existing activity
   // (the card's Transcripts icon passes 'transcripts'). Default: Edit.
   initialTab?: 'edit' | 'transcripts'
-  // v1.574.0 (Plan a Demo): a new activity's Save hands it over instead of
+  // v1.576.0 (Plan a Demo): a new activity's Save hands it over instead of
   // saving it, and `hidden` closes the drawer while keeping what was typed.
   deferSave?: (draft: DeferredActivity) => void
   hidden?: boolean
@@ -1043,7 +1043,7 @@ export function ActivityForm({
       setError(t('activity.form.subtype_required_error', 'Select a Subtype.'))
       return null
     }
-    // v1.574.0: on Plan a Demo a new activity is saved together with the demo,
+    // v1.576.0: on Plan a Demo a new activity is saved together with the demo,
     // so the Save here only hands it over (as it is now) and closes the drawer.
     if (deferSave && !editActivity && !opts.now) {
       deferSave({

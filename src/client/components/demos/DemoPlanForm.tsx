@@ -51,7 +51,7 @@ import { PlanGoal, PlanNotes, PlanProducts } from './plan/PlanFields.js'
 import { PlanMeetingFields } from './plan/PlanMeetingFields.js'
 
 // Plan a Demo, and the same form to change a planned demo (v1.531.0, option
-// D2). A deal bar on top (v1.574.0: its company and deal are required, picked
+// D2). A deal bar on top (v1.576.0: its company and deal are required, picked
 // from the CRM or typed), then the steps grouped in phases; under them
 // three columns: the activity the demo is planned from, the phases with their
 // step cards (all collapsed until opened), and what the discovery answers mean
@@ -139,19 +139,19 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   const initialDetails = activityProp?.details ?? null
   const [editingActivity, setEditingActivity] = useState(false)
   // The activity the plan was opened from (or a deleted one's replacement): its meeting can't be changed here.
-  // v1.574.0: without one, picking a meeting already logged as a demo activity links that activity instead.
+  // v1.576.0: without one, picking a meeting already logged as a demo activity links that activity instead.
   const [lockedActivity, setLockedActivity] = useState(!!activityProp || !!demo?.activityId)
   // v1.542.0: the activity this demo was planned from was deleted; the owner can link another here.
   const [deletedActivity, setDeletedActivity] = useState(demo?.deletedActivity ?? null)
   const fromActivity = !!activity || !!demo?.activityId
   // The meeting the plan is on when nobody has logged it: what its card on the Activities page shows. Set when the
-  // plan was opened from a suggested meeting, and (v1.574.0) when a meeting is picked in the Meeting step.
+  // plan was opened from a suggested meeting, and (v1.576.0) when a meeting is picked in the Meeting step.
   const [meetingPrefill, setMeetingPrefill] = useState<DemoMeetingPrefill | null>(isNew && !activityProp ? fromMeeting ?? null : null)
   const meetingContext = !activity ? meetingPrefill?.context ?? null : null
   const [options, setOptions] = useState<DemoPlanningOptions | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const meetingCrm = meetingContext?.crm ?? null
-  // v1.574.0: the company typed in the deal bar (the demo's title), and the typed deal or "No deal yet".
+  // v1.576.0: the company typed in the deal bar (the demo's title), and the typed deal or "No deal yet".
   const [title, setTitle] = useState(demo?.title ?? '')
   const [dealName, setDealName] = useState(demo?.dealName ?? '')
   const [noDeal, setNoDeal] = useState(demo?.noDeal ?? false)
@@ -198,10 +198,10 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   const [meetingId, setMeetingId] = useState<string | null>(demo?.meeting?.id ?? fromMeeting?.id ?? null)
   const [block, setBlock] = useState(!!demo?.meeting?.block)
   const [savedWith, setSavedWith] = useState<{ id: string; calendar: DemoCalendarResult } | null>(null)
-  // v1.574.0: each meeting's suggested type (the Activities page's), for the meetings nobody has logged.
+  // v1.576.0: each meeting's suggested type (the Activities page's), for the meetings nobody has logged.
   const [suggestions, setSuggestions] = useState<Map<string, Suggestion> | null>(null)
   const [suggestionsLoading, setSuggestionsLoading] = useState(false)
-  // v1.574.0: a new demo activity filled in from the plan, saved only together with the demo.
+  // v1.576.0: a new demo activity filled in from the plan, saved only together with the demo.
   const [teamTypes, setTeamTypes] = useState<ActivityType[] | null>(null)
   const [newActivity, setNewActivity] = useState<{ prefill: CalendarEventPrefill; hidden: boolean } | null>(null)
   const [draft, setDraft] = useState<DeferredActivity | null>(null)
@@ -227,7 +227,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
     return () => { cancelled = true }
   }, [lockedActivity])
 
-  // v1.574.0: the type the Activities page suggests for each meeting nobody has logged (keyword rules, then the AI
+  // v1.576.0: the type the Activities page suggests for each meeting nobody has logged (keyword rules, then the AI
   // classifier, answers cached per meeting), so the meeting list can show it and offer only demo types.
   useEffect(() => {
     if (lockedActivity || !calendar.connected) return
@@ -306,7 +306,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
     })
   }, [meetingDetails, options, meetingPrefill])
 
-  // v1.574.0: a new plan opens step 1 only; a saved demo opens its first unfinished step. Nothing else is remembered.
+  // v1.576.0: a new plan opens step 1 only; a saved demo opens its first unfinished step. Nothing else is remembered.
   useEffect(() => {
     if (!options || openedOnce.current || !statesRef.current) return
     openedOnce.current = true
@@ -372,7 +372,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   const subtypeKept = !!demo?.subtypeName && subtypeId === demo.subtypeId && !subtype
   const subtypeLocked = demo ? demo.subtypeFromActivity : !!activity?.subtypeId && !!subtype
 
-  // v1.574.0: each meeting's type for the meeting list: the logged activity's, else the one the Activities page suggests.
+  // v1.576.0: each meeting's type for the meeting list: the logged activity's, else the one the Activities page suggests.
   const meetingTypes = useMemo(() => {
     const map = new Map<string, PlanMeetingType>()
     for (const m of meetings ?? []) {
@@ -450,7 +450,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
     setTemplateSkipped(c.skippedProducts)
   }
 
-  // v1.574.0: only a meeting of a demo type can be picked (the list grays the rest out). One logged as an activity
+  // v1.576.0: only a meeting of a demo type can be picked (the list grays the rest out). One logged as an activity
   // links that activity, as if Plan Demo had been clicked on it; one nobody has logged fills the left card from what
   // the Activities page suggests for it, and its record when none was picked by hand.
   async function pickMeeting(id: string) {
@@ -571,7 +571,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
     setNewActivity(null)
   }
 
-  // v1.574.0: the company and the deal. From a linked activity (or the new one waiting to be saved) they come from its
+  // v1.576.0: the company and the deal. From a linked activity (or the new one waiting to be saved) they come from its
   // record; otherwise from the record picked in the bar, or typed there. Typed names have no Stage or Forecast.
   const hasCrm = crmConfigured
   const activityMode = fromActivity || !!draft
@@ -665,7 +665,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
     if (missing.length > 0) return
     setSaving(true)
     setFormError(null)
-    // v1.574.0: a new activity filled in from the plan is saved first, then the demo is planned from it; if the demo
+    // v1.576.0: a new activity filled in from the plan is saved first, then the demo is planned from it; if the demo
     // can't be saved, the new activity is removed again, so a cancelled or failed plan never leaves one behind.
     let createdId: string | null = null
     if (draft) {
@@ -802,7 +802,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
     }
   }
 
-  // v1.574.0: a new demo activity for this plan, filled in in the activity drawer and saved with the demo.
+  // v1.576.0: a new demo activity for this plan, filled in in the activity drawer and saved with the demo.
   // Icon only on the meeting card, where the heading column is narrow; labelled on the blank card.
   const newActivityButton = (compact: boolean): React.ReactNode => (!lockedActivity && !activity && !draft
     ? (
