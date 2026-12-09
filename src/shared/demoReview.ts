@@ -1,6 +1,6 @@
 import type { ReviewChoiceCategory, ReviewChoiceKind } from './demoReviewChoices.js'
 
-// What came of a demo (the Review tab of the Demos page, v1.495.0; reworked v1.581.0).
+// What came of a demo (the Review tab of the Demos page, v1.495.0; reworked v1.582.0).
 // - Disposition is the fact: the demo was Completed, a No-Show or Cancelled. Required to review.
 // - Technical Assessment (product-to-requirement fit) and Technical Sentiment (the buyer's
 //   reaction) are picked from Playbooks → After The Demo → What Came of It. Both are required
@@ -66,7 +66,7 @@ export function cleanReviewPick(v: unknown): DemoReviewPick | null {
 /** The text to show for a pick: its label, else the base item's locale string. */
 export function reviewPickText(
   pick: Pick<DemoReviewPick, 'key' | 'label'>,
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: (key: string) => string,
 ): string {
   if (pick.label) return pick.label
   return pick.key ? t(`demos.review_choice.${pick.key}`) : ''
@@ -79,7 +79,7 @@ export function reviewPickText(
  */
 export function demoReviewLine(
   demo: { disposition: DemoDisposition | null; assessment: DemoReviewPick | null; sentiment: DemoReviewPick | null },
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: (key: string) => string,
 ): string {
   if (!demo.disposition) return ''
   const parts = [t(`demos.review.disposition.${demo.disposition}`)]
@@ -102,7 +102,7 @@ export interface DemoFollowUp {
   done: boolean
   /** A day (yyyy-MM-dd), or null when no date was set. */
   due: string | null
-  /** The Follow-Ups item it was picked from, with its icon (v1.581.0); null for one written in. */
+  /** The Follow-Ups item it was picked from, with its icon (v1.582.0); null for one written in. */
   choiceId: string | null
   icon: string | null
   iconColor: string | null

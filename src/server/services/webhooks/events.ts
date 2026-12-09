@@ -287,7 +287,7 @@ export async function demoEventData(demoId: string): Promise<{ teamId: string; u
         products: demoProductRows,
         runStartedAt: d.runStartedAt?.toISOString() ?? null,
         runEndedAt: d.runEndedAt?.toISOString() ?? null,
-        // The review's disposition and what its picks count as (v1.581.0), never their wording.
+        // The review's disposition and what its picks count as (v1.582.0), never their wording.
         disposition: d.disposition,
         assessment: cleanReviewPick(d.reviewAssessment)?.category ?? null,
         sentiment: cleanReviewPick(d.reviewSentiment)?.category ?? null,

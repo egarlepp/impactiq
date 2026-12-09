@@ -51,7 +51,7 @@ export function DemoRunSummary({ demo, onSaved }: { demo: DemoDetail; onSaved: (
   const names = (list: { title: string }[]) => (list.length === 0 ? t('demos.run.summary_none') : list.map((s) => s.title).join(' · '))
   const mentioned = demo.competitors.filter((c) => run.state.competitorIds.includes(c.id))
   const noted = demo.plan.steps.filter((s) => run.state.stepNotes[s.id]?.trim())
-  const canReset = demo.isOwner && !demo.outcome && demo.status !== 'completed' && demo.status !== 'abandoned'
+  const canReset = demo.isOwner && !demo.disposition && demo.status !== 'completed' && demo.status !== 'abandoned'
   const facts = [
     { icon: Play, label: t('demos.run.summary_started'), value: formatDemoTime(run.startedAt, i18n.language) },
     { icon: Timer, label: t('demos.run.summary_time'), value: `${formatRunClock(runElapsedSeconds(run))} / ${t('demos.minutes', { count: sum.plannedMinutes })}` },

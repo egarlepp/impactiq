@@ -1,4 +1,4 @@
--- v1.581.0: a demo's review is a Disposition (completed | no_show | cancelled) plus Technical
+-- v1.582.0: a demo's review is a Disposition (completed | no_show | cancelled) plus Technical
 -- Assessment, Technical Sentiment and Next Step picks from Playbooks → After The Demo, each kept
 -- as a snapshot of the item. The old outcome and free-text next step go; nothing is converted
 -- (ImpactIQ is not deployed anywhere yet).

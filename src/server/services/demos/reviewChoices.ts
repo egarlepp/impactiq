@@ -9,7 +9,7 @@ import {
 } from '../../../shared/demoReviewChoices.js'
 import type { DemoReviewPick } from '../../../shared/demoReview.js'
 
-// The After The Demo lists as a demo's Review tab reads them (v1.581.0). Playbooks keeps the
+// The After The Demo lists as a demo's Review tab reads them (v1.582.0). Playbooks keeps the
 // lists (routes/playbooks/demoReviewChoices.ts); a review picks from the items that are
 // approved, or the caller's own, and that are for every product or for one of the demo's.
 // A pick is kept on the demo as a snapshot (DemoReviewPick). Something the owner writes in

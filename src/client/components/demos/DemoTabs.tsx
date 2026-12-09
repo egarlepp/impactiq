@@ -3,6 +3,7 @@ import { UseCaseGroupHead } from './UseCaseGroupHead.js'
 import { ScriptLeftOut, ScriptPlanPills } from './DemoScriptMarks.js'
 import { useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { demoReviewLine, reviewPickText } from '../../../shared/demoReview.js'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle, Building2, CalendarCheck, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, Circle, ClipboardCheck, Clock, ClosedCaption, ExternalLink, Flag, FlaskConical, Flame, History, ListChecks, Lock,
@@ -189,8 +190,8 @@ export function DemoLifecycleTab({ demo, onTab }: { demo: DemoDetail; onTab: (ta
       ), <Button size="sm" variant="outline" onClick={() => onTab('runsheet')}><ListChecks className="h-3.5 w-3.5" />{t('demos.overview.open_run_sheet')}</Button>)}
       {column('review', ClipboardCheck, t('demos.lifecycle.after'), t('demos.lifecycle.after_hint'), (
         <>
-          <Check done={demo.outcome !== null}>{demo.outcome ? t('demos.lifecycle.outcome', { outcome: t(`demos.review.outcome.${demo.outcome}`) }) : t('demos.lifecycle.outcome_none')}</Check>
-          <Check done={demo.nextStep.trim() !== ''}>{demo.nextStep.trim() ? t('demos.lifecycle.next_step', { step: demo.nextStep }) : t('demos.lifecycle.next_step_none')}</Check>
+          <Check done={demo.disposition !== null}>{demo.disposition ? t('demos.lifecycle.outcome', { outcome: demoReviewLine(demo, t) }) : t('demos.lifecycle.outcome_none')}</Check>
+          <Check done={demo.nextStep !== null}>{demo.nextStep ? t('demos.lifecycle.next_step', { step: reviewPickText(demo.nextStep, t) }) : t('demos.lifecycle.next_step_none')}</Check>
           <Check done={progress.total > 0 && progress.done === progress.total}>{t('demos.lifecycle.follow_ups', progress)}</Check>
         </>
       ), <Button size="sm" variant="outline" onClick={() => onTab('review')}><ClipboardCheck className="h-3.5 w-3.5" />{t('demos.lifecycle.open_review')}</Button>)}

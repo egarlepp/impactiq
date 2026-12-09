@@ -84,7 +84,7 @@ X-ImpactIQ-Signature: sha256=<hex>
 - A `demo.*` event's `demo` holds `id`, `title`, `isPrivateMeeting`, `status`, `scheduledStart`, `meetingMinutes`,
   `subtype`, `template`, `products` (id, name), `runStartedAt`, `runEndedAt`, `disposition` (`completed`, `no_show`, `cancelled` or null), `assessment` and
   `sentiment` (what the review's picks count as: `fit`, `partial`, `gap`, `not_fit`; `positive`, `neutral`, `negative`,
-  `blocked`; null when not picked or when the pick counts as nothing, v1.581.0), `reviewedAt`, `activityId` and `url`. `crm` (whatType, whatId, whatName, accountId, accountName) comes from the activity the demo was planned from
+  `blocked`; null when not picked or when the pick counts as nothing, v1.582.0), `reviewedAt`, `activityId` and `url`. `crm` (whatType, whatId, whatName, accountId, accountName) comes from the activity the demo was planned from
   and is `null` until that activity is submitted. **Never sent:** the demo's notes, the review's summary, the wording of its picks,
   next step and follow-ups, the people on the call, the prep brief, step notes and any score. The title is `null` when the demo's
   meeting is private. Demo events are raised only while Demos is on.

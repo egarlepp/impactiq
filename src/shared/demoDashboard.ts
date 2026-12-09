@@ -20,7 +20,7 @@ export interface DemoDashboardRow {
   runPausedSeconds: number
   /** After an automatic end, the seconds counted as presented (v1.565.0); null otherwise. */
   runPresentedSeconds?: number | null
-  /** The review (v1.581.0): the disposition, and what the Assessment and Sentiment picks count as. */
+  /** The review (v1.582.0): the disposition, and what the Assessment and Sentiment picks count as. */
   disposition: string | null
   assessmentCategory: string | null
   sentimentCategory: string | null

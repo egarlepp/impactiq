@@ -2226,7 +2226,7 @@ export const demos = pgTable('demos', {
   customOutcomes: jsonb('custom_outcomes').$type<{ id: string; label: string }[]>().notNull().default([]),
   notes: text('notes').notNull().default(''),
   // What came of the demo, written by its owner after the meeting (v1.495.0, src/shared/demoReview.ts).
-  // v1.581.0: what came of the demo. disposition = completed | no_show | cancelled; the three picks are
+  // v1.582.0: what came of the demo. disposition = completed | no_show | cancelled; the three picks are
   // snapshots of After The Demo items (src/shared/demoReview.ts DemoReviewPick), null when not picked.
   disposition: text('disposition').$type<'completed' | 'no_show' | 'cancelled'>(),
   reviewAssessment: jsonb('review_assessment'),

@@ -125,7 +125,7 @@ export interface DemoReviewFixture {
 }
 
 /**
- * What came of the reviewed sample demos (v1.495.0; v1.581.0 disposition and picks), used in
+ * What came of the reviewed sample demos (v1.495.0; v1.582.0 disposition and picks), used in
  * turn. Each person's newest past demo is left without one, so it shows as Needs review.
  */
 export const DEMO_REVIEW_FIXTURES: DemoReviewFixture[] = [

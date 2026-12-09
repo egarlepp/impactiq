@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CalendarRange, EyeOff, Flag, Info, Layers, Package, Star, Users, Presentation, ClipboardList, ThumbsUp, Timer, LayoutTemplate } from 'lucide-react'
+import { CalendarRange, EyeOff, Flag, Gauge, HeartHandshake, Info, Layers, Package, Star, Users, Presentation, ClipboardList, ThumbsUp, Timer, LayoutTemplate } from 'lucide-react'
 import { KpiCard, KpiGrid, DashCard, DASH_TABLE_WRAP, DASH_THEAD, SortTh, useSort } from './dashboardUi.js'
 import { api, localizeError } from '../../lib/api.js'
 import { buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { Spinner } from '../ui/spinner.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
-import type { DemoDashboard, DemoDashboardOutcome } from '../../../shared/demoDashboard.js'
+import type { DemoDashboard, DemoDashboardAssessment, DemoDashboardDisposition, DemoDashboardSentiment } from '../../../shared/demoDashboard.js'
 
 interface Props { teamId: string; weeksBack: number; productIds?: string[]; memberIds?: string[] }
 
 // The Demos dashboard (docs/demos.md, phase 7, v1.525.0): the team's demos in
-// the date range, by outcome, week, product and Subtype. The per-person table
+// the date range, by disposition, Technical Assessment and Sentiment (v1.582.0,
+// by what each pick counts as), week, product and Subtype. The per-person table
 // and the leaders' overall scores come back only for the teams the viewer
 // leads, and never with the score on a demo of their own. It reads the demos
 // already saved: no AI request.
@@ -21,13 +22,42 @@ const NAME = 'px-3 py-2 text-gray-800 dark:text-gray-100'
 const NUM = 'px-3 py-2 text-right tabular-nums text-gray-600 dark:text-gray-300'
 const TRACK = 'h-2 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800'
 
-const OUTCOME_BAR: Record<DemoDashboardOutcome, string> = {
-  landed_well: 'bg-emerald-500 dark:bg-emerald-400',
-  mixed: 'bg-amber-500 dark:bg-amber-400',
-  did_not_land: 'bg-rose-500 dark:bg-rose-400',
-  no_show: 'bg-gray-500 dark:bg-gray-400',
-  rescheduled: 'bg-sky-500 dark:bg-sky-400',
+const DISPOSITION_BAR: Record<DemoDashboardDisposition, string> = {
+  completed: 'bg-emerald-500 dark:bg-emerald-400',
+  no_show: 'bg-rose-500 dark:bg-rose-400',
+  cancelled: 'bg-gray-500 dark:bg-gray-400',
   none: 'bg-gray-300 dark:bg-gray-600',
+}
+const ASSESSMENT_BAR: Record<DemoDashboardAssessment, string> = {
+  fit: 'bg-emerald-500 dark:bg-emerald-400',
+  partial: 'bg-amber-500 dark:bg-amber-400',
+  gap: 'bg-orange-500 dark:bg-orange-400',
+  not_fit: 'bg-rose-500 dark:bg-rose-400',
+  other: 'bg-gray-300 dark:bg-gray-600',
+}
+const SENTIMENT_BAR: Record<DemoDashboardSentiment, string> = {
+  positive: 'bg-emerald-500 dark:bg-emerald-400',
+  neutral: 'bg-sky-500 dark:bg-sky-400',
+  negative: 'bg-amber-500 dark:bg-amber-400',
+  blocked: 'bg-rose-500 dark:bg-rose-400',
+  other: 'bg-gray-300 dark:bg-gray-600',
+}
+
+/** One bar per key, as a share of `whole`. */
+function BarList<K extends string>({ rows, whole, bar, label }: { rows: { key: K; count: number }[]; whole: number; bar: Record<K, string>; label: (key: K) => string }) {
+  const { t } = useTranslation()
+  if (whole === 0) return <p className="text-sm text-gray-400 dark:text-gray-500">{t('leader.demos_dashboard.none_completed')}</p>
+  return (
+    <ul className="space-y-2">
+      {rows.map((o) => (
+        <li key={o.key} className="flex items-center gap-2 text-sm">
+          <span className="w-32 shrink-0 truncate text-gray-700 dark:text-gray-200">{label(o.key)}</span>
+          <div className={TRACK}><div className={`h-full rounded-full ${bar[o.key]}`} style={{ width: `${pct(o.count, whole)}%` }} /></div>
+          <span className="w-16 shrink-0 text-right text-xs tabular-nums text-gray-600 dark:text-gray-300">{o.count} · {pct(o.count, whole)}%</span>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 const pct = (part: number, whole: number): number => (whole === 0 ? 0 : Math.round((part / whole) * 100))
@@ -56,7 +86,7 @@ export function DemosDashboard({ teamId, weeksBack, productIds = [], memberIds =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teamId, weeksBack, productKey, memberKey])
 
-  const productSort = useSort(data?.products ?? [], { name: (p) => p.name, demos: (p) => p.demos, held: (p) => p.held, landed: (p) => p.landedWell })
+  const productSort = useSort(data?.products ?? [], { name: (p) => p.name, demos: (p) => p.demos, held: (p) => p.held, landed: (p) => p.strongFit })
   const subtypeSort = useSort(data?.subtypes ?? [], { name: (x) => x.name, demos: (x) => x.demos, held: (x) => x.held })
   const peopleSort = useSort(data?.people ?? [], {
     name: (p) => p.name,
@@ -64,7 +94,7 @@ export function DemosDashboard({ teamId, weeksBack, productIds = [], memberIds =
     held: (p) => p.held,
     reviewed: (p) => p.reviewed,
     needsReview: (p) => p.needsReview,
-    landed: (p) => p.landedWell,
+    landed: (p) => p.strongFit,
     presented: (p) => p.presentedMinutes,
     score: (p) => p.avgLeaderScore,
   })
@@ -77,7 +107,8 @@ export function DemosDashboard({ teamId, weeksBack, productIds = [], memberIds =
   }
 
   const { totals } = data
-  const landed = data.outcomes.find((o) => o.key === 'landed_well')?.count ?? 0
+  const landed = data.assessments.find((o) => o.key === 'fit')?.count ?? 0
+  const completed = data.dispositions.find((o) => o.key === 'completed')?.count ?? 0
   const duration = (minutes: number): string => (minutes < 60
     ? t('leader.demos_dashboard.minutes', { minutes })
     : t('leader.demos_dashboard.hours_minutes', { hours: Math.floor(minutes / 60), minutes: minutes % 60 }))
@@ -91,7 +122,7 @@ export function DemosDashboard({ teamId, weeksBack, productIds = [], memberIds =
       <KpiGrid>
         <KpiCard label={t('leader.demos_dashboard.kpi_demos')} value={totals.demos} sub={t('leader.demos_dashboard.kpi_demos_hint', { held: totals.held })} Icon={Presentation} color="indigo" />
         <KpiCard label={t('leader.demos_dashboard.kpi_needs_review')} value={totals.needsReview} sub={t('leader.demos_dashboard.kpi_needs_review_hint', { upcoming: totals.upcoming })} Icon={ClipboardList} color="amber" />
-        <KpiCard label={t('leader.demos_dashboard.kpi_landed')} value={totals.reviewed === 0 ? '—' : `${pct(landed, totals.reviewed)}%`} sub={t('leader.demos_dashboard.kpi_landed_hint', { landed, reviewed: totals.reviewed })} Icon={ThumbsUp} color="emerald" />
+        <KpiCard label={t('leader.demos_dashboard.kpi_landed')} value={completed === 0 ? '—' : `${pct(landed, completed)}%`} sub={t('leader.demos_dashboard.kpi_landed_hint', { landed, reviewed: completed })} Icon={ThumbsUp} color="emerald" />
         <KpiCard
           label={t('leader.demos_dashboard.kpi_presented')}
           value={totals.avgPresentedMinutes === null ? '—' : duration(totals.avgPresentedMinutes)}
@@ -103,16 +134,16 @@ export function DemosDashboard({ teamId, weeksBack, productIds = [], memberIds =
       </KpiGrid>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <DashCard title={t('leader.demos_dashboard.outcomes_title')} icon={Flag}>
-          <ul className="space-y-2">
-            {data.outcomes.map((o) => (
-              <li key={o.key} className="flex items-center gap-2 text-sm">
-                <span className="w-32 shrink-0 truncate text-gray-700 dark:text-gray-200">{o.key === 'none' ? t('leader.demos_dashboard.outcome_none') : t(`demos.review.outcome.${o.key}`)}</span>
-                <div className={TRACK}><div className={`h-full rounded-full ${OUTCOME_BAR[o.key]}`} style={{ width: `${pct(o.count, totals.demos)}%` }} /></div>
-                <span className="w-16 shrink-0 text-right text-xs tabular-nums text-gray-600 dark:text-gray-300">{o.count} · {pct(o.count, totals.demos)}%</span>
-              </li>
-            ))}
-          </ul>
+        <DashCard title={t('leader.demos_dashboard.dispositions_title')} icon={Flag}>
+          <BarList rows={data.dispositions} whole={totals.demos} bar={DISPOSITION_BAR} label={(k) => (k === 'none' ? t('leader.demos_dashboard.outcome_none') : t(`demos.review.disposition.${k}`))} />
+        </DashCard>
+
+        <DashCard title={t('leader.demos_dashboard.assessments_title')} icon={Gauge}>
+          <BarList rows={data.assessments} whole={completed} bar={ASSESSMENT_BAR} label={(k) => (k === 'other' ? t('leader.demos_dashboard.category_other') : t(`demos.review_category.${k}`))} />
+        </DashCard>
+
+        <DashCard title={t('leader.demos_dashboard.sentiments_title')} icon={HeartHandshake}>
+          <BarList rows={data.sentiments} whole={completed} bar={SENTIMENT_BAR} label={(k) => (k === 'other' ? t('leader.demos_dashboard.category_other') : t(`demos.review_category.${k}`))} />
         </DashCard>
 
         <DashCard title={t('leader.demos_dashboard.weeks_title')} icon={CalendarRange}>
@@ -149,7 +180,7 @@ export function DemosDashboard({ teamId, weeksBack, productIds = [], memberIds =
                     <td className={NAME}>{p.name}</td>
                     <td className={NUM}>{p.demos}</td>
                     <td className={NUM}>{p.held}</td>
-                    <td className={NUM}>{p.landedWell}</td>
+                    <td className={NUM}>{p.strongFit}</td>
                   </tr>
                 ))}
               </tbody>
@@ -210,7 +241,7 @@ export function DemosDashboard({ teamId, weeksBack, productIds = [], memberIds =
                   <td className={NUM}>{p.held}</td>
                   <td className={NUM}>{p.reviewed}</td>
                   <td className={`px-3 py-2 text-right tabular-nums ${p.needsReview > 0 ? 'font-medium text-amber-700 dark:text-amber-300' : 'text-gray-600 dark:text-gray-300'}`}>{p.needsReview}</td>
-                  <td className={NUM}>{p.landedWell}</td>
+                  <td className={NUM}>{p.strongFit}</td>
                   <td className={NUM}>{p.presentedMinutes === 0 ? '—' : duration(p.presentedMinutes)}</td>
                   <td className={NUM} title={t('leader.demos_dashboard.score_hint', { count: p.scored })}>
                     {p.avgLeaderScore === null ? '—' : (

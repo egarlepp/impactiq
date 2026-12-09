@@ -98,7 +98,7 @@ export interface DemoWrapupResult {
 // transcript (the calls linked to the activity, a file or pasted text) and
 // clicks once: one AI call fills the ticked fields as a draft they then edit.
 // The time presented and the step notes come from the run, and the outcome
-// line from the review (v1.581.0), never from the AI.
+// line from the review (v1.582.0), never from the AI.
 
 export const DEMO_WRAPUP_FILL_PARTS = ['summary', 'nextStep', 'followUps', 'competitors'] as const
 export type DemoWrapupFillPart = (typeof DEMO_WRAPUP_FILL_PARTS)[number]

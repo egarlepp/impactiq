@@ -110,7 +110,7 @@ export interface DemoReviewChoice extends WithApproval {
 /** The text to show: the stored label, else the base item's locale string. */
 export function reviewChoiceText(
   item: Pick<DemoReviewChoice, 'key' | 'label'>,
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: (key: string) => string,
 ): string {
   if (item.label) return item.label
   return item.key ? t(`demos.review_choice.${item.key}`) : ''

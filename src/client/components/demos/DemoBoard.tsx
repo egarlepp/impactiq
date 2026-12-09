@@ -7,7 +7,7 @@ import { cn } from '../../lib/utils.js'
 import { DEMO_BOARD_COLUMNS, groupDemosForBoard, type DemoBoardColumn } from '../../../shared/demoBoard.js'
 import { typedDemoDeal, type DemoSummary } from '../../../shared/demoRecord.js'
 import { followUpProgress } from '../../../shared/demoReview.js'
-import { DemoStatusPill, DemoAutoEndedMark, DemoTemplateMark, MUTED_PILL, OK_PILL, ProductPill, formatDemoTime } from './demoUi.js'
+import { DemoReviewedPill, DemoStatusPill, DemoAutoEndedMark, ReviewPickLabel, DemoTemplateMark, MUTED_PILL, OK_PILL, ProductPill, formatDemoTime } from './demoUi.js'
 
 // The leaders' board: the team's demos in four columns (Planning, Ready, Needs
 // review, Reviewed), each with a top border in its own color. A card opens a drawer with the demo at a glance.
@@ -69,12 +69,12 @@ function Drawer({ demo, href, onClose }: { demo: DemoSummary; href: string; onCl
             </div>
           )}
           {outcomes.length > 0 && <div><p className={LABEL}>{t('demos.form.field_outcomes')}</p><p className="mt-1 break-words text-sm text-gray-800 dark:text-gray-200">{outcomes.join('; ')}</p></div>}
-          {(demo.outcome || demo.outcomeSummary || demo.nextStep || demo.followUps.length > 0) && (
+          {(demo.disposition || demo.outcomeSummary || demo.nextStep || demo.followUps.length > 0) && (
             <div className="border-t border-gray-200 pt-3 dark:border-gray-700">
               <p className={LABEL}>{t('demos.review.title')}</p>
-              {demo.outcome && <p className="mt-1"><span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t(`demos.review.outcome.${demo.outcome}`)}</span></p>}
+              {demo.disposition && <p className="mt-1"><DemoReviewedPill demo={demo} /></p>}
               {demo.outcomeSummary && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-gray-800 dark:text-gray-200">{demo.outcomeSummary}</p>}
-              {demo.nextStep && <p className="mt-2 break-words text-sm text-gray-800 dark:text-gray-200"><span className="text-xs text-gray-500 dark:text-gray-400">{t('demos.review.next_step_label')}: </span>{demo.nextStep}</p>}
+              {demo.nextStep && <p className="mt-2 break-words text-sm text-gray-800 dark:text-gray-200"><span className="text-xs text-gray-500 dark:text-gray-400">{t('demos.review.next_step_label')}: </span><ReviewPickLabel pick={demo.nextStep} /></p>}
               {demo.followUps.length > 0 && <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{t('demos.lifecycle.follow_ups', progress)}</p>}
             </div>
           )}

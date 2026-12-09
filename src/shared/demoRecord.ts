@@ -99,7 +99,7 @@ export interface DemoSummary {
   /** Outcomes picked from Playbooks → Outcomes (v1.537.0), kept with their wording. */
   customOutcomes: DemoCustomOutcome[]
   notes: string
-  /** What came of the demo (v1.581.0, src/shared/demoReview.ts); null until reviewed. */
+  /** What came of the demo (v1.582.0, src/shared/demoReview.ts); null until reviewed. */
   disposition: DemoDisposition | null
   assessment: DemoReviewPick | null
   sentiment: DemoReviewPick | null

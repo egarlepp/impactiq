@@ -183,7 +183,7 @@ const patchSchema = z.object({
   activityId: uuid,
 }).partial()
 
-// What came of the demo (the Review tab, v1.581.0 src/shared/demoReview.ts). Every field is
+// What came of the demo (the Review tab, v1.582.0 src/shared/demoReview.ts). Every field is
 // optional, so ticking a follow-up sends only the follow-ups. A pick is an After The Demo item's
 // id, or a name written in, or null to clear it.
 const reviewPick = z.union([
@@ -930,7 +930,7 @@ demosRouter.get('/:id/history', async (req, res) => {
 })
 
 // GET /api/demos/:id/review/choices — the After The Demo items the owner's Review tab offers:
-// approved, or the owner's own, for every product or one of this demo's (v1.581.0).
+// approved, or the owner's own, for every product or one of this demo's (v1.582.0).
 demosRouter.get('/:id/review/choices', async (req, res) => {
   const row = await readableDemo(req, res)
   if (!row) return

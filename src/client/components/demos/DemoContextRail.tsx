@@ -1,19 +1,18 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { AlertCircle, Building2, CalendarDays, CheckCircle2, Circle, ClipboardCheck, Clock, ExternalLink, Link2, Lock, Send, Target } from 'lucide-react'
-import { api } from '../../lib/api.js'
+import { Building2, CalendarDays, Circle, ClipboardCheck, Clock, ExternalLink, Link2, Lock, Send, Target } from 'lucide-react'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
 import { Button, buttonVariants } from '../ui/button.js'
 import { cn } from '../../lib/utils.js'
 import { typedDemoDeal, type DemoDetail, type DemoSummary } from '../../../shared/demoRecord.js'
-import { followUpProgress } from '../../../shared/demoReview.js'
 import { demoNeedsReview } from '../../../shared/demoBoard.js'
 import { DeletedActivityCard } from './DeletedActivityCard.js'
-import { ERROR_BOX, MUTED_PILL, OK_PILL, REVIEW_PILL, SIDE_CARD_TONE, formatDemoDay, formatDemoTime, localDay } from './demoUi.js'
+import { DemoReviewedPill, MUTED_PILL, OK_PILL, REVIEW_PILL, ReviewPickLabel, SIDE_CARD_TONE, formatDemoTime, localDay } from './demoUi.js'
+import { DemoFollowUpsCard } from './DemoFollowUps.js'
 
 // The right pane of the Demos page: what the demo is for (the Opportunity and
-// Account on its activity), the activity itself, and where the review stands.
+// Account on its activity), the activity itself, where the review stands and
+// the follow-ups (v1.582.0: their own card).
 
 const RAIL_CARD = `rounded-lg border p-3 ${SIDE_CARD_TONE}`
 const RAIL_TITLE = 'mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'
@@ -25,20 +24,7 @@ export function DemoContextRail({ demo, onReview, onSaved, onActivityLinked }: {
   const { t, i18n } = useTranslation()
   const crmCtx = useCrmLabelContext()
   const typed = typedDemoDeal(demo)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const progress = followUpProgress(demo.followUps)
   const needsReview = demoNeedsReview(demo)
-
-  // Ticking a follow-up saves just the follow-ups; the rest of the review stays as it is.
-  async function tick(id: string, done: boolean) {
-    setBusy(true)
-    setError(null)
-    const res = await api.patch<DemoSummary>(`/api/demos/${demo.id}/review`, { followUps: demo.followUps.map((f) => (f.id === id ? { ...f, done } : f)) })
-    setBusy(false)
-    if (!res.data) { setError(res.error ?? 'errors.network'); return }
-    onSaved(res.data)
-  }
 
   return (
     <div className="flex flex-col gap-3 print:hidden">
@@ -91,38 +77,23 @@ export function DemoContextRail({ demo, onReview, onSaved, onActivityLinked }: {
       <section className={RAIL_CARD}>
         <h3 className={RAIL_TITLE}><ClipboardCheck className="h-3.5 w-3.5" />{t('demos.rail.after_title')}</h3>
         <div className="flex flex-wrap gap-1">
-          {demo.outcome
-            ? <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t(`demos.review.outcome.${demo.outcome}`)}</span>
+          {demo.disposition
+            ? <DemoReviewedPill demo={demo} />
             : needsReview
               ? <span className={REVIEW_PILL}><ClipboardCheck className="h-3 w-3" />{t('demos.status.needs_review')}</span>
-              : <span className={MUTED_PILL}><Circle className="h-3 w-3" />{t('demos.review.outcome_none')}</span>}
+              : <span className={MUTED_PILL}><Circle className="h-3 w-3" />{t('demos.review.not_reviewed_short')}</span>}
         </div>
-        {demo.nextStep && <p className="mt-2 break-words text-sm text-gray-800 dark:text-gray-200"><span className={MUTED}>{t('demos.review.next_step_label')}: </span>{demo.nextStep}</p>}
-        {demo.followUps.length > 0 && (
-          <>
-            <p className={cn(MUTED, 'mt-2')}>{t('demos.lifecycle.follow_ups', progress)}</p>
-            <ul className="mt-1 flex flex-col gap-1">
-              {demo.followUps.map((f) => (
-                <li key={f.id}>
-                  <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
-                    <input
-                      type="checkbox" checked={f.done} disabled={!demo.isOwner || busy} onChange={(e) => void tick(f.id, e.target.checked)}
-                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-indigo-600 dark:border-gray-600 dark:bg-gray-900"
-                    />
-                    <span className={cn('min-w-0 break-words', f.done && 'text-gray-400 line-through dark:text-gray-500')}>
-                      {f.text}{f.due && <span className={cn(MUTED, 'block no-underline')}>{formatDemoDay(f.due, i18n.language)}</span>}
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          </>
+        {demo.nextStep && (
+          <p className="mt-2 flex flex-wrap items-center gap-1 break-words text-sm text-gray-800 dark:text-gray-200">
+            <span className={MUTED}>{t('demos.review.next_step_label')}:</span><ReviewPickLabel pick={demo.nextStep} />
+          </p>
         )}
-        {error && <div className={cn(ERROR_BOX, 'mt-2')}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(error, { defaultValue: error })}</span></div>}
         <Button size="sm" variant={needsReview && demo.isOwner ? 'default' : 'outline'} className="mt-3" onClick={onReview}>
-          <ClipboardCheck className="h-3.5 w-3.5" />{t(demo.isOwner && !demo.outcome ? 'demos.rail.review_now' : 'demos.lifecycle.open_review')}
+          <ClipboardCheck className="h-3.5 w-3.5" />{t(demo.isOwner && !demo.disposition ? 'demos.rail.review_now' : 'demos.lifecycle.open_review')}
         </Button>
       </section>
+
+      <DemoFollowUpsCard demo={demo} onSaved={onSaved} />
     </div>
   )
 }

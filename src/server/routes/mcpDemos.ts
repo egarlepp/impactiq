@@ -57,7 +57,7 @@ export interface McpDemo {
   runStartedAt: string | null
   runEndedAt: string | null
   needsReview: boolean
-  /** The review (v1.581.0): its disposition and what the Assessment and Sentiment count as, never their wording. */
+  /** The review (v1.582.0): its disposition and what the Assessment and Sentiment count as, never their wording. */
   disposition: DemoSummary['disposition']
   assessment: string | null
   sentiment: string | null
