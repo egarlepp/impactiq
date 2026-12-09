@@ -522,11 +522,11 @@ describe('demo data', () => {
     const planned = await testDb.select().from(schema.demos)
     expect(planned.length).toBeGreaterThanOrEqual(4)
     expect(planned.every((d) => d.teamId === demoTeam.id && d.roles.length > 0 && d.painLabel)).toBe(true)
-    // A reviewed demo has an outcome, a past review time and follow-ups; every other demo is still planned.
+    // A reviewed demo has a disposition, a past review time and follow-ups; every other demo is still planned.
     const reviewed = planned.filter((d) => d.status === 'completed')
     // v1.557.0: a demo that was run is in progress (ended or not) until reviewed; one never run is planned.
-    expect(planned.every((d) => d.status === 'completed' || (d.status === (d.runStartedAt ? 'in_progress' : 'planned') && d.outcome === null && d.reviewedAt === null))).toBe(true)
-    expect(reviewed.every((d) => d.activityId && d.outcome && d.outcomeSummary && d.followUps.length > 0 && d.reviewedAt && d.reviewedAt.getTime() <= Date.now())).toBe(true)
+    expect(planned.every((d) => d.status === 'completed' || (d.status === (d.runStartedAt ? 'in_progress' : 'planned') && d.disposition === null && d.reviewedAt === null))).toBe(true)
+    expect(reviewed.every((d) => d.activityId && d.disposition && (d.disposition !== 'completed' || (d.reviewAssessment && d.reviewSentiment)) && d.outcomeSummary && d.followUps.length > 0 && d.reviewedAt && d.reviewedAt.getTime() <= Date.now())).toBe(true)
     // Each owner's newest demo from a past activity is left waiting for its review.
     const fromActivity = planned.filter((d) => d.activityId)
     for (const userId of new Set(fromActivity.map((d) => d.userId))) {

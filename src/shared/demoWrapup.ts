@@ -1,5 +1,4 @@
 // The wrap-up of a demo into its activity (docs/demos.md, phase 4, v1.507.0).
-import { isDemoOutcomeKey, type DemoOutcomeKey } from './demoReview.js'
 import type { DemoAssessmentBlockedReason } from './demoAssessment.js'
 
 // After the run or the review, the demo's owner adds a short summary to the
@@ -81,9 +80,9 @@ export function wrapupEffortHours(presentedSeconds: number): number {
   return Math.min(ACTIVITY_EFFORT_HOURS_MAX, Math.max(1, quarters) / 4)
 }
 
-/** Whether a demo is far enough along to be wrapped up: its run ended or it has its outcome. */
-export function demoCanWrapUp(demo: { runEndedAt: string | Date | null; outcome: string | null }): boolean {
-  return !!demo.runEndedAt || !!demo.outcome
+/** Whether a demo is far enough along to be wrapped up: its run ended or it has its review. */
+export function demoCanWrapUp(demo: { runEndedAt: string | Date | null; disposition: string | null }): boolean {
+  return !!demo.runEndedAt || !!demo.disposition
 }
 
 /** What `POST /api/demos/:id/wrapup` answers. */
@@ -98,9 +97,10 @@ export interface DemoWrapupResult {
 // Filling the fields from a call transcript. The owner ticks fields, picks a
 // transcript (the calls linked to the activity, a file or pasted text) and
 // clicks once: one AI call fills the ticked fields as a draft they then edit.
-// The time presented and the step notes come from the run, never from the AI.
+// The time presented and the step notes come from the run, and the outcome
+// line from the review (v1.582.0), never from the AI.
 
-export const DEMO_WRAPUP_FILL_PARTS = ['outcome', 'summary', 'nextStep', 'followUps', 'competitors'] as const
+export const DEMO_WRAPUP_FILL_PARTS = ['summary', 'nextStep', 'followUps', 'competitors'] as const
 export type DemoWrapupFillPart = (typeof DEMO_WRAPUP_FILL_PARTS)[number]
 
 export function isWrapupFillPart(v: unknown): v is DemoWrapupFillPart {
@@ -108,7 +108,6 @@ export function isWrapupFillPart(v: unknown): v is DemoWrapupFillPart {
 }
 
 export interface DemoWrapupFill {
-  outcome: DemoOutcomeKey | null
   summary: string
   nextStep: string
   followUps: string[]
@@ -147,7 +146,6 @@ export function parseWrapupFill(answer: string, parts: readonly DemoWrapupFillPa
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
   const src = raw as Record<string, unknown>
   const out: Partial<DemoWrapupFill> = {}
-  if (parts.includes('outcome')) out.outcome = isDemoOutcomeKey(src['outcome']) ? src['outcome'] : null
   if (parts.includes('summary')) out.summary = text(src['summary'], DEMO_WRAPUP_FILL_SUMMARY_MAX)
   if (parts.includes('nextStep')) out.nextStep = text(src['nextStep'], DEMO_WRAPUP_FILL_LINE_MAX)
   if (parts.includes('followUps')) out.followUps = items(src['followUps'])

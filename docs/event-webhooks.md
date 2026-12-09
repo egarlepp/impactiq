@@ -24,7 +24,7 @@ fails because of a webhook. Events are queued in `event_webhook_deliveries` and 
 | `anomaly.found` | The leader dashboards' "What changed" panel finds something in a team's last completed week. Checked every 6 hours by the `anomaly_webhook_scan` job (Admin → Scheduling), only while a webhook subscribes; one event per team per week, none when nothing was found. | team, week (start, end, baselineWeeks), anomalies (code, severity, subject, params, message), notShown |
 | `demo.planned` | A presenter plans a demo (Demos page). Sample demos made by Demo Data do not raise it. | demo, user, team, crm |
 | `demo.started` | A presenter starts running a demo. A second Start on a run already going sends nothing; a run started again after Reset does. | same as above |
-| `demo.reviewed` | A presenter saves or changes the demo's outcome on its Review tab. Editing the summary, next step or follow-ups alone sends nothing. | same as above |
+| `demo.reviewed` | A presenter saves the demo's review, or changes its disposition, Technical Assessment or Technical Sentiment, on its Review tab. Editing the summary, next step or follow-ups alone sends nothing. | same as above |
 | `webhook.test` | Only from the admin page's **Send test** button. | webhook, requestedBy |
 
 Each webhook picks its events and, optionally, teams and people. No team ticked means every team; no person added
@@ -82,10 +82,11 @@ X-ImpactIQ-Signature: sha256=<hex>
 - A **private meeting's title is never sent** (`title: null`, `isPrivateMeeting: true`), the same rule as everywhere else
   in the app (CLAUDE.md §7). Notes are never sent.
 - A `demo.*` event's `demo` holds `id`, `title`, `isPrivateMeeting`, `status`, `scheduledStart`, `meetingMinutes`,
-  `subtype`, `template`, `products` (id, name), `runStartedAt`, `runEndedAt`, `outcome`, `reviewedAt`, `activityId` and
-  `url`. `crm` (whatType, whatId, whatName, accountId, accountName) comes from the activity the demo was planned from
-  and is `null` until that activity is submitted. **Never sent:** the demo's notes, the outcome summary, next step and
-  follow-ups, the people on the call, the prep brief, step notes and any score. The title is `null` when the demo's
+  `subtype`, `template`, `products` (id, name), `runStartedAt`, `runEndedAt`, `disposition` (`completed`, `no_show`, `cancelled` or null), `assessment` and
+  `sentiment` (what the review's picks count as: `fit`, `partial`, `gap`, `not_fit`; `positive`, `neutral`, `negative`,
+  `blocked`; null when not picked or when the pick counts as nothing, v1.582.0), `reviewedAt`, `activityId` and `url`. `crm` (whatType, whatId, whatName, accountId, accountName) comes from the activity the demo was planned from
+  and is `null` until that activity is submitted. **Never sent:** the demo's notes, the review's summary, the wording of its picks,
+  next step and follow-ups, the people on the call, the prep brief, step notes and any score. The title is `null` when the demo's
   meeting is private. Demo events are raised only while Demos is on.
 - `url` is null until the app's public URL is known (`APP_URL`).
 - `version` changes only if the payload changes in a way that breaks receivers. New fields can appear at any time.

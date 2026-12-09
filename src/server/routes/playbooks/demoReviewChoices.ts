@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { and, asc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm'
+import { and, asc, eq, isNotNull, ne, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { demoReviewChoiceProducts, demoReviewChoices } from '../../../../drizzle/schema.js'
 import { requirePlaybooks } from '../../middleware/playbooks.js'
@@ -10,9 +10,9 @@ import { newContentFor, stampShaped } from '../../services/playbooks/approval.js
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
 import { scopeProductIds } from '../../services/demos/productScope.js'
+import { reviewChoiceShapes } from '../../services/demos/reviewChoices.js'
 import {
-  REVIEW_CHOICE_KINDS, REVIEW_CHOICE_LABEL_MAX, REVIEW_CHOICES_MAX, categoryFits, isIconColor,
-  type DemoReviewChoice, type ReviewChoiceCategory, type ReviewChoiceKind,
+  REVIEW_CHOICE_KINDS, REVIEW_CHOICE_LABEL_MAX, REVIEW_CHOICES_MAX, categoryFits, isIconColor, type ReviewChoiceKind,
 } from '../../../shared/demoReviewChoices.js'
 
 // Playbooks → After The Demo (v1.580.0, src/shared/demoReviewChoices.ts): What Came of It
@@ -53,27 +53,7 @@ const duplicate = { data: null, error: 'errors.demos.review_choice_duplicate', m
 const notFound = { data: null, error: 'errors.not_found', meta: {} }
 const productMissing = { data: null, error: 'errors.demos.product_not_found', meta: {} }
 
-type ChoiceRow = typeof demoReviewChoices.$inferSelect
-
-async function withProducts(rows: ChoiceRow[]): Promise<Omit<DemoReviewChoice, 'approval'>[]> {
-  if (rows.length === 0) return []
-  const links = await db.select().from(demoReviewChoiceProducts).where(inArray(demoReviewChoiceProducts.choiceId, rows.map((r) => r.id)))
-  const byChoice = new Map<string, string[]>()
-  for (const link of links) byChoice.set(link.choiceId, [...(byChoice.get(link.choiceId) ?? []), link.productId])
-  return rows.map((r) => ({
-    id: r.id,
-    kind: r.kind as ReviewChoiceKind,
-    key: r.key,
-    label: r.label,
-    icon: r.icon,
-    iconColor: r.iconColor,
-    category: r.category as ReviewChoiceCategory | null,
-    allProducts: r.allProducts,
-    productIds: r.allProducts ? [] : byChoice.get(r.id) ?? [],
-    position: r.position,
-    updatedAt: r.updatedAt.toISOString(),
-  }))
-}
+const withProducts = reviewChoiceShapes
 
 /** Whether another item of this kind already has this label (case ignored). Base items never renamed have none. */
 async function labelTaken(k: ReviewChoiceKind, value: string, exceptId?: string): Promise<boolean> {

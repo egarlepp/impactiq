@@ -1,37 +1,40 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertCircle, CheckCircle2, Circle, ClipboardCheck, ListTodo, Plus, Save, Trash2 } from 'lucide-react'
+import { AlertCircle, CheckCircle2, ClipboardCheck, ListTodo, Save, Trash2 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Button } from '../ui/button.js'
 import { Input } from '../ui/input.js'
-import { Select } from '../ui/select.js'
 import { Textarea } from '../ui/textarea.js'
 import { cn } from '../../lib/utils.js'
 import type { DemoDetail, DemoSummary } from '../../../shared/demoRecord.js'
 import {
-  DEMO_FOLLOW_UPS_MAX, DEMO_FOLLOW_UP_TEXT_MAX, DEMO_NEXT_STEP_MAX, DEMO_OUTCOME_KEYS, DEMO_OUTCOME_SUMMARY_MAX, isDemoOutcomeKey,
-  type DemoFollowUp, type DemoOutcomeKey,
+  DEMO_DISPOSITIONS, DEMO_FOLLOW_UPS_MAX, DEMO_FOLLOW_UP_TEXT_MAX, DEMO_OUTCOME_SUMMARY_MAX, dispositionNeedsAssessment,
+  type DemoDisposition, type DemoFollowUp,
 } from '../../../shared/demoReview.js'
 import { demoNeedsReview } from '../../../shared/demoBoard.js'
 import { DEMO_AUTO_END_OVERRUN_HOURS, DEMO_AUTO_END_PAUSE_HOURS } from '../../../shared/demoRun.js'
-import { CARD, ERROR_BOX, MUTED_PILL, OK_PILL, REVIEW_PILL, formatDemoDay, formatDemoTime } from './demoUi.js'
+import { CARD, DISPOSITION_LOOK, ERROR_BOX, OK_PILL, REVIEW_PILL, ReviewPickLabel, formatDemoDay, formatDemoTime } from './demoUi.js'
 import { BODY, LABEL, SECTION_TITLE } from './DemoTabs.js'
 import { DemoRunSummary } from './DemoRunSummary.js'
 import { DemoWrapupCard } from './DemoWrapupCard.js'
+import { ReviewChoiceGlyph } from './ReviewChoiceGlyph.js'
+import { ReviewChoiceChips, ReviewChoiceDropdown, pickReady, pickValue, useReviewChoices, type ReviewPickValue } from './ReviewChoicePicker.js'
+import { FollowUpAddMenu, followUpFrom } from './DemoFollowUps.js'
 
-// The Review tab: what came of the demo. Its owner picks an outcome, writes a
-// short summary and the next step, and lists the follow-ups; saving an outcome
-// marks the demo completed. Everyone else who can open the demo reads it.
+// The Review tab: what came of the demo (v1.582.0). Its owner says whether it took place
+// (Disposition: Completed, No-Show or Cancelled); a Completed demo also takes a Technical
+// Assessment and a Technical Sentiment. Then an optional Next Step, a short summary and the
+// follow-ups. The lists come from Playbooks → After The Demo; a name can be written in.
+// Saving a disposition marks the demo completed. Everyone else who can open the demo reads it.
 
 const FIELD_LABEL = 'mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300'
-
-function newId(): string {
-  return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `f${Date.now()}${Math.round(Math.random() * 1e6)}`
-}
+const SEG = 'inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors'
+const SEG_OFF = 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800'
+const SEG_ON = 'border-[var(--color-primary-light,#4f46e5)] bg-[color-mix(in_srgb,var(--color-primary-light,#4f46e5)_10%,white)] text-gray-900 ring-1 ring-[var(--color-primary-light,#4f46e5)] dark:border-[var(--color-primary-dark,#818cf8)] dark:bg-[color-mix(in_srgb,var(--color-primary-dark,#818cf8)_20%,transparent)] dark:text-gray-50 dark:ring-[var(--color-primary-dark,#818cf8)]'
 
 function ReadOnly({ demo }: { demo: DemoDetail }) {
   const { t, i18n } = useTranslation()
-  if (!demo.outcome && !demo.outcomeSummary && !demo.nextStep && demo.followUps.length === 0) {
+  if (!demo.disposition && !demo.outcomeSummary && demo.followUps.length === 0) {
     return (
       <div className={cn(CARD, 'flex flex-col items-center gap-2 py-8 text-center')}>
         <ClipboardCheck className="h-7 w-7 text-indigo-500 dark:text-indigo-400" />
@@ -40,21 +43,24 @@ function ReadOnly({ demo }: { demo: DemoDetail }) {
       </div>
     )
   }
+  const look = demo.disposition ? DISPOSITION_LOOK[demo.disposition] : null
   return (
     <section className={CARD}>
       <h3 className={SECTION_TITLE}><ClipboardCheck className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.review.title')}</h3>
       <dl className="flex flex-col gap-3">
         <div>
-          <dt className={LABEL}>{t('demos.review.outcome_label')}</dt>
+          <dt className={LABEL}>{t('demos.review.disposition_label')}</dt>
           <dd className="mt-1">
-            {demo.outcome
-              ? <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t(`demos.review.outcome.${demo.outcome}`)}</span>
-              : <span className={MUTED_PILL}><Circle className="h-3 w-3" />{t('demos.review.outcome_none')}</span>}
+            {demo.disposition && look
+              ? <span className={look.pill}><look.Icon className="h-3 w-3" />{t(`demos.review.disposition.${demo.disposition}`)}</span>
+              : <span className="text-sm text-gray-500 dark:text-gray-400">{t('demos.review.not_reviewed_short')}</span>}
             {demo.reviewedAt && <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">{formatDemoTime(demo.reviewedAt, i18n.language)}</span>}
           </dd>
         </div>
+        {demo.assessment && <div><dt className={LABEL}>{t('demos.review.assessment_label')}</dt><dd className={cn(BODY, 'mt-1')}><ReviewPickLabel pick={demo.assessment} /></dd></div>}
+        {demo.sentiment && <div><dt className={LABEL}>{t('demos.review.sentiment_label')}</dt><dd className={cn(BODY, 'mt-1')}><ReviewPickLabel pick={demo.sentiment} /></dd></div>}
+        {demo.nextStep && <div><dt className={LABEL}>{t('demos.review.next_step_label')}</dt><dd className={cn(BODY, 'mt-1')}><ReviewPickLabel pick={demo.nextStep} /></dd></div>}
         {demo.outcomeSummary && <div><dt className={LABEL}>{t('demos.review.summary_label')}</dt><dd className={cn(BODY, 'mt-1 whitespace-pre-wrap break-words')}>{demo.outcomeSummary}</dd></div>}
-        {demo.nextStep && <div><dt className={LABEL}>{t('demos.review.next_step_label')}</dt><dd className={cn(BODY, 'mt-1 break-words')}>{demo.nextStep}</dd></div>}
         {demo.followUps.length > 0 && (
           <div>
             <dt className={LABEL}>{t('demos.review.follow_ups_label')}</dt>
@@ -62,7 +68,8 @@ function ReadOnly({ demo }: { demo: DemoDetail }) {
               <ul className="flex flex-col gap-1">
                 {demo.followUps.map((f) => (
                   <li key={f.id} className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
-                    {f.done ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-gray-300 dark:text-gray-600" />}
+                    <CheckCircle2 className={cn('mt-0.5 h-4 w-4 shrink-0', f.done ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-300 dark:text-gray-600')} />
+                    {f.icon && <ReviewChoiceGlyph item={f} className="mt-0.5 h-3.5 w-3.5" />}
                     <span className={cn('min-w-0 break-words', f.done && 'text-gray-400 line-through dark:text-gray-500')}>{f.text}</span>
                     {f.due && <span className="ml-auto shrink-0 text-xs text-gray-500 dark:text-gray-400">{formatDemoDay(f.due, i18n.language)}</span>}
                   </li>
@@ -76,31 +83,54 @@ function ReadOnly({ demo }: { demo: DemoDetail }) {
   )
 }
 
+/** What the route takes for a pick: an id, a trimmed name, or nothing. */
+function pickBody(v: ReviewPickValue): ReviewPickValue {
+  if (v === null || 'choiceId' in v) return v
+  const name = v.writeIn.trim()
+  return name ? { writeIn: name } : null
+}
+
 function ReviewForm({ demo, onSaved }: { demo: DemoDetail; onSaved: (saved: DemoSummary) => void }) {
   const { t } = useTranslation()
-  const [outcome, setOutcome] = useState<DemoOutcomeKey | ''>(demo.outcome ?? '')
+  const { items } = useReviewChoices(demo.id, true)
+  const [disposition, setDisposition] = useState<DemoDisposition | null>(demo.disposition)
+  const [assessment, setAssessment] = useState<ReviewPickValue>(pickValue(demo.assessment))
+  const [sentiment, setSentiment] = useState<ReviewPickValue>(pickValue(demo.sentiment))
+  const [nextStep, setNextStep] = useState<ReviewPickValue>(pickValue(demo.nextStep))
   const [summary, setSummary] = useState(demo.outcomeSummary)
-  const [nextStep, setNextStep] = useState(demo.nextStep)
   const [followUps, setFollowUps] = useState<DemoFollowUp[]>(demo.followUps)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [tried, setTried] = useState(false)
   const touch = () => setSaved(false)
   const patchFollowUp = (id: string, change: Partial<DemoFollowUp>) => { touch(); setFollowUps((list) => list.map((f) => (f.id === id ? { ...f, ...change } : f))) }
+  const completed = dispositionNeedsAssessment(disposition)
+  const missingAssessment = completed && !pickReady(assessment)
+  const missingSentiment = completed && !pickReady(sentiment)
 
   async function save() {
+    setTried(true)
+    if (missingAssessment || missingSentiment) { setError('errors.demos.review_needs_assessment'); return }
     setBusy(true)
     setError(null)
     const res = await api.patch<DemoSummary>(`/api/demos/${demo.id}/review`, {
-      outcome: outcome === '' ? null : outcome,
+      disposition,
+      assessment: completed ? pickBody(assessment) : null,
+      sentiment: completed ? pickBody(sentiment) : null,
+      nextStep: disposition ? pickBody(nextStep) : null,
       outcomeSummary: summary,
-      nextStep,
-      followUps,
+      followUps: followUps.map(({ id, text, done, due, choiceId }) => ({ id, text, done, due, choiceId })),
     })
     setBusy(false)
     if (!res.data) { setError(res.error ?? 'errors.network'); return }
+    // Written-in names are now items of their own: read them back as picks.
+    setAssessment(pickValue(res.data.assessment))
+    setSentiment(pickValue(res.data.sentiment))
+    setNextStep(pickValue(res.data.nextStep))
     setFollowUps(res.data.followUps)
     setSaved(true)
+    setTried(false)
     onSaved(res.data)
   }
 
@@ -115,20 +145,44 @@ function ReviewForm({ demo, onSaved }: { demo: DemoDetail; onSaved: (saved: Demo
       )}
       <section className={CARD}>
         <h3 className={SECTION_TITLE}><ClipboardCheck className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.review.title')}</h3>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-4">
           <div>
-            <label className={FIELD_LABEL} htmlFor="demo-review-outcome">{t('demos.review.outcome_label')}</label>
-            <Select id="demo-review-outcome" value={outcome} onChange={(e) => { touch(); setOutcome(isDemoOutcomeKey(e.target.value) ? e.target.value : '') }}>
-              <option value="">{t('demos.review.outcome_none')}</option>
-              {DEMO_OUTCOME_KEYS.map((k) => <option key={k} value={k}>{t(`demos.review.outcome.${k}`)}</option>)}
-            </Select>
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('demos.review.outcome_hint')}</p>
+            <span className={FIELD_LABEL} id="demo-review-disposition">{t('demos.review.disposition_label')} <span className="text-rose-600 dark:text-rose-400">*</span></span>
+            <div role="radiogroup" aria-labelledby="demo-review-disposition" className="flex flex-wrap gap-1.5">
+              {DEMO_DISPOSITIONS.map((d) => {
+                const on = disposition === d
+                const { Icon } = DISPOSITION_LOOK[d]
+                return (
+                  <button key={d} type="button" role="radio" aria-checked={on} className={cn(SEG, on ? SEG_ON : SEG_OFF)} onClick={() => { touch(); setDisposition(on ? null : d) }}>
+                    <Icon className="h-4 w-4" />{t(`demos.review.disposition.${d}`)}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('demos.review.disposition_hint')}</p>
           </div>
+
+          {completed && (
+            <>
+              <div>
+                <span className={FIELD_LABEL}>{t('demos.review.assessment_label')} <span className="text-rose-600 dark:text-rose-400">*</span></span>
+                <ReviewChoiceChips items={items} kind="assessment" current={demo.assessment} value={assessment} label={t('demos.review.assessment_label')} invalid={tried && missingAssessment} onChange={(v) => { touch(); setAssessment(v) }} />
+              </div>
+              <div>
+                <span className={FIELD_LABEL}>{t('demos.review.sentiment_label')} <span className="text-rose-600 dark:text-rose-400">*</span></span>
+                <ReviewChoiceChips items={items} kind="sentiment" current={demo.sentiment} value={sentiment} label={t('demos.review.sentiment_label')} invalid={tried && missingSentiment} onChange={(v) => { touch(); setSentiment(v) }} />
+              </div>
+            </>
+          )}
+
+          {disposition && (
+            <div className="max-w-md">
+              <label className={FIELD_LABEL} htmlFor="demo-review-next">{t('demos.review.next_step_label')}</label>
+              <ReviewChoiceDropdown id="demo-review-next" items={items} kind="next_step" current={demo.nextStep} value={nextStep} label={t('demos.review.next_step_label')} placeholder={t('demos.review.next_step_placeholder')} onChange={(v) => { touch(); setNextStep(v) }} />
+            </div>
+          )}
+
           <div>
-            <label className={FIELD_LABEL} htmlFor="demo-review-next">{t('demos.review.next_step_label')}</label>
-            <Input id="demo-review-next" value={nextStep} maxLength={DEMO_NEXT_STEP_MAX} placeholder={t('demos.review.next_step_placeholder')} onChange={(e) => { touch(); setNextStep(e.target.value) }} />
-          </div>
-          <div className="sm:col-span-2">
             <label className={FIELD_LABEL} htmlFor="demo-review-summary">{t('demos.review.summary_label')}</label>
             <Textarea id="demo-review-summary" rows={4} value={summary} maxLength={DEMO_OUTCOME_SUMMARY_MAX} placeholder={t('demos.review.summary_placeholder')} onChange={(e) => { touch(); setSummary(e.target.value) }} />
           </div>
@@ -146,6 +200,7 @@ function ReviewForm({ demo, onSaved }: { demo: DemoDetail; onSaved: (saved: Demo
                 aria-label={t('demos.review.follow_up_done')} title={t('demos.review.follow_up_done')}
                 className="h-4 w-4 shrink-0 rounded border-gray-300 text-indigo-600 dark:border-gray-600 dark:bg-gray-900"
               />
+              {f.icon && <ReviewChoiceGlyph item={f} className="h-4 w-4" />}
               <Input
                 className="min-w-0 flex-1 basis-48" value={f.text} maxLength={DEMO_FOLLOW_UP_TEXT_MAX}
                 placeholder={t('demos.review.follow_up_placeholder')} aria-label={t('demos.review.follow_up_text')}
@@ -165,12 +220,11 @@ function ReviewForm({ demo, onSaved }: { demo: DemoDetail; onSaved: (saved: Demo
           ))}
         </ul>
         <div className="mt-3">
-          <Button
-            type="button" size="sm" variant="outline" disabled={followUps.length >= DEMO_FOLLOW_UPS_MAX}
-            onClick={() => { touch(); setFollowUps((list) => [...list, { id: newId(), text: '', done: false, due: null }]) }}
-          >
-            <Plus className="h-3.5 w-3.5" />{t('demos.review.follow_up_add')}
-          </Button>
+          <FollowUpAddMenu
+            items={items} disabled={followUps.length >= DEMO_FOLLOW_UPS_MAX}
+            onPick={(item) => { touch(); setFollowUps((list) => [...list, followUpFrom(item, t)]) }}
+            onWriteIn={() => { touch(); setFollowUps((list) => [...list, followUpFrom(null, t)]) }}
+          />
         </div>
       </section>
 
@@ -179,7 +233,7 @@ function ReviewForm({ demo, onSaved }: { demo: DemoDetail; onSaved: (saved: Demo
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" size="sm" disabled={busy}><Save className="h-3.5 w-3.5" />{t('demos.review.save')}</Button>
         {saved && <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.review.saved')}</span>}
-        {!saved && demo.outcome === null && outcome === '' && <span className={REVIEW_PILL}><ClipboardCheck className="h-3 w-3" />{t('demos.review.pick_outcome')}</span>}
+        {!saved && demo.disposition === null && disposition === null && <span className={REVIEW_PILL}><ClipboardCheck className="h-3 w-3" />{t('demos.review.pick_disposition')}</span>}
       </div>
     </form>
   )

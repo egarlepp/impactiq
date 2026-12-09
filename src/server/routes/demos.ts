@@ -22,8 +22,11 @@ import {
   type DemoActivityCandidate, type DemoActivityLink, type DemoActivityRef, type DemoDetail, type DemoHistory, type DemoHistoryGroup, type DemoNoteRef, type DemoPipeline, type DemoPlanningOptions, type DemoProductRef, type DemoProjectRef, type DemoSummary,
 } from '../../shared/demoRecord.js'
 import {
-  cleanFollowUps, DEMO_FOLLOW_UP_TEXT_MAX, DEMO_FOLLOW_UPS_MAX, DEMO_NEXT_STEP_MAX, DEMO_OUTCOME_KEYS, DEMO_OUTCOME_SUMMARY_MAX, isDemoOutcomeKey,
+  cleanFollowUps, cleanReviewPick, DEMO_DISPOSITIONS, DEMO_FOLLOW_UP_TEXT_MAX, DEMO_FOLLOW_UPS_MAX, DEMO_OUTCOME_SUMMARY_MAX,
+  dispositionNeedsAssessment, isDemoDisposition, type DemoDisposition, type DemoReviewPick, type DemoReviewPickKind,
 } from '../../shared/demoReview.js'
+import { REVIEW_CHOICE_LABEL_MAX } from '../../shared/demoReviewChoices.js'
+import { followUpChoicesById, resolveReviewPick, reviewChoicesForDemo, type PickInput } from '../services/demos/reviewChoices.js'
 import { DEMO_LABEL_MAX } from '../../shared/demoContent.js'
 import { cleanAutoEndReason } from '../../shared/demoRun.js'
 import {
@@ -180,17 +183,25 @@ const patchSchema = z.object({
   activityId: uuid,
 }).partial()
 
-// What came of the demo (the Review tab). Every field is optional, so ticking
-// a follow-up sends only the follow-ups.
+// What came of the demo (the Review tab, v1.582.0 src/shared/demoReview.ts). Every field is
+// optional, so ticking a follow-up sends only the follow-ups. A pick is an After The Demo item's
+// id, or a name written in, or null to clear it.
+const reviewPick = z.union([
+  z.object({ choiceId: uuid }).strict(),
+  z.object({ writeIn: z.string().trim().min(1).max(REVIEW_CHOICE_LABEL_MAX) }).strict(),
+]).nullable()
 const reviewSchema = z.object({
-  outcome: z.enum(DEMO_OUTCOME_KEYS).nullable(),
+  disposition: z.enum(DEMO_DISPOSITIONS).nullable(),
+  assessment: reviewPick,
+  sentiment: reviewPick,
+  nextStep: reviewPick,
   outcomeSummary: z.string().trim().max(DEMO_OUTCOME_SUMMARY_MAX),
-  nextStep: z.string().trim().max(DEMO_NEXT_STEP_MAX),
   followUps: z.array(z.object({
     id: z.string().min(1).max(64),
     text: z.string().max(DEMO_FOLLOW_UP_TEXT_MAX),
     done: z.boolean(),
     due: z.string().max(10).nullable(),
+    choiceId: uuid.nullable().optional(),
   })).max(DEMO_FOLLOW_UPS_MAX),
 }).partial()
 
@@ -350,9 +361,11 @@ export async function summarize(rows: DemoRow[], callerId: string): Promise<Demo
     expectedOutcomeOther: r.expectedOutcomeOther,
     customOutcomes: cleanCustomOutcomes(r.customOutcomes),
     notes: r.notes,
-    outcome: isDemoOutcomeKey(r.outcome) ? r.outcome : null,
+    disposition: isDemoDisposition(r.disposition) ? r.disposition : null,
+    assessment: cleanReviewPick(r.reviewAssessment),
+    sentiment: cleanReviewPick(r.reviewSentiment),
+    nextStep: cleanReviewPick(r.reviewNextStep),
     outcomeSummary: r.outcomeSummary,
-    nextStep: r.nextStep,
     followUps: cleanFollowUps(r.followUps),
     reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : null,
     templateName: r.templateName,
@@ -916,9 +929,30 @@ demosRouter.get('/:id/history', async (req, res) => {
   res.json({ data, error: null, meta: {} })
 })
 
-// PATCH /api/demos/:id/review — the owner records what came of the demo and
-// its follow-ups. Setting an outcome marks the demo completed; clearing it
-// puts the demo back to planned.
+// GET /api/demos/:id/review/choices — the After The Demo items the owner's Review tab offers:
+// approved, or the owner's own, for every product or one of this demo's (v1.582.0).
+demosRouter.get('/:id/review/choices', async (req, res) => {
+  const row = await readableDemo(req, res)
+  if (!row) return
+  if (row.userId !== req.user!.id) { res.status(403).json(forbidden); return }
+  res.json({ data: await reviewChoicesForDemo(req, await demoProductIdsOf(row.id)), error: null, meta: {} })
+})
+
+async function demoProductIdsOf(demoId: string): Promise<string[]> {
+  return (await db.select({ productId: demoProducts.productId }).from(demoProducts).where(eq(demoProducts.demoId, demoId))).map((p) => p.productId)
+}
+
+const reviewInvalid = { data: null, error: 'errors.demos.review_invalid', meta: {} }
+const reviewNeedsAssessment = { data: null, error: 'errors.demos.review_needs_assessment', meta: {} }
+
+const PICK_COLUMNS: Record<DemoReviewPickKind, 'reviewAssessment' | 'reviewSentiment' | 'reviewNextStep'> = {
+  assessment: 'reviewAssessment', sentiment: 'reviewSentiment', next_step: 'reviewNextStep',
+}
+
+// PATCH /api/demos/:id/review — the owner records what came of the demo and its follow-ups.
+// Saving a disposition marks the demo completed; clearing it takes the whole review back
+// (a demo that was run stays run). A Completed demo needs its Technical Assessment and
+// Technical Sentiment; a No-Show or Cancelled one keeps neither.
 demosRouter.patch('/:id/review', async (req, res) => {
   const row = await readableDemo(req, res)
   if (!row) return
@@ -926,20 +960,60 @@ demosRouter.patch('/:id/review', async (req, res) => {
   const parsed = reviewSchema.safeParse(req.body)
   if (!parsed.success) { res.status(400).json(invalid); return }
   const body = parsed.data
-  const outcomeChange = body.outcome === undefined || body.outcome === row.outcome
-    ? {}
-    : body.outcome === null
-      // Taking the outcome back leaves a demo that was run as run, not as planned again.
-      ? { outcome: null, status: row.runStartedAt ? 'in_progress' as const : 'planned' as const, reviewedAt: null }
-      : { outcome: body.outcome, status: 'completed' as const, reviewedAt: row.reviewedAt ?? new Date() }
-  const changes = definedEntries({
-    outcomeSummary: body.outcomeSummary,
-    nextStep: body.nextStep,
-    followUps: body.followUps === undefined ? undefined : cleanFollowUps(body.followUps),
-  })
-  const [updated] = await db.update(demos).set({ ...changes, ...outcomeChange, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()
-  // Raised when an outcome is saved or changed, not when only the notes are edited.
-  if ('outcome' in outcomeChange && outcomeChange.outcome !== null) await emitDemoEvent('demo.reviewed', row.id)
+  const disposition: DemoDisposition | null = body.disposition === undefined ? (isDemoDisposition(row.disposition) ? row.disposition : null) : body.disposition
+  const needsAssessment = dispositionNeedsAssessment(disposition)
+  const inputs: Record<DemoReviewPickKind, PickInput | null | undefined> = { assessment: body.assessment, sentiment: body.sentiment, next_step: body.nextStep }
+  // Assessment and Sentiment only go with a Completed demo; nothing is picked before a disposition.
+  if (!needsAssessment && (inputs.assessment || inputs.sentiment)) { res.status(400).json(reviewInvalid); return }
+  if (disposition === null && inputs.next_step) { res.status(400).json(reviewInvalid); return }
+
+  const productIds = await demoProductIdsOf(row.id)
+  const picks = {} as Record<DemoReviewPickKind, DemoReviewPick | null>
+  for (const kind of ['assessment', 'sentiment', 'next_step'] as const) {
+    const current = cleanReviewPick(row[PICK_COLUMNS[kind]])
+    const input = inputs[kind]
+    if (input === undefined) { picks[kind] = current; continue }
+    if (input === null) { picks[kind] = null; continue }
+    const pick = await resolveReviewPick(req, kind, input, productIds, current)
+    if (pick === 'invalid') { res.status(400).json(reviewInvalid); return }
+    picks[kind] = pick
+  }
+  if (!needsAssessment) { picks.assessment = null; picks.sentiment = null }
+  if (disposition === null) picks.next_step = null
+  if (needsAssessment && (!picks.assessment || !picks.sentiment)) { res.status(400).json(reviewNeedsAssessment); return }
+
+  let followUps
+  if (body.followUps !== undefined) {
+    const chosen = await followUpChoicesById(req.user!.id, body.followUps.flatMap((f) => (f.choiceId ? [f.choiceId] : [])))
+    const before = new Map(cleanFollowUps(row.followUps).map((f) => [f.id, f]))
+    followUps = cleanFollowUps(body.followUps.map((f) => {
+      // A follow-up keeps the icon of the item it came from, even once that item is gone.
+      const choice = f.choiceId ? chosen.get(f.choiceId) : undefined
+      const kept = f.choiceId && !choice && before.get(f.id)?.choiceId === f.choiceId ? before.get(f.id) : undefined
+      return { ...f, choiceId: choice?.id ?? kept?.choiceId ?? null, icon: choice?.icon ?? kept?.icon ?? null, iconColor: choice?.iconColor ?? kept?.iconColor ?? null }
+    }))
+  }
+
+  const wasReviewed = isDemoDisposition(row.disposition)
+  const reviewChange = disposition === null
+    // Taking the review back leaves a demo that was run as run, not as planned again.
+    ? (wasReviewed ? { status: row.runStartedAt ? 'in_progress' as const : 'planned' as const, reviewedAt: null } : {})
+    : { status: 'completed' as const, reviewedAt: row.reviewedAt ?? new Date() }
+  const changes = definedEntries({ outcomeSummary: body.outcomeSummary, followUps })
+  const [updated] = await db.update(demos).set({
+    ...changes,
+    ...reviewChange,
+    disposition,
+    reviewAssessment: picks.assessment,
+    reviewSentiment: picks.sentiment,
+    reviewNextStep: picks.next_step,
+    updatedAt: new Date(),
+  }).where(eq(demos.id, row.id)).returning()
+  // Raised when the review is saved or its disposition, assessment or sentiment changes, not for notes alone.
+  const changed = disposition !== row.disposition
+    || picks.assessment?.choiceId !== cleanReviewPick(row.reviewAssessment)?.choiceId
+    || picks.sentiment?.choiceId !== cleanReviewPick(row.reviewSentiment)?.choiceId
+  if (disposition !== null && changed) await emitDemoEvent('demo.reviewed', row.id)
   const [summary] = await summarize([updated!], req.user!.id)
   res.json({ data: summary, error: null, meta: {} })
 })

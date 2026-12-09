@@ -91,14 +91,14 @@ beforeAll(async () => {
 })
 
 describe('wrapping a demo up into its activity', () => {
-  it('waits for the run to end or the review to have an outcome', async () => {
+  it('waits for the run to end or the demo to be reviewed', async () => {
     const res = await wrap(ids.rep, ids.demo, { text: 'Too soon' })
     expect([res.status, res.json.error]).toEqual([409, 'errors.demos.wrapup_too_early'])
     expect((await activityRow(ids.activity)).notes).toBe('My own line')
   })
 
   it('is the owner\'s alone', async () => {
-    expect((await call(ids.rep, 'PATCH', `/${ids.demo}/review`, { outcome: 'landed_well', outcomeSummary: 'Went well', nextStep: '', followUps: [] })).status).toBe(200)
+    expect((await call(ids.rep, 'PATCH', `/${ids.demo}/review`, { disposition: 'no_show', outcomeSummary: 'Went well', followUps: [] })).status).toBe(200)
     expect((await wrap(ids.peer, ids.demo, { text: 'Not mine' })).status).toBe(403)
     expect((await activityRow(ids.activity)).notes).toBe('My own line')
   })
@@ -148,7 +148,7 @@ describe('wrapping a demo up into its activity', () => {
   })
 
   it('has nowhere to write for a demo with no activity', async () => {
-    await call(ids.rep, 'PATCH', `/${ids.loose}/review`, { outcome: 'mixed', outcomeSummary: '', nextStep: '', followUps: [] })
+    await call(ids.rep, 'PATCH', `/${ids.loose}/review`, { disposition: 'cancelled', outcomeSummary: '', followUps: [] })
     const res = await wrap(ids.rep, ids.loose, { text: 'Nowhere' })
     expect([res.status, res.json.error]).toEqual([409, 'errors.demos.wrapup_no_activity'])
   })

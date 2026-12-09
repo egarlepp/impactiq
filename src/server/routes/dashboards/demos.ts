@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { cleanReviewPick } from '../../../shared/demoReview.js'
 import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { activities, demoAssessments, demoProducts, demos, products, teams, users } from '../../../../drizzle/schema.js'
@@ -37,7 +38,7 @@ demosDashRoutes.get('/demos', requireDemosEnabled, requireDashboardAccess('demos
       id: demos.id, ownerId: demos.userId, ownerName: users.displayName, teamId: demos.teamId, status: demos.status,
       scheduledStart: demos.scheduledStart, meetingMinutes: demos.meetingMinutes,
       runStartedAt: demos.runStartedAt, runEndedAt: demos.runEndedAt, runPausedSeconds: demos.runPausedSeconds, runPresentedSeconds: demos.runPresentedSeconds,
-      outcome: demos.outcome, reviewedAt: demos.reviewedAt, subtypeName: demos.subtypeName, templateName: demos.templateName,
+      disposition: demos.disposition, assessment: demos.reviewAssessment, sentiment: demos.reviewSentiment, reviewedAt: demos.reviewedAt, subtypeName: demos.subtypeName, templateName: demos.templateName,
       leaderScore: demoAssessments.leaderScore,
     })
     .from(demos)
@@ -78,7 +79,8 @@ demosDashRoutes.get('/demos', requireDemosEnabled, requireDashboardAccess('demos
       id: r.id, ownerId: r.ownerId, ownerName: r.ownerName ?? '—', status: r.status,
       scheduledStart: iso(r.scheduledStart), meetingMinutes: r.meetingMinutes,
       runStartedAt: iso(r.runStartedAt), runEndedAt: iso(r.runEndedAt), runPausedSeconds: r.runPausedSeconds, runPresentedSeconds: r.runPresentedSeconds,
-      outcome: r.outcome, reviewedAt: iso(r.reviewedAt), subtypeName: r.subtypeName, fromTemplate: !!r.templateName,
+      disposition: r.disposition, assessmentCategory: cleanReviewPick(r.assessment)?.category ?? null, sentimentCategory: cleanReviewPick(r.sentiment)?.category ?? null,
+      reviewedAt: iso(r.reviewedAt), subtypeName: r.subtypeName, fromTemplate: !!r.templateName,
       products: byDemo.get(r.id) ?? [],
       // Scores go to the team's leaders only, and never on the caller's own demo.
       leaderScore: scoreTeams.has(r.teamId) && r.ownerId !== callerId ? r.leaderScore : null,

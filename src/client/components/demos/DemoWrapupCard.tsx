@@ -5,12 +5,11 @@ import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
 import { Button } from '../ui/button.js'
 import { Input } from '../ui/input.js'
-import { Select } from '../ui/select.js'
 import { Spinner } from '../ui/spinner.js'
 import { Textarea } from '../ui/textarea.js'
 import type { DemoDetail, DemoSummary } from '../../../shared/demoRecord.js'
 import { DEMO_TRANSCRIPT_MAX_CHARS, DEMO_TRANSCRIPT_MIN_CHARS, DEMO_TRANSCRIPT_NAME_MAX } from '../../../shared/demoAssessment.js'
-import { DEMO_OUTCOME_KEYS, isDemoOutcomeKey } from '../../../shared/demoReview.js'
+import { demoReviewLine, reviewPickText } from '../../../shared/demoReview.js'
 import { formatRunClock, runElapsedSeconds, summarizeRun, type DemoRun, type DemoRunView } from '../../../shared/demoRun.js'
 import {
   DEMO_WRAPUP_PARTS, DEMO_WRAPUP_TEXT_MAX, buildWrapupText, demoCanWrapUp, isWrapupFillPart, wrapupEffortHours,
@@ -20,7 +19,7 @@ import { CARD, ERROR_BOX, INFO_PILL, MUTED_PILL, OK_PILL, WARN_PILL, formatDemoT
 import { BODY, LABEL, SECTION_TITLE } from './DemoTabs.js'
 
 // The wrap-up into the activity, on the Review tab, for the demo's owner once
-// the run ended or the review has its outcome. Two ways to fill it:
+// the run ended or the review has its disposition. Two ways to fill it:
 // - Manual: ticking a part opens its field, filled in from the review and the
 //   run, and the owner edits it.
 // - From a transcript: the owner ticks parts, picks a transcript (the calls
@@ -87,9 +86,9 @@ export function DemoWrapupCard({ demo, onSaved }: { demo: DemoDetail; onSaved: (
     const names = (list: { title: string }[]) => list.map((s) => s.title).join(', ')
     const line = (label: string, value: string) => (value ? `${label}: ${value}` : '')
     return {
-      outcome: demo.outcome ?? '',
+      outcome: demoReviewLine(demo, t),
       summary: demo.outcomeSummary.trim(),
-      nextStep: demo.nextStep.trim(),
+      nextStep: demo.nextStep ? reviewPickText(demo.nextStep, t) : '',
       followUps: demo.followUps.filter((f) => f.text.trim()).map((f) => `${f.done ? '✓ ' : ''}${f.text.trim()}${f.due ? ` (${f.due})` : ''}`).join('\n'),
       run: ended && sum ? [
         line(t('demos.run.summary_time'), t('demos.wrapup.text.presented', { time: formatRunClock(runElapsedSeconds(ended)), minutes: sum.plannedMinutes })),
@@ -105,13 +104,12 @@ export function DemoWrapupCard({ demo, onSaved }: { demo: DemoDetail; onSaved: (
   const value = (p: DemoWrapupPart): string => edits[p] ?? defaults[p]
   // A part starts ticked when it has something to say, except the presenter's own step notes.
   const on = (p: DemoWrapupPart): boolean => ticks[p] ?? (p !== 'stepNotes' && defaults[p] !== '')
-  const outcome = value('outcome')
 
   const content: DemoWrapupContent = {
     heading: t('demos.wrapup.text.heading', { title: demo.title }),
     lines: [
       { label: t('demos.wrapup.text.products'), value: demo.products.map((p) => p.name).join(', ') },
-      ...(on('outcome') && isDemoOutcomeKey(outcome) ? [{ label: t('demos.review.outcome_label'), value: t(`demos.review.outcome.${outcome}`) }] : []),
+      ...(on('outcome') ? [{ label: t('demos.review.result_label'), value: value('outcome') }] : []),
       ...(on('summary') ? [{ label: t('demos.review.summary_label'), value: value('summary') }] : []),
       ...(on('nextStep') ? [{ label: t('demos.review.next_step_label'), value: value('nextStep') }] : []),
       ...(on('competitors') ? [{ label: t('demos.run.summary_competitors'), value: value('competitors') }] : []),
@@ -157,7 +155,6 @@ export function DemoWrapupCard({ demo, onSaved }: { demo: DemoDetail; onSaved: (
     setResult(null)
     setEdits((m) => ({
       ...m,
-      ...(f.outcome !== undefined ? { outcome: f.outcome ?? '' } : {}),
       ...(f.summary !== undefined ? { summary: f.summary } : {}),
       ...(f.nextStep !== undefined ? { nextStep: f.nextStep } : {}),
       ...(f.followUps !== undefined ? { followUps: f.followUps.join('\n') } : {}),
@@ -185,15 +182,7 @@ export function DemoWrapupCard({ demo, onSaved }: { demo: DemoDetail; onSaved: (
   function field(p: DemoWrapupPart) {
     const id = `demo-wrapup-${p}`
     const label = t(`demos.wrapup.part.${p}`)
-    if (p === 'outcome') {
-      return (
-        <Select id={id} aria-label={label} value={outcome} onChange={(e) => edit(p, e.target.value)}>
-          <option value="">{t('demos.review.outcome_none')}</option>
-          {DEMO_OUTCOME_KEYS.map((k) => <option key={k} value={k}>{t(`demos.review.outcome.${k}`)}</option>)}
-        </Select>
-      )
-    }
-    if (p === 'nextStep' || p === 'competitors') {
+    if (p === 'outcome' || p === 'nextStep' || p === 'competitors') {
       return <Input id={id} aria-label={label} value={value(p)} maxLength={300} placeholder={t(`demos.wrapup.placeholder.${p}`)} onChange={(e) => edit(p, e.target.value)} />
     }
     return <Textarea id={id} aria-label={label} rows={p === 'summary' ? 3 : 4} value={value(p)} maxLength={DEMO_WRAPUP_TEXT_MAX} placeholder={t(`demos.wrapup.placeholder.${p}`)} onChange={(e) => edit(p, e.target.value)} />

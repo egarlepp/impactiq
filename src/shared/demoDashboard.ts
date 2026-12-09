@@ -4,7 +4,8 @@
 // A demo is placed in time by when it was run, or else when it was scheduled;
 // a demo with neither is not on the dashboard.
 import { demoIsUpcoming, demoNeedsReview } from './demoBoard.js'
-import { DEMO_OUTCOME_KEYS, isDemoOutcomeKey, type DemoOutcomeKey } from './demoReview.js'
+import { DEMO_DISPOSITIONS, isDemoDisposition, type DemoDisposition } from './demoReview.js'
+import { ASSESSMENT_CATEGORIES, SENTIMENT_CATEGORIES, type AssessmentCategory, type SentimentCategory } from './demoReviewChoices.js'
 
 /** One demo as the route reads it. */
 export interface DemoDashboardRow {
@@ -19,7 +20,10 @@ export interface DemoDashboardRow {
   runPausedSeconds: number
   /** After an automatic end, the seconds counted as presented (v1.565.0); null otherwise. */
   runPresentedSeconds?: number | null
-  outcome: string | null
+  /** The review (v1.582.0): the disposition, and what the Assessment and Sentiment picks count as. */
+  disposition: string | null
+  assessmentCategory: string | null
+  sentimentCategory: string | null
   reviewedAt: string | null
   subtypeName: string | null
   /** True when the plan was started from a Demo Template. */
@@ -31,7 +35,10 @@ export interface DemoDashboardRow {
   ledByCaller: boolean
 }
 
-export type DemoDashboardOutcome = DemoOutcomeKey | 'none'
+export type DemoDashboardDisposition = DemoDisposition | 'none'
+/** 'other' is a pick written in with nothing it counts as. */
+export type DemoDashboardAssessment = AssessmentCategory | 'other'
+export type DemoDashboardSentiment = SentimentCategory | 'other'
 
 export interface DemoDashboardPerson {
   userId: string
@@ -40,7 +47,8 @@ export interface DemoDashboardPerson {
   held: number
   reviewed: number
   needsReview: number
-  landedWell: number
+  /** Completed demos assessed a Strong Fit (or anything counted as a fit). */
+  strongFit: number
   presentedMinutes: number
   /** Demos of this person with a leader's overall score, and their average. */
   scored: number
@@ -50,7 +58,7 @@ export interface DemoDashboardPerson {
 export interface DemoDashboard {
   totals: {
     demos: number
-    /** Demos that took place: run to the end, or given an outcome other than no-show or rescheduled. */
+    /** Demos that took place: reviewed as Completed, or run to the end and not yet reviewed. */
     held: number
     upcoming: number
     needsReview: number
@@ -62,8 +70,11 @@ export interface DemoDashboard {
     /** The average meeting length of the demos that were run, to compare with the line above. */
     avgPlannedMinutes: number | null
   }
-  outcomes: { key: DemoDashboardOutcome; count: number }[]
-  products: { id: string; name: string; demos: number; held: number; landedWell: number }[]
+  dispositions: { key: DemoDashboardDisposition; count: number }[]
+  /** Completed demos by what their Technical Assessment and Technical Sentiment count as. */
+  assessments: { key: DemoDashboardAssessment; count: number }[]
+  sentiments: { key: DemoDashboardSentiment; count: number }[]
+  products: { id: string; name: string; demos: number; held: number; strongFit: number }[]
   subtypes: { name: string | null; demos: number; held: number }[]
   /** One entry per week (Monday, yyyy-MM-dd, UTC) with a demo in it, oldest first. */
   weeks: { weekStart: string; demos: number; held: number }[]
@@ -77,10 +88,14 @@ export function demoDashboardTime(d: Pick<DemoDashboardRow, 'runStartedAt' | 'sc
 }
 
 /** Whether the demo took place. */
-export function demoWasHeld(d: Pick<DemoDashboardRow, 'runEndedAt' | 'outcome' | 'status'>): boolean {
-  if (d.outcome === 'no_show' || d.outcome === 'rescheduled' || d.status === 'abandoned') return false
-  return !!d.runEndedAt || isDemoOutcomeKey(d.outcome)
+export function demoWasHeld(d: Pick<DemoDashboardRow, 'runEndedAt' | 'disposition' | 'status'>): boolean {
+  if (d.status === 'abandoned') return false
+  if (isDemoDisposition(d.disposition)) return d.disposition === 'completed'
+  return !!d.runEndedAt
 }
+
+const categoryOf = <C extends string>(list: readonly C[], v: string | null): C | 'other' =>
+  v !== null && (list as readonly string[]).includes(v) ? (v as C) : 'other'
 
 /** Minutes presented in a finished run, pauses left out; null when the demo has no finished run. */
 export function demoPresentedMinutes(d: Pick<DemoDashboardRow, 'runStartedAt' | 'runEndedAt' | 'runPausedSeconds' | 'runPresentedSeconds'>): number | null {
@@ -105,8 +120,10 @@ export function summarizeDemoDashboard(rows: readonly DemoDashboardRow[], now: D
   let runs = 0
   let plannedSum = 0
   let plannedN = 0
-  const outcomes = new Map<DemoDashboardOutcome, number>([...DEMO_OUTCOME_KEYS, 'none' as const].map((k) => [k, 0]))
-  const products = new Map<string, { id: string; name: string; demos: number; held: number; landedWell: number }>()
+  const dispositions = new Map<DemoDashboardDisposition, number>([...DEMO_DISPOSITIONS, 'none' as const].map((k) => [k, 0]))
+  const assessments = new Map<DemoDashboardAssessment, number>([...ASSESSMENT_CATEGORIES, 'other' as const].map((k) => [k, 0]))
+  const sentiments = new Map<DemoDashboardSentiment, number>([...SENTIMENT_CATEGORIES, 'other' as const].map((k) => [k, 0]))
+  const products = new Map<string, { id: string; name: string; demos: number; held: number; strongFit: number }>()
   const subtypes = new Map<string, { name: string | null; demos: number; held: number }>()
   const weeks = new Map<string, { weekStart: string; demos: number; held: number }>()
   const people = new Map<string, DemoDashboardPerson & { scoreSum: number }>()
@@ -115,9 +132,11 @@ export function summarizeDemoDashboard(rows: readonly DemoDashboardRow[], now: D
     const at = demoDashboardTime(d)
     if (!at || Number.isNaN(Date.parse(at))) continue
     const held = demoWasHeld(d)
-    const reviewed = isDemoOutcomeKey(d.outcome)
+    const disposition = isDemoDisposition(d.disposition) ? d.disposition : null
+    const reviewed = disposition !== null
     const needsReview = demoNeedsReview(d, now)
-    const landedWell = d.outcome === 'landed_well'
+    const completed = disposition === 'completed'
+    const strongFit = completed && d.assessmentCategory === 'fit'
     const presented = demoPresentedMinutes(d)
 
     totals.demos += 1
@@ -131,14 +150,20 @@ export function summarizeDemoDashboard(rows: readonly DemoDashboardRow[], now: D
       runs += 1
       if (d.meetingMinutes) { plannedSum += d.meetingMinutes; plannedN += 1 }
     }
-    const outcome: DemoDashboardOutcome = isDemoOutcomeKey(d.outcome) ? d.outcome : 'none'
-    outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1)
+    const dKey: DemoDashboardDisposition = disposition ?? 'none'
+    dispositions.set(dKey, (dispositions.get(dKey) ?? 0) + 1)
+    if (completed) {
+      const a = categoryOf(ASSESSMENT_CATEGORIES, d.assessmentCategory)
+      assessments.set(a, (assessments.get(a) ?? 0) + 1)
+      const s = categoryOf(SENTIMENT_CATEGORIES, d.sentimentCategory)
+      sentiments.set(s, (sentiments.get(s) ?? 0) + 1)
+    }
 
     for (const p of d.products) {
-      const row = products.get(p.id) ?? { id: p.id, name: p.name, demos: 0, held: 0, landedWell: 0 }
+      const row = products.get(p.id) ?? { id: p.id, name: p.name, demos: 0, held: 0, strongFit: 0 }
       row.demos += 1
       if (held) row.held += 1
-      if (landedWell) row.landedWell += 1
+      if (strongFit) row.strongFit += 1
       products.set(p.id, row)
     }
     const subtypeKey = d.subtypeName?.trim() ?? ''
@@ -155,13 +180,13 @@ export function summarizeDemoDashboard(rows: readonly DemoDashboardRow[], now: D
 
     if (d.ledByCaller) {
       const person = people.get(d.ownerId) ?? {
-        userId: d.ownerId, name: d.ownerName, demos: 0, held: 0, reviewed: 0, needsReview: 0, landedWell: 0, presentedMinutes: 0, scored: 0, avgLeaderScore: null, scoreSum: 0,
+        userId: d.ownerId, name: d.ownerName, demos: 0, held: 0, reviewed: 0, needsReview: 0, strongFit: 0, presentedMinutes: 0, scored: 0, avgLeaderScore: null, scoreSum: 0,
       }
       person.demos += 1
       if (held) person.held += 1
       if (reviewed) person.reviewed += 1
       if (needsReview) person.needsReview += 1
-      if (landedWell) person.landedWell += 1
+      if (strongFit) person.strongFit += 1
       if (presented !== null) person.presentedMinutes += presented
       if (d.leaderScore !== null) { person.scored += 1; person.scoreSum += d.leaderScore }
       people.set(d.ownerId, person)
@@ -171,7 +196,9 @@ export function summarizeDemoDashboard(rows: readonly DemoDashboardRow[], now: D
   const byCount = <T extends { demos: number }>(name: (x: T) => string) => (a: T, b: T) => b.demos - a.demos || name(a).localeCompare(name(b))
   return {
     totals: { ...totals, avgPresentedMinutes: avg(totals.presentedMinutes, runs), avgPlannedMinutes: avg(plannedSum, plannedN) },
-    outcomes: [...outcomes.entries()].map(([key, count]) => ({ key, count })),
+    dispositions: [...dispositions.entries()].map(([key, count]) => ({ key, count })),
+    assessments: [...assessments.entries()].map(([key, count]) => ({ key, count })),
+    sentiments: [...sentiments.entries()].map(([key, count]) => ({ key, count })),
     products: [...products.values()].sort(byCount((p) => p.name)),
     // Demos with no Subtype go last.
     subtypes: [...subtypes.values()].sort((a, b) => (a.name === null ? 1 : b.name === null ? -1 : b.demos - a.demos || a.name.localeCompare(b.name))),

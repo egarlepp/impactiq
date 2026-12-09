@@ -1936,13 +1936,12 @@
       "kpi_demos_hint": "Realizadas: {{held}}",
       "kpi_needs_review": "Pendientes de revisión",
       "kpi_needs_review_hint": "Próximas: {{upcoming}}",
-      "kpi_landed": "Buena acogida",
-      "kpi_landed_hint": "{{landed}} de {{reviewed}} revisadas",
+      "kpi_landed": "Encaje sólido",
+      "kpi_landed_hint": "{{landed}} de {{reviewed}} completadas",
       "kpi_presented": "Tiempo medio de presentación",
       "kpi_presented_hint": "Duración prevista de la reunión: {{planned}}",
       "kpi_templates": "Desde una plantilla",
       "kpi_templates_hint": "{{count}} de {{total}} demos",
-      "outcomes_title": "Resultados",
       "outcome_none": "Sin registrar",
       "weeks_title": "Por semana",
       "week_hint": "{{held}} de {{demos}} realizadas",
@@ -1960,12 +1959,17 @@
       "col_held": "Realizadas",
       "col_reviewed": "Revisadas",
       "col_needs_review": "Pendientes de revisión",
-      "col_landed": "Buena acogida",
+      "col_landed": "Encaje sólido",
       "col_presented": "Tiempo de presentación",
       "col_score": "Puntuación del líder",
       "score_hint": "Media de la puntuación general del líder. Demos puntuadas: {{count}}",
       "minutes": "{{minutes}} min",
-      "hours_minutes": "{{hours}} h {{minutes}} min"
+      "hours_minutes": "{{hours}} h {{minutes}} min",
+      "dispositions_title": "Disposición",
+      "assessments_title": "Evaluación técnica",
+      "sentiments_title": "Sentimiento técnico",
+      "category_other": "Otro",
+      "none_completed": "No hay demos completadas en este periodo."
     },
     "kpi": {
       "avg_lag": "Retraso medio",
@@ -6210,7 +6214,9 @@
       "use_case_has_steps": "Este caso de uso aún tiene pasos. Muévelos o elimínalos primero.",
       "use_case_not_found": "Ese caso de uso ya no existe.",
       "review_choice_invalid": "Dale a la opción un nombre, un color de icono válido y al menos un producto.",
-      "review_choice_duplicate": "Esa lista ya tiene una opción con este nombre."
+      "review_choice_duplicate": "Esa lista ya tiene una opción con este nombre.",
+      "review_invalid": "No se puede guardar esta revisión: la evaluación y el sentimiento técnicos solo van con una demo completada, y un próximo paso necesita una disposición.",
+      "review_needs_assessment": "Una demo completada necesita una evaluación técnica y un sentimiento técnico."
     },
     "products": {
       "import_invalid": "Elige al menos un elemento para importar."
@@ -6664,7 +6670,7 @@
     "demo_run_title": "Presentar una demo",
     "demo_run_body": "#### La hoja de ruta\nAbra una demo y elija **Hoja de ruta**: las personas de la llamada, los casos de uso, los pasos (qué decir, qué hacer, qué dejar claro), las declaraciones de valor, las historias, las preguntas de descubrimiento y abiertas, la pregunta de cierre, las objeciones probables, las fichas de competidores y las respuestas Rescate. Los iconos de arriba saltan a una sección, y el último pliega o despliega todas. **Imprimir** le da una página para llevar.\n\n#### Llevar a cabo la demo\nHaga clic en **Iniciar una demo** en la demo, o en su actividad en la hora anterior a la reunión. La vista de presentador muestra un paso cada vez (qué decir, qué hacer, qué dejar claro) con el reloj junto al tiempo previsto. Avance con **Siguiente**, **Atrás** y **Omitir**, o con el teclado (pulse **?** para ver los atajos), y escriba una nota en cualquier paso; solo usted ve esas notas.\n- **Ventana propia** lleva la vista de presentador a su propia ventana, para un segundo monitor.\n- **Ventana flotante** mantiene el paso actual y el reloj en una pequeña ventana sobre lo que está mostrando, para un solo monitor (Chrome y Edge).\n- Las objeciones, las fichas de competidores y las preguntas de descubrimiento están a un clic; marque un competidor que haya salido.\n\nTodo se guarda sobre la marcha, así que puede cerrar la página y **Reanudar demo** más tarde. **Terminar demo** detiene el reloj y lleva a la revisión. **Restablecer ejecución** descarta un ensayo.\n\n#### En vivo y en pausa\nMientras presenta, la demo muestra **En vivo** con el tiempo presentado, sin contar las pausas. **Pausar** detiene el reloj y la demo muestra **En pausa** y desde cuándo. Una demo que queda en pausa más de 6 horas termina sola, y las horas de más cuentan como pausa. Una demo que sigue **En vivo** 2 horas después del final previsto de su reunión también termina sola (una demo sin hora de reunión, o iniciada tarde, cuenta la reunión desde que hizo clic en **Iniciar una demo**). Cuando ImpactIQ finaliza una demo, el tiempo presentado cuenta como máximo la duración de la reunión, y aparece un icono **Finalizada automáticamente** junto a su título, en la lista de demos y en el tablero del equipo. Revísela como siempre.\n\n#### Rescate\nJunto al paso, **Rescate** encuentra una respuesta guardada a una pregunta que le hicieron y, si se ha copiado documentación para los productos de la demo, los pasajes que la responden. Es una búsqueda por palabras, sin IA. Si el Asistente de IA está activado, **Preguntar a la IA** escribe después una respuesta breve a partir de esas respuestas y pasajes: una solicitud de IA por clic, visible solo para usted.\n\n#### Ocultar la pantalla\nSi la ventana equivocada acaba en la pantalla compartida, pulse **H** (o **Esc**, que también funciona mientras escribe una nota) o haga clic en el ojo tachado. La vista de presentador y la ventana flotante quedan cubiertas al instante por una pantalla en blanco, el reloj sigue corriendo y ninguna tecla cambia la demo hasta que vuelva a pulsarlo. Solo cubre las ventanas de ImpactIQ, no el resto de su pantalla.\n\n#### Las herramientas del presentador\nSobre el paso, **Cronología** muestra por dónde va la demo, con un punto por cada cambio de paso y cada pausa; ábrela para comparar el plan con lo ocurrido. **En la llamada** lista a las personas del cliente y a los socios: desmarca a quien no se haya unido y abre la tarjeta para ver los objetivos, el contexto y las frustraciones de cada persona. En el borde derecho, la barra de iconos abre Rescate, Objeciones, Competidores, Descubrimiento, Valor, Historias y Preguntas. Un panel se abre sobre el paso y se cierra con su X o con **Esc**; **Fijar** lo mantiene en una columna junto al paso, que solo existe mientras haya algo fijado. Rescate y Descubrimiento empiezan fijados, y tu selección se recuerda en este navegador. Cuando quedan 10 y luego 5 minutos (contados hasta la duración planificada más las pausas, o hasta el final de la reunión si llega antes), el marco se vuelve ámbar y luego rojo, y una línea indica lo que falta por mostrar.\n\nEn **Descubrimiento** e **Historias**, cada pregunta e historia es una fila numerada que se despliega; una pregunta plegada muestra la respuesta prevista en el descubrimiento rápido, y las preguntas e historias del paso en pantalla se abren solas. Dos iconos en la cabecera del panel cambian a una a la vez (letra grande, atrás y siguiente) y despliegan o pliegan todas las filas. Marca **Preguntada** en una pregunta y **Contada** en una historia: la fila se atenúa y su número se convierte en una marca. Estas marcas se guardan en tu navegador solo para esta presentación.",
     "demo_after_title": "Después de la demo",
-    "demo_after_body": "#### Revisión\nUna demo muestra **Pendientes de revisión** cuando termina su reunión. En la pestaña **Revisión**, anote el resultado, un resumen, el siguiente paso y los seguimientos; **La ejecución** muestra el tiempo presentado y los pasos mostrados u omitidos. Cuando una demo ha pasado, su botón **Iniciar una demo** se vuelve gris (**Demo presentada** tras una ejecución, **Demo completada** una vez revisada); pase el ratón por encima para ver el motivo. Para presentar una demo cuya reunión ya pasó, cambie la hora de su reunión.\n\n#### Añadir la demo a su actividad\nCuando la ejecución ha terminado o la revisión tiene un resultado, **Añadir a la actividad** en la pestaña Revisión pone un resumen en las notas de la actividad desde la que se planificó la demo.\n- **Manual**: marque una parte y se abre su campo, rellenado con su revisión y la ejecución; edítelo y el texto de abajo lo sigue.\n- **Desde la transcripción**: marque las partes que quiera, pegue o suba la transcripción de la llamada, o use las grabaciones vinculadas a la actividad, y haga clic una vez. La IA redacta esos campos en una sola solicitud, y usted los revisa y edita. La transcripción no se guarda.\n\nSus notas de los pasos quedan fuera salvo que las marque. También puede poner como horas de la actividad el tiempo presentado. No se añade nada hasta que hace clic, y añadirlo de nuevo sustituye el texto anterior.\n\n#### Coaching\nEn la pestaña **Coaching**, ejecute una evaluación de IA de la transcripción de la llamada. Usted recibe coaching; los niveles y las puntuaciones van solo a sus Leaders, y un Leader puede añadir su propia puntuación global. Solo se ejecuta cuando hace clic.\n\n#### Historial y proyectos\n**Historial** lista las actividades de la misma oportunidad. **Proyectos** lista los proyectos que otras actividades vinculan a la misma oportunidad y, plegados, los anteriores de su cuenta. Una demo nunca vincula un proyecto por sí misma, así que una demo que no se planificó desde una actividad no muestra ninguno. Si la actividad de la demo está vinculada a una oportunidad con ACV, los detalles de la demo lo muestran como **Pipeline influenciado** mientras el negocio está abierto, **ACV impactado** cuando se gana y **ACV impactado (perdido)** cuando se pierde; un negocio cancelado o duplicado no muestra ACV (Admin → Actividades y reglas → Etapas de venta decide qué etapa es cuál).\n\n#### Quién ve qué\n- Los compañeros pueden leer las demos de los demás; solo el propietario puede cambiar una.\n- Sus notas de los pasos, sus notas privadas y su resumen de preparación son solo suyos.\n- Los Leaders tienen además el tablero del equipo, las puntuaciones de evaluación y los paneles de demos. La puntuación de sus propias demos nunca se le muestra.\n\n#### Paneles de demos (Leaders)\n**Panel → Demos** muestra las demos del equipo en el periodo: cuántas se hicieron, cuántas siguen pendientes de revisión, los resultados y el reparto por semana, producto y subtipo, con una tabla por persona para los Leaders del equipo. **Demos huérfanas** lista las demos cuya actividad, o cuyo registro de {{crm}}, se eliminó, para poder vincularlas de nuevo. Ambos leen solo demos guardadas y no hacen ninguna solicitud de IA.",
+    "demo_after_body": "#### Revisión\nUna demo muestra **Pendientes de revisión** cuando termina su reunión. En la pestaña **Revisión**, indique primero si tuvo lugar: **Completada**, **No se presentó** o **Cancelada**. Una demo completada también lleva una **Evaluación técnica** (cuánto encaja) y un **Sentimiento técnico** (cómo la recibió el público técnico). Después elija un **próximo paso** opcional, escriba un resumen y anote los seguimientos. Las listas vienen de **Playbooks → After The Demo**; **El suyo** permite escribir un nombre de 1 a 3 palabras, que se suma a la lista para que lo aprueben sus líderes. Una vez revisada, la demo muestra el icono y el nombre de su evaluación y el icono de su sentimiento en lugar de **Revisada**. **La ejecución** muestra el tiempo presentado y los pasos mostrados u omitidos. Cuando una demo termina, su botón **Iniciar demo** se vuelve gris (**Demo presentada** tras una ejecución, **Demo completada** una vez revisada); pase el cursor por encima para ver por qué. Para presentar una demo cuya reunión ya pasó, cambie la hora de la reunión.\n\n#### Seguimientos\nLa tarjeta **Seguimientos** de la derecha muestra cuántos están hechos y después los **Vencidos**, **Próximos** y **Hechos**. Marque uno como hecho, o añada uno de la lista o con sus palabras, sin abrir la pestaña Revisión.\n\n#### Añadir la demo a su actividad\nCuando la ejecución ha terminado o la revisión tiene una disposición, **Añadir a la actividad** en la pestaña Revisión pone un resumen en las notas de la actividad desde la que se planificó la demo.\n- **Manual**: marque una parte y se abre su campo, rellenado con su revisión y la ejecución; edítelo y el texto de abajo lo sigue.\n- **Desde la transcripción**: marque las partes que quiera, pegue o suba la transcripción de la llamada, o use las grabaciones vinculadas a la actividad, y haga clic una vez. La IA redacta esos campos en una sola solicitud, y usted los revisa y edita. La transcripción no se guarda.\n\nSus notas de los pasos quedan fuera salvo que las marque. También puede poner como horas de la actividad el tiempo presentado. No se añade nada hasta que hace clic, y añadirlo de nuevo sustituye el texto anterior.\n\n#### Coaching\nEn la pestaña **Coaching**, ejecute una evaluación de IA de la transcripción de la llamada. Usted recibe coaching; los niveles y las puntuaciones van solo a sus Leaders, y un Leader puede añadir su propia puntuación global. Solo se ejecuta cuando hace clic.\n\n#### Historial y proyectos\n**Historial** lista las actividades de la misma oportunidad. **Proyectos** lista los proyectos que otras actividades vinculan a la misma oportunidad y, plegados, los anteriores de su cuenta. Una demo nunca vincula un proyecto por sí misma, así que una demo que no se planificó desde una actividad no muestra ninguno. Si la actividad de la demo está vinculada a una oportunidad con ACV, los detalles de la demo lo muestran como **Pipeline influenciado** mientras el negocio está abierto, **ACV impactado** cuando se gana y **ACV impactado (perdido)** cuando se pierde; un negocio cancelado o duplicado no muestra ACV (Admin → Actividades y reglas → Etapas de venta decide qué etapa es cuál).\n\n#### Quién ve qué\n- Los compañeros pueden leer las demos de los demás; solo el propietario puede cambiar una.\n- Sus notas de los pasos, sus notas privadas y su resumen de preparación son solo suyos.\n- Los Leaders tienen además el tablero del equipo, las puntuaciones de evaluación y los paneles de demos. La puntuación de sus propias demos nunca se le muestra.\n\n#### Paneles de demos (Leaders)\n**Panel → Demos** muestra las demos del equipo en el periodo: cuántas se hicieron, cuántas siguen pendientes de revisión, cómo fueron (Completada, No se presentó, Cancelada), cómo contaron las completadas en evaluación y sentimiento técnicos, y el reparto por semana, producto y subtipo, con una tabla por persona para los líderes del equipo. **Demos huérfanas** lista las demos cuya actividad, o cuyo registro de {{crm}}, se eliminó, para poder vincularlas de nuevo. Ambos leen solo demos guardadas y no hacen ninguna solicitud de IA.",
     "demo_library_title": "Biblioteca de demos",
     "demo_library_body": "La **Biblioteca de demos** (barra lateral, en Aprender) muestra la demo completa de cada producto publicado: primero sus casos de uso, luego los pasos, las preguntas, las objeciones, las fichas de competidores, las declaraciones de valor, las historias y las respuestas Rescate. Úsela para prepararse antes de tener una reunión que planificar. Es de solo lectura; el contenido se escribe en los Playbooks.\n\n- **Buscar** filtra toda la página mientras escribe. Si se ha copiado documentación para un producto, pulse Intro o haga clic en **Buscar en la documentación** para llevar la búsqueda allí (una búsqueda por palabras, sin IA).\n- **La columna izquierda** tiene tres categorías: **Sistema** (los productos, con las plantillas del sistema), **Mis plantillas** y **Plantillas del equipo**. Los iconos de arriba muestran u ocultan una categoría, y el botón de flechas las pliega o despliega todas.\n- **Una plantilla** muestra lo que define y la demo completa de sus productos; haga clic en **Planificar una demo con esta plantilla** para partir de ella. Las plantillas se guardan y modifican en el formulario Planificar una demo.",
     "playbooks_title": "Playbooks",
@@ -7239,8 +7245,8 @@
       "discovery": "Preguntas de descubrimiento: {{count}}",
       "objections": "Objeciones probables: {{count}}",
       "competitors": "Fichas de competidores: {{count}}",
-      "outcome": "Resultado: {{outcome}}",
-      "outcome_none": "Sin resultado registrado",
+      "outcome": "Revisión: {{outcome}}",
+      "outcome_none": "Aún sin revisar",
       "next_step": "Siguiente paso: {{step}}",
       "next_step_none": "Sin siguiente paso registrado",
       "follow_ups": "Seguimientos hechos: {{done}} de {{total}}",
@@ -7284,13 +7290,10 @@
     },
     "review": {
       "title": "Qué resultó",
-      "outcome_label": "Resultado",
-      "outcome_none": "Aún sin registrar",
-      "outcome_hint": "Al guardar un resultado, la demo queda marcada como revisada.",
       "summary_label": "Resumen",
       "summary_placeholder": "Qué funcionó, qué no y qué preguntó la audiencia.",
       "next_step_label": "Siguiente paso",
-      "next_step_placeholder": "p. ej. Sesión técnica en profundidad la próxima semana",
+      "next_step_placeholder": "Elegir un próximo paso",
       "follow_ups_label": "Seguimientos",
       "follow_ups_empty": "Aún no hay seguimientos.",
       "follow_up_done": "Hecho",
@@ -7301,20 +7304,31 @@
       "follow_up_add": "Añadir seguimiento",
       "save": "Guardar revisión",
       "saved": "Guardado",
-      "pick_outcome": "Elige un resultado para terminar la revisión",
       "needs_review_banner": "La reunión de esta demo ha terminado. Registra qué resultó.",
       "not_reviewed": "Aún sin revisar",
-      "not_reviewed_hint": "{{name}} aún no ha registrado un resultado para esta demo.",
-      "outcome": {
-        "landed_well": "Salió bien",
-        "mixed": "Mixto",
-        "did_not_land": "No convenció",
-        "no_show": "No se presentaron",
-        "rescheduled": "Reprogramada"
-      },
+      "not_reviewed_hint": "{{name}} aún no ha revisado esta demo.",
       "run_ended_banner": "Has terminado esta demo. Registra qué resultó de ella.",
       "run_auto_ended_banner": "Esta demo finalizó automáticamente tras {{hours}} horas en pausa. Registra qué resultó de ella.",
-      "run_auto_ended_overran_banner": "Esta demo finalizó automáticamente {{hours}} horas después del final previsto de su reunión. Registre qué resultó de ella."
+      "run_auto_ended_overran_banner": "Esta demo finalizó automáticamente {{hours}} horas después del final previsto de su reunión. Registre qué resultó de ella.",
+      "disposition_label": "Disposición",
+      "disposition_hint": "Al guardar una disposición, la demo queda revisada. Una demo completada también necesita una evaluación técnica y un sentimiento técnico.",
+      "disposition": {
+        "completed": "Completada",
+        "no_show": "No se presentó",
+        "cancelled": "Cancelada"
+      },
+      "assessment_label": "Evaluación técnica",
+      "sentiment_label": "Sentimiento técnico",
+      "result_label": "Resultado",
+      "not_reviewed_short": "Aún sin revisar",
+      "pick_disposition": "Elija una disposición para terminar la revisión",
+      "pick_none": "Ninguno",
+      "pick_placeholder": "Elegir uno",
+      "write_in": "Escribir el suyo",
+      "write_in_placeholder": "De 1 a 3 palabras",
+      "write_in_words": "{{count}}/3 palabras",
+      "write_in_cancel": "Cancelar",
+      "your_own": "El suyo"
     },
     "rail": {
       "for_title": "Para qué es",
@@ -7727,7 +7741,8 @@
         "followUps": "Un seguimiento por línea",
         "run": "Tiempo presentado y los pasos mostrados u omitidos",
         "competitors": "Nombres, separados por comas",
-        "stepNotes": "Una nota por línea"
+        "stepNotes": "Una nota por línea",
+        "outcome": "Completada · Encaje sólido · Champion comprometido"
       }
     },
     "people": {
@@ -8042,6 +8057,16 @@
       "neutral": "Neutral",
       "negative": "Negativo",
       "blocked": "Bloqueado"
+    },
+    "follow_ups": {
+      "title": "Seguimientos",
+      "progress": "Seguimientos hechos",
+      "add_save": "Añadir seguimiento",
+      "group": {
+        "overdue": "Vencidos",
+        "upcoming": "Próximos",
+        "done": "Hechos"
+      }
     }
   }
 }

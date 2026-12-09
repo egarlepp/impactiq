@@ -335,7 +335,7 @@ Phase 2 is complete with this.
   `?view=board`). On a wide screen the first demo opens by itself.
 - **List** (`DemoSideList.tsx`): grouped Today / This week / This quarter (v1.496.0: the fiscal quarter, folded by month,
   the current month open) / Last quarter (v1.505.0, folded) / Other quarters and no time (folded) by default, or by status (Upcoming, Needs review,
-  Reviewed folded, each heading in its color with an icon). A demo with an outcome reads "Reviewed" everywhere. Under My Demos a third toggle shows only the demos waiting for a review; it is red with a
+  Reviewed folded, each heading in its color with an icon). A reviewed demo reads "Reviewed" everywhere (v1.582+: its Reviewed pill shows the review, see "The review" below). Under My Demos a third toggle shows only the demos waiting for a review; it is red with a
   count when there are any. The Show filter (My Demos / My Team's Demos) is offered to anyone on a team.
   *(v1.505.0)* The list holds only demos from the start of the previous fiscal quarter onward (`recentDemos()`): older
   ones leave it, except one that still needs its review; a demo with no time or in a later quarter stays. The metric
@@ -363,17 +363,18 @@ Phase 2 is complete with this.
   linked straight to the Account). Matched through the linked activity's `crm_what_id` / `crm_account_id`. An activity
   is listed only when it is submitted and in a team the caller can see, or is the caller's own; a private meeting's
   name is never sent; `demoId` is set only for a demo the caller can open. Up to `DEMO_HISTORY_MAX` (500), newest first.
-- **Review** (`src/shared/demoReview.ts`, migration 0197, `PATCH /api/demos/:id/review`, owner only): an outcome
-  (`landed_well`, `mixed`, `did_not_land`, `no_show`, `rescheduled`), a summary, the next step and up to 20 follow-ups
-  (text, done, due day). Setting an outcome sets `status = completed` and `reviewed_at`; clearing it puts the demo back to
-  planned. Every field is optional in the request, so ticking a follow-up in the rail sends only the follow-ups.
+- **Review** (`src/shared/demoReview.ts`, `PATCH /api/demos/:id/review`, owner only): since v1.582 a disposition, the
+  After The Demo picks, a summary and up to 20 follow-ups (see "The review" below). Setting a disposition sets
+  `status = completed` and `reviewed_at`; clearing it puts the demo back to `in_progress` (if run) or `planned`. Every
+  field is optional in the request, so ticking a follow-up in the rail sends only the follow-ups.
 - **Who reads a demo**: the owner, their leaders, App Admins and now teammates (`canSeeDemo()`,
   `services/demos/access.ts`). Writes stay owner-only. The linked activity's hours, Opportunity, Account and Project are
   sent only when that activity is submitted or the caller's own, and a private meeting's name never is.
 - **Leaders' board** (`DemoBoard.tsx`, `meta.isLeader`): Planning, Ready (starts today or within the hour), Needs
   review, Reviewed; a card opens a drawer built from the list row, with a link to the demo.
-- **Demo Data**: each person's newest sample demo from a past activity is left needing review; the older ones get an
-  outcome, a summary and follow-ups (`DEMO_REVIEW_FIXTURES`).
+- **Demo Data**: each person's newest sample demo from a past activity is left needing review; the older ones get a
+  disposition, the base Assessment / Sentiment / Next Step picks, a summary and follow-ups (`DEMO_REVIEW_FIXTURES`;
+  one is a No-Show with Reschedule as its next step).
 - **Projects tab** *(v1.516.0)*: a demo never links a Project. `GET /api/demos/:id/projects` (`routes/demoProjects.ts`,
   `services/demos/projects.ts`, `src/shared/demoProjects.ts`) lists the Projects that other activities link on the demo's
   Opportunity, and, folded, the earlier ones on the rest of its Account (a Project with any activity on the Opportunity is
@@ -415,7 +416,7 @@ plus levels, scores and a place for their own overall score.
   `demo_assessment` (its own switch on the AI Assistant page), charged to the demo's team, refused when the team's AI
   switch is off (`team_off`), the app or team is over budget, or the team is the Demo Data team (`demo_data`). Nothing
   runs in the background.
-- **Demo Data** (`services/demo/demoCoachingFixtures.ts`): each reviewed sample demo gets coaching that fits its outcome,
+- **Demo Data** (`services/demo/demoCoachingFixtures.ts`): each Completed sample demo gets coaching that fits its Technical Assessment's category,
   scored against whatever assessment is assigned to the demo team's Demo type; a few carry a leader score.
 - **Not built**: leaders cannot run it or score before a run exists; the dashboard over demo scores came in v1.525.0 (see "Demos dashboard"); other
   transcript providers come with Call Transcripts (phase 6).
@@ -566,13 +567,13 @@ Not built: picking customer names from the CRM's contacts or from the meeting's 
   safe to repeat. After the end the clock is closed: a `PATCH` then changes only step notes and competitors.
 - **Who reads what**: a teammate or leader gets the times, the steps and the competitors; the step notes go only to
   the presenter (`runOf()`). Keep that in any change, and in the wrap-up when it copies notes anywhere.
-- **Status**: starting sets `in_progress`, and it stays that until the review gives the demo an outcome (`completed`).
-  Taking an outcome back returns a demo that was run to `in_progress`, not `planned`. `demoNeedsReview()`
+- **Status**: starting sets `in_progress`, and it stays that until the review gives the demo a disposition (`completed`).
+  Taking the disposition back returns a demo that was run to `in_progress`, not `planned`. `demoNeedsReview()`
   (`src/shared/demoBoard.ts`) is true once the run was ended, false while a run is going (even past the meeting's
   end), and otherwise as before (never run, meeting ended). `DemoSummary` carries `runStartedAt` / `runEndedAt` for it;
   the two server callers (`demoStateOnMeetings()`, the activities list) pass them too.
 - **Reset** (`POST /reset`) throws the run away and puts the demo back to `planned`, for a rehearsal or a run started
-  by mistake. Refused once the demo has an outcome (`errors.demos.run_closed`).
+  by mistake. Refused once the demo has a disposition (`errors.demos.run_closed`).
 - **The page** is `/demos/:id/run` (`components/demos/DemoRunner.tsx`, hooks in `useDemoRun.ts`), inside the app shell.
   Before the run it asks once (Start the Demo), so opening it never starts the clock by itself. Then: a sticky bar
   with the clock against the minutes planned for the steps not skipped, Pause, the shortcuts and End Demo; the step
@@ -628,19 +629,19 @@ Two buttons in the presenter view's header, for the two ways a demo is shared. C
 ### The wrap-up into the activity (v1.507.0)
 
 The last piece of phase 4. On the Review tab, **Add to the Activity** (`components/demos/DemoWrapupCard.tsx`) is shown
-to the demo's owner once the run ended or the review has an outcome (`demoCanWrapUp()`, `src/shared/demoWrapup.ts`).
+to the demo's owner once the run ended or the review has a disposition (`demoCanWrapUp()`, `src/shared/demoWrapup.ts`).
 
 - **Nothing is written until the owner clicks.** The card has two modes (Eric's decision, 2026-12-02), and both end in
   the same fields, the same preview and the same Add button.
-- **Manual.** All seven parts are listed (outcome, summary, next step, follow-ups, time presented and steps,
+- **Manual.** All seven parts are listed (result, i.e. `demoReviewLine()`: disposition · assessment · sentiment, summary, next step, follow-ups, time presented and steps,
   competitors mentioned, their step notes). Ticking a part opens its field, filled in from the review as last saved and
   the ended run; the owner edits it and the preview follows. A part starts ticked when it has something to say, except
   step notes: today only the presenter reads them, while activity notes are read by the team and go to the CRM with the
   activity. Keep that default. Edits change only the text added to the activity, never the review.
 - **From Transcript.** The owner ticks parts, gives a transcript (pasted, a file, or the call recordings linked to the
   demo's activity) and clicks **Fill from Transcript**. `POST /api/demos/:id/wrapup/fill`
-  (`services/demos/wrapupFill.ts`) makes **exactly one** `runAi()` call for all ticked fillable fields (outcome,
-  summary, next step, follow-ups, competitors; `DEMO_WRAPUP_FILL_PARTS`), never one per checkbox and never a chunked
+  (`services/demos/wrapupFill.ts`) makes **exactly one** `runAi()` call for all ticked fillable fields (summary,
+  next step, follow-ups, competitors; `DEMO_WRAPUP_FILL_PARTS`), never one per checkbox and never a chunked
   read: a transcript over one pass (`DEMO_SINGLE_PASS_MAX_CHARS`) is cut and the card says so. The answer
   (`parseWrapupFill()`, bounded) lands in the fields as a draft marked "AI draft" that the owner edits; nothing is
   saved and the transcript is not stored. Time presented and step notes always come from the run. AI feature
@@ -877,7 +878,7 @@ and what the demo has to achieve, what to focus on, what to watch for and questi
   when it is submitted or the owner's own, the Account, Opportunity, stage, Rep and Project; the last 12 earlier
   activities on that Opportunity or Account (the History tab's read rule: the owner's own, and submitted ones in teams
   they can see), without the subject of a private meeting; the owner's own earlier reviewed demos on those activities
-  (outcome, summary, next step); up to five attached notes of their own; up to eight of the products' discovery
+  (disposition, assessment, sentiment, next step, summary; v1.582); up to five attached notes of their own; up to eight of the products' discovery
   questions. No transcript, no CRM, calendar or call-recording request.
 - **Stored** in `demos.prep_brief` (jsonb) and `prep_brief_at` (migration 0206), so opening the demo again spends no
   call. Write Again replaces it. Writing a brief does not change `updated_at`. The Rescue Me answer and the wrap-up
@@ -1014,8 +1015,9 @@ decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API t
   `coalesce(run_started_at, scheduled_start)` inside the dashboard's window, and the Team member and Products chips
   narrow it. No AI, CRM or calendar call.
 - **Roll-up** (`src/shared/demoDashboard.ts`, `summarizeDemoDashboard()`): totals (demos, held, upcoming, needs
-  review, reviewed, from a template, minutes presented with the average and the average planned length), outcomes,
-  products, Subtypes, weeks (UTC Monday). "Held" is a run that ended or an outcome other than no-show or rescheduled.
+  review, reviewed, from a template, minutes presented with the average and the average planned length), dispositions,
+  assessment and sentiment categories (v1.582), products, Subtypes, weeks (UTC Monday). "Held" is a reviewed demo
+  that was Completed, or an unreviewed one whose run ended.
   "Needs review" is `demoNeedsReview()`, the same rule as the Demos page.
 - **Who sees people**: `people` is sent only for the teams the caller leads (`demosAccess().leads`), else it is `null`
   and the screen says so. The leader's overall score follows the Coaching tab's rule (`leadsAssessmentTeam()`) and is
@@ -1044,10 +1046,10 @@ decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API t
 
 - **Events** (`src/shared/eventWebhooks.ts`, contract in `docs/event-webhooks.md`): `demo.planned` (`POST /api/demos`),
   `demo.started` (`POST /:id/run/start`, only when a run really starts) and `demo.reviewed` (`PATCH /:id/review`, only
-  when the outcome is set or changed). Raised with `emitDemoEvent()` (`services/webhooks/events.ts`), which only queues
+  when the disposition, assessment or sentiment is set or changed). Raised with `emitDemoEvent()` (`services/webhooks/events.ts`), which only queues
   delivery rows and never throws. Scope: the demo's team and its presenter.
-- **Payload** (`demoEventData()`): the demo's id, title, status, times, Subtype, template name, products, outcome and
-  link; presenter; team; and the Opportunity / Account of the linked activity once that activity is submitted. Never
+- **Payload** (`demoEventData()`): the demo's id, title, status, times, Subtype, template name, products, disposition and the
+  assessment and sentiment categories (v1.582), and link; presenter; team; and the Opportunity / Account of the linked activity once that activity is submitted. Never
   notes, review text, follow-ups, people on the call, the prep brief, step notes or scores. The title is `null` when the
   linked activity is a private meeting or the picked Outlook meeting is Private / Confidential. Keep that list in any
   change.
@@ -1170,7 +1172,38 @@ Playbooks → **After The Demo** holds the lists a demo's review picks from (`sr
   A deleted base item stays deleted. `demoReviewChoices.test.ts` keeps the list, the migration and the locales in step.
 - Names are meant to be 1 to 3 words; the page counts words but never refuses more.
 - Demo Data adds two approved items and two user-created ones (ids in `demo_content_seed.reviewChoiceIds`).
-- The Review tab, Reviewed pill and Follow-ups card that read these lists come next (After The Demo build, PR 3).
+- The Review tab, Reviewed pill and Follow-ups card read these lists since v1.582 (below).
+
+## The review (v1.582)
+
+What came of a demo, per Eric's After The Demo design (2026-12-09). Replaces the five fixed outcomes (`landed_well`,
+`mixed`, `did_not_land`, `no_show`, `rescheduled`) and the free-text next step; migration 0233 drops `outcome` and
+`next_step` (no conversion: the app is not deployed).
+
+- **Columns** on `demos`: `disposition` (`completed | no_show | cancelled`, `DEMO_DISPOSITIONS`), and `review_assessment`,
+  `review_sentiment`, `review_next_step` (jsonb `DemoReviewPick`: `choiceId`, `key`, `label`, `icon`, `iconColor`,
+  `category`). A pick is a snapshot of the item, so its wording and icon survive a rename or delete in Playbooks.
+  Read it through `cleanReviewPick()`, show it with `reviewPickText()` / `ReviewPickLabel`.
+- **Rules (server, `PATCH /:id/review`)**: Assessment and Sentiment are required when the disposition is Completed
+  (`errors.demos.review_needs_assessment`) and refused otherwise; a Next Step needs a disposition
+  (`errors.demos.review_invalid`). Picks are cleared when the disposition stops being Completed, everything when it is
+  cleared. `demo.reviewed` is raised when the disposition, assessment or sentiment changes.
+- **Picking** (`GET /:id/review/choices`, owner only, `services/demos/reviewChoices.ts`): approved items plus the
+  caller's own, scoped to the demo's products. A pick is `{ choiceId }` or `{ writeIn }`; a write-in reuses a same-named
+  item of that kind or adds one for all products, approved only when the caller's role starts content approved
+  (audited `demo_review_choice.create`, source `demo_review`). The demo's current pick stays valid after its item is
+  gone. Assessment and Sentiment are chips while a list has at most `DEMO_REVIEW_CHIPS_MAX` (5) items, then a dropdown;
+  Next Step is always a dropdown (`ReviewChoicePicker.tsx`). Names show a 1-to-3-word counter that never blocks.
+- **Follow-ups** keep the `choiceId`, `icon` and `iconColor` of the item they came from (kept after it is deleted).
+  The rail's **Follow-ups** card (`DemoFollowUps.tsx`) shows progress and `groupFollowUps()` (Overdue, Upcoming, Done
+  folded), ticks and adds; each change saves the follow-ups alone.
+- **Reviewed pill** (`DemoReviewedPill`, `demoUi.tsx`): Completed shows the assessment's icon and name and the
+  sentiment's icon (both named on hover); No-Show and Cancelled show that disposition. The green left edge is unchanged.
+- **"Held"** (`demoWasHeld()`, board and dashboard): a reviewed demo counts only when Completed; an unreviewed one when
+  its run ended. The dashboard charts dispositions over all demos and the `category` of Completed demos' assessment and
+  sentiment (`other` for a write-in with none); **Strong Fit** = assessment category `fit`.
+- **Elsewhere**: the wrap-up's Result line is `demoReviewLine()` and the AI no longer fills it; webhooks and MCP send the
+  disposition and the two categories, never the labels; the prep brief reads earlier demos' picks as text.
 
 ## Phases still to build
 5. **Phase 5:** done with the Website documentation source in v1.522.0 (a site's `llms.txt` / `llms-full.txt`, copied on a schedule into the same search; never a live call during a demo). Not planned unless asked for: Context7, DeepWiki, file upload.

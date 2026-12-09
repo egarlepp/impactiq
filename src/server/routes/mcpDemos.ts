@@ -57,7 +57,10 @@ export interface McpDemo {
   runStartedAt: string | null
   runEndedAt: string | null
   needsReview: boolean
-  outcome: string | null
+  /** The review (v1.582.0): its disposition and what the Assessment and Sentiment count as, never their wording. */
+  disposition: DemoSummary['disposition']
+  assessment: string | null
+  sentiment: string | null
   reviewedAt: string | null
   wrappedUpAt: string | null
 }
@@ -85,7 +88,9 @@ export function mcpDemoOf(d: DemoSummary, now: Date): McpDemo {
     runStartedAt: d.runStartedAt,
     runEndedAt: d.runEndedAt,
     needsReview: demoNeedsReview(d, now),
-    outcome: d.outcome,
+    disposition: d.disposition,
+    assessment: d.assessment?.category ?? null,
+    sentiment: d.sentiment?.category ?? null,
     reviewedAt: d.reviewedAt,
     wrappedUpAt: d.wrappedUpAt,
   }
@@ -274,7 +279,7 @@ const query = z.string().trim().min(2).max(DEMO_LIBRARY_QUERY_MAX)
 
 export function registerDemoTools(server: McpServer, context: { userId: string }): void {
   server.registerTool('demos.list', {
-    description: "List demos the calling user can read on the Demos page: their own (scope 'mine') or their teams' (scope 'team', default). Each demo has its title, owner, time, products, the linked deal's names and stage, Live/Paused with seconds in that state while it is being presented, whether it needs its review, and its outcome. Filter by state (in_progress, upcoming, needs_review, reviewed) and by from/to on the meeting time. No notes, review text, people on the call or scores. Needs Demos turned on. Read-only.",
+    description: "List demos the calling user can read on the Demos page: their own (scope 'mine') or their teams' (scope 'team', default). Each demo has its title, owner, time, products, the linked deal's names and stage, Live/Paused with seconds in that state while it is being presented, whether it needs its review, and its review (disposition: completed, no_show or cancelled, plus what its Technical Assessment and Technical Sentiment count as). Filter by state (in_progress, upcoming, needs_review, reviewed) and by from/to on the meeting time. No notes, review text, people on the call or scores. Needs Demos turned on. Read-only.",
     inputSchema: {
       scope: z.enum(['mine', 'team']).default('team'),
       state: z.enum(DEMOS_LIST_STATES).default('any'),

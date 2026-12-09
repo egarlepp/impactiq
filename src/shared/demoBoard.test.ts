@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { demoBoardColumn, demoCardIsDone, demoCardStage, demoCardStatus, demoMeetingEnd, demoStartState, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, previousQuarterBounds, quarterBounds, recentDemos, demoLiveState, runningDemos, weekBounds } from './demoBoard.js'
-import { cleanFollowUps, followUpProgress } from './demoReview.js'
+import { cleanFollowUps, cleanReviewPick, demoReviewLine, followUpProgress, groupFollowUps } from './demoReview.js'
 import type { DemoPipeline, DemoSummary } from './demoRecord.js'
 
 // Wednesday 2 December 2026, 10:00 local time.
@@ -22,7 +22,7 @@ const list: D[] = [
 ]
 
 describe('demoBoard', () => {
-  it('needs review once the meeting ended with no outcome', () => {
+  it('needs review once the meeting ended with no review', () => {
     expect(list.filter((d) => demoNeedsReview(d, now)).map((d) => d.id)).toEqual(['monday-ended'])
   })
 
@@ -91,24 +91,24 @@ describe('demoBoard', () => {
 
   it('counts each open Opportunity once in the week\'s pipeline, for demos done only', () => {
     const open = (acv: number, key: string) => ({ acv, key, stage: 'open' as const, closeDate: null })
-    const done = (id: string, extra: Record<string, unknown> = {}) => ({ ...demo(id, at(30, 9, 10)), outcome: null, pipeline: open(180000, 'acme'), ...extra })
+    const done = (id: string, extra: Record<string, unknown> = {}) => ({ ...demo(id, at(30, 9, 10)), disposition: null, pipeline: open(180000, 'acme'), ...extra })
     expect(demoMetrics([
       done('a'),
       done('b', { pipeline: open(200000, 'acme') }), // the same Opportunity: its highest ACV, once
-      done('c', { pipeline: open(50000, 'beta'), status: 'completed', outcome: 'landed_well' }),
-      done('no-show', { pipeline: open(9000, 'gamma'), status: 'completed', outcome: 'no_show' }),
+      done('c', { pipeline: open(50000, 'beta'), status: 'completed', disposition: 'completed' }),
+      done('no-show', { pipeline: open(9000, 'gamma'), status: 'completed', disposition: 'no_show' }),
       done('dropped', { pipeline: open(7000, 'delta'), status: 'abandoned' }),
       done('none', { pipeline: null }),
       done('won', { pipeline: { acv: 11000, key: 'won', stage: 'won', closeDate: '2026-12-01' } }), // closed won: not pipeline
       done('lost', { pipeline: { acv: 12000, key: 'lost', stage: 'lost', closeDate: '2026-11-20' } }), // closed lost (Cancelled and Duplicate never get a pipeline)
-      { ...demo('friday', at(4, 9)), outcome: null, pipeline: open(4000, 'later') }, // not held yet
-      { ...demo('october', at(20, 9, 9)), outcome: null, pipeline: open(3000, 'old') }, // another week
+      { ...demo('friday', at(4, 9)), disposition: null, pipeline: open(4000, 'later') }, // not held yet
+      { ...demo('october', at(20, 9, 9)), disposition: null, pipeline: open(3000, 'old') }, // another week
     ], now).pipelineThisWeek).toBe(250000)
   })
 
   it('counts Impacted ACV: Opportunities with a demo done that closed won this month, each once, and lost beside it', () => {
     const won = (acv: number, key: string, closeDate: string | null) => ({ acv, key, stage: 'won' as const, closeDate })
-    const done = (id: string, start: string, pipeline: DemoPipeline, extra: Record<string, unknown> = {}) => ({ ...demo(id, start), outcome: null, pipeline, ...extra })
+    const done = (id: string, start: string, pipeline: DemoPipeline, extra: Record<string, unknown> = {}) => ({ ...demo(id, start), disposition: null, pipeline, ...extra })
     const list = [
       done('september', at(10, 9, 8), won(100000, 'acme', '2026-12-01')), // demo in September, closed won this month
       done('again', at(1, 9), won(120000, 'acme', '2026-12-01')), // the same Opportunity: its highest ACV, once
@@ -117,7 +117,7 @@ describe('demoBoard', () => {
       done('no-date', at(30, 9, 10), won(8000, 'delta', null)),
       done('lost', at(30, 9, 10), { acv: 6000, key: 'lost', stage: 'lost', closeDate: '2026-12-01' }),
       done('open', at(30, 9, 10), { acv: 5000, key: 'open', stage: 'open', closeDate: '2026-12-20' }),
-      done('no-show', at(30, 9, 10), won(9000, 'eta', '2026-12-01'), { status: 'completed', outcome: 'no_show' }),
+      done('no-show', at(30, 9, 10), won(9000, 'eta', '2026-12-01'), { status: 'completed', disposition: 'no_show' }),
       done('dropped', at(30, 9, 10), won(7000, 'theta', '2026-12-01'), { status: 'abandoned' }),
       done('not-held', at(4, 9), won(3000, 'iota', '2026-12-01')), // the demo has not happened yet
     ]
@@ -134,8 +134,32 @@ describe('demoReview', () => {
       { id: 'a', text: 'Repeat', done: false, due: null },
       { id: 'b', text: '', done: true, due: null },
       { id: 'c', text: 'Call', done: true, due: 'Friday' },
-    ])).toEqual([{ id: 'a', text: 'Send it', done: false, due: '2026-12-04' }, { id: 'c', text: 'Call', done: true, due: null }])
+      { id: 'd', text: 'Recap', done: false, due: null, choiceId: '6d1f2c1e-1111-4a2b-8c3d-000000000001', icon: 'Mail', iconColor: 'red' },
+    ])).toEqual([
+      { id: 'a', text: 'Send it', done: false, due: '2026-12-04', choiceId: null, icon: null, iconColor: null },
+      { id: 'c', text: 'Call', done: true, due: null, choiceId: null, icon: null, iconColor: null },
+      { id: 'd', text: 'Recap', done: false, due: null, choiceId: '6d1f2c1e-1111-4a2b-8c3d-000000000001', icon: 'Mail', iconColor: null },
+    ])
     expect(followUpProgress([{ done: true }, { done: false }])).toEqual({ done: 1, total: 2 })
+  })
+
+  it('groups follow-ups into overdue, upcoming and done', () => {
+    const g = groupFollowUps([
+      { id: 'late', done: false, due: '2026-12-01' }, { id: 'none', done: false, due: null },
+      { id: 'soon', done: false, due: '2026-12-10' }, { id: 'today', done: false, due: '2026-12-09' }, { id: 'ok', done: true, due: '2026-11-01' },
+    ], '2026-12-09')
+    expect([g.overdue, g.upcoming, g.done].map((l) => l.map((f) => f.id))).toEqual([['late'], ['today', 'soon', 'none'], ['ok']])
+  })
+
+  it('reads a stored pick back and writes the review in one line', () => {
+    expect(cleanReviewPick({ key: 'strong_fit', icon: 'Bad icon!', iconColor: '#059669', category: 'fit' }))
+      .toEqual({ choiceId: null, key: 'strong_fit', label: null, icon: null, iconColor: '#059669', category: 'fit' })
+    expect(cleanReviewPick({ icon: 'Wrench' })).toBeNull()
+    const t = (k: string) => k.split('.').pop()!
+    const pick = (key: string) => ({ choiceId: null, key, label: null, icon: null, iconColor: null, category: null })
+    expect(demoReviewLine({ disposition: 'completed', assessment: pick('strong_fit'), sentiment: { ...pick('x'), label: 'Warm' } }, t)).toBe('completed · strong_fit · Warm')
+    expect(demoReviewLine({ disposition: 'no_show', assessment: pick('strong_fit'), sentiment: null }, t)).toBe('no_show')
+    expect(demoReviewLine({ disposition: null, assessment: null, sentiment: null }, t)).toBe('')
   })
 })
 

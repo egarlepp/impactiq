@@ -1936,13 +1936,12 @@
       "kpi_demos_hint": "Réalisées : {{held}}",
       "kpi_needs_review": "À revoir",
       "kpi_needs_review_hint": "À venir : {{upcoming}}",
-      "kpi_landed": "Bien reçues",
-      "kpi_landed_hint": "{{landed}} sur {{reviewed}} revues",
+      "kpi_landed": "Très adapté",
+      "kpi_landed_hint": "{{landed}} sur {{reviewed}} terminées",
       "kpi_presented": "Temps moyen de présentation",
       "kpi_presented_hint": "Durée de réunion prévue : {{planned}}",
       "kpi_templates": "À partir d'un modèle",
       "kpi_templates_hint": "{{count}} démos sur {{total}}",
-      "outcomes_title": "Résultats",
       "outcome_none": "Non renseigné",
       "weeks_title": "Par semaine",
       "week_hint": "{{held}} sur {{demos}} réalisées",
@@ -1960,12 +1959,17 @@
       "col_held": "Réalisées",
       "col_reviewed": "Revues",
       "col_needs_review": "À revoir",
-      "col_landed": "Bien reçues",
+      "col_landed": "Très adapté",
       "col_presented": "Temps de présentation",
       "col_score": "Score du responsable",
       "score_hint": "Moyenne du score global du responsable. Démos notées : {{count}}",
       "minutes": "{{minutes}} min",
-      "hours_minutes": "{{hours}} h {{minutes}} min"
+      "hours_minutes": "{{hours}} h {{minutes}} min",
+      "dispositions_title": "Déroulement",
+      "assessments_title": "Évaluation technique",
+      "sentiments_title": "Ressenti technique",
+      "category_other": "Autre",
+      "none_completed": "Aucune démo terminée sur cette période."
     },
     "kpi": {
       "avg_lag": "Délai moyen",
@@ -6210,7 +6214,9 @@
       "use_case_has_steps": "Ce cas d'usage a encore des étapes. Déplacez-les ou supprimez-les d'abord.",
       "use_case_not_found": "Ce cas d'usage n'existe plus.",
       "review_choice_invalid": "Donnez au choix un nom, une couleur d'icône valide et au moins un produit.",
-      "review_choice_duplicate": "Cette liste a déjà un choix portant ce nom."
+      "review_choice_duplicate": "Cette liste a déjà un choix portant ce nom.",
+      "review_invalid": "Cette revue ne peut pas être enregistrée : l'évaluation et le ressenti techniques ne vont qu'avec une démo terminée, et une prochaine étape demande un déroulement.",
+      "review_needs_assessment": "Une démo terminée demande une évaluation technique et un ressenti technique."
     },
     "products": {
       "import_invalid": "Choisissez au moins un élément à importer."
@@ -6664,7 +6670,7 @@
     "demo_run_title": "Présenter une démo",
     "demo_run_body": "#### La feuille de route\nOuvrez une démo et choisissez **Feuille de route** : les personas présents, les cas d'usage, les étapes (quoi dire, quoi faire, quoi faire retenir), les énoncés de valeur, les récits, les questions de découverte et ouvertes, la question de clôture, les objections probables, les fiches concurrents et les réponses Secours. Les icônes du haut mènent à une section, et la dernière replie ou déplie toutes les sections. **Imprimer** vous donne une page à emporter.\n\n#### Mener la démo\nCliquez sur **Démarrer une démo** sur la démo, ou sur son activité dans l'heure qui précède la réunion. La vue présentateur montre une étape à la fois (quoi dire, quoi faire, quoi faire retenir) avec le chronomètre à côté du temps prévu. Avancez avec **Suivant**, **Retour** et **Ignorer**, ou au clavier (appuyez sur **?** pour les raccourcis), et écrivez une note sur n'importe quelle étape ; vous seul voyez ces notes.\n- **Fenêtre séparée** déplace la vue présentateur dans sa propre fenêtre, pour un second écran.\n- **Fenêtre flottante** garde l'étape en cours et le chronomètre dans une petite fenêtre au-dessus de ce que vous montrez, pour un seul écran (Chrome et Edge).\n- Objections, fiches concurrents et questions de découverte sont à un clic ; marquez un concurrent qui a été évoqué.\n\nTout est enregistré au fil de l'eau : vous pouvez fermer la page et **Reprendre la démo** plus tard. **Terminer la démo** arrête le chronomètre et mène à la revue. **Réinitialiser le passage** efface une répétition.\n\n#### En direct et suspendue\nPendant que vous présentez, la démo affiche **En direct** avec le temps présenté, pauses non comprises. **Mettre en pause** arrête le chronomètre et la démo affiche **Suspendu** et depuis combien de temps. Une démo laissée en pause plus de 6 heures se termine d'elle-même, et les heures en plus comptent comme pause. Une démo encore **En direct** 2 heures après la fin prévue de sa réunion se termine aussi d'elle-même (une démo sans heure de réunion, ou démarrée en retard, compte la réunion à partir du clic sur **Démarrer une démo**). Quand ImpactIQ termine une démo, le temps présenté compte au plus la durée de la réunion, et une icône **Terminée automatiquement** apparaît à côté de son titre, dans la liste des démos et sur le tableau de l'équipe. Revoyez-la comme d'habitude.\n\n#### Secours\nÀ côté de l'étape, **Secours** trouve une réponse enregistrée à une question qu'on vous a posée et, si de la documentation a été copiée pour les produits de la démo, les passages qui y répondent. C'est une recherche par mots, sans IA. Si l'Assistant IA est activé, **Demander à l'IA** rédige ensuite une courte réponse à partir de ces réponses et passages : une requête IA par clic, visible de vous seul.\n\n#### Masquer l'écran\nSi la mauvaise fenêtre se retrouve à l'écran partagé, appuyez sur **H** (ou **Échap**, qui fonctionne aussi pendant la saisie d'une note) ou cliquez sur l'œil barré. La vue présentateur et la fenêtre flottante sont aussitôt couvertes d'un écran vide, le chronomètre continue, et aucune touche ne modifie la démo tant que vous n'appuyez pas de nouveau. Cela ne couvre que les fenêtres d'ImpactIQ, pas le reste de votre écran.\n\n#### Les outils du présentateur\nAu-dessus de l'étape, **Chronologie** montre où en est la démo, avec un point pour chaque changement d'étape et chaque pause ; ouvrez-la pour comparer le plan et ce qui s'est passé. **Participants** liste les personnes du client et les partenaires : décochez les absents, et ouvrez la carte pour voir les objectifs, le contexte et les frustrations de chaque persona. Sur le bord droit, la barre d'icônes ouvre Secours, Objections, Concurrents, Découverte, Valeur, Récits et Questions. Un panneau s'ouvre au-dessus de l'étape et se ferme avec son X ou **Échap** ; **Épingler** le garde dans une colonne à côté de l'étape, qui n'existe que tant que quelque chose est épinglé. Secours et Découverte sont épinglés au départ, et vos choix sont mémorisés dans ce navigateur. À 10 puis 5 minutes de la fin (comptées jusqu'à la durée prévue plus les pauses, ou jusqu'à la fin de la réunion si elle arrive avant), le cadre devient orange, puis rouge, et une ligne indique ce qu'il reste à montrer.\n\nDans **Découverte** et **Récits**, chaque question et chaque histoire est une ligne numérotée qui se déplie ; une question repliée montre la réponse prévue dans la découverte rapide, et les questions et histoires liées à l'étape à l'écran s'ouvrent d'elles-mêmes. Deux icônes dans l'en-tête du panneau passent à un élément à la fois (grands caractères, précédent et suivant) et déplient ou replient toutes les lignes. Cochez **Posée** sur une question et **Racontée** sur une histoire : la ligne s'estompe et son numéro devient une coche. Ces coches sont gardées dans votre navigateur pour cette présentation seulement.",
     "demo_after_title": "Après la démo",
-    "demo_after_body": "#### Revue\nUne démo affiche **À revoir** une fois sa réunion terminée. Dans l'onglet **Revue**, notez le résultat, un résumé, la prochaine étape et les suivis ; **Le passage** montre le temps présenté et les étapes montrées ou ignorées. Une fois la démo passée, son bouton **Démarrer une démo** devient gris (**Démo présentée** après un passage, **Démo terminée** une fois revue) ; survolez-le pour savoir pourquoi. Pour présenter une démo dont la réunion est passée, changez l'horaire de sa réunion.\n\n#### Ajouter la démo à son activité\nUne fois le passage terminé ou la revue dotée d'un résultat, **Ajouter à l'activité** dans l'onglet Revue place un résumé dans les notes de l'activité à partir de laquelle la démo a été planifiée.\n- **Manuel** : cochez une partie et son champ s'ouvre, rempli à partir de votre revue et du passage ; modifiez-le et le texte en dessous suit.\n- **Depuis la transcription** : cochez les parties voulues, collez ou importez la transcription de l'appel, ou utilisez les enregistrements liés à l'activité, et cliquez une fois. L'IA rédige ces champs en une seule requête, et vous les vérifiez et les modifiez. La transcription n'est pas conservée.\n\nVos notes d'étape restent à l'écart sauf si vous les cochez. Vous pouvez aussi régler les heures de l'activité sur le temps présenté. Rien n'est ajouté avant votre clic, et un nouvel ajout remplace le texte précédent.\n\n#### Coaching\nDans l'onglet **Coaching**, lancez une évaluation IA de la transcription de l'appel. Vous recevez du coaching ; les niveaux et les scores vont à vos Leaders seulement, et un Leader peut ajouter sa propre note globale. Elle ne se lance que sur votre clic.\n\n#### Historique et projets\n**Historique** liste les activités de la même opportunité. **Projets** liste les projets que d'autres activités lient à la même opportunité et, repliés, les plus anciens de son compte. Une démo ne lie jamais elle-même un projet ; une démo qui n'a pas été planifiée depuis une activité n'en montre donc aucun. Si l'activité de la démo est liée à une opportunité avec un ACV, les détails de la démo l'affichent comme **Pipeline influencé** tant que l'affaire est ouverte, **ACV impacté** une fois gagnée et **ACV impacté (perdu)** une fois perdue ; une affaire annulée ou en double n'affiche aucun ACV (Admin → Activités et règles → Étapes de vente décide quelle étape est quoi).\n\n#### Qui voit quoi\n- Les collègues peuvent lire les démos des autres ; seul le propriétaire peut en modifier une.\n- Vos notes d'étape, vos notes privées et votre brief ne sont visibles que de vous.\n- Les Leaders ont aussi le tableau de l'équipe, les scores d'évaluation et les tableaux de bord des démos. Le score de vos propres démos ne vous est jamais montré.\n\n#### Tableaux de bord des démos (Leaders)\n**Tableau de bord → Démos** montre les démos de l'équipe sur la période : combien ont eu lieu, combien attendent encore leur revue, les résultats, et la répartition par semaine, produit et sous-type, avec un tableau par personne pour les Leaders de l'équipe. **Démos orphelines** liste les démos dont l'activité, ou l'enregistrement {{crm}}, a été supprimé, pour pouvoir les lier à nouveau. Les deux ne lisent que les démos enregistrées et ne font aucune requête IA.",
+    "demo_after_body": "#### Revue\nUne démo affiche **À revoir** une fois sa réunion terminée. Dans l'onglet **Revue**, indiquez d'abord si elle a eu lieu : **Terminée**, **Absence** ou **Annulée**. Une démo terminée reçoit aussi une **Évaluation technique** (son adéquation) et un **Ressenti technique** (l'accueil du public technique). Choisissez ensuite une **prochaine étape** facultative, rédigez un résumé et listez les suivis. Les listes viennent de **Playbooks → After The Demo** ; **Le vôtre** permet de saisir un nom de 1 à 3 mots, qui rejoint la liste et attend l'approbation de vos leaders. Une fois revue, la démo affiche l'icône et le nom de son évaluation et l'icône de son ressenti au lieu de **Revue**. **Le passage** indique le temps de présentation et les étapes montrées ou sautées. Une fois une démo passée, son bouton **Démarrer la démo** devient gris (**Démo présentée** après un passage, **Démo terminée** une fois revue) ; survolez-le pour voir pourquoi. Pour présenter une démo dont la réunion est passée, changez l'heure de sa réunion.\n\n#### Suivis\nLa carte **Suivis** à droite indique combien sont terminés, puis ceux **En retard**, **À venir** et **Terminés**. Cochez-en un, ou ajoutez-en un depuis la liste ou avec vos propres mots, sans ouvrir l'onglet Revue.\n\n#### Ajouter la démo à son activité\nUne fois le passage terminé ou la revue dotée d'un déroulement, **Ajouter à l'activité** dans l'onglet Revue ajoute un résumé aux notes de l'activité à partir de laquelle la démo a été planifiée.\n- **Manuel** : cochez une partie et son champ s'ouvre, rempli à partir de votre revue et du passage ; modifiez-le et le texte en dessous suit.\n- **Depuis la transcription** : cochez les parties voulues, collez ou importez la transcription de l'appel, ou utilisez les enregistrements liés à l'activité, et cliquez une fois. L'IA rédige ces champs en une seule requête, et vous les vérifiez et les modifiez. La transcription n'est pas conservée.\n\nVos notes d'étape restent à l'écart sauf si vous les cochez. Vous pouvez aussi régler les heures de l'activité sur le temps présenté. Rien n'est ajouté avant votre clic, et un nouvel ajout remplace le texte précédent.\n\n#### Coaching\nDans l'onglet **Coaching**, lancez une évaluation IA de la transcription de l'appel. Vous recevez du coaching ; les niveaux et les scores vont à vos Leaders seulement, et un Leader peut ajouter sa propre note globale. Elle ne se lance que sur votre clic.\n\n#### Historique et projets\n**Historique** liste les activités de la même opportunité. **Projets** liste les projets que d'autres activités lient à la même opportunité et, repliés, les plus anciens de son compte. Une démo ne lie jamais elle-même un projet ; une démo qui n'a pas été planifiée depuis une activité n'en montre donc aucun. Si l'activité de la démo est liée à une opportunité avec un ACV, les détails de la démo l'affichent comme **Pipeline influencé** tant que l'affaire est ouverte, **ACV impacté** une fois gagnée et **ACV impacté (perdu)** une fois perdue ; une affaire annulée ou en double n'affiche aucun ACV (Admin → Activités et règles → Étapes de vente décide quelle étape est quoi).\n\n#### Qui voit quoi\n- Les collègues peuvent lire les démos des autres ; seul le propriétaire peut en modifier une.\n- Vos notes d'étape, vos notes privées et votre brief ne sont visibles que de vous.\n- Les Leaders ont aussi le tableau de l'équipe, les scores d'évaluation et les tableaux de bord des démos. Le score de vos propres démos ne vous est jamais montré.\n\n#### Tableaux de bord des démos (Leaders)\n**Tableau de bord → Démos** présente les démos de l'équipe sur la période : combien ont eu lieu, combien attendent encore leur revue, leur déroulement (Terminée, Absence, Annulée), ce que valent les démos terminées en évaluation et ressenti techniques, et la répartition par semaine, produit et sous-type, avec un tableau par personne pour les leaders de l'équipe. **Démos orphelines** liste les démos dont l'activité, ou l'enregistrement {{crm}}, a été supprimé, pour pouvoir les lier à nouveau. Les deux ne lisent que les démos enregistrées et ne font aucune requête IA.",
     "demo_library_title": "Bibliothèque de démos",
     "demo_library_body": "La **Bibliothèque de démos** (barre latérale, sous Apprendre) montre la démo complète de chaque produit publié : d'abord ses cas d'usage, puis les étapes, les questions, les objections, les fiches concurrents, les énoncés de valeur, les récits et les réponses Secours. Utilisez-la pour vous préparer avant d'avoir une réunion à planifier. Elle est en lecture seule ; le contenu se rédige dans les Playbooks.\n\n- **Rechercher** filtre toute la page pendant la saisie. Si de la documentation a été copiée pour un produit, appuyez sur Entrée ou cliquez sur **Rechercher dans la documentation** pour y prolonger la recherche (une recherche par mots, sans IA).\n- **La colonne de gauche** a trois catégories : **Système** (les produits, avec les modèles système), **Mes modèles** et **Modèles de l'équipe**. Les icônes du haut affichent ou masquent une catégorie, et le bouton à flèches les replie ou les déplie toutes.\n- **Un modèle** montre ce qu'il définit et la démo complète de ses produits ; cliquez sur **Planifier une démo à partir de ce modèle** pour partir de lui. Les modèles s'enregistrent et se modifient dans le formulaire Planifier une démo.",
     "playbooks_title": "Playbooks",
@@ -7239,8 +7245,8 @@
       "discovery": "Questions de découverte : {{count}}",
       "objections": "Objections probables : {{count}}",
       "competitors": "Fiches concurrents : {{count}}",
-      "outcome": "Résultat : {{outcome}}",
-      "outcome_none": "Aucun résultat noté",
+      "outcome": "Revue : {{outcome}}",
+      "outcome_none": "Pas encore revue",
       "next_step": "Prochaine étape : {{step}}",
       "next_step_none": "Aucune prochaine étape notée",
       "follow_ups": "Suivis terminés : {{done}} sur {{total}}",
@@ -7284,13 +7290,10 @@
     },
     "review": {
       "title": "Ce qu'il en est ressorti",
-      "outcome_label": "Résultat",
-      "outcome_none": "Pas encore noté",
-      "outcome_hint": "Enregistrer un résultat marque la démo comme revue.",
       "summary_label": "Résumé",
       "summary_placeholder": "Ce qui a porté, ce qui n'a pas porté et les questions du public.",
       "next_step_label": "Prochaine étape",
-      "next_step_placeholder": "p. ex. Approfondissement technique la semaine prochaine",
+      "next_step_placeholder": "Choisir une prochaine étape",
       "follow_ups_label": "Suivis",
       "follow_ups_empty": "Aucun suivi pour l'instant.",
       "follow_up_done": "Terminé",
@@ -7301,20 +7304,31 @@
       "follow_up_add": "Ajouter un suivi",
       "save": "Enregistrer la revue",
       "saved": "Enregistré",
-      "pick_outcome": "Choisissez un résultat pour terminer la revue",
       "needs_review_banner": "La réunion de cette démo est terminée. Notez ce qu'il en est ressorti.",
       "not_reviewed": "Pas encore revue",
-      "not_reviewed_hint": "{{name}} n'a pas encore noté de résultat pour cette démo.",
-      "outcome": {
-        "landed_well": "Bien passée",
-        "mixed": "Mitigée",
-        "did_not_land": "N'a pas convaincu",
-        "no_show": "Absence du client",
-        "rescheduled": "Reportée"
-      },
+      "not_reviewed_hint": "{{name}} n'a pas encore revu cette démo.",
       "run_ended_banner": "Vous avez terminé cette démo. Notez ce qu'elle a donné.",
       "run_auto_ended_banner": "Cette démo s’est terminée automatiquement après {{hours}} heures de pause. Notez ce qui en est ressorti.",
-      "run_auto_ended_overran_banner": "Cette démo s'est terminée automatiquement {{hours}} heures après la fin prévue de sa réunion. Notez ce qu'il en est ressorti."
+      "run_auto_ended_overran_banner": "Cette démo s'est terminée automatiquement {{hours}} heures après la fin prévue de sa réunion. Notez ce qu'il en est ressorti.",
+      "disposition_label": "Déroulement",
+      "disposition_hint": "Enregistrer un déroulement marque la démo comme revue. Une démo terminée demande aussi une évaluation technique et un ressenti technique.",
+      "disposition": {
+        "completed": "Terminée",
+        "no_show": "Absence",
+        "cancelled": "Annulée"
+      },
+      "assessment_label": "Évaluation technique",
+      "sentiment_label": "Ressenti technique",
+      "result_label": "Résultat",
+      "not_reviewed_short": "Pas encore revue",
+      "pick_disposition": "Choisissez un déroulement pour terminer la revue",
+      "pick_none": "Aucun",
+      "pick_placeholder": "Choisir",
+      "write_in": "Saisir le vôtre",
+      "write_in_placeholder": "1 à 3 mots",
+      "write_in_words": "{{count}}/3 mots",
+      "write_in_cancel": "Annuler",
+      "your_own": "Le vôtre"
     },
     "rail": {
       "for_title": "À quoi elle sert",
@@ -7727,7 +7741,8 @@
         "followUps": "Un suivi par ligne",
         "run": "Temps de présentation et étapes montrées ou passées",
         "competitors": "Noms, séparés par des virgules",
-        "stepNotes": "Une note par ligne"
+        "stepNotes": "Une note par ligne",
+        "outcome": "Terminée · Très adapté · Champion engagé"
       }
     },
     "people": {
@@ -8042,6 +8057,16 @@
       "neutral": "Neutre",
       "negative": "Négatif",
       "blocked": "Bloqué"
+    },
+    "follow_ups": {
+      "title": "Suivis",
+      "progress": "Suivis terminés",
+      "add_save": "Ajouter le suivi",
+      "group": {
+        "overdue": "En retard",
+        "upcoming": "À venir",
+        "done": "Terminés"
+      }
     }
   }
 }

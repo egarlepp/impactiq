@@ -96,14 +96,14 @@ describe('demo event webhooks', () => {
     // A second click on Start changes nothing and raises nothing.
     expect((await call('POST', `/${id}/run/start`)).status).toBe(200)
     expect((await call('POST', `/${id}/run/end`)).status).toBe(200)
-    // Review text alone raises nothing; the outcome does.
-    expect((await call('PATCH', `/${id}/review`, { outcomeSummary: 'They asked about pricing', nextStep: 'Send the quote' })).status).toBe(200)
-    expect((await call('PATCH', `/${id}/review`, { outcome: 'landed_well' })).status).toBe(200)
-    expect((await call('PATCH', `/${id}/review`, { outcome: 'landed_well', nextStep: 'Call Friday' })).status).toBe(200)
+    // Review text alone raises nothing; the disposition does, and a next step after it does not.
+    expect((await call('PATCH', `/${id}/review`, { outcomeSummary: 'They asked about pricing' })).status).toBe(200)
+    expect((await call('PATCH', `/${id}/review`, { disposition: 'no_show' })).status).toBe(200)
+    expect((await call('PATCH', `/${id}/review`, { disposition: 'no_show', nextStep: { writeIn: 'Call Friday' } })).status).toBe(200)
     events = await queued()
     expect(events.map((e) => e.type).sort()).toEqual(['demo.planned', 'demo.reviewed', 'demo.started'])
     const reviewed = events.find((e) => e.type === 'demo.reviewed')!
-    expect(reviewed.data.demo).toMatchObject({ status: 'completed', outcome: 'landed_well' })
+    expect(reviewed.data.demo).toMatchObject({ status: 'completed', disposition: 'no_show', assessment: null, sentiment: null })
     // Nothing the presenter wrote travels.
     const text = JSON.stringify(events)
     for (const secret of ['CFO deck', 'pricing', 'Send the quote', 'Call Friday']) expect(text).not.toContain(secret)

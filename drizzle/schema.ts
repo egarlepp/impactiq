@@ -2226,10 +2226,14 @@ export const demos = pgTable('demos', {
   customOutcomes: jsonb('custom_outcomes').$type<{ id: string; label: string }[]>().notNull().default([]),
   notes: text('notes').notNull().default(''),
   // What came of the demo, written by its owner after the meeting (v1.495.0, src/shared/demoReview.ts).
-  outcome: text('outcome'),
+  // v1.582.0: what came of the demo. disposition = completed | no_show | cancelled; the three picks are
+  // snapshots of After The Demo items (src/shared/demoReview.ts DemoReviewPick), null when not picked.
+  disposition: text('disposition').$type<'completed' | 'no_show' | 'cancelled'>(),
+  reviewAssessment: jsonb('review_assessment'),
+  reviewSentiment: jsonb('review_sentiment'),
+  reviewNextStep: jsonb('review_next_step'),
   outcomeSummary: text('outcome_summary').notNull().default(''),
-  nextStep: text('next_step').notNull().default(''),
-  followUps: jsonb('follow_ups').$type<{ id: string; text: string; done: boolean; due: string | null }[]>().notNull().default([]),
+  followUps: jsonb('follow_ups').$type<{ id: string; text: string; done: boolean; due: string | null; choiceId?: string | null; icon?: string | null; iconColor?: string | null }[]>().notNull().default([]),
   reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
   // The Demo Template the plan was started from (v1.498.0), with its name as
   // it was then, so the demo's cards still say so after the template is gone.

@@ -59,14 +59,15 @@ async function seed() {
   const [p2] = await testDb.insert(schema.products).values({ name: `Beta ${crypto.randomUUID()}` }).returning()
 
   const demo = async (owner: { id: string }, opts: {
-    daysAgo: number; ran?: boolean; outcome?: string; score?: number; productIds?: string[]; teamId?: string; subtype?: string; template?: string
+    daysAgo: number; ran?: boolean; disposition?: 'completed' | 'no_show' | 'cancelled'; fit?: boolean; score?: number; productIds?: string[]; teamId?: string; subtype?: string; template?: string
   }) => {
     const start = new Date(Date.now() - opts.daysAgo * DAY)
     const [d] = await testDb.insert(schema.demos).values({
       userId: owner.id, teamId: opts.teamId ?? team.id, title: 'Customer', scheduledStart: start, meetingMinutes: 60,
       status: opts.ran ? 'completed' : 'planned',
       runStartedAt: opts.ran ? start : null, runEndedAt: opts.ran ? new Date(start.getTime() + 45 * 60_000) : null,
-      outcome: opts.outcome ?? null, reviewedAt: opts.outcome ? new Date() : null,
+      disposition: opts.disposition ?? null, reviewedAt: opts.disposition ? new Date() : null,
+      reviewAssessment: opts.fit ? { choiceId: null, key: 'strong_fit', label: null, icon: 'CircleCheckBig', iconColor: '#059669', category: 'fit' } : null,
       subtypeName: opts.subtype ?? null, templateName: opts.template ?? null,
     }).returning()
     let position = 0
@@ -74,12 +75,12 @@ async function seed() {
     if (opts.score !== undefined) await testDb.insert(schema.demoAssessments).values({ demoId: d!.id, teamId: opts.teamId ?? team.id, source: 'upload', leaderScore: opts.score })
     return d!
   }
-  await demo(ann, { daysAgo: 3, ran: true, outcome: 'landed_well', score: 4, productIds: [p1!.id], subtype: 'First call', template: 'Standard' })
-  await demo(ann, { daysAgo: 10, ran: true, outcome: 'landed_well', score: 5, productIds: [p1!.id, p2!.id] })
-  await demo(bob, { daysAgo: 5, outcome: 'no_show', productIds: [p2!.id] })
+  await demo(ann, { daysAgo: 3, ran: true, disposition: 'completed', fit: true, score: 4, productIds: [p1!.id], subtype: 'First call', template: 'Standard' })
+  await demo(ann, { daysAgo: 10, ran: true, disposition: 'completed', fit: true, score: 5, productIds: [p1!.id, p2!.id] })
+  await demo(bob, { daysAgo: 5, disposition: 'no_show', productIds: [p2!.id] })
   await demo(bob, { daysAgo: -4 })
   await demo(lee, { daysAgo: 2, ran: true, score: 2, productIds: [p2!.id] })
-  await demo(ann, { daysAgo: 200, ran: true, outcome: 'landed_well' })
+  await demo(ann, { daysAgo: 200, ran: true, disposition: 'completed', fit: true })
   await demo(omar, { daysAgo: 1, ran: true, teamId: other.id })
   return { team, other, ann, bob, lee, omar, p1: p1!, p2: p2! }
 }
@@ -93,12 +94,13 @@ describe('Demos dashboard', () => {
     const d = r.json.data!
     // Five in the window: the one 200 days back and the other team's are out.
     expect(d.totals).toMatchObject({ demos: 5, held: 3, reviewed: 3, upcoming: 1, fromTemplate: 1, presentedMinutes: 135, avgPresentedMinutes: 45, avgPlannedMinutes: 60 })
-    expect(d.outcomes.find((o) => o.key === 'landed_well')?.count).toBe(2)
-    expect(d.outcomes.find((o) => o.key === 'no_show')?.count).toBe(1)
-    expect(d.products.map((p) => [p.name.split(' ')[0], p.demos, p.landedWell])).toEqual([['Beta', 3, 1], ['Alpha', 2, 2]])
+    expect(d.dispositions.find((o) => o.key === 'completed')?.count).toBe(2)
+    expect(d.dispositions.find((o) => o.key === 'no_show')?.count).toBe(1)
+    expect(d.assessments.find((o) => o.key === 'fit')?.count).toBe(2)
+    expect(d.products.map((p) => [p.name.split(' ')[0], p.demos, p.strongFit])).toEqual([['Beta', 3, 1], ['Alpha', 2, 2]])
     expect(d.subtypes[0]).toMatchObject({ name: 'First call', demos: 1 })
     const person = (id: string) => d.people!.find((p) => p.userId === id)!
-    expect(person(ann.id)).toMatchObject({ demos: 2, held: 2, landedWell: 2, scored: 2, avgLeaderScore: 4.5 })
+    expect(person(ann.id)).toMatchObject({ demos: 2, held: 2, strongFit: 2, scored: 2, avgLeaderScore: 4.5 })
     expect(person(bob.id)).toMatchObject({ demos: 2, held: 0, scored: 0, avgLeaderScore: null })
     // The leader's own demo is counted, but its score is never sent back to them.
     expect(person(lee.id)).toMatchObject({ demos: 1, held: 1, scored: 0, avgLeaderScore: null })

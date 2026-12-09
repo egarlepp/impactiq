@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CalendarClock, CheckCircle2, ClipboardCheck, LayoutTemplate, Package, PauseCircle, PlayCircle, Radio, TimerOff, XCircle } from 'lucide-react'
+import { CalendarClock, CalendarX2, CheckCircle2, ClipboardCheck, LayoutTemplate, UserX, Package, PauseCircle, PlayCircle, Radio, TimerOff, XCircle } from 'lucide-react'
 import { DynamicIcon, getIconComponent } from '../ui/icon-picker.js'
 import { type DemoProductRef, type DemoSummary } from '../../../shared/demoRecord.js'
 import { demoCardStatus, demoLiveState, type DemoCardStatus } from '../../../shared/demoBoard.js'
+import { reviewPickText, type DemoDisposition, type DemoReviewPick } from '../../../shared/demoReview.js'
+import { ReviewChoiceGlyph } from './ReviewChoiceGlyph.js'
 import { DEMO_AUTO_END_OVERRUN_HOURS, DEMO_AUTO_END_PAUSE_HOURS, formatRunClock } from '../../../shared/demoRun.js'
 
 // Small pieces shared by the Demos page's list, form and run sheet.
@@ -63,7 +65,7 @@ export function formatDemoDay(day: string, language: string): string {
   return new Date(y, m - 1, d).toLocaleDateString(language, { dateStyle: 'medium' })
 }
 
-type DemoStatusInput = Pick<DemoSummary, 'status' | 'scheduledStart' | 'meetingMinutes'> & Partial<Pick<DemoSummary, 'runStartedAt' | 'runEndedAt' | 'runPausedAt' | 'runPausedSeconds'>>
+type DemoStatusInput = Pick<DemoSummary, 'status' | 'scheduledStart' | 'meetingMinutes'> & Partial<Pick<DemoSummary, 'runStartedAt' | 'runEndedAt' | 'runPausedAt' | 'runPausedSeconds' | 'disposition' | 'assessment' | 'sentiment'>>
 
 // The theme's own color (Admin → Themes), as the Plan a Demo deal bar uses it.
 const THEME_TEXT = 'text-[var(--color-primary-light,#2563eb)] dark:text-[var(--color-primary-dark,#3b82f6)]'
@@ -83,13 +85,53 @@ const LOOK: Record<DemoCardStatus, { Icon: typeof CalendarClock; label: string; 
   abandoned: { Icon: XCircle, label: 'demos.status.abandoned', pill: MUTED_PILL, tone: 'bg-gray-200 text-gray-500 dark:bg-gray-700 dark:text-gray-400', edge: 'border-l-gray-400 dark:border-l-gray-500' },
 }
 
-/** The pills the Demos list keeps (v1.544.0): the ones that ask for something now. Planned and Reviewed show as the icon and edge only. */
+/** How each disposition reads (v1.582.0): Completed green, No-Show rose, Cancelled gray. */
+export const DISPOSITION_LOOK: Record<DemoDisposition, { Icon: typeof CheckCircle2; pill: string }> = {
+  completed: { Icon: CheckCircle2, pill: OK_PILL },
+  no_show: { Icon: UserX, pill: `${PILL} border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300` },
+  cancelled: { Icon: CalendarX2, pill: MUTED_PILL },
+}
+
+/** A picked After The Demo item: its icon in its color, then its text. */
+export function ReviewPickLabel({ pick, className }: { pick: DemoReviewPick; className?: string }) {
+  const { t } = useTranslation()
+  return <span className={`inline-flex min-w-0 items-center gap-1 ${className ?? ''}`}><ReviewChoiceGlyph item={pick} className="h-3 w-3" /><span className="truncate">{reviewPickText(pick, t)}</span></span>
+}
+
+/**
+ * The Reviewed pill (v1.582.0): a Completed demo shows its Technical Assessment's icon and name
+ * and its Technical Sentiment's icon (named on hover); a No-Show or Cancelled demo shows that.
+ * Null before the review.
+ */
+export function DemoReviewedPill({ demo }: { demo: Partial<Pick<DemoSummary, 'disposition' | 'assessment' | 'sentiment'>> }) {
+  const { t } = useTranslation()
+  const disposition = demo.disposition ?? null
+  if (!disposition) return null
+  const look = DISPOSITION_LOOK[disposition]
+  const word = t(`demos.review.disposition.${disposition}`)
+  if (disposition !== 'completed' || !demo.assessment) {
+    return <span className={look.pill}><look.Icon className="h-3 w-3" />{word}</span>
+  }
+  const assessment = reviewPickText(demo.assessment, t)
+  const sentiment = demo.sentiment ? reviewPickText(demo.sentiment, t) : null
+  const hint = [word, assessment, sentiment].filter(Boolean).join(' · ')
+  return (
+    <span className={`${MUTED_PILL} max-w-full`} title={hint} aria-label={hint}>
+      <ReviewChoiceGlyph item={demo.assessment} className="h-3 w-3" />
+      <span className="truncate">{assessment}</span>
+      {demo.sentiment && <ReviewChoiceGlyph item={demo.sentiment} className="h-3 w-3" />}
+    </span>
+  )
+}
+
+/** The pills the Demos list keeps (v1.544.0): the ones that ask for something now. Planned shows as the icon and edge only; Reviewed shows its review (v1.582.0). */
 const LIST_PILLS: ReadonlySet<DemoCardStatus> = new Set(['soon', 'running', 'review', 'abandoned'])
 
 /** Where a demo stands: reviewed, needs review, starting soon or planned. `inList` leaves out Planned and Reviewed. */
 export function DemoStatusPill({ demo, inList = false }: { demo: DemoStatusInput; inList?: boolean }) {
   const { t } = useTranslation()
   const status = demoCardStatus(demo)
+  if (status === 'reviewed' && demo.disposition) return <DemoReviewedPill demo={demo} />
   if (inList && !LIST_PILLS.has(status)) return null
   if (status === 'running' && demoLiveState({ runStartedAt: demo.runStartedAt ?? null, runEndedAt: demo.runEndedAt ?? null })) return <DemoLivePill demo={{ runStartedAt: demo.runStartedAt ?? null, runEndedAt: demo.runEndedAt ?? null, runPausedAt: demo.runPausedAt ?? null, runPausedSeconds: demo.runPausedSeconds ?? 0 }} />
   const { Icon, label, pill } = LOOK[status]

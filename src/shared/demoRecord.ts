@@ -9,7 +9,7 @@ import type { DemoStep } from './demoSteps.js'
 import type { DemoPlanUseCase } from './demoUseCases.js'
 import type { DemoScriptItem, DemoScriptUseCase } from './demoScript.js'
 import type { DemoAutoEndReason } from './demoRun.js'
-import type { DemoFollowUp, DemoOutcomeKey } from './demoReview.js'
+import type { DemoDisposition, DemoFollowUp, DemoReviewPick } from './demoReview.js'
 import type { DemoPerson, DemoPresenter } from './demoPeople.js'
 import type { DemoActivityDetails, DemoCrmLink } from './demoPlanPage.js'
 
@@ -99,10 +99,12 @@ export interface DemoSummary {
   /** Outcomes picked from Playbooks → Outcomes (v1.537.0), kept with their wording. */
   customOutcomes: DemoCustomOutcome[]
   notes: string
-  /** What came of the demo; null until its owner reviews it. */
-  outcome: DemoOutcomeKey | null
+  /** What came of the demo (v1.582.0, src/shared/demoReview.ts); null until reviewed. */
+  disposition: DemoDisposition | null
+  assessment: DemoReviewPick | null
+  sentiment: DemoReviewPick | null
+  nextStep: DemoReviewPick | null
   outcomeSummary: string
-  nextStep: string
   followUps: DemoFollowUp[]
   reviewedAt: string | null
   /** The Demo Template the plan was started from, by name; null when none was used. */
