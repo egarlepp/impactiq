@@ -80,7 +80,8 @@ describe('demoBoard', () => {
       // This week: soon 1 + later-today 1 + friday 1.5 + monday-ended 2 (logged effort); the abandoned one is left out.
       hoursThisWeek: 5.5,
       pipelineThisWeek: 0,
-      revenueThisMonth: 0,
+      impactedThisMonth: 0,
+      lostThisMonth: 0,
       // The quarter also has next-week (1) and October's (0.5).
       quarterDemos: 6, quarterHours: 7,
     })
@@ -99,16 +100,16 @@ describe('demoBoard', () => {
       done('dropped', { pipeline: open(7000, 'delta'), status: 'abandoned' }),
       done('none', { pipeline: null }),
       done('won', { pipeline: { acv: 11000, key: 'won', stage: 'won', closeDate: '2026-12-01' } }), // closed won: not pipeline
-      done('lost', { pipeline: { acv: 12000, key: 'lost', stage: 'lost', closeDate: '2026-11-20' } }), // closed lost or cancelled
+      done('lost', { pipeline: { acv: 12000, key: 'lost', stage: 'lost', closeDate: '2026-11-20' } }), // closed lost (Cancelled and Duplicate never get a pipeline)
       { ...demo('friday', at(4, 9)), outcome: null, pipeline: open(4000, 'later') }, // not held yet
       { ...demo('october', at(20, 9, 9)), outcome: null, pipeline: open(3000, 'old') }, // another week
     ], now).pipelineThisWeek).toBe(250000)
   })
 
-  it('counts revenue impacted: Opportunities with a demo done that closed won this month, each once', () => {
+  it('counts Impacted ACV: Opportunities with a demo done that closed won this month, each once, and lost beside it', () => {
     const won = (acv: number, key: string, closeDate: string | null) => ({ acv, key, stage: 'won' as const, closeDate })
     const done = (id: string, start: string, pipeline: DemoPipeline, extra: Record<string, unknown> = {}) => ({ ...demo(id, start), outcome: null, pipeline, ...extra })
-    expect(demoMetrics([
+    const list = [
       done('september', at(10, 9, 8), won(100000, 'acme', '2026-12-01')), // demo in September, closed won this month
       done('again', at(1, 9), won(120000, 'acme', '2026-12-01')), // the same Opportunity: its highest ACV, once
       done('beta', at(30, 9, 10), won(40000, 'beta', '2026-12-31')),
@@ -119,7 +120,10 @@ describe('demoBoard', () => {
       done('no-show', at(30, 9, 10), won(9000, 'eta', '2026-12-01'), { status: 'completed', outcome: 'no_show' }),
       done('dropped', at(30, 9, 10), won(7000, 'theta', '2026-12-01'), { status: 'abandoned' }),
       done('not-held', at(4, 9), won(3000, 'iota', '2026-12-01')), // the demo has not happened yet
-    ], now).revenueThisMonth).toBe(160000)
+    ]
+    const m = demoMetrics(list, now)
+    expect(m.impactedThisMonth).toBe(160000)
+    expect(m.lostThisMonth).toBe(6000)
   })
 })
 

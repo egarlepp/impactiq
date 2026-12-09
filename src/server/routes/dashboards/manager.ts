@@ -21,6 +21,8 @@ import { requireRole, requireAnyLeaderOrAdmin, requireDashboardAccess, isAppAdmi
 import { getEvaluationSourceSetting, requireProjectsOn } from '../../services/criteriaiq/evaluationSource.js'
 import { opportunitiesWithCriteriaIqProject } from '../../services/criteriaiq/primaryProjects.js'
 import { CriteriaIqError } from '../../services/criteriaiq/client.js'
+import { getStageOutcomeMap } from '../../services/crm/stageOutcomes.js'
+import { stageOutcomeOf } from '../../../shared/stageOutcomes.js'
 
 import {
   resolveTeamScope,
@@ -143,6 +145,8 @@ managerDashRoutes.get('/manager-rollup', requireAnyLeaderOrAdmin, async (req, re
       crmAccountName: activities.crmAccountName,
       salesStage: activities.salesStage,
       forecastCategory: activities.forecastCategory,
+      crmIsClosed: activities.crmIsClosed,
+      crmIsWon: activities.crmIsWon,
     })
     .from(activities)
     .where(and(
@@ -317,8 +321,9 @@ managerDashRoutes.get('/manager-rollup', requireAnyLeaderOrAdmin, async (req, re
   // v1.136.0: Most-Expensive-Account KPI is now driven by ACTIVITY COST
   // (sum of effortHours * resolved cost rate) attributed to the account —
   // either directly (crmWhatType='Account') or via each Opp's parent
-  // crmAccountId. ACV is no longer used for this KPI. Biggest-Impact
-  // still ranks users by ACV touched.
+  // crmAccountId. ACV is no longer used for this KPI. Biggest Impact ranks
+  // users by Impacted ACV: Closed Won deals only (src/shared/stageOutcomes.ts).
+  const stageOutcomes = await getStageOutcomeMap()
   const acctCost = new Map<string, { name: string | null; cost: number }>()
   const userAcv = new Map<string, { acv: number }>()
   const seenOppByUser = new Map<string, Set<string>>()
@@ -337,8 +342,9 @@ managerDashRoutes.get('/manager-rollup', requireAnyLeaderOrAdmin, async (req, re
       if (!cur.name && b.name) cur.name = b.name
       acctCost.set(b.id, cur)
     }
-    // Per-user ACV: attribute once per (user, opp), same as before.
-    if (r.crmWhatType === 'Opportunity' && r.crmWhatId) {
+    // Per-user Impacted ACV (Closed Won only, v1.574.0): attribute once per (user, opp).
+    if (r.crmWhatType === 'Opportunity' && r.crmWhatId
+      && stageOutcomeOf({ stage: r.salesStage, isClosed: r.crmIsClosed, isWon: r.crmIsWon }, stageOutcomes) === 'won') {
       const oppAcv = oppMaxAcv.get(r.crmWhatId) ?? 0
       if (oppAcv > 0) {
         const seenU = seenOppByUser.get(r.userId) ?? new Set<string>()

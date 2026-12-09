@@ -45,7 +45,7 @@ import { userIsHubspotOwner } from './owners.js'
 const JOB_KEY = 'refresh_hubspot_opp_coverage'
 const PAGE = 100
 const DEALS = 'deals'
-const DEAL_CORE = ['dealname', 'createdate', 'closedate', 'dealstage', 'hs_manual_forecast_category', 'hs_is_closed', 'hubspot_owner_id', 'amount']
+const DEAL_CORE = ['dealname', 'createdate', 'closedate', 'dealstage', 'hs_manual_forecast_category', 'hs_is_closed', 'hs_is_closed_won', 'hubspot_owner_id', 'amount']
 const PROPERTY_RX = /^[A-Za-z0-9_]{1,80}$/
 
 function prop(o: HubspotObject | undefined, name: string): string | null {
@@ -196,6 +196,7 @@ async function pageToRows(deals: HubspotObject[], ctx: PageContext, errors: stri
     const stageId = prop(d, 'dealstage')
     const stage = stageId ? ctx.stages.get(stageId) : undefined
     const closedFlag = prop(d, 'hs_is_closed')
+    const wonFlag = prop(d, 'hs_is_closed_won')
     const forecast = prop(d, 'hs_manual_forecast_category')
     const ownerId = prop(d, 'hubspot_owner_id')
     return {
@@ -205,6 +206,7 @@ async function pageToRows(deals: HubspotObject[], ctx: PageContext, errors: stri
       stageName: stage?.label ?? stageId,
       forecastCategory: forecast ? (ctx.dealProps.get('hs_manual_forecast_category')?.options.get(forecast) ?? forecast) : null,
       isClosed: closedFlag != null ? closedFlag === 'true' : !!stage?.isClosed,
+      isWon: wonFlag != null ? wonFlag === 'true' : !!stage?.isWon,
       ownerId,
       ownerName: ownerId ? (names.get(ownerId) ?? null) : null,
       amount: numText(prop(d, 'amount')),

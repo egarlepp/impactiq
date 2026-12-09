@@ -7,6 +7,7 @@ import type { CrmProvider, CrmUserSession } from '../services/crm/types.js'
 import { HubspotError } from '../services/hubspot/client.js'
 import { readSnapshot, mergePreview, isImpactIqUserName } from '../services/salesforce/preview.js'
 import { getCrmProviderId } from '../services/crm/providerSetting.js'
+import { getStageOutcomeMap } from '../services/crm/stageOutcomes.js'
 import { getCrmTimezoneForUser } from '../services/crm/timezone.js'
 import { getEvaluationSourceSetting, requireCrmProjects } from '../services/criteriaiq/evaluationSource.js'
 import { getHubspotConfig } from '../services/hubspot/config.js'
@@ -42,6 +43,14 @@ export const crmRouter = Router()
 // offers (a HubSpot portal without Marketing Hub has no Campaigns).
 crmRouter.get('/features', async (_req, res) => {
   res.json({ data: await getEffectiveCrmFeatures(), error: null, meta: {} })
+})
+
+// What each sales stage counts as (Admin → Activities and Rules → Sales
+// Stages, src/shared/stageOutcomes.ts), so screens that add up ACV on the
+// client leave Cancelled and Duplicate deals out the same way the server does.
+// Stage names only, no deal data.
+crmRouter.get('/stage-outcomes', async (_req, res) => {
+  res.json({ data: await getStageOutcomeMap(), error: null, meta: {} })
 })
 
 // Which CRM the install uses, so screens can show that CRM's own words

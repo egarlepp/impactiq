@@ -260,16 +260,18 @@ export interface DemoMetrics {
   /** Hours of demos whose meeting falls in this week (Monday to Sunday). */
   hoursThisWeek: number
   /**
-   * ACV of the open Opportunities behind the demos done this week: the meeting fell in this week and has ended, the
-   * demo was not abandoned, a no-show or rescheduled, and the Opportunity is not closed (won, lost or cancelled, by
-   * the CRM's closed and won flags). Each Opportunity counts once, at its highest ACV.
+   * Influenced Pipeline: ACV of the open Opportunities behind the demos done this week: the meeting fell in this week
+   * and has ended, the demo was not abandoned, a no-show or rescheduled, and the Opportunity's stage counts as pipeline
+   * (src/shared/stageOutcomes.ts). Each Opportunity counts once, at its highest ACV.
    */
   pipelineThisWeek: number
   /**
-   * ACV of the Opportunities with a demo done (any week) that closed won this calendar month, by their close date.
-   * Each Opportunity counts once, at its highest ACV.
+   * Impacted ACV: ACV of the Opportunities with a demo done (any week) that closed won this calendar month, by their
+   * close date. Each Opportunity counts once, at its highest ACV.
    */
-  revenueThisMonth: number
+  impactedThisMonth: number
+  /** The same for Opportunities that closed lost this month; shown beside Impacted ACV, never added to it. */
+  lostThisMonth: number
   /** Demos whose meeting falls in this quarter of the app's fiscal calendar, and their hours. */
   quarterDemos: number
   quarterHours: number
@@ -289,9 +291,10 @@ export function demoMetrics(demos: readonly Measured[], now: Date = new Date(), 
   const today = dayStart(now)
   const week = weekBounds(now)
   const quarter = quarterBounds(now, fiscal)
-  const m: DemoMetrics = { upcoming: 0, minutesToNext: null, needsReview: 0, completedToday: 0, hoursThisWeek: 0, pipelineThisWeek: 0, revenueThisMonth: 0, quarterDemos: 0, quarterHours: 0 }
+  const m: DemoMetrics = { upcoming: 0, minutesToNext: null, needsReview: 0, completedToday: 0, hoursThisWeek: 0, pipelineThisWeek: 0, impactedThisMonth: 0, lostThisMonth: 0, quarterDemos: 0, quarterHours: 0 }
   const pipeline = new Map<string, number>()
   const revenue = new Map<string, number>()
+  const lost = new Map<string, number>()
   const month = monthKey(now)
   for (const d of demos) {
     const ms = startMs(d)
@@ -314,12 +317,14 @@ export function demoMetrics(demos: readonly Measured[], now: Date = new Date(), 
       const p = d.pipeline
       if (p.stage === 'open' && ms >= week.start && ms < week.end) pipeline.set(p.key, Math.max(pipeline.get(p.key) ?? 0, p.acv))
       if (p.stage === 'won' && p.closeDate?.slice(0, 7) === month) revenue.set(p.key, Math.max(revenue.get(p.key) ?? 0, p.acv))
+      if (p.stage === 'lost' && p.closeDate?.slice(0, 7) === month) lost.set(p.key, Math.max(lost.get(p.key) ?? 0, p.acv))
     }
     if (ms >= quarter.start && ms < quarter.end) { m.quarterDemos += 1; m.quarterHours += demoHours(d) }
   }
   m.hoursThisWeek = Math.round(m.hoursThisWeek * 10) / 10
   for (const acv of pipeline.values()) m.pipelineThisWeek += acv
-  for (const acv of revenue.values()) m.revenueThisMonth += acv
+  for (const acv of revenue.values()) m.impactedThisMonth += acv
+  for (const acv of lost.values()) m.lostThisMonth += acv
   m.quarterHours = Math.round(m.quarterHours * 10) / 10
   return m
 }

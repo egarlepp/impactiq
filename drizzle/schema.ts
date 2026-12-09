@@ -749,6 +749,8 @@ export const crmOpportunityCoverage = pgTable('crm_opportunity_coverage', {
   stageName: text('stage_name'),
   forecastCategory: text('forecast_category'),
   isClosed: boolean('is_closed').default(false).notNull(),
+  // v1.572.0: closed won, so the weekly Impacted ACV tiles can tell Won from Lost.
+  isWon: boolean('is_won').default(false).notNull(),
   fieldValues: jsonb('field_values'),
   // v1.192.0: Opportunity OwnerId (for the Sales-Team-Alignment rep-owned
   // breakdown) and Amount (for the ACV-weighted attach rate).

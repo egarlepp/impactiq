@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import {
-  Building2, ListChecks, ArrowLeftRight, BellRing, Users, Tags, BarChart3, Palette, Plug, ShieldCheck, Sparkles, CalendarClock, FileClock, Monitor, Upload, DollarSign, Handshake, History, Bookmark, Mail, Clock, Bot, Activity as ActivityIcon, Link2, Gauge, RefreshCw, PlaneTakeoff, HeartPulse, Megaphone, DatabaseBackup, Webhook, SpellCheck, ClipboardCheck, Presentation,
+  Building2, ListChecks, ArrowLeftRight, BellRing, Users, Tags, BarChart3, Palette, Plug, ShieldCheck, Sparkles, CalendarClock, FileClock, Monitor, Upload, DollarSign, Handshake, History, Bookmark, Mail, Clock, Bot, Activity as ActivityIcon, Link2, Gauge, RefreshCw, PlaneTakeoff, HeartPulse, Megaphone, DatabaseBackup, Webhook, SpellCheck, ClipboardCheck, Presentation, Milestone,
 } from 'lucide-react'
 import { hasPermission, type CurrentUser } from '../hooks/useCurrentUser.js'
 
@@ -26,6 +26,7 @@ export type Section =
   | 'flight_deck'
   | 'announcements'
   | 'terminology'
+  | 'sales_stages'
   | 'ai_assessments'
   | 'audit_log'
   | 'login_history'
@@ -46,7 +47,7 @@ export type Section =
   | 'backup'
   | 'demo_settings'
 
-export const GLOBAL_SECTIONS: Section[] = ['teams', 'theming', 'integrations', 'email_communications', 'role_management', 'demo_data', 'calendars', 'audit_log', 'login_history', 'crm_sync', 'activity_health', 'capacity_groups', 'cost_groups', 'activity_templates', 'scheduling', 'db_health', 'mcp_server', 'ai_assistant', 'event_webhooks', 'mcp_activity', 'historical_import', 'backup', 'terminology', 'demo_settings']
+export const GLOBAL_SECTIONS: Section[] = ['teams', 'theming', 'integrations', 'email_communications', 'role_management', 'demo_data', 'calendars', 'audit_log', 'login_history', 'crm_sync', 'activity_health', 'capacity_groups', 'cost_groups', 'activity_templates', 'scheduling', 'db_health', 'mcp_server', 'ai_assistant', 'event_webhooks', 'mcp_activity', 'historical_import', 'backup', 'terminology', 'sales_stages', 'demo_settings']
 
 // Sections only the App Admin can see. Team admins manage day-to-day rules,
 // users, picklists and capacity, but cannot touch SF field mappings, theming,
@@ -59,7 +60,7 @@ export const GLOBAL_SECTIONS: Section[] = ['teams', 'theming', 'integrations', '
 // else is governed by SECTION_TO_PAGE_KEY + hasPermission below.
 // Terminology (v1.446.0) renames Activity Types on every team. Demo Settings
 // (v1.483.0) shows or hides Demos for every team.
-export const APP_ADMIN_ONLY: Section[] = ['teams', 'role_management', 'email_communications', 'historical_import', 'backup', 'ai_assistant', 'event_webhooks', 'terminology', 'demo_settings']
+export const APP_ADMIN_ONLY: Section[] = ['teams', 'role_management', 'email_communications', 'historical_import', 'backup', 'ai_assistant', 'event_webhooks', 'terminology', 'sales_stages', 'demo_settings']
 
 export const SECTION_ICONS: Record<Section, ComponentType<{ className?: string }>> = {
   teams: Building2,
@@ -79,6 +80,7 @@ export const SECTION_ICONS: Record<Section, ComponentType<{ className?: string }
   flight_deck: PlaneTakeoff,
   announcements: Megaphone,
   terminology: SpellCheck,
+  sales_stages: Milestone,
   ai_assessments: ClipboardCheck,
   audit_log: FileClock,
   login_history: Monitor,
@@ -117,7 +119,7 @@ export const ADMIN_CATEGORIES: { key: string; labelKey: string; items: Section[]
   {
     key: 'activities',
     labelKey: 'admin.categories.activities',
-    items: ['activity_types', 'keyword_rules', 'nudge_rules', 'ai_assessments', 'sf_mappings', 'attach_rate_fields', 'activities_import', 'activity_templates'],
+    items: ['activity_types', 'keyword_rules', 'nudge_rules', 'ai_assessments', 'sf_mappings', 'sales_stages', 'attach_rate_fields', 'activities_import', 'activity_templates'],
   },
   {
     key: 'people',
@@ -176,6 +178,8 @@ export const SECTION_TO_PAGE_KEY: Record<Section, string> = {
   flight_deck: 'admin.flight_deck',
   announcements: 'admin.announcements',
   terminology: 'admin.terminology',
+  // v1.574.0: App Admin only (APP_ADMIN_ONLY); kept on the CRM Field Mappings key so it adds no Role Management row.
+  sales_stages: 'admin.sf_mappings',
   // v1.461.0: AI Assessments replaced Workplace → AI Notes and kept its
   // Role Management key, so existing grants carry over.
   ai_assessments: 'admin.ai_notes',

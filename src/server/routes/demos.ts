@@ -50,6 +50,8 @@ import { demoSubtypeFor, demoSubtypesForTeam } from '../services/demos/subtypes.
 import { rateLimit } from '../middleware/rate-limit.js'
 import { emitDemoEvent } from '../services/webhooks/events.js'
 import { GongError } from '../services/gong/client.js'
+import { getStageOutcomeMap } from '../services/crm/stageOutcomes.js'
+import { isExcludedOutcome, stageOutcomeOf, type StageOutcomeMap } from '../../shared/stageOutcomes.js'
 import { buildDemoAssessmentView, runDemoAssessment, setDemoLeaderScore } from '../services/demos/assessment.js'
 import {
   DEMO_ASSESSMENT_SOURCES, DEMO_LEADER_NOTE_MAX, DEMO_LEADER_SCORES, DEMO_TRANSCRIPT_MAX_CHARS, DEMO_TRANSCRIPT_NAME_MAX,
@@ -231,13 +233,16 @@ async function productRefs(demoIds: readonly string[]): Promise<Map<string, Demo
  * Opportunities without sending the CRM id: ids stay on the activity.
  */
 function pipelineOf(a: {
-  whatType: string | null; whatId: string | null; acv: string | null
+  whatType: string | null; whatId: string | null; acv: string | null; salesStage: string | null
   isClosed: boolean | null; isWon: boolean | null; closeDate: string | null; formCloseDate: string | null
-}): DemoPipeline | null {
+}, outcomes: StageOutcomeMap): DemoPipeline | null {
   const acv = Number(a.acv)
   if (a.whatType !== 'Opportunity' || !a.whatId || !Number.isFinite(acv) || acv <= 0) return null
-  // The CRM's own flags (Salesforce IsClosed/IsWon, HubSpot hs_is_closed/hs_is_closed_won), kept by the snapshot refresh.
-  const stage = a.isWon ? 'won' : a.isClosed ? 'lost' : 'open'
+  // What the deal's stage counts as (Admin → Sales Stages), else the CRM's own flags (Salesforce IsClosed/IsWon,
+  // HubSpot hs_is_closed/hs_is_closed_won), kept by the snapshot refresh. Cancelled and Duplicate deals show no ACV.
+  const outcome = stageOutcomeOf({ stage: a.salesStage, isClosed: a.isClosed, isWon: a.isWon }, outcomes)
+  if (isExcludedOutcome(outcome)) return null
+  const stage = outcome === 'won' ? 'won' : outcome === 'lost' ? 'lost' : 'open'
   return {
     acv,
     key: createHash('sha256').update(a.whatId).digest('hex').slice(0, 16),
@@ -281,7 +286,7 @@ function crmLinkOf(r: DemoRow): DemoCrmLink | null {
 export async function summarize(rows: DemoRow[], callerId: string): Promise<DemoSummary[]> {
   if (rows.length === 0) return []
   const activityIds = rows.flatMap((r) => (r.activityId ? [r.activityId] : []))
-  const [refs, owners, linked] = await Promise.all([
+  const [refs, owners, linked, outcomes] = await Promise.all([
     productRefs(rows.map((r) => r.id)),
     db.select({ id: users.id, name: users.displayName }).from(users).where(inArray(users.id, [...new Set(rows.map((r) => r.userId))])),
     activityIds.length === 0 ? [] : db.select({
@@ -293,6 +298,7 @@ export async function summarize(rows: DemoRow[], callerId: string): Promise<Demo
       closeDate: activities.crmOppCloseDate, formCloseDate: activities.oppCloseDate,
       salesStage: activities.salesStage, forecastCategory: activities.forecastCategory, oppAmount: activities.oppAmount,
     }).from(activities).where(inArray(activities.id, activityIds)),
+    getStageOutcomeMap(),
   ])
   const ownerName = new Map(owners.map((o) => [o.id, o.name]))
   // A teammate reads a linked activity's hours and CRM names only once it is submitted, the same as the activity itself.
@@ -361,7 +367,7 @@ export async function summarize(rows: DemoRow[], callerId: string): Promise<Demo
     discoveryAdded: cleanDiscoveryAdded(r.discoveryAdded),
     script: cleanDemoScript(r.script),
     discoveryQuestions: r.discoveryQuestions ?? {},
-    pipeline: a ? pipelineOf(a) : null,
+    pipeline: a ? pipelineOf(a, outcomes) : null,
     runStartedAt: r.runStartedAt ? r.runStartedAt.toISOString() : null,
     runEndedAt: r.runEndedAt ? r.runEndedAt.toISOString() : null,
     runPausedAt: r.runPausedAt ? r.runPausedAt.toISOString() : null,

@@ -37,6 +37,8 @@ import { api } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { useFiscalConfig, fiscalLabelOf } from '../hooks/useFiscalConfig.js'
 import { isRealMeetingLoad } from '../../shared/meetingLoad.js'
+import { useStageOutcomes } from '../store/stageOutcomes.js'
+import { stageOutcomeOf, type StageOutcome } from '../../shared/stageOutcomes.js'
 
 interface NudgeNotification {
   ruleId: string
@@ -1299,12 +1301,14 @@ export default function WeeklyView() {
   )
 }
 
-// v1.75.0: Weekly Revenue Impact chip. Sums the ACV of every UNIQUE
-// Opportunity the SE touched this week (each Opp counted once, no
-// matter how many activities point at it), converts from USD → user's
-// preferred currency via /auth/fx-rates, and shows a compact "$XXk"
-// pill next to Hours. Tooltip surfaces the FX rate + as-of date so
-// SEs can tell how stale the conversion is.
+// v1.75.0: weekly ACV chip next to Hours. v1.574.0: it shows Influenced
+// Pipeline, the ACV of every UNIQUE open Opportunity the SE touched this week
+// (each Opp counted once, no matter how many activities point at it); the
+// tooltip adds the Impacted ACV (Closed Won) and Closed Lost touched this
+// week. Cancelled and Duplicate deals count nowhere (src/shared/stageOutcomes.ts).
+// Converts from USD → user's preferred currency via /auth/fx-rates; the
+// tooltip surfaces the FX rate + as-of date so SEs can tell how stale the
+// conversion is.
 const CURRENCY_SYMBOLS: Record<string, string> = {
   USD: '$', EUR: '€', GBP: '£', JPY: '¥', CNY: '¥', AUD: 'A$', CAD: 'C$',
   CHF: 'Fr.', HKD: 'HK$', SGD: 'S$', KRW: '₩', INR: '₹', MXN: 'Mex$',
@@ -1318,8 +1322,9 @@ function fmtCompact(n: number, currency: string): string {
   if (abs >= 1_000) return `${sym}${Math.round(n / 1000)}k`
   return `${sym}${Math.round(n)}`
 }
-function WeeklyRevenueChip({ activities }: { activities: Array<{ crmWhatType: string | null; crmWhatId: string | null; acv: string | number | null }> }) {
+function WeeklyRevenueChip({ activities }: { activities: Array<{ crmWhatType: string | null; crmWhatId: string | null; acv: string | number | null; salesStage?: string | null; crmIsClosed?: boolean | null; crmIsWon?: boolean | null }> }) {
   const { t } = useTranslation()
+  const outcomes = useStageOutcomes()
   const [pref, setPref] = React.useState<string>('USD')
   const [rates, setRates] = React.useState<FxRow[]>([])
   React.useEffect(() => {
@@ -1335,28 +1340,35 @@ function WeeklyRevenueChip({ activities }: { activities: Array<{ crmWhatType: st
     })()
     return () => { cancelled = true }
   }, [])
-  // Sum ACV once per unique Opp. Activities without an Opp id or an
-  // ACV don't contribute; deduping happens on crmWhatId.
-  const uniqueOppAcv = new Map<string, number>()
+  // Sum ACV once per unique Opp, by what its stage counts as. Activities
+  // without an Opp id or an ACV don't contribute; deduping happens on crmWhatId.
+  const uniqueOpp = new Map<string, { acv: number; outcome: StageOutcome }>()
   for (const a of activities) {
     if (a.crmWhatType !== 'Opportunity' || !a.crmWhatId || a.acv == null) continue
     const acv = Number(a.acv)
     if (!Number.isFinite(acv) || acv <= 0) continue
-    if (!uniqueOppAcv.has(a.crmWhatId)) uniqueOppAcv.set(a.crmWhatId, acv)
+    if (!uniqueOpp.has(a.crmWhatId)) {
+      uniqueOpp.set(a.crmWhatId, { acv, outcome: stageOutcomeOf({ stage: a.salesStage, isClosed: a.crmIsClosed, isWon: a.crmIsWon }, outcomes) })
+    }
   }
-  const totalUsd = Array.from(uniqueOppAcv.values()).reduce((s, x) => s + x, 0)
-  if (totalUsd <= 0) return null
+  const sums = { pipeline: 0, won: 0, lost: 0 }
+  for (const o of uniqueOpp.values()) {
+    if (o.outcome === 'pipeline' || o.outcome === 'won' || o.outcome === 'lost') sums[o.outcome] += o.acv
+  }
+  if (sums.pipeline + sums.won + sums.lost <= 0) return null
   const rate = rates.find((r) => r.currency === pref)
-  const converted = rate ? totalUsd * rate.ratePerUsd : totalUsd
+  const conv = (usd: number) => fmtCompact(rate ? usd * rate.ratePerUsd : usd, pref)
   const asOf = rate?.asOf ? new Date(rate.asOf).toISOString().slice(0, 10) : t('common.na', 'n/a')
-  const tooltip = t('activity.week_stats.weekly_revenue_tooltip', {
-    defaultValue: 'Weekly Revenue Impact — FX Rate ({{asOf}}, {{rate}} per USD)',
+  const tooltip = t('activity.week_stats.weekly_acv_tooltip', {
+    pipeline: conv(sums.pipeline),
+    won: conv(sums.won),
+    lost: conv(sums.lost),
     asOf,
     rate: rate ? rate.ratePerUsd.toFixed(4) : '1.0000',
   })
   return (
     <Chip variant="success" icon={TrendingUp} title={tooltip}>
-      {fmtCompact(converted, pref)}
+      {conv(sums.pipeline)}
     </Chip>
   )
 }

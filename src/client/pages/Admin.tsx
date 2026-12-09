@@ -44,6 +44,7 @@ import { SalesTeamAlignmentConfig } from '../components/admin/SalesTeamAlignment
 import { ActivityTemplatesAdmin } from '../components/admin/ActivityTemplatesAdmin.js'
 import { FlightDeckConfig } from '../components/admin/FlightDeckConfig.js'
 import { TerminologyConfig } from '../components/admin/TerminologyConfig.js'
+import { SalesStagesConfig } from '../components/admin/SalesStagesConfig.js'
 import { AiAssessmentsConfig, type AiAssessmentsTab } from '../components/admin/AiAssessmentsConfig.js'
 import { AnnouncementsConfig } from '../components/admin/AnnouncementsConfig.js'
 import { ActivityHealth } from '../components/admin/ActivityHealth.js'
@@ -314,6 +315,7 @@ export default function Admin() {
             </div>
           )}
           {section === 'terminology' && <TerminologyConfig />}
+          {section === 'sales_stages' && <SalesStagesConfig />}
           {section === 'demo_settings' && <DemoSettingsConfig />}
           {section === 'activity_templates' && <ActivityTemplatesAdmin />}
           {needsTeamForSection && (

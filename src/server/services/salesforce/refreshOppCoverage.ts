@@ -67,6 +67,7 @@ export interface CoverageRow {
   stageName: string | null
   forecastCategory: string | null
   isClosed: boolean
+  isWon: boolean
   ownerId: string | null
   ownerName: string | null
   amount: string | null
@@ -138,7 +139,7 @@ export async function refreshOppCoverage(): Promise<CoverageRefreshResult> {
   )
   result.fieldsUsed = [...validOppFields.map((f) => `Opportunity::${f}`)]
 
-  const soqlFields = ['Id', 'Name', 'CreatedDate', 'CloseDate', 'StageName', 'ForecastCategoryName', 'IsClosed', 'OwnerId', 'Owner.Name', 'Amount', 'Total_Acv__c', ...validOppFields].join(', ')
+  const soqlFields = ['Id', 'Name', 'CreatedDate', 'CloseDate', 'StageName', 'ForecastCategoryName', 'IsClosed', 'IsWon', 'OwnerId', 'Owner.Name', 'Amount', 'Total_Acv__c', ...validOppFields].join(', ')
   const soql = `SELECT ${soqlFields} FROM Opportunity ` +
     `WHERE (IsClosed = false OR CreatedDate >= LAST_N_DAYS:${LOOKBACK_DAYS} OR CloseDate >= LAST_N_DAYS:${LOOKBACK_DAYS})${modstampClause}`
 
@@ -165,6 +166,7 @@ export async function refreshOppCoverage(): Promise<CoverageRefreshResult> {
           stageName: rec['StageName'] != null ? String(rec['StageName']) : null,
           forecastCategory: rec['ForecastCategoryName'] != null ? String(rec['ForecastCategoryName']) : null,
           isClosed: !!rec['IsClosed'],
+          isWon: !!rec['IsWon'],
           ownerId: rec['OwnerId'] != null ? String(rec['OwnerId']) : null,
           ownerName: (rec['Owner'] as { Name?: string } | null)?.Name ?? null,
           amount: rec['Amount'] != null ? String(rec['Amount']) : null,
@@ -347,6 +349,7 @@ export async function upsertCoverageRows(rows: CoverageRow[]): Promise<{ stored:
           stageName: sqlExcluded('stage_name'),
           forecastCategory: sqlExcluded('forecast_category'),
           isClosed: sqlExcluded('is_closed'),
+          isWon: sqlExcluded('is_won'),
           ownerId: sqlExcluded('owner_id'),
           ownerName: sqlExcluded('owner_name'),
           amount: sqlExcluded('amount'),

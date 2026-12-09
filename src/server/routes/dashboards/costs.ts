@@ -6,6 +6,8 @@ import { resolveCostBatch } from '../../services/capacity/resolver.js'
 import { loadSubteamAttribution } from '../../services/dashboards/subteamAttribution.js'
 import { requireAnyLeaderOrAdmin, requireDashboardAccess } from '../../middleware/rbac.js'
 import { requireProjectsOn } from '../../services/criteriaiq/evaluationSource.js'
+import { getStageOutcomeMap } from '../../services/crm/stageOutcomes.js'
+import { isExcludedOutcome, stageOutcomeOf, type StageOutcome } from '../../../shared/stageOutcomes.js'
 
 import {
   resolveTeamScope,
@@ -400,7 +402,9 @@ costsDashRoutes.get('/project-costing', requireDashboardAccess('projectCosting')
 //
 // Per-user totals across the caller's accessible teams. Columns:
 //   totalAcv        — ACV attributed to the user, once per (user, opp)
-//   closedAcv       — subset of totalAcv where crmIsWon = true
+//   closedAcv       — Impacted ACV: the part of totalAcv on Closed Won deals
+//   lostAcv         — the part on Closed Lost deals (v1.574.0, shown beside it)
+//   Cancelled and Duplicate deals count nowhere (src/shared/stageOutcomes.ts).
 //   totalCost       — sum(effortHours * rate) across all activities
 //   netDealMargin   — totalAcv - totalCost
 //   efficiencyRatio — closedAcv / totalCost  (null when cost==0)
@@ -436,6 +440,7 @@ costsDashRoutes.get('/user-leaderboard', requireAnyLeaderOrAdmin, async (req, re
     salesStage: activities.salesStage,
     forecastCategory: activities.forecastCategory,
     crmIsWon: activities.crmIsWon,
+    crmIsClosed: activities.crmIsClosed,
   }).from(activities).where(and(
     inArray(activities.teamId, teamScope),
     eq(activities.status, 'submitted'),
@@ -452,17 +457,19 @@ costsDashRoutes.get('/user-leaderboard', requireAnyLeaderOrAdmin, async (req, re
   const usdAcvRanges = acvRangesInUsd(req, acvRanges, fx)
 
   // Max ACV per Opp (so a chatty opp doesn't multi-count its ACV).
-  const oppMaxAcv = new Map<string, { acv: number; isWon: boolean }>()
+  const stageOutcomes = await getStageOutcomeMap()
+  const oppMaxAcv = new Map<string, { acv: number; outcome: StageOutcome }>()
   for (const r of rawRows) {
     if (r.crmWhatType !== 'Opportunity' || !r.crmWhatId) continue
     const v = Number(r.acv ?? 0)
-    const cur = oppMaxAcv.get(r.crmWhatId) ?? { acv: 0, isWon: false }
+    const outcome = stageOutcomeOf({ stage: r.salesStage, isClosed: r.crmIsClosed, isWon: r.crmIsWon }, stageOutcomes)
+    const cur = oppMaxAcv.get(r.crmWhatId) ?? { acv: 0, outcome }
     if (v > cur.acv) cur.acv = v
-    if (r.crmIsWon) cur.isWon = true
+    if (outcome === 'won') cur.outcome = 'won'
     oppMaxAcv.set(r.crmWhatId, cur)
   }
 
-  interface UserAgg { userId: string; totalAcv: number; closedAcv: number; totalCost: number; activityCount: number; oppsTouched: Set<string> }
+  interface UserAgg { userId: string; totalAcv: number; closedAcv: number; lostAcv: number; totalCost: number; activityCount: number; oppsTouched: Set<string> }
   const perUser = new Map<string, UserAgg>()
   const seenOppByUser = new Map<string, Set<string>>()
   for (const r of rawRows) {
@@ -474,7 +481,7 @@ costsDashRoutes.get('/user-leaderboard', requireAnyLeaderOrAdmin, async (req, re
     } else if (stages.length > 0 || forecast.length > 0 || acvRanges.length > 0) {
       continue
     }
-    const cur = perUser.get(r.userId) ?? { userId: r.userId, totalAcv: 0, closedAcv: 0, totalCost: 0, activityCount: 0, oppsTouched: new Set<string>() }
+    const cur = perUser.get(r.userId) ?? { userId: r.userId, totalAcv: 0, closedAcv: 0, lostAcv: 0, totalCost: 0, activityCount: 0, oppsTouched: new Set<string>() }
     const rc = costResolved.get(`${r.userId}::${r.teamId}`)
     cur.totalCost += toUsd(Number(r.effortHours) * (rc?.rate ?? 0), rc?.currency, fx) + directCostUsd(r, fx)
     cur.activityCount += 1
@@ -485,9 +492,10 @@ costsDashRoutes.get('/user-leaderboard', requireAnyLeaderOrAdmin, async (req, re
         seen.add(r.crmWhatId)
         seenOppByUser.set(r.userId, seen)
         const om = oppMaxAcv.get(r.crmWhatId)
-        if (om) {
+        if (om && !isExcludedOutcome(om.outcome)) {
           cur.totalAcv += om.acv
-          if (om.isWon) cur.closedAcv += om.acv
+          if (om.outcome === 'won') cur.closedAcv += om.acv
+          if (om.outcome === 'lost') cur.lostAcv += om.acv
         }
       }
     }
@@ -519,6 +527,7 @@ costsDashRoutes.get('/user-leaderboard', requireAnyLeaderOrAdmin, async (req, re
     subteamName: subteamNameOf(u.userId),
     totalAcv: u.totalAcv,
     closedAcv: u.closedAcv,
+    lostAcv: u.lostAcv,
     totalCost: u.totalCost,
     netDealMargin: u.totalAcv - u.totalCost,
     efficiencyRatio: u.totalCost > 0 ? u.closedAcv / u.totalCost : null,

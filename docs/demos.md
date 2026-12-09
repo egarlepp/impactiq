@@ -504,9 +504,10 @@ A demo keeps the Subtype of the demo, taken from the Subtypes of the team's demo
   has ended, not abandoned and not a no-show or rescheduled, each Opportunity once at its highest ACV. Shown in USD
   (`formatDemoAcv()`), the same as the Activities page's ACV figures; there is no display-currency conversion here.
 - **Open pipeline and Revenue Impacted** (v1.523.0): `DemoPipeline` also has `stage` (`open` | `won` | `lost`) and
-  `closeDate`, from the activity's `crm_is_closed` / `crm_is_won` / `crm_opp_close_date` snapshot (the CRM's own flags,
-  never stage names, so Lost, Cancelled and Duplicate all read as `lost`). Pipeline Influenced counts `open` only.
-  `demoMetrics().revenueThisMonth` is the Revenue Impacted card: Opportunities that are `won` with a close date in the
+  `closeDate`, from the activity's `crm_is_closed` / `crm_is_won` / `crm_opp_close_date` snapshot and its Sales Stage,
+  classified by `stageOutcomeOf()` (`src/shared/stageOutcomes.ts`, v1.575+): Admin → Sales Stages can mark a stage
+  Cancelled or Duplicate, and such a deal has no `pipeline` at all. Pipeline Influenced counts `open` only.
+  `demoMetrics().impactedThisMonth` is the Impacted ACV card (`lostThisMonth` is its Lost line): Opportunities that are `won` with a close date in the
   reader's current calendar month and a demo held at any time (same held rule as above), each once at its highest ACV.
   As fresh as the snapshot refresh; the client counts only the demos the list returns (`DEMO_LIST_MAX`).
 - **A linked activity's Subtype wins** (v1.502.0): when the demo's activity has a Subtype, every read shows that one

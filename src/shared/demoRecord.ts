@@ -164,14 +164,17 @@ export interface DemoCrmContext {
   source: 'activity' | 'demo'
 }
 
-/** Pipeline a demo influenced: the linked activity's Opportunity ACV. */
+/**
+ * The linked activity's Opportunity ACV and where the deal stands: Influenced Pipeline while open, Impacted ACV once
+ * won, lost beside it. Null for a Cancelled or Duplicate deal (src/shared/stageOutcomes.ts), which counts nowhere.
+ */
 export interface DemoPipeline {
   acv: number
   /** Same for every demo on the same Opportunity, so its ACV is counted once. Not the CRM id. */
   key: string
   /**
-   * Where the Opportunity (or Deal) stands, from the CRM's own closed and won flags as last refreshed
-   * (never from stage names): open, closed won, or closed any other way (lost, cancelled, duplicate).
+   * Where the Opportunity (or Deal) stands: what its stage counts as on Admin → Sales Stages, else the CRM's own
+   * closed and won flags as last refreshed. Cancelled and Duplicate deals have no pipeline at all.
    */
   stage: DemoPipelineStage
   /** The Opportunity's close date (yyyy-MM-dd) as the CRM last gave it; null when unknown. */
