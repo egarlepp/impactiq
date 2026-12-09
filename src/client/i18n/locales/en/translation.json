@@ -1764,14 +1764,14 @@
       "no_match_title": "No opportunities match",
       "no_match_body": "The snapshot is built, but no opportunities fall in this period or match the current Stage/Forecast filters. Try a wider range or clear the filters.",
       "headline_acv": "SE Attach Rate by ACV",
-      "acv_of_total": "{{attached}} of {{total}} pipeline",
+      "acv_of_total": "{{attached}} of {{total}} ACV",
       "by_role": "Attached by Role",
       "col_group": "Team / Sub-team / User",
       "col_attached": "Attached",
       "col_attached_total": "Attached / Total",
       "col_rate": "Rate",
       "col_acv": "ACV",
-      "breakdown_rep": "Coverage by Rep Pipeline",
+      "breakdown_rep": "Coverage by Rep",
       "breakdown_rep_sub": "Share of each rep's owned opps with an SE (via Sales Team Alignment)",
       "breakdown_se": "SE Credit",
       "breakdown_se_sub": "Attached opps credited to each SE, by team",
@@ -2061,7 +2061,15 @@
       "activities_count": "{{count}} activities",
       "top_person": "Top Person",
       "closed_acv_hint": "Closed Won ACV on the Opportunities each person logged activity on, each counted once. Closed Lost is shown below the figure.",
-      "lost_acv_sub": "Lost: {{amount}}"
+      "lost_acv_sub": "Lost: {{amount}}",
+      "acv_split_sub": "Pipeline {{pipeline}} · Won {{won}} · Lost {{lost}}",
+      "acv_split_hint": "Total ACV = Influenced Pipeline (open deals) + Impacted ACV on Closed Won + Impacted ACV on Closed Lost. Cancelled and Duplicate deals are left out (Admin → Sales Stages).",
+      "acv_outcome": {
+        "pipeline": "Pipeline",
+        "won": "Won",
+        "lost": "Lost"
+      },
+      "acv_excluded_note": "Cancelled and Duplicate deals add no ACV (Admin → Sales Stages)."
     },
     "nav": {
       "home_title": "Dashboards",
@@ -5500,18 +5508,18 @@
     },
     "sales_stages": {
       "title": "Sales Stages",
-      "description": "Say what each {{crm}} sales stage counts as. Influenced Pipeline is every open deal, Impacted ACV is Closed Won, Closed Lost is shown beside it, and Cancelled or Duplicate deals count nowhere. A stage you haven't saved follows {{crm}}'s own closed and won flags.",
+      "description": "Say what each {{crm}} sales stage counts as. Influenced Pipeline is every open deal. Impacted ACV is Closed Won, the headline, and Closed Lost, shown beside it on its own line. Cancelled or Duplicate deals count nowhere. A stage you haven't saved follows {{crm}}'s own closed and won flags.",
       "outcome": {
         "pipeline": "Influenced Pipeline",
         "won": "Impacted ACV (Closed Won)",
-        "lost": "Closed Lost",
+        "lost": "Impacted ACV (Closed Lost)",
         "cancelled": "Cancelled",
         "duplicate": "Duplicate"
       },
       "outcome_hint": {
         "pipeline": "The deal is still open. Counted as Influenced Pipeline.",
         "won": "Counted as Impacted ACV, the headline figure.",
-        "lost": "Shown beside Impacted ACV on its own line, never added to it.",
+        "lost": "Impacted ACV on a lost deal. Shown on its own Lost line beside Closed Won, never added to the headline.",
         "cancelled": "Neither influenced nor impacted. Never counted or shown.",
         "duplicate": "A duplicate record. Never counted or shown."
       },
@@ -5537,7 +5545,7 @@
       "reset": "Reset to {{crm}}",
       "saved": "Saved. Every screen now counts these stages this way.",
       "affects_title": "Where this applies",
-      "affects_desc": "The Impacted ACV and Influenced Pipeline tiles and pill on Activities, the Demos cards and Demo Details, the User Leaderboard's Impacted ACV and Lost ACV, and Team-of-Teams' Biggest Impact. It is the same for every team."
+      "affects_desc": "Every ACV figure: the Impacted ACV and Influenced Pipeline tiles and pill on Activities, the Demos cards and Demo Details, the User Leaderboard, Team-of-Teams, Opportunity ROI, Cost per ACV, Project Costing, Team Activity Deep-Dive, Attach Rate, and the ACV filters on Most Expensive and Sales Team Breakdown. It is the same for every team."
     }
   },
   "nudge": {
@@ -7169,7 +7177,7 @@
       "details_title": "Demo Details",
       "acv_open": "Influenced Pipeline",
       "acv_won": "Impacted ACV",
-      "acv_lost": "Lost ACV"
+      "acv_lost": "Impacted ACV (Closed Lost)"
     },
     "lifecycle": {
       "now": "Now",

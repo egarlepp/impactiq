@@ -24,7 +24,8 @@ import { requireDashboardAccess } from '../../middleware/rbac.js'
 import { demoCoverageCond } from '../../services/demo/ids.js'
 import { startOfWeek, addWeeks, endOfWeek, format } from 'date-fns'
 
-import { resolveTeamScope, resolveRange, parseWeekShift, parseProductIds, parseAcvRanges, acvRangeCond } from './shared.js'
+import { resolveTeamScope, resolveRange, parseWeekShift, parseProductIds, parseAcvRanges, acvRangeCond, notExcludedStageCond } from './shared.js'
+import { getStageOutcomeMap } from '../../services/crm/stageOutcomes.js'
 
 export const attachRateDashRoutes = Router()
 
@@ -187,6 +188,9 @@ attachRateDashRoutes.get('/attach-rate', requireDashboardAccess('attachRate'), a
   const acvExpr = sql`coalesce(${crmOpportunityCoverage.totalAcv}, ${crmOpportunityCoverage.amount})`
   const acvCond = acvRangeCond(acvExpr, acvRanges)
   if (acvCond) conds.push(acvCond)
+  // Admin → Sales Stages: Cancelled and Duplicate deals are in no cohort.
+  const stageCond = notExcludedStageCond(crmOpportunityCoverage.stageName, await getStageOutcomeMap())
+  if (stageCond) conds.push(stageCond)
   const demoCond = await demoCoverageCond(crmOpportunityCoverage.oppId, scopeTeams)
   if (demoCond) conds.push(demoCond)
 
@@ -638,6 +642,9 @@ attachRateDashRoutes.get('/attach-rate-breakdown', requireDashboardAccess('attac
   const acvExpr = sql`coalesce(${crmOpportunityCoverage.totalAcv}, ${crmOpportunityCoverage.amount})`
   const acvCond = acvRangeCond(acvExpr, acvRanges)
   if (acvCond) conds.push(acvCond)
+  // Admin → Sales Stages: Cancelled and Duplicate deals are in no cohort.
+  const stageCond = notExcludedStageCond(crmOpportunityCoverage.stageName, await getStageOutcomeMap())
+  if (stageCond) conds.push(stageCond)
   const demoCond = await demoCoverageCond(crmOpportunityCoverage.oppId, scopeTeams)
   if (demoCond) conds.push(demoCond)
   let rows = await db.select({

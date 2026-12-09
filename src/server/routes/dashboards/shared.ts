@@ -20,6 +20,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { SQL } from 'drizzle-orm'
 import { resolveCapacityBatch, resolveCostBatch } from '../../services/capacity/resolver.js'
 import type { Request } from 'express'
+import { addToAcvSplit, emptyAcvSplit, stageOutcomeOf, type AcvSplit, type StageOutcome, type StageOutcomeMap } from '../../../shared/stageOutcomes.js'
 import { startOfWeek, addWeeks, subWeeks, endOfWeek, format, subDays } from 'date-fns'
 
 // v1.416.0: helpers shared by the dashboard route modules in this folder:
@@ -634,4 +635,54 @@ export async function getTeamCapacityTotal(teamIds: string[], asOf: Date = new D
     total += resolved.get(`${m.userId}::${m.teamId}`)?.hours ?? 30
   }
   return total
+}
+
+// ── Stage outcomes on ACV dashboards ─────────────────────────────────────────
+// Every ACV figure follows Admin → Sales Stages (src/shared/stageOutcomes.ts):
+// a Cancelled or Duplicate deal's ACV is counted nowhere (the hours and cost
+// spent on it still count: that work happened), and a total is split into
+// Influenced Pipeline / Impacted ACV (won) / Closed Lost.
+export interface OppStagePick {
+  oppId: string | null | undefined
+  stage: string | null | undefined
+  isClosed: boolean | null | undefined
+  isWon: boolean | null | undefined
+}
+
+/**
+ * Each Opportunity's outcome, from the activities' stage snapshots. Activities
+ * on one deal normally agree; when they don't, a closed outcome wins over open.
+ */
+export function indexOppOutcomes<T>(
+  rows: readonly T[],
+  pick: (r: T) => OppStagePick | null,
+  map: StageOutcomeMap,
+): Map<string, StageOutcome> {
+  const out = new Map<string, StageOutcome>()
+  for (const r of rows) {
+    const p = pick(r)
+    if (!p || !p.oppId) continue
+    const o = stageOutcomeOf({ stage: p.stage, isClosed: p.isClosed, isWon: p.isWon }, map)
+    const cur = out.get(p.oppId)
+    if (cur === undefined || (cur === 'pipeline' && o !== 'pipeline')) out.set(p.oppId, o)
+  }
+  return out
+}
+
+/** Splits per-Opportunity ACV (already deduped to one figure per deal) by outcome. */
+export function splitOppAcv(oppAcv: ReadonlyMap<string, number>, outcomes: ReadonlyMap<string, StageOutcome>): AcvSplit {
+  const split = emptyAcvSplit()
+  for (const [oppId, acv] of oppAcv) addToAcvSplit(split, outcomes.get(oppId) ?? 'pipeline', acv)
+  return split
+}
+
+/**
+ * SQL condition keeping a stage column out of the stages Admin → Sales Stages
+ * marks Cancelled or Duplicate (matched like stageKey(): trimmed, any case).
+ * Null when no stage is marked that way.
+ */
+export function notExcludedStageCond(col: AnyPgColumn, map: StageOutcomeMap): SQL | null {
+  const keys = Object.entries(map).filter(([, o]) => o === 'cancelled' || o === 'duplicate').map(([k]) => k)
+  if (keys.length === 0) return null
+  return or(sql`${col} IS NULL`, sql`lower(trim(${col})) NOT IN (${sql.join(keys.map((k) => sql`${k}`), sql`, `)})`) ?? null
 }

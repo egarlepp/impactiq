@@ -7,13 +7,16 @@ import { DashboardEmptyState } from './DashboardEmptyState.js'
 import { useDisplayCurrency } from '../../lib/displayCurrency.js'
 import { Briefcase, TrendingUp, DollarSign, AlertTriangle, ScatterChart, Table2 } from 'lucide-react'
 import { KpiCard, KpiGrid, DashCard, DASH_TABLE_WRAP, DASH_TABLE, DASH_THEAD, DASH_TR, SortTh, useSort } from './dashboardUi.js'
+import { AcvOutcomePill, acvSplitFromRows, acvSplitKpi } from './acvSplit.js'
+import type { StageOutcome } from '../../../shared/stageOutcomes.js'
 
 interface Row {
   oppId: string
   oppName: string | null
   hours: string
   costDollars: string
-  acv: string | null
+  acv: string | number | null
+  outcome?: StageOutcome
   activityCount: number
   lastActivityAt: string | null
 }
@@ -82,7 +85,7 @@ export function OpportunityRoiScatter({ teamId, weeksBack, userId, memberIds, ac
       <p className="text-sm text-gray-600 dark:text-gray-400">{t('leader.opp_roi.description')}</p>
       <KpiGrid>
         <KpiCard label={t('leader.kpi.opportunities')} value={String(points.length)} Icon={Briefcase} color="indigo" />
-        <KpiCard label={t('leader.kpi.total_acv')} value={fmtCurrency(totalAcv)} Icon={TrendingUp} color="emerald" />
+        <KpiCard label={t('leader.kpi.total_acv')} value={fmtCurrency(totalAcv)} {...acvSplitKpi(t, acvSplitFromRows(points, (r) => r.outcome, (r) => Number(r.acv ?? 0)), fmtCurrency)} Icon={TrendingUp} color="emerald" />
         <KpiCard label={t('leader.kpi.acv_per_hour')} value={totalHours > 0 ? fmtCurrency(totalAcv / totalHours) : '—'} sub={t('leader.kpi.cost_sub', { cost: fmtCurrency(totalCost) })} Icon={DollarSign} color="sky" />
         <KpiCard label={t('leader.kpi.over_invested')} value={String(overInvested)} sub={t('leader.opp_roi.overinvest_legend')} Icon={AlertTriangle} color="rose" />
       </KpiGrid>
@@ -187,7 +190,7 @@ export function OpportunityRoiScatter({ teamId, weeksBack, userId, memberIds, ac
                 const over = h > medHours && a < medAcv
                 return (
                   <tr key={r.oppId} className={`${DASH_TR} ${over ? 'bg-red-50/60 dark:bg-red-950/20' : ''}`}>
-                    <td className="px-3 py-2 font-medium text-gray-800 dark:text-gray-100">{r.oppName ?? '—'}</td>
+                    <td className="px-3 py-2 font-medium text-gray-800 dark:text-gray-100">{r.oppName ?? '—'}<AcvOutcomePill outcome={r.outcome} /></td>
                     <td className="px-3 py-2 text-right tabular-nums">{h.toFixed(1)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{fmtCurrency(Number(r.costDollars))}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{fmtCurrency(a)}</td>

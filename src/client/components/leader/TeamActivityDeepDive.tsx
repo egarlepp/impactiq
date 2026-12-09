@@ -308,6 +308,7 @@ export function TeamActivityDeepDive({ teamId, weeksBack, productIds = [], subte
       {!isAllTeams && !loading && activeRows && activeRows.length > 0 && (
         <p className="text-xs text-gray-500 dark:text-gray-400">
           {t('leader.team_activity_deep_dive.footnote', 'Every active Activity Type and current team member is shown, even at zero. Non-Opportunity-linked activities count toward Total Count, Total Hours, AVG Duration, and every per-period average, but never toward ACV or AVG Count Per Oppty.')}
+          {' '}{t('leader.kpi.acv_excluded_note')}
           {hasContentFilter && (
             <span className="ml-1 text-amber-700 dark:text-amber-400">
               {t('leader.team_activity_deep_dive.content_filter_note', 'A Stage / Forecast / ACV filter is active — it narrows which Opportunities qualify for ACV and AVG Count Per Oppty, but activities with no Opportunity link are unaffected by it.')}

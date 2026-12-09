@@ -9,6 +9,8 @@ import { cn } from '../../lib/utils.js'
 import { useDisplayCurrency } from '../../lib/displayCurrency.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
 import { KpiCard, KpiGrid, DashCard, DASH_TABLE_WRAP, DASH_TABLE, DASH_THEAD, DASH_TR, SortTh, useSort } from './dashboardUi.js'
+import { AcvOutcomePill, acvSplitFromRows, acvSplitKpi } from './acvSplit.js'
+import type { StageOutcome } from '../../../shared/stageOutcomes.js'
 
 interface UserBreakdown {
   userId: string
@@ -31,6 +33,7 @@ interface Row {
   costDollars: string      // labor only, always USD from the server
   directCostsUsd: string   // direct/travel costs, always USD
   acv: string | null       // opp mode only
+  outcome: StageOutcome | null      // opp mode only (Admin → Sales Stages)
   activityCount: number
   numOpportunities: number | null   // account mode only
   avgCostPerOpp: number | null      // account mode only, USD
@@ -168,7 +171,22 @@ export function CostPerAcv({ teamId, weeksBack, userId, memberIds, acv = [], sta
             <KpiGrid>
               <KpiCard label={t('leader.kpi.total_cost')} value={fmtCurrency(toDisplay(costSum), displayCurrency)} Icon={DollarSign} color="rose" />
               {acvSum !== null
-                ? <KpiCard label={t('leader.kpi.total_acv')} value={fmtCurrency(toDisplay(acvSum), displayCurrency)} sub={acvSum > 0 ? t('leader.kpi.cost_pct_of_acv', { pct: ((costSum / acvSum) * 100).toFixed(1) }) : undefined} Icon={TrendingUp} color="emerald" />
+                ? (() => {
+                    const split = acvSplitKpi(t, acvSplitFromRows(data, (r) => r.outcome, (r) => Number(r.acv ?? 0)), (n) => fmtCurrency(toDisplay(n), displayCurrency))
+                    return (
+                      <KpiCard
+                        label={t('leader.kpi.total_acv')}
+                        value={fmtCurrency(toDisplay(acvSum), displayCurrency)}
+                        title={split.title}
+                        sub={<>
+                          <span className="block">{split.sub}</span>
+                          {acvSum > 0 && <span className="block">{t('leader.kpi.cost_pct_of_acv', { pct: ((costSum / acvSum) * 100).toFixed(1) })}</span>}
+                        </>}
+                        Icon={TrendingUp}
+                        color="emerald"
+                      />
+                    )
+                  })()
                 : <KpiCard label={t('leader.kpi.accounts')} value={String(data.length)} Icon={Building2} color="emerald" />}
               <KpiCard label={t('leader.kpi.total_hours')} value={`${hoursSum.toFixed(1)}h`} Icon={Clock} color="indigo" />
               {groupBy === 'opp'
@@ -242,6 +260,7 @@ export function CostPerAcv({ teamId, weeksBack, userId, memberIds, acv = [], sta
                       <td className="px-3 py-2">
                         <span className="inline-flex items-center gap-2">
                           {r.name ?? '—'}
+                          {groupBy === 'opp' && <AcvOutcomePill outcome={r.outcome} />}
                           {heat === 'hot' && (
                             <Chip
                               size="xs"

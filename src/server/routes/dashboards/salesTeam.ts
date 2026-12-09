@@ -15,7 +15,10 @@ import {
   productFilterCond,
   parseAcvRanges,
   amountInRanges,
+  indexOppOutcomes,
 } from './shared.js'
+import { getStageOutcomeMap } from '../../services/crm/stageOutcomes.js'
+import { isExcludedOutcome } from '../../../shared/stageOutcomes.js'
 
 export const salesTeamDashRoutes = Router()
 
@@ -76,6 +79,8 @@ salesTeamDashRoutes.get('/sales-team-breakdown', requireDashboardAccess('sales_t
       whatName: activities.crmWhatName,
       salesStage: activities.salesStage,
       forecastCategory: activities.forecastCategory,
+      crmIsClosed: activities.crmIsClosed,
+      crmIsWon: activities.crmIsWon,
     })
     .from(activities)
     .innerJoin(users, eq(users.id, activities.userId))
@@ -87,9 +92,15 @@ salesTeamDashRoutes.get('/sales-team-breakdown', requireDashboardAccess('sales_t
   // simple membership test that also keeps account rollups honest.
   const oppMaxAcvStb = new Map<string, number>()
   if (acvRanges.length > 0) {
+    // Admin → Sales Stages: a Cancelled or Duplicate deal has no ACV to filter on.
+    const stbOutcomes = indexOppOutcomes(
+      rawRows,
+      (r) => (r.whatType === 'Opportunity' ? { oppId: r.whatId, stage: r.salesStage, isClosed: r.crmIsClosed, isWon: r.crmIsWon } : null),
+      await getStageOutcomeMap(),
+    )
     for (const r of rawRows) {
       if (r.whatType === 'Opportunity' && r.whatId) {
-        const v = Number(r.acv ?? 0)
+        const v = isExcludedOutcome(stbOutcomes.get(r.whatId) ?? 'pipeline') ? 0 : Number(r.acv ?? 0)
         if (v > (oppMaxAcvStb.get(r.whatId) ?? 0)) oppMaxAcvStb.set(r.whatId, v)
       }
     }

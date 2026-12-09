@@ -22,7 +22,7 @@ import { getEvaluationSourceSetting, requireProjectsOn } from '../../services/cr
 import { opportunitiesWithCriteriaIqProject } from '../../services/criteriaiq/primaryProjects.js'
 import { CriteriaIqError } from '../../services/criteriaiq/client.js'
 import { getStageOutcomeMap } from '../../services/crm/stageOutcomes.js'
-import { stageOutcomeOf } from '../../../shared/stageOutcomes.js'
+import { addToAcvSplit, emptyAcvSplit, isExcludedOutcome, stageOutcomeOf } from '../../../shared/stageOutcomes.js'
 
 import {
   resolveTeamScope,
@@ -40,6 +40,7 @@ import {
   loadFxByCurrency,
   toUsd,
   directCostUsd,
+  indexOppOutcomes,
 } from './shared.js'
 
 export const managerDashRoutes = Router()
@@ -253,6 +254,9 @@ managerDashRoutes.get('/manager-rollup', requireAnyLeaderOrAdmin, async (req, re
       teamId: activities.teamId,
       crmWhatId: activities.crmWhatId,
       maxAcv: sql<string>`max(${activities.acv})`.as('max_acv'),
+      salesStage: sql<string | null>`max(${activities.salesStage})`.as('sales_stage'),
+      crmIsClosed: sql<boolean | null>`bool_or(${activities.crmIsClosed})`.as('crm_is_closed'),
+      crmIsWon: sql<boolean | null>`bool_or(${activities.crmIsWon})`.as('crm_is_won'),
     })
     .from(activities)
     .where(and(
@@ -264,13 +268,23 @@ managerDashRoutes.get('/manager-rollup', requireAnyLeaderOrAdmin, async (req, re
       eq(activities.crmWhatType, 'Opportunity'),
     ))
     .groupBy(activities.teamId, activities.crmWhatId)
-  const perOppRowsFiltered = acvRanges.length === 0
-    ? perOppRows
-    : perOppRows.filter((r) => amountInRanges(Number(r.maxAcv), usdAcvRanges))
+  // Admin → Sales Stages: Cancelled and Duplicate deals carry no ACV, and the
+  // total is split into Influenced Pipeline / Impacted ACV / Closed Lost.
+  const stageOutcomes = await getStageOutcomeMap()
+  const mrOutcomes = indexOppOutcomes(
+    perOppRows,
+    (r) => ({ oppId: r.crmWhatId, stage: r.salesStage, isClosed: r.crmIsClosed, isWon: r.crmIsWon }),
+    stageOutcomes,
+  )
+  const perOppRowsFiltered = perOppRows
+    .filter((r) => !isExcludedOutcome(mrOutcomes.get(r.crmWhatId ?? '') ?? 'pipeline'))
+    .filter((r) => acvRanges.length === 0 || amountInRanges(Number(r.maxAcv), usdAcvRanges))
   const acvByTeam = new Map<string, number>()
+  const acvSplit = emptyAcvSplit()
   for (const r of perOppRowsFiltered) {
     const v = Number(r.maxAcv ?? 0)
     acvByTeam.set(r.teamId, (acvByTeam.get(r.teamId) ?? 0) + v)
+    addToAcvSplit(acvSplit, mrOutcomes.get(r.crmWhatId ?? '') ?? 'pipeline', v)
   }
   const acvRows = Array.from(acvByTeam.entries()).map(([teamId, sumAcv]) => ({ teamId, sumAcv: String(sumAcv) }))
 
@@ -323,7 +337,6 @@ managerDashRoutes.get('/manager-rollup', requireAnyLeaderOrAdmin, async (req, re
   // either directly (crmWhatType='Account') or via each Opp's parent
   // crmAccountId. ACV is no longer used for this KPI. Biggest Impact ranks
   // users by Impacted ACV: Closed Won deals only (src/shared/stageOutcomes.ts).
-  const stageOutcomes = await getStageOutcomeMap()
   const acctCost = new Map<string, { name: string | null; cost: number }>()
   const userAcv = new Map<string, { acv: number }>()
   const seenOppByUser = new Map<string, Set<string>>()
@@ -535,6 +548,7 @@ managerDashRoutes.get('/manager-rollup', requireAnyLeaderOrAdmin, async (req, re
       subteamsByTeam: Object.fromEntries(subteamBreakdownByTeam),
       mostExpensiveAccount,
       topUser,
+      acvSplit,
       diagnostics: {
         scopeSize: scope.length,
         teamRowsCount: teamRows.length,
@@ -691,6 +705,8 @@ managerDashRoutes.get('/team-activity-deep-dive', requireDashboardAccess('teamAc
       salesStage: activities.salesStage,
       forecastCategory: activities.forecastCategory,
       subtypeName: activities.subtypeName,
+      crmIsClosed: activities.crmIsClosed,
+      crmIsWon: activities.crmIsWon,
     })
     .from(activities)
     .where(and(
@@ -708,10 +724,16 @@ managerDashRoutes.get('/team-activity-deep-dive', requireDashboardAccess('teamAc
   const usdAcvRanges = acvRangesInUsd(req, acvRanges, fx)
   // Max ACV per Opportunity across the whole fetched set, so a chatty opp
   // doesn't multi-count its ACV once summed across rows/rollups.
+  // Admin → Sales Stages: a Cancelled or Duplicate deal's ACV counts nowhere.
+  const ddOutcomes = indexOppOutcomes(
+    rawRows,
+    (r) => (r.crmWhatType === 'Opportunity' ? { oppId: r.crmWhatId, stage: r.salesStage, isClosed: r.crmIsClosed, isWon: r.crmIsWon } : null),
+    await getStageOutcomeMap(),
+  )
   const oppMaxAcvAll = new Map<string, number>()
   for (const r of rawRows) {
     if (r.crmWhatType === 'Opportunity' && r.crmWhatId) {
-      const v = Number(r.acv ?? 0)
+      const v = isExcludedOutcome(ddOutcomes.get(r.crmWhatId) ?? 'pipeline') ? 0 : Number(r.acv ?? 0)
       if (v > (oppMaxAcvAll.get(r.crmWhatId) ?? 0)) oppMaxAcvAll.set(r.crmWhatId, v)
     }
   }

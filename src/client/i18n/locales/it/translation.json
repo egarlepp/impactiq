@@ -1737,14 +1737,14 @@
       "no_match_title": "Nessuna opportunità corrispondente",
       "no_match_body": "Lo snapshot è stato creato, ma nessuna opportunità rientra in questo periodo o corrisponde ai filtri Fase/Previsione attuali. Amplia l’intervallo o rimuovi i filtri.",
       "headline_acv": "Tasso di associazione SE per ACV",
-      "acv_of_total": "{{attached}} su {{total}} di pipeline",
+      "acv_of_total": "{{attached}} su {{total}} di ACV",
       "by_role": "Associato per ruolo",
       "col_group": "Team / Sotto-team / Utente",
       "col_attached": "Associate",
       "col_attached_total": "Associate / Totale",
       "col_rate": "Tasso",
       "col_acv": "ACV",
-      "breakdown_rep": "Copertura per pipeline del rep",
+      "breakdown_rep": "Copertura per rep",
       "breakdown_rep_sub": "Quota delle opp di ciascun rep con un SE (tramite Sales Team Alignment)",
       "breakdown_se": "Credito SE",
       "breakdown_se_sub": "Opp associate attribuite a ciascun SE, per team",
@@ -2061,7 +2061,15 @@
       "activities_count": "{{count}} attività",
       "top_person": "Persona principale",
       "closed_acv_hint": "ACV delle opportunità vinte su cui ogni persona ha registrato attività, ciascuna contata una volta. Le perse sono mostrate sotto la cifra.",
-      "lost_acv_sub": "Perso: {{amount}}"
+      "lost_acv_sub": "Perso: {{amount}}",
+      "acv_split_sub": "Pipeline {{pipeline}} · Vinto {{won}} · Perso {{lost}}",
+      "acv_split_hint": "ACV totale = pipeline influenzata (trattative aperte) + ACV conseguito sulle vinte + ACV conseguito sulle perse. Le trattative annullate e duplicate sono escluse (Admin → Fasi di vendita).",
+      "acv_outcome": {
+        "pipeline": "Pipeline",
+        "won": "Vinto",
+        "lost": "Perso"
+      },
+      "acv_excluded_note": "Le trattative annullate e duplicate non aggiungono ACV (Admin → Fasi di vendita)."
     },
     "nav": {
       "home_title": "Dashboard",
@@ -5500,18 +5508,18 @@
     },
     "sales_stages": {
       "title": "Fasi di vendita",
-      "description": "Indica a cosa corrisponde ogni fase di vendita di {{crm}}. La pipeline influenzata sono tutte le trattative aperte, l'ACV conseguito quelle vinte, le perse sono mostrate accanto e quelle annullate o duplicate non contano da nessuna parte. Una fase non salvata segue gli indicatori di chiusura e vittoria di {{crm}}.",
+      "description": "Indica a cosa corrisponde ogni fase di vendita di {{crm}}. La pipeline influenzata sono tutte le trattative aperte. L'ACV conseguito sono le vinte (la cifra principale) e le perse, mostrate accanto su una riga propria. Le trattative annullate o duplicate non contano da nessuna parte. Una fase non salvata segue gli indicatori di chiusura e vittoria di {{crm}}.",
       "outcome": {
         "pipeline": "Pipeline influenzata",
         "won": "ACV conseguito (vinto)",
-        "lost": "Perso",
+        "lost": "ACV conseguito (perso)",
         "cancelled": "Annullato",
         "duplicate": "Duplicato"
       },
       "outcome_hint": {
         "pipeline": "La trattativa è ancora aperta. Conta come pipeline influenzata.",
         "won": "Conta come ACV conseguito, la cifra principale.",
-        "lost": "Mostrato accanto all'ACV conseguito su una riga propria, mai sommato.",
+        "lost": "ACV conseguito su una trattativa persa. Mostrato su una riga «Perso» propria accanto alle vinte, mai sommato alla cifra principale.",
         "cancelled": "Né influenzato né conseguito. Mai contato né mostrato.",
         "duplicate": "Un record duplicato. Mai contato né mostrato."
       },
@@ -5537,7 +5545,7 @@
       "reset": "Ripristina secondo {{crm}}",
       "saved": "Salvato. Tutte le schermate ora contano queste fasi così.",
       "affects_title": "Dove si applica",
-      "affects_desc": "I riquadri e l'indicatore ACV conseguito e Pipeline influenzata in Attività, le schede Demo e i dettagli della demo, l'ACV conseguito e l'ACV perso della classifica utenti, e il Maggiore impatto della vista multi-team. È uguale per tutti i team."
+      "affects_desc": "Ogni cifra di ACV: i riquadri e l'indicatore ACV conseguito e Pipeline influenzata in Attività, le schede Demo e i dettagli della demo, la classifica utenti, la vista multi-team, il ROI delle opportunità, il costo per ACV, i costi di progetto, l'attività del team in dettaglio, l'Attach Rate e i filtri ACV di Più costosi e della suddivisione per team di vendita. È uguale per tutti i team."
     }
   },
   "nudge": {
@@ -7169,7 +7177,7 @@
       "details_title": "Dettagli della demo",
       "acv_open": "Pipeline influenzata",
       "acv_won": "ACV conseguito",
-      "acv_lost": "ACV perso"
+      "acv_lost": "ACV conseguito (perso)"
     },
     "lifecycle": {
       "now": "Adesso",

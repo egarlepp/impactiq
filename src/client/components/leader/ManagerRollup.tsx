@@ -11,6 +11,8 @@ import { DashboardEmptyState } from './DashboardEmptyState.js'
 import { useDisplayCurrency } from '../../lib/displayCurrency.js'
 import { useCrmFeatures } from '../../store/crmFeatures.js'
 import { KpiCard as ColorStatCard, DashCard, DASH_TABLE_WRAP, DASH_THEAD } from './dashboardUi.js'
+import { acvSplitKpi } from './acvSplit.js'
+import type { AcvSplit } from '../../../shared/stageOutcomes.js'
 
 interface RollupRow {
   teamId: string
@@ -77,6 +79,7 @@ export function ManagerRollup({ weeksBack, acv = [], productIds = [], stages = [
   const [debug, setDebug] = useState<{ raw: unknown; error: string | null } | null>(null)
   const [mostExpensiveAccount, setMostExpensiveAccount] = useState<{ id: string; name: string | null; cost: number } | null>(null)
   const [topUser, setTopUser] = useState<{ id: string; displayName: string; acv: number } | null>(null)
+  const [acvSplit, setAcvSplit] = useState<AcvSplit | null>(null)
 
   useEffect(() => {
     void (async () => {
@@ -92,10 +95,11 @@ export function ManagerRollup({ weeksBack, acv = [], productIds = [], stages = [
       if (currency !== 'USD') mrqs.set('displayCurrency', currency)
       for (const [k, v] of Object.entries(dashDateParams())) mrqs.set(k, v)
       const res = await api.get<RollupRow[]>(`/api/dashboards/manager-rollup?${mrqs.toString()}`)
-      const meta = (res.meta ?? {}) as { reason?: string; subteamsByTeam?: Record<string, SubteamRow[]>; diagnostics?: unknown; mostExpensiveAccount?: { id: string; name: string | null; cost: number } | null; topUser?: { id: string; displayName: string; acv: number } | null }
+      const meta = (res.meta ?? {}) as { reason?: string; subteamsByTeam?: Record<string, SubteamRow[]>; diagnostics?: unknown; mostExpensiveAccount?: { id: string; name: string | null; cost: number } | null; topUser?: { id: string; displayName: string; acv: number } | null; acvSplit?: AcvSplit }
       setSubteamsByTeam(meta.subteamsByTeam ?? {})
       setMostExpensiveAccount(meta.mostExpensiveAccount ?? null)
       setTopUser(meta.topUser ?? null)
+      setAcvSplit(meta.acvSplit ?? null)
       setDebug({ raw: meta, error: res.error })
       const data = res.data ?? []
       setRows(data)
@@ -126,10 +130,10 @@ export function ManagerRollup({ weeksBack, acv = [], productIds = [], stages = [
   )
   const maxHours = Math.max(...rows.map((r) => r.hours), 1)
 
-  return <ManagerRollupTable rows={rows} subteamsByTeam={subteamsByTeam} totals={totals} maxHours={maxHours} mostExpensiveAccount={mostExpensiveAccount} topUser={topUser} />
+  return <ManagerRollupTable rows={rows} subteamsByTeam={subteamsByTeam} totals={totals} maxHours={maxHours} mostExpensiveAccount={mostExpensiveAccount} topUser={topUser} acvSplit={acvSplit} />
 }
 
-function ManagerRollupTable({ rows, subteamsByTeam, totals, maxHours, mostExpensiveAccount, topUser }: { rows: RollupRow[]; subteamsByTeam: Record<string, SubteamRow[]>; totals: { hours: number; cost: number; acv: number; count: number }; maxHours: number; mostExpensiveAccount: { id: string; name: string | null; cost: number } | null; topUser: { id: string; displayName: string; acv: number } | null }) {
+function ManagerRollupTable({ rows, subteamsByTeam, totals, maxHours, mostExpensiveAccount, topUser, acvSplit }: { rows: RollupRow[]; subteamsByTeam: Record<string, SubteamRow[]>; totals: { hours: number; cost: number; acv: number; count: number }; maxHours: number; mostExpensiveAccount: { id: string; name: string | null; cost: number } | null; topUser: { id: string; displayName: string; acv: number } | null; acvSplit: AcvSplit | null }) {
   const { t } = useTranslation()
   const { fmt: fmtCurrency } = useDisplayCurrency()
   const { campaignsEnabled, leadsEnabled } = useCrmFeatures()
@@ -173,6 +177,7 @@ function ManagerRollupTable({ rows, subteamsByTeam, totals, maxHours, mostExpens
         <ColorStatCard
           label={t('leader.manager_rollup.total_acv', 'Total ACV')}
           value={fmtCurrency(totals.acv)}
+          {...acvSplitKpi(t, acvSplit, fmtCurrency)}
           Icon={TrendingUp}
           color="emerald"
         />

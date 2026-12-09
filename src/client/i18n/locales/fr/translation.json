@@ -1717,14 +1717,14 @@
       "no_match_title": "Aucune opportunité correspondante",
       "no_match_body": "L'instantané est construit, mais aucune opportunité ne se situe dans cette période ni ne correspond aux filtres Étape/Prévision actuels. Élargissez la plage ou effacez les filtres.",
       "headline_acv": "Taux d'attachement SE par ACV",
-      "acv_of_total": "{{attached}} sur {{total}} de pipeline",
+      "acv_of_total": "{{attached}} sur {{total}} d'ACV",
       "by_role": "Attaché par rôle",
       "col_group": "Équipe / Sous-équipe / Utilisateur",
       "col_attached": "Attaché",
       "col_attached_total": "Attaché / Total",
       "col_rate": "Taux",
       "col_acv": "ACV",
-      "breakdown_rep": "Couverture par pipeline du commercial",
+      "breakdown_rep": "Couverture par commercial",
       "breakdown_rep_sub": "Part des opps de chaque commercial avec un SE (via Sales Team Alignment)",
       "breakdown_se": "Crédit SE",
       "breakdown_se_sub": "Opps attachées créditées à chaque SE, par équipe",
@@ -2041,7 +2041,15 @@
       "activities_count": "{{count}} activités",
       "top_person": "Personne principale",
       "closed_acv_hint": "ACV des opportunités gagnées sur lesquelles chaque personne a saisi une activité, chacune comptée une fois. Les perdues s'affichent sous le montant.",
-      "lost_acv_sub": "Perdu : {{amount}}"
+      "lost_acv_sub": "Perdu : {{amount}}",
+      "acv_split_sub": "Pipeline {{pipeline}} · Gagné {{won}} · Perdu {{lost}}",
+      "acv_split_hint": "ACV total = pipeline influencé (affaires ouvertes) + ACV impacté des affaires gagnées + ACV impacté des affaires perdues. Les affaires annulées et en double sont exclues (Admin → Étapes de vente).",
+      "acv_outcome": {
+        "pipeline": "Pipeline",
+        "won": "Gagné",
+        "lost": "Perdu"
+      },
+      "acv_excluded_note": "Les affaires annulées et en double n'ajoutent aucun ACV (Admin → Étapes de vente)."
     },
     "nav": {
       "home_title": "Tableaux de bord",
@@ -5480,18 +5488,18 @@
     },
     "sales_stages": {
       "title": "Étapes de vente",
-      "description": "Indiquez à quoi correspond chaque étape de vente de {{crm}}. Le pipeline influencé regroupe toutes les affaires ouvertes, l'ACV impacté les affaires gagnées, les perdues s'affichent à côté, et les affaires annulées ou en double ne comptent nulle part. Une étape non enregistrée suit les indicateurs fermé et gagné de {{crm}}.",
+      "description": "Indiquez à quoi correspond chaque étape de vente de {{crm}}. Le pipeline influencé regroupe toutes les affaires ouvertes. L'ACV impacté, ce sont les affaires gagnées (le chiffre principal) et les perdues, affichées à côté sur leur propre ligne. Les affaires annulées ou en double ne comptent nulle part. Une étape non enregistrée suit les indicateurs fermé et gagné de {{crm}}.",
       "outcome": {
         "pipeline": "Pipeline influencé",
         "won": "ACV impacté (gagné)",
-        "lost": "Perdu",
+        "lost": "ACV impacté (perdu)",
         "cancelled": "Annulé",
         "duplicate": "Doublon"
       },
       "outcome_hint": {
         "pipeline": "L'affaire est encore ouverte. Compte comme pipeline influencé.",
         "won": "Compte comme ACV impacté, le chiffre principal.",
-        "lost": "Affiché à côté de l'ACV impacté sur sa propre ligne, jamais ajouté.",
+        "lost": "ACV impacté sur une affaire perdue. Affiché sur sa propre ligne « Perdu » à côté des gagnées, jamais ajouté au chiffre principal.",
         "cancelled": "Ni influencé ni impacté. Jamais compté ni affiché.",
         "duplicate": "Un enregistrement en double. Jamais compté ni affiché."
       },
@@ -5517,7 +5525,7 @@
       "reset": "Rétablir selon {{crm}}",
       "saved": "Enregistré. Tous les écrans comptent désormais ces étapes ainsi.",
       "affects_title": "Où cela s'applique",
-      "affects_desc": "Les tuiles et la pastille ACV impacté et Pipeline influencé dans Activités, les cartes Démos et les détails de la démo, l'ACV impacté et l'ACV perdu du classement des utilisateurs, et le Plus grand impact de la vue multi-équipes. C'est identique pour toutes les équipes."
+      "affects_desc": "Chaque chiffre d'ACV : les tuiles et la pastille ACV impacté et Pipeline influencé dans Activités, les cartes Démos et les détails de la démo, le classement des utilisateurs, la vue multi-équipes, le ROI des opportunités, le coût par ACV, le coût des projets, l'activité d'équipe en détail, l'Attach Rate et les filtres d'ACV de Plus coûteux et de la répartition par équipe commerciale. C'est identique pour toutes les équipes."
     }
   },
   "nudge": {
@@ -7169,7 +7177,7 @@
       "details_title": "Détails de la démo",
       "acv_open": "Pipeline influencé",
       "acv_won": "ACV impacté",
-      "acv_lost": "ACV perdu"
+      "acv_lost": "ACV impacté (perdu)"
     },
     "lifecycle": {
       "now": "Maintenant",
