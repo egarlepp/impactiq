@@ -21,7 +21,10 @@ import {
   loadFxByCurrency,
   directCostUsd,
   aggregateCostByGroup,
+  indexOppOutcomes,
 } from './shared.js'
+import { getStageOutcomeMap } from '../../services/crm/stageOutcomes.js'
+import { isExcludedOutcome } from '../../../shared/stageOutcomes.js'
 
 export const revenueDashRoutes = Router()
 
@@ -64,6 +67,9 @@ revenueDashRoutes.get('/revenue/opp-roi', requireDashboardAccess('oppRoi'), asyn
       acv: activities.acv,
       oppId: activities.crmWhatId,
       oppName: activities.crmWhatName,
+      salesStage: activities.salesStage,
+      crmIsClosed: activities.crmIsClosed,
+      crmIsWon: activities.crmIsWon,
     })
     .from(activities)
     .where(and(
@@ -80,7 +86,11 @@ revenueDashRoutes.get('/revenue/opp-roi', requireDashboardAccess('oppRoi'), asyn
       ...(forecast.length > 0 ? [inArray(activities.forecastCategory, forecast)] : []),
     ))
 
-  const perOpp = await aggregateCostByGroup(rawRows, (r) => `${r.oppId}::${r.oppName}`)
+  // Cancelled and Duplicate deals carry no ACV, so they have no place on an
+  // ACV-per-hour plot (Admin → Sales Stages).
+  const outcomes = indexOppOutcomes(rawRows, (r) => ({ oppId: r.oppId, stage: r.salesStage, isClosed: r.crmIsClosed, isWon: r.crmIsWon }), await getStageOutcomeMap())
+  const counted = rawRows.filter((r) => !isExcludedOutcome(outcomes.get(r.oppId ?? '') ?? 'pipeline'))
+  const perOpp = await aggregateCostByGroup(counted, (r) => `${r.oppId}::${r.oppName}`)
   // ACV range: filter on the per-Opp (max) ACV the scatter plots. Cost tab, so
   // the buckets are nominal in the display currency — map them back to USD.
   const usdAcvRanges = acvRangesInUsd(req, acvRanges, await loadFxByCurrency())
@@ -88,7 +98,7 @@ revenueDashRoutes.get('/revenue/opp-roi', requireDashboardAccess('oppRoi'), asyn
     .filter(([, agg]) => amountInRanges(agg.acv, usdAcvRanges))
     .map(([key, agg]) => {
       const [oppId, oppName] = key.split('::')
-      return { oppId, oppName, ...agg }
+      return { oppId, oppName, outcome: outcomes.get(oppId ?? '') ?? 'pipeline', ...agg }
     })
 
   res.json({ data: out, error: null, meta: {} })
@@ -147,6 +157,9 @@ revenueDashRoutes.get('/revenue/cost-per-acv', requireDashboardAccess('costPerAc
       whatType: activities.crmWhatType,
       accountId: activities.crmAccountId,
       accountName: activities.crmAccountName,
+      salesStage: activities.salesStage,
+      crmIsClosed: activities.crmIsClosed,
+      crmIsWon: activities.crmIsWon,
     })
     .from(activities)
     .innerJoin(users, eq(users.id, activities.userId))
@@ -247,6 +260,15 @@ revenueDashRoutes.get('/revenue/cost-per-acv', requireDashboardAccess('costPerAc
     byUser: Map<string, UserBreakdown>
   }
   const byGroup = new Map<string, Agg>()
+  // Admin → Sales Stages: a Cancelled or Duplicate deal's ACV counts nowhere,
+  // while the hours and cost spent on it still do.
+  const outcomes = indexOppOutcomes(
+    rawRows,
+    (r) => (r.whatType === 'Opportunity' ? { oppId: r.id, stage: r.salesStage, isClosed: r.crmIsClosed, isWon: r.crmIsWon } : null),
+    await getStageOutcomeMap(),
+  )
+  const countedAcv = (r: { whatType: string | null; id: string | null; acv: string | null }): number =>
+    r.whatType === 'Opportunity' && r.id && isExcludedOutcome(outcomes.get(r.id) ?? 'pipeline') ? 0 : Number(r.acv ?? 0)
 
   // ACV range: exclude Opps whose (max) ACV is out of range, and drop
   // Account-direct rows when a range is active, BEFORE rollup so a filtered
@@ -257,7 +279,7 @@ revenueDashRoutes.get('/revenue/cost-per-acv', requireDashboardAccess('costPerAc
   if (acvRanges.length > 0) {
     for (const r of rawRows) {
       if (r.whatType === 'Opportunity' && r.id) {
-        const v = Number(r.acv ?? 0)
+        const v = countedAcv(r)
         if (v > (oppMaxAcvTce.get(r.id) ?? 0)) oppMaxAcvTce.set(r.id, v)
       }
     }
@@ -304,7 +326,7 @@ revenueDashRoutes.get('/revenue/cost-per-acv', requireDashboardAccess('costPerAc
     const effort = Number(r.effortHours)
     agg.hours += effort
     agg.activityCount += 1
-    agg.acv = Math.max(agg.acv, Number(r.acv ?? 0))
+    agg.acv = Math.max(agg.acv, countedAcv(r))
     if (groupBy === 'account' && r.whatType === 'Opportunity' && r.id) agg.oppIds.add(r.id)
 
     const cost = costResolved.get(`${r.userId}::${r.teamId}`)
@@ -360,6 +382,7 @@ revenueDashRoutes.get('/revenue/cost-per-acv', requireDashboardAccess('costPerAc
       costDollars: String(a.costUsd),
       directCostsUsd: String(a.directCostsUsd),
       acv: groupBy === 'account' ? null : String(a.acv),
+      outcome: groupBy === 'account' ? null : (outcomes.get(a.id) ?? 'pipeline'),
       activityCount: a.activityCount,
       numOpportunities: groupBy === 'account' ? numOpps : null,
       avgCostPerOpp: groupBy === 'account' && numOpps > 0 ? tceUsd / numOpps : null,

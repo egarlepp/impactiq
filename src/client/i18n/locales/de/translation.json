@@ -1717,14 +1717,14 @@
       "no_match_title": "Keine passenden Opportunities",
       "no_match_body": "Der Snapshot ist vorhanden, aber keine Opportunities liegen in diesem Zeitraum oder entsprechen den aktuellen Phasen-/Forecast-Filtern. Wählen Sie einen größeren Zeitraum oder entfernen Sie die Filter.",
       "headline_acv": "SE-Attach-Rate nach ACV",
-      "acv_of_total": "{{attached}} von {{total}} Pipeline",
+      "acv_of_total": "{{attached}} von {{total}} ACV",
       "by_role": "Zugewiesen nach Rolle",
       "col_group": "Team / Unterteam / Benutzer",
       "col_attached": "Zugewiesen",
       "col_attached_total": "Zugewiesen / Gesamt",
       "col_rate": "Rate",
       "col_acv": "ACV",
-      "breakdown_rep": "Abdeckung nach Rep-Pipeline",
+      "breakdown_rep": "Abdeckung nach Rep",
       "breakdown_rep_sub": "Anteil der eigenen Opps je Rep mit SE (via Sales Team Alignment)",
       "breakdown_se": "SE-Zuordnung",
       "breakdown_se_sub": "Zugewiesene Opps je SE, nach Team",
@@ -2041,7 +2041,15 @@
       "activities_count": "{{count}} Aktivitäten",
       "top_person": "Top-Person",
       "closed_acv_hint": "ACV der gewonnenen Opportunities, zu denen jede Person Aktivitäten erfasst hat, jede einmal gezählt. Verlorene stehen unter dem Wert.",
-      "lost_acv_sub": "Verloren: {{amount}}"
+      "lost_acv_sub": "Verloren: {{amount}}",
+      "acv_split_sub": "Pipeline {{pipeline}} · Gewonnen {{won}} · Verloren {{lost}}",
+      "acv_split_hint": "Gesamt-ACV = beeinflusste Pipeline (offene Deals) + erzielter ACV bei gewonnenen + erzielter ACV bei verlorenen Deals. Abgebrochene und doppelte Deals sind nicht enthalten (Admin → Vertriebsphasen).",
+      "acv_outcome": {
+        "pipeline": "Pipeline",
+        "won": "Gewonnen",
+        "lost": "Verloren"
+      },
+      "acv_excluded_note": "Abgebrochene und doppelte Deals tragen keinen ACV bei (Admin → Vertriebsphasen)."
     },
     "nav": {
       "home_title": "Dashboards",
@@ -5480,18 +5488,18 @@
     },
     "sales_stages": {
       "title": "Vertriebsphasen",
-      "description": "Legen Sie fest, wofür jede Vertriebsphase in {{crm}} zählt. Beeinflusste Pipeline sind alle offenen Deals, erzielter ACV ist gewonnen, verlorene stehen daneben, und abgebrochene oder doppelte Deals zählen nirgends. Eine nicht gespeicherte Phase folgt den eigenen Abgeschlossen- und Gewonnen-Kennzeichen von {{crm}}.",
+      "description": "Legen Sie fest, wofür jede Vertriebsphase in {{crm}} zählt. Beeinflusste Pipeline sind alle offenen Deals. Erzielter ACV ist gewonnen (die Hauptzahl) und verloren, in einer eigenen Zeile daneben. Abgebrochene oder doppelte Deals zählen nirgends. Eine nicht gespeicherte Phase folgt den eigenen Abgeschlossen- und Gewonnen-Kennzeichen von {{crm}}.",
       "outcome": {
         "pipeline": "Beeinflusste Pipeline",
         "won": "Erzielter ACV (gewonnen)",
-        "lost": "Verloren",
+        "lost": "Erzielter ACV (verloren)",
         "cancelled": "Abgebrochen",
         "duplicate": "Doppelt"
       },
       "outcome_hint": {
         "pipeline": "Der Deal ist noch offen. Zählt als beeinflusste Pipeline.",
         "won": "Zählt als erzielter ACV, der Hauptwert.",
-        "lost": "Steht in einer eigenen Zeile neben dem erzielten ACV, wird nie hinzugerechnet.",
+        "lost": "Erzielter ACV bei einem verlorenen Deal. Steht in einer eigenen Zeile „Verloren“ neben gewonnen, wird nie zur Hauptzahl addiert.",
         "cancelled": "Weder beeinflusst noch erzielt. Wird nie gezählt oder angezeigt.",
         "duplicate": "Ein doppelter Datensatz. Wird nie gezählt oder angezeigt."
       },
@@ -5517,7 +5525,7 @@
       "reset": "Auf {{crm}} zurücksetzen",
       "saved": "Gespeichert. Alle Ansichten zählen diese Phasen jetzt so.",
       "affects_title": "Wo das gilt",
-      "affects_desc": "Die Kacheln und die Anzeige „Erzielter ACV“ und „Beeinflusste Pipeline“ unter Aktivitäten, die Demo-Kacheln und Demo-Details, erzielter und verlorener ACV in der Benutzer-Rangliste und „Größter Einfluss“ im Team-übergreifenden Rollup. Es gilt für alle Teams gleich."
+      "affects_desc": "Jede ACV-Zahl: die Kacheln und die Anzeige „Erzielter ACV“ und „Beeinflusste Pipeline“ unter Aktivitäten, die Demo-Kacheln und Demo-Details, die Benutzer-Rangliste, das Team-übergreifende Rollup, Opportunity-ROI, Kosten pro ACV, Projektkosten, Team-Aktivität im Detail, Attach Rate sowie die ACV-Filter bei „Am teuersten“ und der Vertriebsteam-Aufschlüsselung. Es gilt für alle Teams gleich."
     }
   },
   "nudge": {
@@ -7169,7 +7177,7 @@
       "details_title": "Demo-Details",
       "acv_open": "Beeinflusste Pipeline",
       "acv_won": "Erzielter ACV",
-      "acv_lost": "Verlorener ACV"
+      "acv_lost": "Erzielter ACV (verloren)"
     },
     "lifecycle": {
       "now": "Jetzt",

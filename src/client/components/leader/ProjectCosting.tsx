@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FlaskConical, Target, Building2, Users, FolderKanban, Clock, DollarSign, TrendingUp, Activity, UserRound, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
 import { KpiCard as ColorStatCard, KpiGrid, DashCard, DASH_THEAD, SortTh, useTreeSort } from './dashboardUi.js'
+import { acvSplitKpi } from './acvSplit.js'
+import type { AcvSplit } from '../../../shared/stageOutcomes.js'
 import { api } from '../../lib/api.js'
 import { dashDateParams } from '../../lib/dashboard-fetch.js'
 import { Spinner } from '../ui/spinner.js'
@@ -23,7 +25,7 @@ interface Row {
   uniqueContributors: number
 }
 
-interface Kpis { projects: number; hours: number; cost: number; acv: number; activities: number; contributors: number }
+interface Kpis { projects: number; hours: number; cost: number; acv: number; acvSplit?: AcvSplit; activities: number; contributors: number }
 
 
 interface Props { teamId: string; weeksBack: number; productIds?: string[]; userId?: string | null; memberIds?: string[]; stages?: string[]; forecast?: string[]; acv?: string[] }
@@ -152,7 +154,7 @@ export function ProjectCosting({ teamId, weeksBack, productIds = [], userId, mem
           <ColorStatCard label={t('leader.project_costing.kpi_projects', 'Projects')} value={String(kpis.projects)} Icon={FolderKanban} color="indigo" />
           <ColorStatCard label={t('leader.project_costing.kpi_hours', 'Total Hours')} value={kpis.hours.toFixed(1)} Icon={Clock} color="sky" />
           <ColorStatCard label={t('leader.project_costing.kpi_cost', 'Total Cost')} value={fmtCurrency(kpis.cost)} Icon={DollarSign} color="rose" />
-          <ColorStatCard label={t('leader.project_costing.kpi_acv', 'Total ACV')} value={fmtCurrency(kpis.acv)} Icon={TrendingUp} color="emerald" />
+          <ColorStatCard label={t('leader.project_costing.kpi_acv', 'Total ACV')} value={fmtCurrency(kpis.acv)} {...acvSplitKpi(t, kpis.acvSplit, fmtCurrency)} Icon={TrendingUp} color="emerald" />
           <ColorStatCard label={t('leader.project_costing.kpi_activities', 'Activities')} value={String(kpis.activities)} Icon={Activity} color="amber" />
           <ColorStatCard label={t('leader.project_costing.kpi_contributors', 'Contributors')} value={String(kpis.contributors)} Icon={UserRound} color="violet" />
         </KpiGrid>

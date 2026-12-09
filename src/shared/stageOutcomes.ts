@@ -64,6 +64,31 @@ export function isExcludedOutcome(o: StageOutcome): boolean {
   return o === 'cancelled' || o === 'duplicate'
 }
 
+/**
+ * A total ACV split three ways: Influenced Pipeline (open deals), Impacted ACV
+ * (Closed Won) and Closed Lost. Cancelled and Duplicate deals are in none of them.
+ */
+export interface AcvSplit {
+  pipeline: number
+  won: number
+  lost: number
+}
+
+export function emptyAcvSplit(): AcvSplit {
+  return { pipeline: 0, won: 0, lost: 0 }
+}
+
+/** Adds one deal's ACV to the bucket its outcome names; Cancelled and Duplicate add nothing. */
+export function addToAcvSplit(split: AcvSplit, outcome: StageOutcome, amount: number): AcvSplit {
+  if (!Number.isFinite(amount) || amount === 0) return split
+  if (outcome === 'pipeline' || outcome === 'won' || outcome === 'lost') split[outcome] += amount
+  return split
+}
+
+export function acvSplitTotal(split: AcvSplit): number {
+  return split.pipeline + split.won + split.lost
+}
+
 export function emptyStageOutcomeSettings(): StageOutcomeSettings {
   return { salesforce: [], hubspot: [] }
 }

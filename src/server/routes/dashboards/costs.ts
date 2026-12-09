@@ -23,6 +23,8 @@ import {
   loadFxByCurrency,
   toUsd,
   directCostUsd,
+  indexOppOutcomes,
+  splitOppAcv,
 } from './shared.js'
 
 export const costsDashRoutes = Router()
@@ -90,6 +92,8 @@ costsDashRoutes.get('/most-expensive', requireAnyLeaderOrAdmin, async (req, res)
     salesStage: activities.salesStage,
     forecastCategory: activities.forecastCategory,
     acv: activities.acv,
+    crmIsClosed: activities.crmIsClosed,
+    crmIsWon: activities.crmIsWon,
   }).from(activities).where(and(
     inArray(activities.teamId, teamScope),
     eq(activities.status, 'submitted'),
@@ -115,6 +119,15 @@ costsDashRoutes.get('/most-expensive', requireAnyLeaderOrAdmin, async (req, res)
   })))
   const fx = await loadFxByCurrency()
   const usdAcvRanges = acvRangesInUsd(req, acvRanges, fx)
+  // Admin → Sales Stages: a Cancelled or Duplicate deal has no ACV for the ACV
+  // range filter (its cost still counts here: the work happened).
+  const meOutcomes = indexOppOutcomes(
+    rawRows,
+    (r) => (r.crmWhatType === 'Opportunity' ? { oppId: r.crmWhatId, stage: r.salesStage, isClosed: r.crmIsClosed, isWon: r.crmIsWon } : null),
+    await getStageOutcomeMap(),
+  )
+  const meAcv = (r: { crmWhatId: string | null; acv: string | null }): number =>
+    r.crmWhatId && isExcludedOutcome(meOutcomes.get(r.crmWhatId) ?? 'pipeline') ? 0 : Number(r.acv ?? 0)
 
   interface Bucket { id: string; name: string | null; cost: number; activityCount: number; contributors: Set<string> }
   const buckets = new Map<string, Bucket>()
@@ -133,7 +146,7 @@ costsDashRoutes.get('/most-expensive', requireAnyLeaderOrAdmin, async (req, res)
     if (r.crmWhatType === 'Opportunity') {
       if (stages.length > 0 && (!r.salesStage || !stages.includes(r.salesStage))) continue
       if (forecast.length > 0 && (!r.forecastCategory || !forecast.includes(r.forecastCategory))) continue
-      if (acvRanges.length > 0 && !amountInRanges(Number(r.acv), usdAcvRanges)) continue
+      if (acvRanges.length > 0 && !amountInRanges(meAcv(r), usdAcvRanges)) continue
     } else if (stages.length > 0 || forecast.length > 0 || acvRanges.length > 0) {
       // Filters set → non-Opp rows are excluded by design.
       continue
@@ -188,7 +201,7 @@ costsDashRoutes.get('/project-costing', requireDashboardAccess('projectCosting')
   const weeksBack = Number(req.query['weeks'] ?? 8)
   const dateBasis = parseDateBasis(req.query['dateBasis'])
   const { rangeStart, rangeEnd } = resolveRange(req)
-  const emptyKpis = { projects: 0, hours: 0, cost: 0, acv: 0, activities: 0, contributors: 0 }
+  const emptyKpis = { projects: 0, hours: 0, cost: 0, acv: 0, acvSplit: { pipeline: 0, won: 0, lost: 0 }, activities: 0, contributors: 0 }
   if (scopeTeams.length === 0) { res.json({ data: [], error: null, meta: { scope, kpis: emptyKpis } }); return }
 
   const stages = String(req.query['stages'] ?? '').split(',').map((s) => s.trim()).filter(Boolean)
@@ -221,6 +234,8 @@ costsDashRoutes.get('/project-costing', requireDashboardAccess('projectCosting')
     crmRelatedName: activities.crmRelatedName,
     salesStage: activities.salesStage,
     forecastCategory: activities.forecastCategory,
+    crmIsClosed: activities.crmIsClosed,
+    crmIsWon: activities.crmIsWon,
   }).from(activities).where(and(
     inArray(activities.teamId, scopeTeams),
     eq(activities.status, 'submitted'),
@@ -234,12 +249,21 @@ costsDashRoutes.get('/project-costing', requireDashboardAccess('projectCosting')
 
   const fx = await loadFxByCurrency()
   const usdAcvRanges = acvRangesInUsd(req, acvRanges, fx)
+  // Admin → Sales Stages: a Cancelled or Duplicate deal's ACV counts nowhere
+  // (its hours and cost still do).
+  const pcOutcomes = indexOppOutcomes(
+    rawRows,
+    (r) => (r.crmWhatType === 'Opportunity' ? { oppId: r.crmWhatId, stage: r.salesStage, isClosed: r.crmIsClosed, isWon: r.crmIsWon } : null),
+    await getStageOutcomeMap(),
+  )
+  const pcAcv = (r: { crmWhatId: string | null; acv: string | null }): number =>
+    r.crmWhatId && isExcludedOutcome(pcOutcomes.get(r.crmWhatId) ?? 'pipeline') ? 0 : Number(r.acv ?? 0)
   // Apply the Opp-only stage/forecast/ACV filters (mirrors most-expensive).
   const rows = rawRows.filter((r) => {
     if (r.crmWhatType === 'Opportunity') {
       if (stages.length > 0 && (!r.salesStage || !stages.includes(r.salesStage))) return false
       if (forecast.length > 0 && (!r.forecastCategory || !forecast.includes(r.forecastCategory))) return false
-      if (acvRanges.length > 0 && !amountInRanges(Number(r.acv), usdAcvRanges)) return false
+      if (acvRanges.length > 0 && !amountInRanges(pcAcv(r), usdAcvRanges)) return false
       return true
     }
     return !(stages.length > 0 || forecast.length > 0 || acvRanges.length > 0)
@@ -254,7 +278,7 @@ costsDashRoutes.get('/project-costing', requireDashboardAccess('projectCosting')
   const oppMaxAcv = new Map<string, number>()
   for (const r of rows) {
     if (r.crmWhatType === 'Opportunity' && r.crmWhatId) {
-      const v = Number(r.acv ?? 0)
+      const v = pcAcv(r)
       if (v > (oppMaxAcv.get(r.crmWhatId) ?? 0)) oppMaxAcv.set(r.crmWhatId, v)
     }
   }
@@ -280,6 +304,7 @@ costsDashRoutes.get('/project-costing', requireDashboardAccess('projectCosting')
     hours: Math.round(kpiHours * 100) / 100,
     cost: Math.round(kpiCost * 100) / 100,
     acv: acvOf(kpiOpps),
+    acvSplit: splitOppAcv(new Map(Array.from(kpiOpps).map((o) => [o, oppMaxAcv.get(o) ?? 0] as [string, number])), pcOutcomes),
     activities: kpiActivities,
     contributors: kpiContributors.size,
   }
