@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Building2, CalendarClock, ChevronDown, CircleDollarSign, CircleSlash, Gauge, Keyboard, Link2, Pencil, RefreshCw, TrendingUp, Target, X } from 'lucide-react'
+import { Building2, CalendarClock, ChevronDown, CircleDollarSign, CircleSlash, Gauge, Pencil, RefreshCw, TrendingUp, Target, X } from 'lucide-react'
 import { useCrmLabelContext } from '../../../store/crmProvider.js'
 import { SfSearch, type SearchTab, type SfSelection } from '../../salesforce/SfSearch.js'
 import { cn } from '../../../lib/utils.js'
@@ -14,9 +14,10 @@ import { DEMO_TITLE_MAX } from '../../../../shared/demoRecord.js'
 // Opportunity (or Deal) its Sales Stage and Forecast Category as the active
 // CRM last gave them. From the linked activity these are the nightly refresh;
 // from a record picked on the form, what the search returned at the time.
-// v1.576.0: the company and the deal are required. An icon toggle switches
-// between picking them from the CRM and typing their names; a typed deal can
-// also be "No deal yet". Typed names show no Stage, Forecast, Amount or Close.
+// v1.576.0: the company and the deal are required; the deal can also be "No
+// deal yet". v1.578.0: with a CRM connected they are picked from it (an Account
+// at the least); with none they are typed. Typed names show no Stage, Forecast,
+// Amount or Close.
 
 export interface PlanDealInfo {
   companyName: string | null
@@ -103,7 +104,7 @@ export interface PlanDealTyped {
   onNoDeal: (v: boolean) => void
 }
 
-/** How the company and deal are given: picked from the CRM, or typed. */
+/** How the company and deal are given: picked from the CRM (a CRM is connected), or typed (none is). */
 export type PlanDealMode = 'crm' | 'typed'
 
 
@@ -128,7 +129,7 @@ function NoDealButton({ on, onChange }: { on: boolean; onChange: (v: boolean) =>
 // spends no row of its own on it. v1.532.1: the bar is always the same shape.
 // With nothing linked the company and deal are pick buttons (when `picker` is
 // given) and Stage, Forecast, Amount and Close read "—" until one is chosen.
-export function PlanDealBar({ deal, leading, picker, emptyText, typed, mode = 'crm', onMode, missing }: {
+export function PlanDealBar({ deal, leading, picker, emptyText, typed, mode = 'crm', missing }: {
   deal: PlanDealInfo | null
   leading?: ReactNode
   picker?: PlanDealPicker | null
@@ -136,10 +137,8 @@ export function PlanDealBar({ deal, leading, picker, emptyText, typed, mode = 'c
   emptyText?: string
   /** v1.576.0: typing the names. Without it the bar only shows what the CRM gave. */
   typed?: PlanDealTyped
-  /** With a picker: whether the names are picked from the CRM or typed. */
+  /** Whether the names are picked from the CRM or typed. */
   mode?: PlanDealMode
-  /** Flips the mode; leave out to hide the toggle (no CRM, or the record comes from an activity). */
-  onMode?: (mode: PlanDealMode) => void
   /** Which of the two required names are still missing, outlined in red. */
   missing?: { company: boolean; deal: boolean }
 }) {
@@ -172,7 +171,6 @@ export function PlanDealBar({ deal, leading, picker, emptyText, typed, mode = 'c
     </span>
   )
   const clearLabel = t('demos.plan_page.deal_clear')
-  const modeLabel = t(mode === 'crm' ? 'demos.plan_page.deal_mode_typed' : 'demos.plan_page.deal_mode_crm')
 
   return (
     <div className={cn('flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg px-4 py-2.5 shadow-sm', THEME_TINT, THEME_EDGE_TOP)}>
@@ -188,7 +186,7 @@ export function PlanDealBar({ deal, leading, picker, emptyText, typed, mode = 'c
             {!isOpp && typed && <NoDealButton on={typed.noDeal} onChange={typed.onNoDeal} />}
           </>
         )
-        : typed
+        : typed && mode === 'typed'
           ? (
             <>
               {companyText ?? (
@@ -226,6 +224,8 @@ export function PlanDealBar({ deal, leading, picker, emptyText, typed, mode = 'c
             <>
               {companyText ?? emptySlot(companyIcon, t('sf.account', { context: crmCtx }))}
               {recordText ?? (isOpp || !deal ? emptySlot(dealIcon, recordLabel) : null)}
+              {/* The activity's record is not an Opportunity: the deal can only be "No deal yet". */}
+              {deal && !isOpp && typed && <NoDealButton on={typed.noDeal} onChange={typed.onNoDeal} />}
             </>
           )}
       <span className={cn(STAGE_PILL, !isOpp && 'opacity-60')}><Target className="h-3 w-3" />{t('demos.plan_page.deal_stage', { value: isOpp ? deal?.salesStage ?? t('demos.plan_page.deal_unknown') : EMPTY })}</span>
@@ -241,15 +241,6 @@ export function PlanDealBar({ deal, leading, picker, emptyText, typed, mode = 'c
         <span className="font-medium">{closeText}</span>
       </span>
       <span className="ml-auto flex items-center gap-1">
-        {onMode && (
-          <button
-            type="button" onClick={() => onMode(mode === 'crm' ? 'typed' : 'crm')}
-            title={modeLabel} aria-label={modeLabel}
-            className={cn('rounded-md border border-gray-300 bg-white p-1.5 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700', THEME_TEXT)}
-          >
-            {mode === 'crm' ? <Keyboard className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
-          </button>
-        )}
         {picker && mode === 'crm' && deal && (
           <button type="button" onClick={() => picker.onPick(null)} title={clearLabel} aria-label={clearLabel} className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-200">
             <X className="h-3.5 w-3.5" />

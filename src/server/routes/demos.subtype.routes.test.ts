@@ -45,7 +45,7 @@ async function activityType(teamId: string, name: string, isDemoType: boolean, s
   return { id: type!.id, subtypes: rows.map((r) => r.id) }
 }
 
-const plan = (extra: Record<string, unknown> = {}) => ({ teamId: ids.team, title: 'Globex', productIds: [ids.product], ...extra })
+const plan = (extra: Record<string, unknown> = {}) => ({ teamId: ids.team, title: 'Globex', noDeal: true, productIds: [ids.product], ...extra })
 
 beforeAll(async () => {
   schema = await import('../../../drizzle/schema.js')

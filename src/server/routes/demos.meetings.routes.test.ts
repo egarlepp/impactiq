@@ -63,7 +63,7 @@ async function meeting(userId: string, id: string, startHours: number, minutes: 
   return start
 }
 
-const plan = (extra: Record<string, unknown> = {}) => ({ teamId: ids.team, title: 'Acme Corp', productIds: [ids.vault], ...extra })
+const plan = (extra: Record<string, unknown> = {}) => ({ teamId: ids.team, title: 'Acme Corp', noDeal: true, productIds: [ids.vault], ...extra })
 const demoRow = async (id: string) => (await testDb.select().from(schema.demos).where(eq(schema.demos.id, id)))[0]!
 
 beforeAll(async () => {

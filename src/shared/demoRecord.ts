@@ -451,6 +451,12 @@ export function demoPhase(scheduledStart: string | Date | null, meetingMinutes: 
  * v1.576.0: the company and deal typed on Plan a Demo, for a demo with no CRM record of that kind: the company is
  * the demo's title, shown only when a deal was typed or marked "No deal yet". Null where the CRM gives them.
  */
+// v1.578.0: every demo names its deal (the server refuses a save without one): a CRM Opportunity (the linked
+// activity's record, else the demo's own), a typed deal name, or "No deal yet".
+export function demoHasDeal(d: { recordType: string | null | undefined; dealName: string | null | undefined; noDeal: boolean | null | undefined }): boolean {
+  return d.recordType === 'Opportunity' || !!d.dealName?.trim() || !!d.noDeal
+}
+
 export function typedDemoDeal(demo: Pick<DemoSummary, 'title' | 'crm' | 'dealName' | 'noDeal'>): { company: string | null; deal: string | null; noDeal: boolean } | null {
   const crm = demo.crm
   const hasDeal = !!crm?.whatName && crm.whatType !== 'Account'

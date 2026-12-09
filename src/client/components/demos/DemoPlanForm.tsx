@@ -34,7 +34,7 @@ import { CARD, ERROR_BOX, OK_PILL, fromLocalInput, toLocalInput } from './demoUi
 import { DynamicIcon } from '../ui/icon-picker.js'
 import { PlanCard, PlanPhase, PlanToolbar, THEME_TEXT, usePlanOpen, type PlanStepState } from './plan/planUi.js'
 import { PHASE_ICON, PLAN_PHASES, PLAN_STEP_ORDER, PlanStepper, phaseOf } from './plan/PlanStepper.js'
-import { PlanDealBar, type PlanDealInfo, type PlanDealMode } from './plan/PlanDealBar.js'
+import { PlanDealBar, type PlanDealInfo } from './plan/PlanDealBar.js'
 import { PlanActivityPanel } from './plan/PlanActivityPanel.js'
 import { DeletedActivityCard } from './DeletedActivityCard.js'
 import { PlanActivityEdit } from './plan/PlanActivityEdit.js'
@@ -161,14 +161,10 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   const hsStatus = useCrmMe().status
   const crmConfigured = crmProvider === 'salesforce' ? (sfStatus?.configured ?? true)
     : crmProvider === 'hubspot' ? (hsStatus?.configured ?? true) : false
-  const [dealMode, setDealMode] = useState<PlanDealMode>(demo && !demo.crmLink && demo.title.trim() ? 'typed' : 'crm')
   // A meeting's suggested record starts picked, as a snapshot like any record picked here.
   const [crmPick, setCrmPick] = useState<SfSelection | null>(selectionFromLink(demo?.crmLink ?? null) ?? selectionFromMeeting(meetingCrm))
   // The record was picked by the person (not filled in from a meeting): picking another meeting leaves it alone.
   const crmByUser = useRef(!!demo?.crmLink)
-  // A CRM pick that would replace typed names waits here for a yes, asked once.
-  const [pendingCrm, setPendingCrm] = useState<SfSelection | null>(null)
-  const overwriteAsked = useRef(false)
   const [when, setWhen] = useState(toLocalInput(demo?.scheduledStart ?? (isNew ? activity?.scheduledStart : null) ?? fromMeeting?.start ?? null))
   const [minutes, setMinutes] = useState<number | null>(demo ? demo.meetingMinutes : activity?.meetingMinutes ?? (fromMeeting ? meetingMinutesBetween(fromMeeting.start, fromMeeting.end) : 60))
   const [productIds, setProductIds] = useState<string[]>(demo?.products.map((p) => p.id) ?? [])
@@ -491,46 +487,24 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
     setMeetingPrefill(prefill)
     const crm = prefill.context?.crm ?? null
     const typedEmpty = !title.trim() && !dealName.trim()
-    if (crm && hasCrm && !crmByUser.current && (dealMode === 'crm' || typedEmpty)) {
+    if (crm && hasCrm && !crmByUser.current) {
       setCrmPick(selectionFromMeeting(crm))
-      setDealMode('crm')
       if (crm.type === 'Opportunity') setNoDeal(false)
-    } else if (crm && typedEmpty) {
-      // Typing only (no CRM connection, or the typed mode is on): the meeting's suggested names fill the empty fields.
+    } else if (crm && !hasCrm && typedEmpty) {
+      // Typing only (no CRM connection): the meeting's suggested names fill the empty fields.
       setTitle((demoCompanyName(linkFromSelection(selectionFromMeeting(crm))) ?? '').slice(0, DEMO_TITLE_MAX))
       if (crm.type === 'Opportunity') { setDealName(crm.name.slice(0, DEAL_NAME_MAX)); setNoDeal(false) }
     }
   }
 
-  // Picking a CRM record names the demo after its company. Names typed by hand are replaced only after a yes.
+  // Picking a CRM record names the demo after its company (and its Opportunity, the deal).
   function pickCrm(s: SfSelection | null) {
-    if (s && !overwriteAsked.current) {
-      const company = demoCompanyName(linkFromSelection(s)) ?? ''
-      const deal = s.type === 'Opportunity' ? s.name : ''
-      const typedCompany = title.trim()
-      const typedDeal = dealName.trim()
-      if ((typedCompany && company && typedCompany !== company) || (typedDeal && deal && typedDeal !== deal)) { setPendingCrm(s); return }
-    }
-    applyCrm(s)
-  }
-  function applyCrm(s: SfSelection | null) {
     crmByUser.current = !!s
     setCrmPick(s)
-    setPendingCrm(null)
     if (!s) return
     const company = demoCompanyName(linkFromSelection(s))
     if (company) setTitle(company.slice(0, DEMO_TITLE_MAX))
     if (s.type === 'Opportunity') { setDealName(s.name.slice(0, DEAL_NAME_MAX)); setNoDeal(false) }
-  }
-  // Typing starts from the names the record gave, so nothing has to be typed twice.
-  function changeMode(next: PlanDealMode) {
-    if (next === 'typed' && crmPick) {
-      const link = linkFromSelection(crmPick)
-      if (!title.trim()) setTitle((demoCompanyName(link) ?? '').slice(0, DEMO_TITLE_MAX))
-      if (!dealName.trim() && link?.type === 'Opportunity') setDealName(link.name.slice(0, DEAL_NAME_MAX))
-    }
-    setPendingCrm(null)
-    setDealMode(next)
   }
 
   async function openNewActivity() {
@@ -561,7 +535,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
         meetingOwnerEmail: found?.organizerEmail ?? null,
         attendees: found && !found.isPrivate ? found.attendees ?? [] : [],
         isPrivate: found?.isPrivate ?? false,
-        crm: dealModeShown === 'crm' ? crmPick : null,
+        crm: hasCrm ? crmPick : null,
       },
     })
   }
@@ -572,22 +546,22 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   }
 
   // v1.576.0: the company and the deal. From a linked activity (or the new one waiting to be saved) they come from its
-  // record; otherwise from the record picked in the bar, or typed there. Typed names have no Stage or Forecast.
+  // record. v1.578.0: otherwise, with a CRM connected, from the record picked in the bar (an Account at the least, and
+  // an Opportunity or "No deal yet"); with no CRM, typed. Typed names have no Stage or Forecast.
   const hasCrm = crmConfigured
   const activityMode = fromActivity || !!draft
-  const dealModeShown: PlanDealMode = !hasCrm ? 'typed' : dealMode
   const draftLink = draft ? linkFromSelection(draft.crm) : null
-  const crmLink = activityMode || dealModeShown === 'typed' ? null : linkFromSelection(crmPick)
   const actCrm = details?.crm ?? draftLink
+  const crmLink = hasCrm && !actCrm ? linkFromSelection(crmPick) : null
   const deal: PlanDealInfo | null = actCrm
     ? { companyName: details?.crm ? details.companyName : demoCompanyName(actCrm), recordType: actCrm.type, recordName: actCrm.name, salesStage: actCrm.salesStage, forecastCategory: actCrm.forecastCategory, amount: actCrm.amount, closeDate: actCrm.closeDate, source: 'activity' }
     : crmLink
       ? { companyName: demoCompanyName(crmLink), recordType: crmLink.type, recordName: crmLink.name, salesStage: crmLink.salesStage, forecastCategory: crmLink.forecastCategory, amount: crmLink.amount, closeDate: crmLink.closeDate, source: 'demo' }
-      : fromActivity && demo?.crm?.whatName
+      : !hasCrm && fromActivity && demo?.crm?.whatName
         ? { companyName: demo.crm.accountName, recordType: demo.crm.whatType, recordName: demo.crm.whatName, salesStage: demo.crm.salesStage, forecastCategory: demo.crm.forecastCategory, amount: demo.crm.amount, closeDate: demo.crm.closeDate, source: demo.crm.source }
         : null
   const dealIsOpp = deal?.recordType === 'Opportunity'
-  const typingAllowed = activityMode || dealModeShown === 'typed'
+  const typingAllowed = !hasCrm
   const companyName = (deal?.companyName?.trim() || (typingAllowed ? title.trim() : '')).slice(0, DEMO_TITLE_MAX)
   const typedDeal = typingAllowed && !dealIsOpp ? dealName.trim() : ''
   const dealText = dealIsOpp ? deal?.recordName ?? '' : noDeal ? t('demos.plan_page.deal_none') : typedDeal
@@ -697,16 +671,17 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
       discoveryAnswers: Object.fromEntries([...questions.filter((q) => answers[q.id]).map((q) => [q.id, answers[q.id]!] as const), ...keptAnswers.map((k) => [k.id, k.answer] as const)]),
       discoveryAdded: addedQuestions.filter((id) => questions.some((q) => q.id === id)),
       script: shownScript,
-      ...(activityId ? {} : { crmLink }),
+      // The activity's own record wins; one picked in the bar is kept only while it has none.
+      ...(actCrm ? {} : { crmLink }),
       ...(demo && !templateTouched ? {} : { templateId: template?.id ?? null }),
       ...(subtypeKept || demo?.subtypeFromActivity ? {} : { subtypeId: subtype?.id ?? null }),
       ...(activityId ? {} : { outlookEventId: meetingId, calendarBlock: !meetingId && block && !!when && minutes !== null }),
     }
-    let res = demo
-      ? await api.patch<DemoSummary>(`/api/demos/${demo.id}`, body)
+    // A saved demo with no activity takes the one picked (or made) here in the same save (v1.578.0), so the server
+    // checks the deal against that activity's record.
+    const res = demo
+      ? await api.patch<DemoSummary>(`/api/demos/${demo.id}`, linkAfter ? { ...body, activityId } : body)
       : await api.post<DemoSummary>('/api/demos', { ...body, teamId, activityId })
-    // A saved demo with no activity takes the one picked (or made) here through the link route.
-    if (res.data && demo && linkAfter) res = await api.put<DemoSummary>(`/api/demos/${demo.id}/activity`, { activityId })
     if (!res.data && createdId) await api.delete(`/api/activities/${encodeURIComponent(createdId)}?deleteNotes=1&deleteOutlookEvent=1`)
     setSaving(false)
     if (!res.data) { setFormError(res.error === 'errors.demos.meeting_not_available' ? 'demos.meeting.gone' : res.error ?? 'errors.network'); return }
@@ -828,9 +803,8 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
       <PlanDealBar
         deal={deal}
         leading={backLink}
-        picker={activityMode ? null : { teamId, onPick: pickCrm }}
-        mode={activityMode ? 'typed' : dealModeShown}
-        {...(!activityMode && hasCrm ? { onMode: changeMode } : {})}
+        picker={hasCrm && !actCrm ? { teamId, onPick: pickCrm } : null}
+        mode={hasCrm ? 'crm' : 'typed'}
         typed={{
           company: title, deal: dealName, noDeal,
           onCompany: setTitle,
@@ -839,14 +813,6 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
         }}
         {...(fromActivity ? { emptyText: t('demos.plan_page.deal_none_activity') } : {})}
       />
-      {pendingCrm && (
-        <div role="alertdialog" aria-label={t('demos.plan_page.deal_overwrite_title')} className="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1">{t('demos.plan_page.deal_overwrite', { company: title.trim() || '—', deal: dealName.trim() || '—' })}</span>
-          <Button size="sm" onClick={() => { overwriteAsked.current = true; applyCrm(pendingCrm) }}><CheckCircle2 className="h-3.5 w-3.5" />{t('demos.plan_page.deal_overwrite_yes')}</Button>
-          <Button size="sm" variant="outline" onClick={() => setPendingCrm(null)}><X className="h-3.5 w-3.5" />{t('common.cancel')}</Button>
-        </div>
-      )}
       <PlanStepper states={states} focus={focus} onPick={pickStep} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)_minmax(15rem,1fr)]">

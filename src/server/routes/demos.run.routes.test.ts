@@ -84,7 +84,7 @@ beforeAll(async () => {
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   await setDemosSettings({ enabled: true })
 
-  const made = await call<DemoSummary>(ids.rep, 'POST', '', { teamId: ids.team, title: 'Initech', productIds: [ids.vault], meetingMinutes: 30 })
+  const made = await call<DemoSummary>(ids.rep, 'POST', '', { teamId: ids.team, title: 'Initech', noDeal: true, productIds: [ids.vault], meetingMinutes: 30 })
   expect(made.status).toBe(201)
   ids.demo = made.json.data.id
   const detail = await call<DemoDetail>(ids.rep, 'GET', `/${ids.demo}`)

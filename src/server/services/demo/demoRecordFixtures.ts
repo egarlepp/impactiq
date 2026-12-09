@@ -403,6 +403,11 @@ export async function seedDemoRecords(opts: {
     const title = args.title(fixture.audience)
     // Every second demo still to be presented has a script picked; the others run every use case, as before v1.570.0.
     const script = !args.run && !args.reviewed && scriptTurn++ % 2 === 0 ? await sampleScript(productIds) : []
+    // v1.578.0: every demo names its deal. One with no Opportunity (its activity's, or its own) has No deal yet.
+    const [linked] = args.activityId
+      ? await db.select({ whatId: activityRows.crmWhatId, whatType: activityRows.crmWhatType }).from(activityRows).where(eq(activityRows.id, args.activityId)).limit(1)
+      : []
+    const hasOpportunity = args.activityId ? !!linked?.whatId && linked.whatType === 'Opportunity' : !!args.deal
     const [row] = await db.insert(demos).values({
       userId: args.userId,
       teamId,
@@ -422,6 +427,7 @@ export async function seedDemoRecords(opts: {
       subtypeId: subtype?.id ?? null,
       subtypeName: subtype?.name ?? null,
       ...dealColumns(args.activityId ? null : args.deal ?? null),
+      noDeal: !hasOpportunity,
       ...run,
       // A reviewed demo is completed, whatever its run left.
       ...(review?.columns ?? {}),
