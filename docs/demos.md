@@ -151,6 +151,12 @@ the `playbooks` page key instead of App Admin. Every route uses `requireDemosEna
   steps the script leaves out as cut with the reason `script`; `ScriptPlanPills` / `ScriptLeftOut`
   (`demos/DemoScriptMarks.tsx`) show both wherever a plan's steps are listed, and the demo's `useCases` are then the
   script's use cases in its order, so the presenter's script panels cover only what will be shown.
+  Since v1.572.0 the presenter's Discovery and Stories panels list each question and story as a numbered row that
+  folds open (a folded question shows its planned Quick discovery answer; the ones that fit the step on screen open by
+  themselves), with header buttons for one-at-a-time view and fold/open all; **Asked** / **Told** ticks dim a row and
+  live in the browser for that run only. A story always shows Situation, Approach and Result together. Since v1.573.0
+  Notes is step 8, after Script, in Deliver The Demo. Since v1.574.0 the Available Use Cases cards start folded: the
+  name (two lines) and a row with time, steps, (i) and an icon-only Add; clicking the name shows the goal.
 - **Routes** (`routes/playbooks/demoDiscovery.ts`, `routes/playbooks/demoObjections.ts`): the same six as Demo Steps under
   `/api/playbooks/demo-discovery-questions` and `/api/playbooks/demo-objections`. Audited `demo_discovery.*` and
   `demo_objection.*` (deletes are destructive). At most 100 of each per product (`errors.demos.content_limit`).
@@ -1102,6 +1108,23 @@ from `components/demos/plan/`:
 - Run timeline marks (`discoveryStepFlags()`): ★ on a step whose title shares a word of 5+ letters with the picked answer's impact text, ? on a step an unanswered question of the same product could change, X on a step cut for time. Opening Quick discovery lights the marked steps. Plain word matching, no AI call.
 - Back is an icon at the start of the deal bar. From the Activities page it returns to that week (`returnTo`, checked by `readPlanReturnTo()`: Activities paths only); else to the demo or Demos. The deal bar always shows. With nothing linked and no activity, its company and deal slots are "Pick a company" / "Pick a deal" buttons (the Log Activity search, opened on Accounts or Opportunities) and Stage, Forecast, Amount and Close read "—". From an activity with no record they read "—": link the record on the activity.
 - Demo Data: customer meetings carry the suggested record (`suggestedCrmColumns()`), and upcoming sample demos keep an open Opportunity's snapshot (`demoRecordDeals()`).
+
+### Company, deal and meeting (v1.576.0, enforced on the server since v1.578.0)
+
+- A new plan opens step 1 only; a saved demo opens its first unfinished step.
+- Company and deal are required, with **No deal yet** for a company with no deal. The demo keeps a CRM pick as its
+  record snapshot, or typed names (`demos.title` = company, `demos.deal_name`, `demos.no_deal`), read for display
+  through `typedDemoDeal()`. "Who is this for?" is gone.
+- With a CRM connected (`isDemoCrmConnected()`) the company is always a CRM record (an Account at least, then an
+  Opportunity or No deal yet) and the form has no typing mode; typed names are only for installs with no CRM.
+- `demoHasDeal()` is checked on POST, PATCH and PUT `/:id/activity`: the linked activity's Opportunity, else the
+  demo's own, a typed deal name or No deal yet; otherwise `errors.demos.company_record_required` or the deal error.
+  PATCH takes `activityId` so linking an activity and saving happen in one request, checked against that activity.
+- The Outlook meeting list (`PlanMeetingPicker`, `GET /api/demos/meetings`) shows every meeting for the next two weeks
+  with its activity type; only demo-type meetings can be picked, and a pick fills the activity card.
+- **New activity** opens `ActivityForm` with `deferSave`: the activity is saved first inside the demo save and
+  deleted again if the demo save fails.
+- Demo Data names every sample demo's deal, with No deal yet where there is no Opportunity.
 
 ### Partners and Presenters (v1.534.0)
 
