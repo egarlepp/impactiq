@@ -43,7 +43,7 @@ import { demoProjectsRouter } from './demoProjects.js'
 import { demoContentAddRouter } from './demoContentAdd.js'
 import { stampShaped } from '../services/playbooks/approval.js'
 import {
-  demoCalendarMeta, demosOnMeetings, findDemoMeeting, listDemoMeetings, meetingChoice, removeDemoCalendarBlock, saveDemoCalendarBlock,
+  activitiesOnMeetings, demoCalendarMeta, demosOnMeetings, findDemoMeeting, listDemoMeetings, meetingChoice, removeDemoCalendarBlock, saveDemoCalendarBlock,
 } from '../services/demos/meetings.js'
 import { DEMO_MEETING_ID_MAX, demoMeetingWindow, meetingMinutesBetween, type DemoCalendarResult } from '../../shared/demoMeeting.js'
 import { demoSubtypeFor, demoSubtypesForTeam } from '../services/demos/subtypes.js'
@@ -117,6 +117,8 @@ const crmLink = z.object({
   closeDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
   ownerName: crmText,
 }).nullable()
+// v1.574.0: the deal typed on the form when no CRM Opportunity is picked; empty clears it.
+const dealName = z.string().trim().max(DEMO_CRM_TEXT_MAX).nullable()
 const customerPeople = z.array(person).max(DEMO_CUSTOMER_PEOPLE_MAX)
 const internalPeople = z.array(person).max(DEMO_INTERNAL_PEOPLE_MAX)
 const partnerPeople = z.array(person).max(DEMO_PARTNER_PEOPLE_MAX)
@@ -165,10 +167,12 @@ const createSchema = z.object({
   discoveryAdded: discoveryAdded.default([]),
   script: script.default([]),
   crmLink: crmLink.default(null),
+  dealName: dealName.default(null),
+  noDeal: z.boolean().default(false),
 })
 const patchSchema = z.object({
   title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, customerPeople, internalPeople, partnerPeople, presenters, expectedOutcomes, expectedOutcomeOther, customOutcomeIds, notes, noteIds, templateId: uuid.nullable(), subtypeId: uuid.nullable(),
-  outlookEventId, calendarBlock: z.boolean(), discoveryAnswers, discoveryAdded, script, crmLink,
+  outlookEventId, calendarBlock: z.boolean(), discoveryAnswers, discoveryAdded, script, crmLink, dealName, noDeal: z.boolean(),
 }).partial()
 
 // What came of the demo (the Review tab). Every field is optional, so ticking
@@ -354,6 +358,8 @@ export async function summarize(rows: DemoRow[], callerId: string): Promise<Demo
         : null,
     // The record's id goes only to the owner, whose form keeps it (on a demo with no activity).
     crmLink: r.userId === callerId && !r.activityId ? picked : null,
+    dealName: r.dealName,
+    noDeal: r.noDeal,
     deletedActivity: !r.activityId && r.activityDeletedAt
       ? { title: r.userId === callerId ? r.deletedActivityTitle : null, start: r.deletedActivityStart ? r.deletedActivityStart.toISOString() : null, deletedAt: r.activityDeletedAt.toISOString() }
       : null,
@@ -565,9 +571,12 @@ demosRouter.get('/meetings', async (req, res) => {
   const userId = req.user!.id
   const { from, to } = demoMeetingWindow()
   const { connected, meetings } = await listDemoMeetings(userId, from, to)
-  const taken = await demosOnMeetings(userId, meetings.map((m) => m.id))
+  const [taken, logged] = await Promise.all([
+    demosOnMeetings(userId, meetings.map((m) => m.id)),
+    activitiesOnMeetings(userId, meetings.map((m) => m.id)),
+  ])
   res.json({
-    data: meetings.map((m) => meetingChoice(m, taken.get(m.id) ?? null)),
+    data: meetings.map((m) => meetingChoice(m, taken.get(m.id) ?? null, logged.get(m.id) ?? null)),
     error: null,
     meta: await demoCalendarMeta(userId, connected),
   })
@@ -734,6 +743,8 @@ demosRouter.post('/', async (req, res) => {
       activityId: body.activityId,
       outlookEventId: eventId,
       title: body.title,
+      dealName: body.dealName || null,
+      noDeal: body.noDeal,
       meetingMinutes: minutes,
       scheduledStart: start,
       painId: body.painId,
@@ -1168,6 +1179,8 @@ demosRouter.patch('/:id', async (req, res) => {
   }
   const changes = definedEntries({
     title: body.title,
+    dealName: body.dealName === undefined ? undefined : body.dealName || null,
+    noDeal: body.noDeal,
     meetingMinutes: minutes,
     scheduledStart: start,
     outlookEventId: dropBlock && eventId === undefined ? null : eventId,

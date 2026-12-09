@@ -2,7 +2,7 @@ import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Building2, Clock, Handshake, Target } from 'lucide-react'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
-import type { DemoSummary } from '../../../shared/demoRecord.js'
+import { typedDemoDeal, type DemoSummary } from '../../../shared/demoRecord.js'
 
 // What the presenter sees before starting the demo's clock: how long the
 // meeting is, the Opportunity (or Deal) and Account it is for, and the Rep.
@@ -13,11 +13,14 @@ export function DemoStartFacts({ demo }: { demo: DemoSummary }) {
   const { t } = useTranslation()
   const crmCtx = useCrmLabelContext()
   const crm = demo.crm
+  const typed = typedDemoDeal(demo)
   const account = crm ? crm.accountName ?? (crm.whatType === 'Account' ? crm.whatName : null) : null
   const rows: { key: string; icon: ComponentType<{ className?: string }>; label: string; value: string }[] = [
     { key: 'length', icon: Clock, label: t('demos.sheet.length'), value: demo.meetingMinutes === null ? t('demos.no_length') : t('demos.minutes', { count: demo.meetingMinutes }) },
     ...(crm?.whatName && crm.whatType !== 'Account' ? [{ key: 'what', icon: Target, label: t('sf.opportunity', { context: crmCtx }), value: crm.whatName }] : []),
     ...(account ? [{ key: 'account', icon: Building2, label: t('sf.account', { context: crmCtx }), value: account }] : []),
+    ...(typed?.company ? [{ key: 'company', icon: Building2, label: t('demos.plan_page.deal_company_label'), value: typed.company }] : []),
+    ...(typed ? [{ key: 'deal', icon: Target, label: t('demos.plan_page.deal_deal_label'), value: typed.noDeal ? t('demos.plan_page.deal_none') : typed.deal ?? '' }] : []),
     ...(crm?.repName ? [{ key: 'rep', icon: Handshake, label: t('demos.people.rep'), value: crm.repName }] : []),
   ]
   return (

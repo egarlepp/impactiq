@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { meetingPrefillFromSuggestion } from '../demos/plan/meetingSuggestion.js'
 import { Link } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -66,32 +67,7 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
   const demoCrm = localOverride
     ?? (localOpportunity ? { id: localOpportunity.id, type: 'Opportunity' as const, name: localOpportunity.name } : null)
     ?? (localAccount ? { id: localAccount.id, type: 'Account' as const, name: localAccount.name } : null)
-  const demoPlanState = {
-    teamId,
-    meeting: {
-      id: suggestion.outlookEventId,
-      title: suggestion.isPrivate ? null : suggestion.subject,
-      start: suggestion.start,
-      end: suggestion.end,
-      context: {
-        typeName: suggestion.suggestedActivityTypeName,
-        typeColor: suggestion.suggestedActivityTypeColor,
-        meetingOwner: suggestion.meetingOwner,
-        attendees: suggestion.isPrivate ? [] : (suggestion.attendees ?? []).map((a) => ({ name: a.name ?? a.email ?? '', email: a.email ?? null })),
-        crm: demoCrm
-          ? {
-            ...demoCrm,
-            accountName: demoCrm.type === 'Account'
-              ? demoCrm.name
-              : demoCrm.id === suggestion.suggestedOpportunity?.id ? suggestion.suggestedOpportunity.accountName ?? null : null,
-            accountId: demoCrm.type === 'Opportunity' && demoCrm.id === suggestion.suggestedOpportunity?.id
-              ? suggestion.suggestedOpportunity.accountId ?? null
-              : null,
-          }
-          : null,
-      },
-    },
-  }
+  const demoPlanState = { teamId, meeting: meetingPrefillFromSuggestion(suggestion, demoCrm) }
 
   async function onOverride(pick: { id: string; type: 'Account' | 'Opportunity'; name: string } | null) {
     setLocalOverride(pick)

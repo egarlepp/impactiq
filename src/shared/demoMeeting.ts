@@ -26,6 +26,20 @@ export interface DemoMeetingChoice {
   minutes: number
   /** One of the caller's demos already on this meeting, if any. */
   demoId: string | null
+  /** v1.574.0: the caller's own activity logged from this meeting, if any, with its type. */
+  activity: DemoMeetingActivity | null
+}
+
+/** The activity logged from a meeting, as the meeting list shows it (v1.574.0). */
+export interface DemoMeetingActivity {
+  id: string
+  typeName: string | null
+  typeColor: string | null
+  typeIcon: string | null
+  /** The activity's type is a demo type (the checkbox on Activity Types): only those can be planned on. */
+  isDemoType: boolean
+  /** The demo already planned from this activity, if any. */
+  demoId: string | null
 }
 
 /**

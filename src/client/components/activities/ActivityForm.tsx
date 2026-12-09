@@ -78,7 +78,7 @@ import type { SyncAuditRow } from './SyncHistoryTab.js'
 import { SfExtrasPanel, TicketExtrasPanel, BizNumberBox } from './SfExtrasPanels.js'
 import type { TicketAttachment } from './SfExtrasPanels.js'
 
-interface CalendarEventPrefill {
+export interface CalendarEventPrefill {
   outlookEventId: string
   title: string
   startDatetime: string
@@ -105,6 +105,23 @@ interface CalendarEventPrefill {
   // confidential). Snapshotted into activities.isPrivateMeeting on save —
   // see CLAUDE.md §7 Private Meetings.
   isPrivate?: boolean
+  // v1.574.0: the CRM record to start linked to (Plan a Demo's deal bar).
+  crm?: SfSelection | null
+}
+
+/**
+ * v1.574.0: a new activity filled in on Plan a Demo and saved only together
+ * with the demo. `run` saves it as it was when its Save was clicked and
+ * answers the new activity's id, or the error key.
+ */
+export interface DeferredActivity {
+  status: 'draft' | 'submitted'
+  title: string
+  activityTypeId: string
+  startIso: string
+  endIso: string
+  crm: SfSelection | null
+  run: () => Promise<{ id: string } | { error: string }>
 }
 
 interface ActivityFormProps {
@@ -128,6 +145,10 @@ interface ActivityFormProps {
   // v1.460.0: tab to show when the drawer opens on an existing activity
   // (the card's Transcripts icon passes 'transcripts'). Default: Edit.
   initialTab?: 'edit' | 'transcripts'
+  // v1.574.0 (Plan a Demo): a new activity's Save hands it over instead of
+  // saving it, and `hidden` closes the drawer while keeping what was typed.
+  deferSave?: (draft: DeferredActivity) => void
+  hidden?: boolean
 }
 
 interface FormState {
@@ -223,6 +244,8 @@ export function ActivityForm({
   isNonActivity,
   onUnmarkNonActivity,
   initialTab = 'edit',
+  deferSave,
+  hidden = false,
 }: ActivityFormProps) {
   const { t } = useTranslation()
   // Which CRM the install uses: search and preview calls go to its routes.
@@ -873,7 +896,7 @@ export function ActivityForm({
       setAttendeesText(serializeAttendees(prefill.attendees ?? []))
       setMeetingOwnerText(serializeAttendees([{ name: prefill.meetingOwner ?? undefined, email: prefill.meetingOwnerEmail ?? undefined }]))
       setAttendeeResponses(prefill.attendees ?? [])
-      setSfSelection(null)
+      applySfSelection(prefill.crm ?? null)
       setPrefillWarnings(warnings)
       // Only run the local rule matcher when the suggestion didn't
       // already give us one — otherwise the two classifiers race and
@@ -1003,22 +1026,38 @@ export function ActivityForm({
     }
   }
 
-  async function handleSave(status: 'draft' | 'submitted') {
+  async function handleSave(status: 'draft' | 'submitted', opts: { now?: boolean } = {}): Promise<{ id: string } | { error: string } | null> {
     // v1.335.0: belt-and-suspenders for the Save/Submit buttons' own
     // `disabled={endBeforeStart}` below — this function is also reachable
     // via the form's native onSubmit (Enter key inside a text input), which
     // doesn't go through the button's disabled state.
     if (endBeforeStart) {
       setError(t('activity.form.end_before_start_error', 'End time must be after start time.'))
-      return
+      return null
     }
     if (productsMissing) {
       setError(t('activity.form.products_required_error', 'Select at least one Product.'))
-      return
+      return null
     }
     if (subtypeMissing) {
       setError(t('activity.form.subtype_required_error', 'Select a Subtype.'))
-      return
+      return null
+    }
+    // v1.574.0: on Plan a Demo a new activity is saved together with the demo,
+    // so the Save here only hands it over (as it is now) and closes the drawer.
+    if (deferSave && !editActivity && !opts.now) {
+      deferSave({
+        status,
+        title: form.title,
+        activityTypeId: form.activityTypeId,
+        startIso: localInputInTZToIso(form.startDatetime, userTz),
+        endIso: localInputInTZToIso(form.endDatetime, userTz),
+        crm: sfSelection,
+        run: async () => (await handleSave(status, { now: true })) ?? { error: 'errors.validation.invalid_value' },
+      })
+      setDirty(false)
+      onClose()
+      return null
     }
     // v1.157.0: when an opted-in user submits a NEW activity that isn't tied to
     // an existing Outlook meeting, it will create a fresh event on their
@@ -1027,7 +1066,7 @@ export function ActivityForm({
     // pre-fills, or the Suggested-card Approve path (which never calls this).
     if (status === 'submitted' && !editActivity && !form.outlookEventId && currentUser?.outlookWritebackEnabled) {
       const proceed = window.confirm(t('activity.outlook_writeback_confirm', 'This activity isn’t on your Outlook calendar. Saving it will create a new event there. Continue?'))
-      if (!proceed) return
+      if (!proceed) return opts.now ? { error: 'demos.plan_page.new_activity_cancelled' } : null
     }
     setSaving(true)
     setError(null)
@@ -1106,7 +1145,7 @@ export function ActivityForm({
     if (res.error) {
       setError(res.error)
       setSaving(false)
-      return
+      return { error: res.error }
     }
 
     // If submitting and no status field in create payload, patch status
@@ -1193,8 +1232,12 @@ export function ActivityForm({
     }
 
     setSaving(false)
+    const savedId = editActivity?.id ?? res.data?.id ?? null
+    // Saved for Plan a Demo: the plan carries on from here.
+    if (opts.now) return savedId ? { id: savedId } : { error: 'errors.network' }
     onSaved()
     onClose()
+    return savedId ? { id: savedId } : null
   }
 
   // v1.370.0: past the 90-day edit window (§7) — App Admins are exempt, so
@@ -1274,7 +1317,7 @@ export function ActivityForm({
 
   return (
     <Dialog
-      open={open}
+      open={open && !hidden}
       onClose={requestClose}
       title={title}
       titleIcon={CalendarPlus}

@@ -2,34 +2,29 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { CalendarCheck, CalendarDays, CalendarPlus, Clock, Lock, MonitorPlay, X } from 'lucide-react'
 import { MAX_MEETING_MINUTES, MEETING_LENGTH_PRESETS, MIN_MEETING_MINUTES } from '../../../../shared/demoPlan.js'
-import { DEMO_TITLE_MAX, groupDemoSubtypes, type DemoSubtypeOption } from '../../../../shared/demoRecord.js'
-import { groupMeetingsByDay, type DemoMeetingChoice, type DemoMeetingMeta } from '../../../../shared/demoMeeting.js'
+import { groupDemoSubtypes, type DemoSubtypeOption } from '../../../../shared/demoRecord.js'
+import type { DemoMeetingChoice, DemoMeetingMeta } from '../../../../shared/demoMeeting.js'
 import { cn } from '../../../lib/utils.js'
 import { FieldLabel } from '../../admin/FormSection.js'
 import { Button } from '../../ui/button.js'
 import { Input } from '../../ui/input.js'
 import { Select } from '../../ui/select.js'
-import { localDay } from '../demoUi.js'
+import { PlanMeetingPicker, type PlanMeetingType } from './PlanMeetingPicker.js'
 import { PLAN_CHECK } from './PlanFields.js'
 import { HINT, THEME_TEXT } from './planUi.js'
 
-// The Meeting card of Plan a Demo: who the demo is for, its Subtype, the
-// Outlook meeting and its time and length. Planned from an activity, the
-// meeting is shown by name (it is the activity's own) and the company comes
-// from the activity's CRM record. Otherwise the company can be found with the
-// same CRM search as Log Activity, and the demo can go on one of the
-// presenter's own meetings or ask for a calendar block.
+// The Meeting card of Plan a Demo: the demo's Subtype, the Outlook meeting
+// and its time and length. Planned from an activity, the meeting is shown by
+// name (it is the activity's own). Otherwise the demo can go on one of the
+// presenter's own meetings of a demo type (PlanMeetingPicker) or ask for a
+// calendar block. v1.574.0: who the demo is for is the company in the deal
+// bar, so this card no longer asks for it.
 
 const LINK = 'font-medium text-[var(--color-primary-light,#2563eb)] hover:underline dark:text-[var(--color-primary-dark,#3b82f6)]'
 
 export interface PlanMeetingProps {
-  teamId: string
-  title: string
-  onTitle: (v: string) => void
   /** Planned from an activity: its meeting's subject (null for a private one or none). */
   activityMeeting: { subject: string | null; isPrivate: boolean } | null
-  /** The activity has a CRM record, so the company comes from it. */
-  activityHasCrm: boolean
   subtypes: DemoSubtypeOption[]
   subtypeValue: string
   subtypeRequired: boolean
@@ -44,6 +39,13 @@ export interface PlanMeetingProps {
   ownDemoId: string | null
   ownMeetingId: string | null
   onMeeting: (id: string) => void
+  /** Each meeting's activity type, by meeting id; only demo types can be picked. */
+  meetingTypes: Map<string, PlanMeetingType>
+  meetingTypesLoading: boolean
+  /** Why the meeting can't be changed right now (a new activity waits to be saved with the demo), as a key. */
+  meetingLockedReason: string | null
+  /** The time and length come from the linked activity (or the new one), not from here. */
+  timeLocked?: boolean
   when: string
   onWhen: (v: string) => void
   minutes: number | null
@@ -53,25 +55,14 @@ export interface PlanMeetingProps {
 }
 
 export function PlanMeetingFields(p: PlanMeetingProps) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const fromActivity = p.activityMeeting !== null
-  const meetingDays = groupMeetingsByDay((p.meetings ?? []).filter((m) => m.demoId === null || (m.demoId === p.ownDemoId && m.id === p.ownMeetingId)), localDay)
-  const meetingLabel = (m: DemoMeetingChoice) => [
-    new Date(m.start).toLocaleTimeString(i18n.language, { timeStyle: 'short' }),
-    m.subject ?? t('demos.meeting.private'),
-    t('demos.minutes', { count: m.minutes }),
-  ].join(' · ')
+  const listed = (p.meetings ?? []).filter((m) => m.demoId === null || (m.demoId === p.ownDemoId && m.id === p.ownMeetingId))
   const canBlock = !!p.when && p.minutes !== null
   const subtypeGroups = groupDemoSubtypes(p.subtypes)
 
   return (
     <div className="flex flex-col gap-3">
-      <div>
-        <FieldLabel required htmlFor="demo-title">{t('demos.plan_page.who_label')}</FieldLabel>
-        <Input id="demo-title" className="mt-1" value={p.title} maxLength={DEMO_TITLE_MAX} placeholder={t('demos.plan_page.who_placeholder')} onChange={(e) => p.onTitle(e.target.value)} />
-        <p className={cn(HINT, 'mt-1')}>{t(p.activityHasCrm ? 'demos.plan_page.who_from_activity' : 'demos.plan_page.who_pick_in_bar')}</p>
-      </div>
-
       {p.showSubtype && (
         <div>
           <FieldLabel required={p.subtypeRequired} htmlFor="demo-subtype"><span className="inline-flex items-center gap-1.5"><MonitorPlay className={cn('h-3.5 w-3.5', THEME_TEXT)} />{t('demos.form.field_subtype')}</span></FieldLabel>
@@ -106,16 +97,12 @@ export function PlanMeetingFields(p: PlanMeetingProps) {
           <FieldLabel optional htmlFor="demo-meeting">{t('demos.meeting.field')}</FieldLabel>
           {p.calendar.connected ? (
             <>
-              <Select id="demo-meeting" className="mt-1" value={p.meetingId ?? ''} onChange={(e) => p.onMeeting(e.target.value)}>
-                <option value="">{t('demos.meeting.none')}</option>
-                {p.meetingId && !p.meetingKnown && <option value={p.meetingId}>{t('demos.meeting.current')}</option>}
-                {meetingDays.map((g) => (
-                  <optgroup key={g.day} label={new Date(`${g.day}T12:00:00`).toLocaleDateString(i18n.language, { weekday: 'long', month: 'short', day: 'numeric' })}>
-                    {g.meetings.map((m) => <option key={m.id} value={m.id}>{meetingLabel(m)}</option>)}
-                  </optgroup>
-                ))}
-              </Select>
-              <p className={cn(HINT, 'mt-1')}>{meetingDays.length === 0 && !p.meetingId ? t('demos.meeting.empty') : t('demos.meeting.hint')}</p>
+              <PlanMeetingPicker
+                meetings={listed} types={p.meetingTypes} typesLoading={p.meetingTypesLoading}
+                value={p.meetingId} currentMissing={!!p.meetingId && !p.meetingKnown} allowedId={p.ownMeetingId}
+                onPick={p.onMeeting} disabled={!!p.meetingLockedReason}
+              />
+              <p className={cn(HINT, 'mt-1')}>{p.meetingLockedReason ? t(p.meetingLockedReason) : listed.length === 0 && !p.meetingId ? t('demos.meeting.empty') : t('demos.meeting.hint_demo_types')}</p>
             </>
           ) : (
             <p className={cn(HINT, 'mt-1')}>{t('demos.meeting.not_connected')} <Link to="/settings" className={LINK}>{t('demos.meeting.open_settings')}</Link></p>
@@ -126,23 +113,23 @@ export function PlanMeetingFields(p: PlanMeetingProps) {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <FieldLabel optional htmlFor="demo-when"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" />{t('demos.form.field_when')}</span></FieldLabel>
-          <Input id="demo-when" type="datetime-local" className="mt-1" value={p.when} disabled={!!p.meetingId} onChange={(e) => p.onWhen(e.target.value)} />
-          <p className={cn(HINT, 'mt-1')}>{p.meetingId ? t('demos.meeting.locked') : t('demos.form.field_when_hint')}</p>
+          <Input id="demo-when" type="datetime-local" className="mt-1" value={p.when} disabled={!!p.meetingId || !!p.timeLocked} onChange={(e) => p.onWhen(e.target.value)} />
+          <p className={cn(HINT, 'mt-1')}>{p.timeLocked && !p.meetingId ? t('demos.plan_page.time_from_activity') : p.meetingId ? t('demos.meeting.locked') : t('demos.form.field_when_hint')}</p>
         </div>
         <div>
           <FieldLabel><span className="inline-flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" />{t('demos.form.field_length')}</span></FieldLabel>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             {MEETING_LENGTH_PRESETS.map((m) => (
-              <Button key={m} type="button" size="sm" variant={p.minutes === m ? 'default' : 'outline'} aria-pressed={p.minutes === m} disabled={!!p.meetingId} onClick={() => p.onMinutes(m)}>
+              <Button key={m} type="button" size="sm" variant={p.minutes === m ? 'default' : 'outline'} aria-pressed={p.minutes === m} disabled={!!p.meetingId || !!p.timeLocked} onClick={() => p.onMinutes(m)}>
                 {t('demos.minutes', { count: m })}
               </Button>
             ))}
-            <Button type="button" size="sm" variant={p.minutes === null ? 'default' : 'outline'} aria-pressed={p.minutes === null} disabled={!!p.meetingId} onClick={() => p.onMinutes(null)}>
+            <Button type="button" size="sm" variant={p.minutes === null ? 'default' : 'outline'} aria-pressed={p.minutes === null} disabled={!!p.meetingId || !!p.timeLocked} onClick={() => p.onMinutes(null)}>
               <X className="h-3.5 w-3.5" />{t('demos.form.length_none')}
             </Button>
             <Input
               type="number" className="w-20" aria-label={t('demos.form.length_custom')} placeholder={t('demos.form.length_custom')}
-              min={MIN_MEETING_MINUTES} max={MAX_MEETING_MINUTES} value={p.minutes ?? ''} disabled={!!p.meetingId}
+              min={MIN_MEETING_MINUTES} max={MAX_MEETING_MINUTES} value={p.minutes ?? ''} disabled={!!p.meetingId || !!p.timeLocked}
               onChange={(e) => p.onMinutes(e.target.value === '' ? null : Number(e.target.value))}
             />
           </div>

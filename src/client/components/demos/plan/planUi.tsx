@@ -6,8 +6,7 @@ import { cn } from '../../../lib/utils.js'
 // Plan a Demo (v1.531.0): the phases and step cards collapse and expand the
 // same way as the edit forms' sections (components/admin/FormSection.tsx):
 // a chevron that turns down when open, a one-line summary while closed, a
-// status pill and a dashed line above the open body. What is open is kept
-// per person in this browser.
+// status pill and a dashed line above the open body.
 
 export const THEME_TEXT = 'text-[var(--color-primary-light,#2563eb)] dark:text-[var(--color-primary-dark,#3b82f6)]'
 export const THEME_FILL = 'bg-[var(--color-primary-light,#2563eb)] text-[var(--color-primary-fg-light,#ffffff)] dark:bg-[var(--color-primary-dark,#3b82f6)] dark:text-[var(--color-primary-fg-dark,#ffffff)]'
@@ -26,42 +25,30 @@ export const THEME_EDGE_BOTTOM = 'border-b-[3px] border-b-[var(--color-primary-l
 /** Where a step stands: every required field filled (done), some (partial), none yet (todo). */
 export type PlanStepState = 'done' | 'partial' | 'todo'
 
-const STORAGE_KEY = 'impactiq.demoPlan.open'
-
-function readStored(): Record<string, boolean> {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    const parsed: unknown = raw ? JSON.parse(raw) : null
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
-    return Object.fromEntries(Object.entries(parsed as Record<string, unknown>).filter((e): e is [string, boolean] => typeof e[1] === 'boolean'))
-  } catch {
-    return {}
-  }
-}
-
 export interface PlanOpenState {
   isOpen: (key: string) => boolean
   toggle: (key: string) => void
   /** Opens every key given, leaving the rest as they are. */
   open: (keys: readonly string[]) => void
   setAll: (keys: readonly string[], open: boolean) => void
+  /** Opens exactly these keys and closes everything else. */
+  only: (keys: readonly string[]) => void
 }
 
-/** Which phases and cards are open. Everything starts closed; the choice is remembered in this browser. */
-export function usePlanOpen(): PlanOpenState {
-  const [state, setState] = useState<Record<string, boolean>>(readStored)
-  const update = useCallback((fn: (prev: Record<string, boolean>) => Record<string, boolean>) => {
-    setState((prev) => {
-      const next = fn(prev)
-      try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)) } catch { /* storage blocked: not remembered */ }
-      return next
-    })
-  }, [])
+/**
+ * Which phases and cards are open. v1.574.0: nothing is remembered between
+ * visits; the form opens step 1 on a new plan and the first unfinished step
+ * on a saved demo (`only`), and the person opens the rest.
+ */
+export function usePlanOpen(initial: readonly string[] = []): PlanOpenState {
+  const [state, setState] = useState<Record<string, boolean>>(() => Object.fromEntries(initial.map((k) => [k, true])))
+  const update = useCallback((fn: (prev: Record<string, boolean>) => Record<string, boolean>) => setState(fn), [])
   return {
     isOpen: (key) => state[key] ?? false,
     toggle: (key) => update((prev) => ({ ...prev, [key]: !(prev[key] ?? false) })),
     open: (keys) => update((prev) => ({ ...prev, ...Object.fromEntries(keys.map((k) => [k, true])) })),
     setAll: (keys, open) => update((prev) => ({ ...prev, ...Object.fromEntries(keys.map((k) => [k, open])) })),
+    only: (keys) => update(() => Object.fromEntries(keys.map((k) => [k, true]))),
   }
 }
 
