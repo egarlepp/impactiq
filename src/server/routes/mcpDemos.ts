@@ -285,7 +285,7 @@ export function registerDemoTools(server: McpServer, context: { userId: string }
   }, async (args) => json(await mcpDemosList(context.userId, args)))
 
   server.registerTool('demos.get', {
-    description: "One demo by id, as demos.list shows it, plus its personas, pain, expected outcomes and run plan (steps with minutes, in the presenter's script order when one is picked, and the steps left out: cut for time, or not in the script). Only a demo the caller can read on the Demos page. Read-only.",
+    description: "One demo by id, as demos.list shows it, plus its personas, pain, expected next steps and run plan (steps with minutes, in the presenter's script order when one is picked, and the steps left out: cut for time, or not in the script). Only a demo the caller can read on the Demos page. Read-only.",
     inputSchema: { id: z.string().uuid() },
   }, async ({ id }) => json(await mcpDemoGet(context.userId, id)))
 
