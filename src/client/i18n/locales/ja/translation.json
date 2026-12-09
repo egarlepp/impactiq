@@ -2160,7 +2160,9 @@
       "demo_value_statements": "価値提案",
       "demo_stories": "ストーリー",
       "demo_open_questions": "オープンクエスチョン",
-      "sales_stages": "営業フェーズ"
+      "sales_stages": "営業フェーズ",
+      "demo_what_came_of_it": "デモの結果",
+      "demo_follow_ups": "フォローアップ"
     },
     "role_mgmt": {
       "intro": "各ロールが開けるものをエリアごとに設定します。レベルをクリックすると変更できます。App Admin は常にすべてにアクセスできます。",
@@ -4081,7 +4083,8 @@
       "products": "製品",
       "plan_demo": "デモを計画",
       "build_script": "スクリプトを作成",
-      "in_the_room": "デモ中"
+      "in_the_room": "デモ中",
+      "after_demo": "デモの後"
     },
     "sales_team_alignment": {
       "description": "各 ImpactIQ ユーザーが支援している {{crm}} のアカウントオーナーマネージャー（営業リーダー）とアカウントオーナー（営業担当）を割り当てます。Sales Team Breakdown ダッシュボードに反映されます。",
@@ -5526,6 +5529,39 @@
       "saved": "保存しました。すべての画面でこのフェーズの数え方が適用されます。",
       "affects_title": "適用される場所",
       "affects_desc": "すべての ACV の数値：アクティビティのインパクトACV と影響したパイプラインのタイルと表示、デモのカードとデモの詳細、ユーザーランキング、チーム横断ロールアップ、商談 ROI、ACV あたりのコスト、プロジェクト別コスト、チームアクティビティ詳細、アタッチ率、最も高コストと営業チーム別内訳の ACV フィルター。すべてのチームで共通です。"
+    },
+    "demo_review_choices": {
+      "description": "デモ後のレビュータブで選ぶリストです：SE による技術評価、購入者の技術的な反応、次のステップ。各選択肢にはアイコンと色があり、すべての製品または選んだ製品に使えます。名前は 1〜3 語にしてください。",
+      "follow_ups_description": "デモにフォローアップを追加するときに表示される候補です。自分で書くこともできます。すべての製品または選んだ製品に使えます。",
+      "filter_all": "すべての製品",
+      "add": "追加",
+      "empty": "このリストはまだ空です。",
+      "no_match": "この製品に該当する項目はありません。",
+      "delete_confirm": "「{{label}}」を削除しますか？すでに選んだデモの表記はそのまま残ります。",
+      "add_title": "{{list}} に追加",
+      "edit_title": "{{list}} を編集",
+      "field_label": "名前",
+      "field_icon": "アイコン",
+      "field_color": "アイコンの色",
+      "field_category": "集計区分",
+      "field_category_hint": "デモダッシュボードでこの選択肢をどう集計するか。",
+      "word_count_one": "{{count}} 語。推奨：1〜{{max}} 語。",
+      "word_count_other": "{{count}} 語。推奨：1〜{{max}} 語。",
+      "reset_name": "元の名前に戻す",
+      "move_up": "上へ移動",
+      "move_down": "下へ移動",
+      "kind": {
+        "assessment": "技術評価",
+        "sentiment": "技術的な反応",
+        "next_step": "次のステップ",
+        "follow_up": "フォローアップ"
+      },
+      "kind_hint": {
+        "assessment": "製品が要件にどれだけ合うかについての SE の客観的な見方。",
+        "sentiment": "デモに対する購入者の反応についての率直な感触。",
+        "next_step": "デモの後に起きること。レビュータブの「次のステップ」の選択肢です。",
+        "follow_up": "デモの後に SE やチームが顧客に対して行うタスク。"
+      }
     }
   },
   "nudge": {
@@ -6172,7 +6208,9 @@
       "company_record_required": "{{crm}} が接続されている場合は、デモの会社を入力せずに {{crm}} から選んでください。",
       "use_case_invalid": "ユースケースを確認してください。名前が必要です。",
       "use_case_has_steps": "このユースケースにはまだステップがあります。先に移動または削除してください。",
-      "use_case_not_found": "そのユースケースはもう存在しません。"
+      "use_case_not_found": "そのユースケースはもう存在しません。",
+      "review_choice_invalid": "選択肢に名前、有効なアイコンの色、1 つ以上の製品を設定してください。",
+      "review_choice_duplicate": "このリストには同じ名前の選択肢がすでにあります。"
     },
     "products": {
       "import_invalid": "インポートする項目を 1 つ以上選択してください。"
@@ -7973,6 +8011,36 @@
       "engage": "対話と確認",
       "success": "うまくいったと分かる合図",
       "outcomes": "成果: {{list}}"
+    },
+    "review_choice": {
+      "strong_fit": "高い適合",
+      "partial_fit": "部分的に適合（回避策あり）",
+      "gap_identified": "ギャップあり",
+      "not_a_fit": "適合しない",
+      "champion_engaged": "チャンピオンが積極的",
+      "neutral_passive": "中立/受け身",
+      "skeptical": "懐疑的",
+      "hostile_blocked": "否定的/ブロック",
+      "deep_dive_demo": "詳細デモ",
+      "eval_requested": "{{evalTerm}} の依頼",
+      "stalled": "停滞",
+      "proposal_pricing": "提案または価格",
+      "security_review": "セキュリティ審査",
+      "reschedule": "日程の再調整",
+      "send_recording": "録画を送る",
+      "send_recap": "まとめを送る",
+      "share_pricing": "価格オプションを共有",
+      "send_security_docs": "セキュリティ資料を送る"
+    },
+    "review_category": {
+      "fit": "適合",
+      "partial": "部分的",
+      "gap": "ギャップ",
+      "not_fit": "不適合",
+      "positive": "前向き",
+      "neutral": "中立",
+      "negative": "否定的",
+      "blocked": "ブロック"
     }
   }
 }

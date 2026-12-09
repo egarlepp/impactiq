@@ -2180,7 +2180,9 @@
       "demo_value_statements": "Value Statements",
       "demo_stories": "Stories",
       "demo_open_questions": "Open-Ended Questions",
-      "sales_stages": "Sales Stages"
+      "sales_stages": "Sales Stages",
+      "demo_what_came_of_it": "What Came of It",
+      "demo_follow_ups": "Follow-Ups"
     },
     "sync_issues": {
       "empty": "No {{crm}} sync issues right now. 🎉",
@@ -4101,7 +4103,8 @@
       "products": "Products",
       "plan_demo": "Plan The Demo",
       "build_script": "Build The Script",
-      "in_the_room": "In The Room"
+      "in_the_room": "In The Room",
+      "after_demo": "After The Demo"
     },
     "sales_team_alignment": {
       "description": "Assign each ImpactIQ user the {{crm}} Account Owner Managers (sales leaders) and Account Owners (sales reps) they support. Drives the Sales Team Breakdown dashboard.",
@@ -5546,6 +5549,39 @@
       "saved": "Saved. Every screen now counts these stages this way.",
       "affects_title": "Where this applies",
       "affects_desc": "Every ACV figure: the Impacted ACV and Influenced Pipeline tiles and pill on Activities, the Demos cards and Demo Details, the User Leaderboard, Team-of-Teams, Opportunity ROI, Cost per ACV, Project Costing, Team Activity Deep-Dive, Attach Rate, and the ACV filters on Most Expensive and Sales Team Breakdown. It is the same for every team."
+    },
+    "demo_review_choices": {
+      "description": "The lists the Review tab picks from after a demo: the SE's Technical Assessment, the buyer's Technical Sentiment and the Next Step. Each choice has an icon and color, and can be for every product or chosen ones. Keep names to 1 to 3 words.",
+      "follow_ups_description": "Follow-ups offered when adding one to a demo. People can still write their own. Each can be for every product or chosen ones.",
+      "filter_all": "All products",
+      "add": "Add",
+      "empty": "Nothing in this list yet.",
+      "no_match": "Nothing in this list for that product.",
+      "delete_confirm": "Delete \"{{label}}\"? Demos that already picked it keep their wording.",
+      "add_title": "Add to {{list}}",
+      "edit_title": "Edit in {{list}}",
+      "field_label": "Name",
+      "field_icon": "Icon",
+      "field_color": "Icon color",
+      "field_category": "Counts as",
+      "field_category_hint": "How the Demos dashboard groups this choice.",
+      "word_count_one": "{{count}} word. Suggested: 1 to {{max}}.",
+      "word_count_other": "{{count}} words. Suggested: 1 to {{max}}.",
+      "reset_name": "Use the original name",
+      "move_up": "Move up",
+      "move_down": "Move down",
+      "kind": {
+        "assessment": "Technical Assessment",
+        "sentiment": "Technical Sentiment",
+        "next_step": "Next Steps",
+        "follow_up": "Follow-Ups"
+      },
+      "kind_hint": {
+        "assessment": "The SE's objective view of product-to-requirement fit.",
+        "sentiment": "A gut-check read on the buyer's reaction to the demo.",
+        "next_step": "What happens after the demo. The Next Step dropdown on the Review tab.",
+        "follow_up": "Tasks the SE or the team owes the customer after the demo."
+      }
     }
   },
   "nudge": {
@@ -6192,7 +6228,9 @@
       "company_record_required": "With {{crm}} connected, pick the demo's company from {{crm}} instead of typing it.",
       "use_case_invalid": "Check the use case: it needs a name.",
       "use_case_has_steps": "This use case still has steps. Move or delete them first.",
-      "use_case_not_found": "That use case no longer exists."
+      "use_case_not_found": "That use case no longer exists.",
+      "review_choice_invalid": "Give the choice a name, a valid icon color and at least one product.",
+      "review_choice_duplicate": "That list already has a choice with this name."
     },
     "products": {
       "import_invalid": "Choose at least one item to import."
@@ -7973,6 +8011,36 @@
       "engage": "Engage & Validate",
       "success": "You'll know it worked when",
       "outcomes": "Outcomes: {{list}}"
+    },
+    "review_choice": {
+      "strong_fit": "Strong Fit",
+      "partial_fit": "Partial Fit (Workaround)",
+      "gap_identified": "Gap Identified",
+      "not_a_fit": "Not a Fit",
+      "champion_engaged": "Champion Engaged",
+      "neutral_passive": "Neutral/Passive",
+      "skeptical": "Skeptical",
+      "hostile_blocked": "Hostile/Blocked",
+      "deep_dive_demo": "Deep Dive Demo",
+      "eval_requested": "{{evalTerm}} Requested",
+      "stalled": "Stalled",
+      "proposal_pricing": "Proposal or Pricing",
+      "security_review": "Security Review",
+      "reschedule": "Reschedule",
+      "send_recording": "Send recording",
+      "send_recap": "Send recap",
+      "share_pricing": "Share pricing options",
+      "send_security_docs": "Send security documentation"
+    },
+    "review_category": {
+      "fit": "Fit",
+      "partial": "Partial",
+      "gap": "Gap",
+      "not_fit": "Not a fit",
+      "positive": "Positive",
+      "neutral": "Neutral",
+      "negative": "Negative",
+      "blocked": "Blocked"
     }
   }
 }

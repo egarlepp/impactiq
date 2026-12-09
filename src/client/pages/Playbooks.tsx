@@ -20,6 +20,7 @@ import { DemoOpenQuestionsConfig } from '../components/admin/DemoOpenQuestionsCo
 import { DemoStoriesConfig } from '../components/admin/DemoStoriesConfig.js'
 import { DemoValueStatementsConfig } from '../components/admin/DemoValueStatementsConfig.js'
 import { DemoOutcomesConfig } from '../components/admin/DemoOutcomesConfig.js'
+import { DemoReviewChoicesConfig } from '../components/admin/DemoReviewChoicesConfig.js'
 import { DocSourcesConfig } from '../components/admin/DocSourcesConfig.js'
 import { ProductsConfig } from '../components/admin/ProductsConfig.js'
 
@@ -129,6 +130,8 @@ export default function Playbooks() {
               {section === 'demo_value_statements' && <DemoValueStatementsConfig />}
               {section === 'demo_stories' && <DemoStoriesConfig />}
               {section === 'demo_open_questions' && <DemoOpenQuestionsConfig />}
+              {section === 'demo_what_came_of_it' && <DemoReviewChoicesConfig kinds={['assessment', 'sentiment', 'next_step']} />}
+              {section === 'demo_follow_ups' && <DemoReviewChoicesConfig kinds={['follow_up']} />}
               {section === 'doc_sources' && <DocSourcesConfig />}
               {section === 'products' && <ProductsConfig />}
             </div>

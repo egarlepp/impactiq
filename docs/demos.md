@@ -1125,6 +1125,28 @@ from `components/demos/plan/`:
 - **Styling**: the deal bar uses `THEME_TINT` with a 3px theme edge on top (`THEME_EDGE_TOP`); the Run Timeline is white
   with the theme outline (`THEME_OUTLINE`) and a 3px edge along the bottom (`THEME_EDGE_BOTTOM`, v1.534.1), from `plan/planUi.tsx`.
 
+## After The Demo lists (v1.580)
+
+Playbooks → **After The Demo** holds the lists a demo's review picks from (`src/shared/demoReviewChoices.ts`,
+`routes/playbooks/demoReviewChoices.ts`, `admin/DemoReviewChoicesConfig.tsx`):
+
+- **What Came of It**: Technical Assessment (the SE's view of product-to-requirement fit), Technical Sentiment (the
+  buyer's reaction) and Next Steps. **Follow-Ups** is its own page. Disposition (Completed, No-Show, Cancelled) is a fixed
+  fact and has no list.
+- One table, `demo_review_choices`, told apart by `kind` (`assessment | sentiment | next_step | follow_up`), with
+  `demo_review_choice_products` for the product scope. Scoped and approved like pains (approval kind `review_choices`).
+- Each item has a lucide `icon`, an `icon_color` (hex; null draws it in the theme color) and a `position` (the order
+  the Review tab offers it; `PUT /demo-review-choices/order` takes a whole list). Assessment and Sentiment items also
+  have a `category` (Counts as: fit / partial / gap / not_fit, positive / neutral / negative / blocked) so the Demos
+  dashboard can chart written-in choices; `categoryFits()` checks it on the server.
+- Every install starts with the base items (`BASE_REVIEW_CHOICES`, migration 0232). A base item has a `key` and no
+  label: its text is `demos.review_choice.<key>` in the clicker's language, and the evaluation request follows
+  Terminology (`{{evalTerm}} Requested`). Renaming stores a label; sending `label: null` brings the locale text back.
+  A deleted base item stays deleted. `demoReviewChoices.test.ts` keeps the list, the migration and the locales in step.
+- Names are meant to be 1 to 3 words; the page counts words but never refuses more.
+- Demo Data adds two approved items and two user-created ones (ids in `demo_content_seed.reviewChoiceIds`).
+- The Review tab, Reviewed pill and Follow-ups card that read these lists come next (After The Demo build, PR 3).
+
 ## Phases still to build
 5. **Phase 5:** done with the Website documentation source in v1.522.0 (a site's `llms.txt` / `llms-full.txt`, copied on a schedule into the same search; never a live call during a demo). Not planned unless asked for: Context7, DeepWiki, file upload.
 6. **Call Transcripts:** done. The provider switch and Granola shipped in v1.517.0, Microsoft Teams in v1.519.0 and Kaia in v1.521.0 (see the three "Call Transcripts" sections above). Left out on purpose: Kaia exports sent to an SFTP server.
