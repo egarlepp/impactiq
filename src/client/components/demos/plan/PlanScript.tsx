@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState, type DragEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowDown, ArrowUp, BookOpenText, CheckCircle2, Flag, Goal, GripVertical, Info, ListChecks, ListOrdered, MessageCircleQuestion, Play, Plus, Sparkles, Target, Trash2, TrendingUp, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, BookOpenText, CheckCircle2, ChevronDown, ChevronRight, Flag, Goal, GripVertical, Info, ListChecks, ListOrdered, MessageCircleQuestion, Play, Plus, Sparkles, Target, Trash2, TrendingUp, X } from 'lucide-react'
 import type { PlanStepInput } from '../../../../shared/demoPlan.js'
 import {
   DEMO_SCRIPT_MAX, isRecommendedUseCase, scriptItemTime, scriptMoved, scriptWith, scriptWithStep, scriptWithout,
@@ -23,7 +23,10 @@ import { HINT, THEME_BORDER, THEME_SOFT, THEME_TEXT } from './planUi.js'
 // steps of a use case in the script can be unticked to leave them out. The
 // script starts empty, and an empty script changes nothing: the demo then runs
 // every approved use case. "Recommended" is read from the links kept in
-// Playbooks (isRecommendedUseCase); nothing here calls AI.
+// Playbooks (isRecommendedUseCase); nothing here calls AI. (v1.574.0) The
+// left cards start folded to save height: the title (two lines at most) and a
+// row with time, steps, (i) and an icon-only Add. Clicking the title unfolds
+// the goal; which cards are open is kept in this component only.
 
 const DRAG_TYPE = 'application/x-impactiq-use-case'
 const ICON_BTN = 'flex h-6 w-6 shrink-0 items-center justify-center rounded text-gray-500 hover:bg-gray-100 hover:text-gray-900 disabled:opacity-30 disabled:hover:bg-transparent dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-100'
@@ -55,6 +58,9 @@ export function PlanScript({ useCases, steps, script, onChange, productIds, prod
 }) {
   const { t } = useTranslation()
   const [detailsId, setDetailsId] = useState<string | null>(null)
+  /** Available cards unfolded to show their goal; all folded at first. */
+  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set())
+  const toggleOpen = (id: string) => setOpenIds((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next })
   const [dragging, setDragging] = useState<string | null>(null)
   /** The place in the script a dragged card would land: an index, or null when it is not over the script. */
   const [dropAt, setDropAt] = useState<number | null>(null)
@@ -126,25 +132,40 @@ export function PlanScript({ useCases, steps, script, onChange, productIds, prod
                   {mine.map((u) => {
                     const time = scriptItemTime(u.id, steps)
                     const picked = inScript.has(u.id)
+                    const hasGoal = u.goal.trim() !== ''
+                    const isOpen = hasGoal && openIds.has(u.id)
+                    const toggleLabel = t(isOpen ? 'demos.script.hide_goal' : 'demos.script.show_goal', { title: u.title })
                     return (
                       <li
                         key={u.id} draggable={!picked && !full} onDragStart={(e) => dragStart(e, u.id)} onDragEnd={dragEnd}
                         className={cn(TILE, 'flex flex-col gap-1', picked ? 'border-dashed border-gray-300 dark:border-gray-600' : 'cursor-grab border-gray-200 active:cursor-grabbing dark:border-gray-700', dragging === u.id && 'opacity-40')}
                       >
-                        <p className={cn('flex items-start gap-1.5 text-[13px] font-medium leading-snug text-gray-900 dark:text-gray-100', picked && 'text-gray-500 dark:text-gray-400')}>
+                        <div className={cn('flex items-start gap-1.5 text-[13px] font-medium leading-snug text-gray-900 dark:text-gray-100', picked && 'text-gray-500 dark:text-gray-400')}>
                           <GripVertical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-300 dark:text-gray-600" aria-hidden="true" />
-                          <span className="min-w-0 flex-1 break-words">{u.title}</span>
-                        </p>
-                        {u.goal.trim() && <p className="line-clamp-2 pl-5 text-xs text-gray-600 dark:text-gray-300" title={u.goal}>{t('demos.use_case.goal_line', { goal: u.goal })}</p>}
-                        <div className="flex flex-wrap items-center gap-1.5 pl-5">
-                          <span className={cn(HINT, 'mr-auto')}>{t('demos.script.tile_time', { minutes: time.minutes, steps: time.steps })}</span>
-                          {isRecommendedUseCase(u, recommend) && <span className={INFO_PILL} title={t('demos.script.recommended_hint')}><Sparkles className="h-3 w-3" />{t('demos.script.recommended')}</span>}
+                          {hasGoal ? (
+                            <button
+                              type="button" onClick={() => toggleOpen(u.id)} aria-expanded={isOpen} title={toggleLabel} aria-label={toggleLabel}
+                              className="flex min-w-0 flex-1 items-start gap-1 text-left hover:text-[var(--color-primary-light,#2563eb)] dark:hover:text-[var(--color-primary-dark,#3b82f6)]"
+                            >
+                              <span className="min-w-0 flex-1 break-words line-clamp-2">{u.title}</span>
+                              {isOpen
+                                ? <ChevronDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-400" aria-hidden="true" />
+                                : <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-400" aria-hidden="true" />}
+                            </button>
+                          ) : <span className="min-w-0 flex-1 break-words line-clamp-2" title={u.title}>{u.title}</span>}
+                        </div>
+                        {hasGoal && isOpen && <p className="pl-5 text-xs text-gray-600 dark:text-gray-300">{t('demos.use_case.goal_line', { goal: u.goal })}</p>}
+                        <div className="flex items-center gap-1.5 pl-5">
+                          <span className={cn(HINT, 'mr-auto min-w-0 truncate')}>{t('demos.script.tile_time', { minutes: time.minutes, steps: time.steps })}</span>
+                          {isRecommendedUseCase(u, recommend) && (
+                            <span className={cn(INFO_PILL, 'shrink-0 px-1')} title={t('demos.script.recommended_hint')} role="img" aria-label={t('demos.script.recommended')}><Sparkles className="h-3 w-3" aria-hidden="true" /></span>
+                          )}
                           <button type="button" className={ICON_BTN} onClick={() => setDetailsId(u.id)} title={t('demos.script.details_title', { title: u.title })} aria-label={t('demos.script.details_title', { title: u.title })}><Info className="h-3.5 w-3.5" /></button>
                           {picked
-                            ? <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.script.in_script')}</span>
+                            ? <span className={cn(OK_PILL, 'shrink-0 px-1')} title={t('demos.script.in_script')} role="img" aria-label={t('demos.script.in_script')}><CheckCircle2 className="h-3 w-3" aria-hidden="true" /></span>
                             : (
-                              <Button type="button" size="sm" variant="outline" className="h-6 px-2 text-xs" disabled={full} onClick={() => onChange(scriptWith(script, u.id))} title={t('demos.script.add_title', { title: u.title })}>
-                                <Plus className="h-3 w-3" />{t('demos.script.add')}
+                              <Button type="button" size="sm" variant="outline" className="h-6 w-6 shrink-0 p-0" disabled={full} onClick={() => onChange(scriptWith(script, u.id))} title={t('demos.script.add_title', { title: u.title })} aria-label={t('demos.script.add_title', { title: u.title })}>
+                                <Plus className="h-3.5 w-3.5" />
                               </Button>
                             )}
                         </div>
