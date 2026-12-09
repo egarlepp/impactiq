@@ -6168,6 +6168,7 @@
       "story_invalid": "Verifique a história: precisa de um título e de uma situação ou de um resultado, e de todos os produtos ou de pelo menos um produto escolhido.",
       "story_duplicate": "Já existe uma história com esse título.",
       "demo_has_activity": "Esta demo já está vinculada a uma atividade.",
+      "deal_required": "Uma demo precisa de um negócio: escolha um do {{crm}}, digite o nome ou escolha Ainda sem negócio.",
       "use_case_invalid": "Verifique o caso de uso: ele precisa de um nome.",
       "use_case_has_steps": "Este caso de uso ainda tem etapas. Mova ou exclua-as primeiro.",
       "use_case_not_found": "Esse caso de uso não existe mais."

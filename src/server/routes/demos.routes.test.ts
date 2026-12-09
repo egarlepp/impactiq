@@ -2,7 +2,7 @@
 // a demo, the plan it opens with, and who may see or change it.
 import { describe, it, expect, beforeAll, vi } from 'vitest'
 import express from 'express'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { AddressInfo } from 'node:net'
 import type { TestDb } from '../db/testDb.js'
 import type { DemoLibraryProduct } from '../../shared/demoLibrary.js'
@@ -117,7 +117,7 @@ describe('the Demos page gate', () => {
     for (const [method, path, body] of [
       ['GET', '', undefined],
       ['GET', `/options?teamId=${ids.team}`, undefined],
-      ['POST', '', { teamId: ids.team, title: 'Initech', productIds: [ids.vault] }],
+      ['POST', '', { teamId: ids.team, title: 'Initech', noDeal: true, productIds: [ids.vault] }],
       ['GET', `/${crypto.randomUUID()}`, undefined],
       ['PATCH', `/${crypto.randomUUID()}`, { title: 'Initech' }],
       ['DELETE', `/${crypto.randomUUID()}`, undefined],
@@ -259,7 +259,7 @@ describe('planning a demo', () => {
 
   it('saves the demo with its products in the order chosen', async () => {
     const res = await call<DemoSummary>(ids.rep, 'POST', '', {
-      teamId: ids.team, title: '  Initech  ', productIds: [ids.shield, ids.vault, ids.shield], meetingMinutes: 30,
+      teamId: ids.team, title: '  Initech  ', noDeal: true, productIds: [ids.shield, ids.vault, ids.shield], meetingMinutes: 30,
       scheduledStart: '2027-01-12T15:00:00.000Z', painId: ids.pain, roles: [' CISO ', 'ciso', 'Backup admin', ''],
       expectedOutcomes: ['other', 'evaluation'], expectedOutcomeOther: ' A workshop ', notes: 'Bring the restore story.',
     })
@@ -274,7 +274,7 @@ describe('planning a demo', () => {
   })
 
   it('refuses a draft product, another team\'s product, an unknown pain and bad input', async () => {
-    const plan = (extra: Record<string, unknown>) => call(ids.rep, 'POST', '', { teamId: ids.team, title: 'Initech', productIds: [ids.vault], ...extra })
+    const plan = (extra: Record<string, unknown>) => call(ids.rep, 'POST', '', { teamId: ids.team, title: 'Initech', noDeal: true, productIds: [ids.vault], ...extra })
     expect((await plan({ productIds: [ids.draft] })).json.error).toBe('errors.demos.product_not_available')
     expect((await plan({ productIds: [ids.foreign] })).json.error).toBe('errors.demos.product_not_available')
     expect((await plan({ painId: crypto.randomUUID() })).json.error).toBe('errors.demos.pain_not_found')
@@ -448,13 +448,13 @@ describe('a demo planned from an activity', () => {
   })
 
   it('refuses an activity that is someone else\'s or in another team', async () => {
-    const body = { title: 'Globex', productIds: [ids.shield], activityId }
+    const body = { title: 'Globex', noDeal: true, productIds: [ids.shield], activityId }
     expect((await call(ids.peer, 'POST', '/', { ...body, teamId: ids.team })).json.error).toBe('errors.demos.activity_not_available')
     expect((await call(ids.admin, 'POST', '/', { ...body, teamId: ids.otherTeam, productIds: [ids.foreign] })).json.error).toBe('errors.demos.activity_not_available')
   })
 
   it('plans one demo per activity and points back to it', async () => {
-    const res = await call<DemoSummary>(ids.rep, 'POST', '/', { teamId: ids.team, title: 'Globex', productIds: [ids.shield], activityId, meetingMinutes: 45 })
+    const res = await call<DemoSummary>(ids.rep, 'POST', '/', { teamId: ids.team, title: 'Globex', noDeal: true, productIds: [ids.shield], activityId, meetingMinutes: 45 })
     expect(res.status).toBe(201)
     expect(res.json.data.activityId).toBe(activityId)
     demoId = res.json.data.id
@@ -466,7 +466,7 @@ describe('a demo planned from an activity', () => {
     })
     // A demo of an activity never keeps a picked CRM record of its own.
     expect(res.json.data.crmLink).toBeNull()
-    const again = await call(ids.rep, 'POST', '/', { teamId: ids.team, title: 'Globex again', productIds: [ids.shield], activityId })
+    const again = await call(ids.rep, 'POST', '/', { teamId: ids.team, title: 'Globex again', noDeal: true, productIds: [ids.shield], activityId })
     expect([again.status, again.json.error, again.json.meta['demoId']]).toEqual([409, 'errors.demos.activity_has_demo', demoId])
   })
 
@@ -507,7 +507,7 @@ describe('a demo for a CRM record picked on the form', () => {
       type: 'Opportunity', id: 'OPP-77', name: 'Initech platform', accountName: 'Initech', accountId: 'ACC-77',
       salesStage: 'Evaluation', forecastCategory: 'Best Case', amount: 84000, closeDate: '2027-01-30', ownerName: 'Dana Whitfield',
     }
-    const res = await call<DemoSummary>(ids.rep, 'POST', '/', { teamId: ids.team, title: 'Initech', productIds: [ids.shield], crmLink })
+    const res = await call<DemoSummary>(ids.rep, 'POST', '/', { teamId: ids.team, title: 'Initech', noDeal: true, productIds: [ids.shield], crmLink })
     expect(res.status).toBe(201)
     expect(res.json.data.crmLink).toEqual(crmLink)
     expect(res.json.data.crm).toEqual({
@@ -522,6 +522,62 @@ describe('a demo for a CRM record picked on the form', () => {
     expect(account.json.data.crmLink).toMatchObject({ type: 'Account', salesStage: null, forecastCategory: null, amount: null })
     expect((await call<DemoSummary>(ids.rep, 'PATCH', `/${id}`, { crmLink: null })).json.data.crm).toBeNull()
     expect((await call(ids.rep, 'PATCH', `/${id}`, { crmLink: { type: 'Campaign', id: 'C-1', name: 'Spring' } })).status).toBe(400)
+  })
+})
+
+describe('the deal every demo names (v1.578.0)', () => {
+  const activityOn = async (title: string, record: Record<string, unknown>) => {
+    const [type] = await testDb.insert(schema.teamActivityTypes).values({ teamId: ids.team, name: `Deal ${title}`, sortOrder: 60 }).returning()
+    const [activity] = await testDb.insert(schema.activities).values({
+      userId: ids.rep, teamId: ids.team, activityTypeId: type!.id, title, status: 'submitted',
+      startDatetime: new Date('2027-03-03T15:00:00.000Z'), endDatetime: new Date('2027-03-03T16:00:00.000Z'), effortHours: '1.00', ...record,
+    }).returning()
+    return activity!.id
+  }
+  const base = () => ({ teamId: ids.team, title: 'Umbrella', productIds: [ids.shield] })
+  const opp = { type: 'Opportunity', id: 'OPP-D1', name: 'Umbrella expansion', accountName: 'Umbrella' }
+
+  it('refuses a new demo with no Opportunity, typed deal or No deal yet, and takes any one of them', async () => {
+    const refused = await call(ids.rep, 'POST', '/', base())
+    expect([refused.status, refused.json.error]).toEqual([400, 'errors.demos.deal_required'])
+    expect((await call(ids.rep, 'POST', '/', { ...base(), dealName: '   ' })).json.error).toBe('errors.demos.deal_required')
+    expect((await call(ids.rep, 'POST', '/', { ...base(), crmLink: { type: 'Account', id: 'ACC-D1', name: 'Umbrella' } })).json.error).toBe('errors.demos.deal_required')
+    // A company is required too: the title is the company's name.
+    expect((await call(ids.rep, 'POST', '/', { ...base(), title: '  ', noDeal: true })).status).toBe(400)
+    expect((await call(ids.rep, 'POST', '/', { ...base(), crmLink: opp })).status).toBe(201)
+    expect((await call(ids.rep, 'POST', '/', { ...base(), dealName: 'Umbrella pilot' })).status).toBe(201)
+    expect((await call(ids.rep, 'POST', '/', { ...base(), noDeal: true })).status).toBe(201)
+  })
+
+  it('takes the deal from the activity a demo is planned from, and asks for one when its record is an Account', async () => {
+    const onOpp = await activityOn('Umbrella on the Opportunity', { crmWhatId: 'OPP-D2', crmWhatType: 'Opportunity', crmWhatName: 'Umbrella renewal', crmAccountName: 'Umbrella' })
+    expect((await call(ids.rep, 'POST', '/', { ...base(), activityId: onOpp })).status).toBe(201)
+    const onAccount = await activityOn('Umbrella on the Account', { crmWhatId: 'ACC-D2', crmWhatType: 'Account', crmWhatName: 'Umbrella' })
+    // An Opportunity sent with it is not the demo's: the activity's record is.
+    expect((await call(ids.rep, 'POST', '/', { ...base(), activityId: onAccount, crmLink: opp })).json.error).toBe('errors.demos.deal_required')
+    expect((await call(ids.rep, 'POST', '/', { ...base(), activityId: onAccount, dealName: 'Umbrella pilot' })).status).toBe(201)
+  })
+
+  it('refuses a change that leaves a saved demo without a deal', async () => {
+    const id = (await call<DemoSummary>(ids.rep, 'POST', '/', { ...base(), dealName: 'Umbrella pilot' })).json.data.id
+    expect((await call(ids.rep, 'PATCH', `/${id}`, { dealName: null })).json.error).toBe('errors.demos.deal_required')
+    expect((await call(ids.rep, 'PATCH', `/${id}`, { notes: 'Still has its deal' })).status).toBe(200)
+    expect((await call<DemoSummary>(ids.rep, 'PATCH', `/${id}`, { dealName: null, crmLink: opp })).json.data.crm?.whatName).toBe('Umbrella expansion')
+    expect((await call(ids.rep, 'PATCH', `/${id}`, { crmLink: null })).json.error).toBe('errors.demos.deal_required')
+    expect((await call(ids.rep, 'PATCH', `/${id}`, { crmLink: null, noDeal: true })).status).toBe(200)
+  })
+
+  it('links an activity in the same save, checking the deal against its record', async () => {
+    const id = (await call<DemoSummary>(ids.rep, 'POST', '/', { ...base(), crmLink: opp })).json.data.id
+    const onAccount = await activityOn('Umbrella link on the Account', { crmWhatId: 'ACC-D3', crmWhatType: 'Account', crmWhatName: 'Umbrella' })
+    // The activity's Account replaces the demo's Opportunity, so the demo needs a deal of its own.
+    expect((await call(ids.rep, 'PATCH', `/${id}`, { activityId: onAccount })).json.error).toBe('errors.demos.deal_required')
+    expect((await call(ids.rep, 'PUT', `/${id}/activity`, { activityId: onAccount })).json.error).toBe('errors.demos.deal_required')
+    const linked = await call<DemoSummary>(ids.rep, 'PATCH', `/${id}`, { activityId: onAccount, dealName: 'Umbrella pilot' })
+    expect(linked.status).toBe(200)
+    expect(linked.json.data).toMatchObject({ activityId: onAccount, dealName: 'Umbrella pilot', scheduledStart: '2027-03-03T15:00:00.000Z', meetingMinutes: 60 })
+    const other = await activityOn('Umbrella another', {})
+    expect((await call(ids.rep, 'PATCH', `/${id}`, { activityId: other })).json.error).toBe('errors.demos.demo_has_activity')
   })
 })
 
@@ -586,7 +642,7 @@ describe('notes from My Notes attached to a demo', () => {
   })
 
   it('attaches the owner\'s notes in order and refuses someone else\'s', async () => {
-    const body = { teamId: ids.team, title: 'Initech follow-up', productIds: [ids.shield] }
+    const body = { teamId: ids.team, title: 'Initech follow-up', noDeal: true, productIds: [ids.shield] }
     expect((await call(ids.rep, 'POST', '/', { ...body, noteIds: [note.shared, note.peers] })).json.error).toBe('errors.demos.note_not_available')
     const res = await call<DemoSummary>(ids.rep, 'POST', '/', { ...body, noteIds: [note.secret, note.shared, note.secret] })
     expect(res.status).toBe(201)
@@ -720,14 +776,14 @@ describe('demo templates', () => {
   it('remembers the template a demo was planned from, by name', async () => {
     type D = import('../../shared/demoRecord.js').DemoSummary
     const tpl = await call<T>(ids.rep, 'POST', '/templates', { scope: 'personal', name: 'Remembered', ...choices() })
-    const plain = await call<D>(ids.rep, 'POST', '/', { teamId: ids.team, title: 'No template', productIds: [ids.shield] })
+    const plain = await call<D>(ids.rep, 'POST', '/', { teamId: ids.team, title: 'No template', noDeal: true, productIds: [ids.shield] })
     expect(plain.json.data.templateName).toBeNull()
-    const made = await call<D>(ids.rep, 'POST', '/', { teamId: ids.team, title: 'From a template', productIds: [ids.shield], templateId: tpl.json.data.id })
+    const made = await call<D>(ids.rep, 'POST', '/', { teamId: ids.team, title: 'From a template', noDeal: true, productIds: [ids.shield], templateId: tpl.json.data.id })
     expect(made.status).toBe(201)
     expect(made.json.data.templateName).toBe('Remembered')
     // Someone else's personal template, or an unknown one, is refused.
     for (const who of [ids.peer, ids.leader]) {
-      expect((await call(who, 'POST', '/', { teamId: ids.team, title: 'Theirs', productIds: [ids.shield], templateId: tpl.json.data.id })).json.error).toBe('errors.demos.template_not_available')
+      expect((await call(who, 'POST', '/', { teamId: ids.team, title: 'Theirs', noDeal: true, productIds: [ids.shield], templateId: tpl.json.data.id })).json.error).toBe('errors.demos.template_not_available')
     }
     expect((await call(ids.rep, 'PATCH', `/${plain.json.data.id}`, { templateId: crypto.randomUUID() })).json.error).toBe('errors.demos.template_not_available')
     // A change that does not name a template keeps it; naming one sets it; null clears it.
@@ -753,7 +809,7 @@ describe('demo templates', () => {
 describe('reviewing a demo and its history', () => {
   const demo = { first: '', second: '', other: '', unlinked: '' }
   const activityFor = async (userId: string, teamId: string, title: string, crm: Record<string, unknown>, status: 'draft' | 'submitted' = 'submitted') => {
-    const [type] = await testDb.select().from(schema.teamActivityTypes).where(eq(schema.teamActivityTypes.teamId, teamId)).limit(1)
+    const [type] = await testDb.select().from(schema.teamActivityTypes).where(and(eq(schema.teamActivityTypes.teamId, teamId), eq(schema.teamActivityTypes.name, 'Demo'))).limit(1)
     const typeId = type?.id ?? (await testDb.insert(schema.teamActivityTypes).values({ teamId, name: 'Demo', sortOrder: 1 }).returning())[0]!.id
     const [a] = await testDb.insert(schema.activities).values({
       userId, teamId, activityTypeId: typeId, title, status, effortHours: '1.50',
@@ -765,7 +821,7 @@ describe('reviewing a demo and its history', () => {
 
   beforeAll(async () => {
     const plan = async (as: string, teamId: string, title: string, productId: string, activityId: string | null) =>
-      (await call<DemoSummary>(as, 'POST', '/', { teamId, title, productIds: [productId], activityId })).json.data.id
+      (await call<DemoSummary>(as, 'POST', '/', { teamId, title, noDeal: true, productIds: [productId], activityId })).json.data.id
     demo.first = await plan(ids.rep, ids.team, 'Hooli first look', ids.shield, await activityFor(ids.rep, ids.team, 'Hooli first look', { ...opp, crmRelatedName: 'Hooli POV', crmEvalStatus: 'On track' }))
     demo.second = await plan(ids.peer, ids.team, 'Hooli deep dive', ids.shield, await activityFor(ids.peer, ids.team, 'Hooli deep dive', opp))
     // Same Account, a different Opportunity, in a team the rep is not on.
@@ -802,7 +858,7 @@ describe('reviewing a demo and its history', () => {
 
   it('keeps a teammate\'s draft activity out of the demo', async () => {
     const id = (await call<DemoSummary>(ids.peer, 'POST', '/', {
-      teamId: ids.team, title: 'Draft one', productIds: [ids.shield], activityId: await activityFor(ids.peer, ids.team, 'Draft one', opp, 'draft'),
+      teamId: ids.team, title: 'Draft one', noDeal: true, productIds: [ids.shield], activityId: await activityFor(ids.peer, ids.team, 'Draft one', opp, 'draft'),
     })).json.data.id
     const asRep = (await call<DemoDetail>(ids.rep, 'GET', `/${id}`)).json.data
     expect([asRep.effortHours, asRep.crm, asRep.activity]).toEqual([null, null, null])
@@ -916,7 +972,7 @@ describe('use cases behind a plan\'s steps (v1.567.0)', () => {
       const vault = options.json.data.products.find((p) => p.id === ids.vault)!
       expect(vault.steps.find((st) => st.id === restore.id)?.useCaseId).toBe(shown!.id)
 
-      const created = await call<DemoSummary>(ids.rep, 'POST', '', { teamId: ids.team, title: 'Use case demo', productIds: [ids.vault, ids.shield], meetingMinutes: null })
+      const created = await call<DemoSummary>(ids.rep, 'POST', '', { teamId: ids.team, title: 'Use case demo', noDeal: true, productIds: [ids.vault, ids.shield], meetingMinutes: null })
       expect(created.status).toBe(201)
       const detail = await call<DemoDetail>(ids.rep, 'GET', `/${created.json.data.id}`)
       // Only what a step of this plan points at: not the one waiting for approval, not the one with no step.

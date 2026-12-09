@@ -147,7 +147,7 @@ describe('what a demo keeps', () => {
   it('stores the added questions and the text of each answered one, and keeps the text after a delete', async () => {
     const q = (await call<DemoDiscoveryQuestion>('rep', 'POST', '/content/discovery-questions', question('Which SSO do you use?'))).json.data
     const created = await call<DemoSummary>('rep', 'POST', '/', {
-      teamId, title: 'Vault demo', productIds: [productId], meetingMinutes: 30,
+      teamId, title: 'Vault demo', noDeal: true, productIds: [productId], meetingMinutes: 30,
       discoveryAnswers: { [q.id]: 'Yes' }, discoveryAdded: [q.id, q.id],
     })
     expect(created.status).toBe(201)
@@ -186,7 +186,7 @@ describe('what a Demo Template keeps (v1.538.0)', () => {
     const st = '00000000-0000-4000-8000-000000000009'
     const script = [{ useCaseId: u2, skipStepIds: [st, st] }, { useCaseId: u1 }, { useCaseId: u2 }]
     const kept = [{ useCaseId: u2, skipStepIds: [st] }, { useCaseId: u1, skipStepIds: [] }]
-    const demo = await call<DemoSummary>('rep', 'POST', '/', { teamId, title: 'Scripted', productIds: [productId], meetingMinutes: 30, script })
+    const demo = await call<DemoSummary>('rep', 'POST', '/', { teamId, title: 'Scripted', noDeal: true, productIds: [productId], meetingMinutes: 30, script })
     expect(demo.status).toBe(201)
     expect(demo.json.data.script).toEqual(kept)
     const renamed = await call<DemoSummary>('rep', 'PATCH', `/${demo.json.data.id}`, { title: 'Scripted, renamed' })
@@ -195,7 +195,7 @@ describe('what a Demo Template keeps (v1.538.0)', () => {
     expect(cleared.json.data.script).toEqual([])
     expect((await call('rep', 'PATCH', `/${demo.json.data.id}`, { script: [{ useCaseId: 'nope' }] })).status).toBe(400)
     // A demo saved with no script has none: it runs every approved use case, as before.
-    expect((await call<DemoSummary>('rep', 'POST', '/', { teamId, title: 'Plain', productIds: [productId] })).json.data.script).toEqual([])
+    expect((await call<DemoSummary>('rep', 'POST', '/', { teamId, title: 'Plain', noDeal: true, productIds: [productId] })).json.data.script).toEqual([])
 
     const made = await call<{ id: string; script: unknown }>('rep', 'POST', '/templates', { scope: 'personal', name: 'With a script', productIds: [productId], script })
     expect(made.status).toBe(201)
@@ -224,7 +224,7 @@ describe('adding a pain from Plan a Demo', () => {
 
   it('can be picked on a demo while unapproved, and deleted only by its creator or an admin', async () => {
     const pain = (await options('rep')).pains.find((p) => p.label === 'Audits take weeks')!
-    const demo = await call<DemoSummary>('otherRep', 'POST', '/', { teamId, title: 'Pain demo', productIds: [productId], meetingMinutes: 30, painId: pain.id })
+    const demo = await call<DemoSummary>('otherRep', 'POST', '/', { teamId, title: 'Pain demo', noDeal: true, productIds: [productId], meetingMinutes: 30, painId: pain.id })
     expect(demo.status).toBe(201)
     expect(demo.json.data.painLabel).toBe('Audits take weeks')
     expect((await call('otherRep', 'DELETE', `/content/pains/${pain.id}`)).status).toBe(403)
@@ -261,7 +261,7 @@ describe('adding an outcome from Plan a Demo (v1.537.0)', () => {
     const mine = list.find((o) => o.label === 'A workshop with finance')!
     const approved = list.find((o) => o.label === 'Agreement on success criteria')!
     const demo = await call<DemoSummary>('otherRep', 'POST', '/', {
-      teamId, title: 'Outcome demo', productIds: [productId], meetingMinutes: 30,
+      teamId, title: 'Outcome demo', noDeal: true, productIds: [productId], meetingMinutes: 30,
       expectedOutcomes: ['evaluation'], customOutcomeIds: [mine.id, approved.id, mine.id, crypto.randomUUID()],
     })
     expect(demo.status).toBe(201)

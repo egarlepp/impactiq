@@ -6188,6 +6188,7 @@
       "story_invalid": "Check the story: it needs a title and a situation or a result, and either every product or at least one chosen product.",
       "story_duplicate": "There is already a story with that title.",
       "demo_has_activity": "This demo is already linked to an activity.",
+      "deal_required": "A demo needs a deal: pick one from {{crm}}, type its name, or choose No deal yet.",
       "use_case_invalid": "Check the use case: it needs a name.",
       "use_case_has_steps": "This use case still has steps. Move or delete them first.",
       "use_case_not_found": "That use case no longer exists."

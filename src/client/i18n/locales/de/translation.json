@@ -6168,6 +6168,7 @@
       "story_invalid": "Prüfen Sie die Story: Sie braucht einen Titel und eine Situation oder ein Ergebnis und entweder alle Produkte oder mindestens ein gewähltes Produkt.",
       "story_duplicate": "Es gibt bereits eine Story mit diesem Titel.",
       "demo_has_activity": "Diese Demo ist bereits mit einer Aktivität verknüpft.",
+      "deal_required": "Eine Demo braucht einen Deal: Wählen Sie einen aus {{crm}}, geben Sie seinen Namen ein oder wählen Sie Noch kein Deal.",
       "use_case_invalid": "Prüfen Sie den Anwendungsfall: Er braucht einen Namen.",
       "use_case_has_steps": "Dieser Anwendungsfall hat noch Schritte. Verschieben oder löschen Sie sie zuerst.",
       "use_case_not_found": "Diesen Anwendungsfall gibt es nicht mehr."

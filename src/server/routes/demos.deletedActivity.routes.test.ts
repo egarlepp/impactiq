@@ -61,7 +61,7 @@ async function seed() {
   const original = await mk('Hooli demo call', 2, onOpp)
   const sameOpp = await mk('Hooli follow-up', 30, onOpp)
   const noRecord = await mk('Internal prep', 1)
-  const [demo] = await testDb.insert(schema.demos).values({ userId: owner.id, teamId: team!.id, activityId: original.id, title: 'Hooli' }).returning()
+  const [demo] = await testDb.insert(schema.demos).values({ userId: owner.id, teamId: team!.id, activityId: original.id, title: 'Hooli', noDeal: true }).returning()
   return { owner, peer, original, sameOpp, noRecord, demo: demo! }
 }
 

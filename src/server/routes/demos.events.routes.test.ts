@@ -80,7 +80,7 @@ async function activity(values: { isPrivateMeeting?: boolean; status?: 'draft' |
 describe('demo event webhooks', () => {
   it('queues demo.planned, demo.started and demo.reviewed, once each', async () => {
     const made = await call<DemoSummary>('POST', '', {
-      teamId: ids.team, title: 'Initech', productIds: [ids.product], meetingMinutes: 30, notes: 'Bring the CFO deck',
+      teamId: ids.team, title: 'Initech', noDeal: true, productIds: [ids.product], meetingMinutes: 30, notes: 'Bring the CFO deck',
       activityId: await activity(),
     })
     expect(made.status).toBe(201)
@@ -111,7 +111,7 @@ describe('demo event webhooks', () => {
 
   it("leaves out the title on a private meeting, and the CRM names of a draft activity", async () => {
     const made = await call<DemoSummary>('POST', '', {
-      teamId: ids.team, title: 'Secret board demo', productIds: [ids.product], activityId: await activity({ isPrivateMeeting: true, status: 'draft' }),
+      teamId: ids.team, title: 'Secret board demo', noDeal: true, productIds: [ids.product], activityId: await activity({ isPrivateMeeting: true, status: 'draft' }),
     })
     expect(made.status).toBe(201)
     const [event] = await queued()
@@ -122,7 +122,7 @@ describe('demo event webhooks', () => {
 
   it('queues nothing for a webhook that does not subscribe', async () => {
     await testDb.update(schema.eventWebhooks).set({ events: ['activity.submitted'] }).where(eq(schema.eventWebhooks.name, 'n8n'))
-    const made = await call<DemoSummary>('POST', '', { teamId: ids.team, title: 'Globex', productIds: [ids.product] })
+    const made = await call<DemoSummary>('POST', '', { teamId: ids.team, title: 'Globex', noDeal: true, productIds: [ids.product] })
     expect(made.status).toBe(201)
     expect(await queued()).toHaveLength(0)
   })

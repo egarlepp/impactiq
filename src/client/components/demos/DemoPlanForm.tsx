@@ -702,11 +702,11 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
       ...(subtypeKept || demo?.subtypeFromActivity ? {} : { subtypeId: subtype?.id ?? null }),
       ...(activityId ? {} : { outlookEventId: meetingId, calendarBlock: !meetingId && block && !!when && minutes !== null }),
     }
-    let res = demo
-      ? await api.patch<DemoSummary>(`/api/demos/${demo.id}`, body)
+    // A saved demo with no activity takes the one picked (or made) here in the same save (v1.578.0), so the server
+    // checks the deal against that activity's record.
+    const res = demo
+      ? await api.patch<DemoSummary>(`/api/demos/${demo.id}`, linkAfter ? { ...body, activityId } : body)
       : await api.post<DemoSummary>('/api/demos', { ...body, teamId, activityId })
-    // A saved demo with no activity takes the one picked (or made) here through the link route.
-    if (res.data && demo && linkAfter) res = await api.put<DemoSummary>(`/api/demos/${demo.id}/activity`, { activityId })
     if (!res.data && createdId) await api.delete(`/api/activities/${encodeURIComponent(createdId)}?deleteNotes=1&deleteOutlookEvent=1`)
     setSaving(false)
     if (!res.data) { setFormError(res.error === 'errors.demos.meeting_not_available' ? 'demos.meeting.gone' : res.error ?? 'errors.network'); return }

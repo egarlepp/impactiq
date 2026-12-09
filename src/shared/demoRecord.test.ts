@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cleanDemoRoles, cleanExpectedOutcomes, demoActivityAction, demoPhase } from './demoRecord.js'
+import { cleanDemoRoles, cleanExpectedOutcomes, demoActivityAction, demoHasDeal, demoPhase } from './demoRecord.js'
 
 describe('demo record helpers', () => {
   it('cleans roles: trimmed, no blanks, no repeats', () => {
@@ -35,5 +35,17 @@ describe('demo record helpers', () => {
     expect(demoActivityAction(start, end, false, at('2027-01-12T16:00:00.000Z'))).toBe('log')
     // An end at or before the start counts as an hour.
     expect(demoActivityAction(start, start, false, at('2027-01-12T15:45:00.000Z'))).toBe('start')
+  })
+})
+
+describe('demoHasDeal', () => {
+  it('counts an Opportunity, a typed deal name or No deal yet', () => {
+    expect(demoHasDeal({ recordType: 'Opportunity', dealName: null, noDeal: false })).toBe(true)
+    expect(demoHasDeal({ recordType: null, dealName: 'Renewal 2027', noDeal: false })).toBe(true)
+    expect(demoHasDeal({ recordType: 'Account', dealName: null, noDeal: true })).toBe(true)
+  })
+  it('refuses a demo with no deal of any kind', () => {
+    expect(demoHasDeal({ recordType: 'Account', dealName: '   ', noDeal: false })).toBe(false)
+    expect(demoHasDeal({ recordType: null, dealName: null, noDeal: false })).toBe(false)
   })
 })

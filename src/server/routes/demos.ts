@@ -16,7 +16,7 @@ import { cleanDemoScript, DEMO_SCRIPT_MAX, DEMO_SCRIPT_SKIPS_MAX } from '../../s
 import { customOutcomesFor } from '../services/demos/customOutcomes.js'
 import type { DemoStep } from '../../shared/demoSteps.js'
 import {
-  cleanDemoRoles, cleanExpectedOutcomes, DEMO_ATTACHED_NOTES_MAX, DEMO_LIST_MAX, DEMO_NOTE_CHOICES_MAX, DEMO_NOTE_SNIPPET_MAX, DEMO_NOTES_MAX, DEMO_OUTCOME_OTHER_MAX, DEMO_ROLES_PER_DEMO_MAX,
+  cleanDemoRoles, cleanExpectedOutcomes, demoHasDeal, DEMO_ATTACHED_NOTES_MAX, DEMO_LIST_MAX, DEMO_NOTE_CHOICES_MAX, DEMO_NOTE_SNIPPET_MAX, DEMO_NOTES_MAX, DEMO_OUTCOME_OTHER_MAX, DEMO_ROLES_PER_DEMO_MAX,
   DEMO_ACTIVITY_CANDIDATES_MAX, DEMO_HISTORY_MAX, DEMO_TITLE_MAX, EXPECTED_OUTCOME_KEYS,
   type DemoActivityCandidate, type DemoActivityLink, type DemoActivityRef, type DemoDetail, type DemoHistory, type DemoHistoryGroup, type DemoNoteRef, type DemoPipeline, type DemoPlanningOptions, type DemoProductRef, type DemoProjectRef, type DemoSummary,
 } from '../../shared/demoRecord.js'
@@ -175,6 +175,8 @@ const createSchema = z.object({
 const patchSchema = z.object({
   title, productIds, meetingMinutes, scheduledStart, painId: uuid.nullable(), roles, customerPeople, internalPeople, partnerPeople, presenters, expectedOutcomes, expectedOutcomeOther, customOutcomeIds, notes, noteIds, templateId: uuid.nullable(), subtypeId: uuid.nullable(),
   outlookEventId, calendarBlock: z.boolean(), discoveryAnswers, discoveryAdded, script, crmLink, dealName, noDeal: z.boolean(),
+  // v1.578.0: a saved demo with no activity takes this one (the same link as PUT /:id/activity), in the same save.
+  activityId: uuid,
 }).partial()
 
 // What came of the demo (the Review tab). Every field is optional, so ticking
@@ -198,6 +200,8 @@ const productUnavailable = { data: null, error: 'errors.demos.product_not_availa
 const activityUnavailable = { data: null, error: 'errors.demos.activity_not_available', meta: {} }
 const noteUnavailable = { data: null, error: 'errors.demos.note_not_available', meta: {} }
 const painMissing = { data: null, error: 'errors.demos.pain_not_found', meta: {} }
+// v1.578.0: a demo names a company (its title) and a deal: an Opportunity, a typed deal name or No deal yet.
+const dealRequired = { data: null, error: 'errors.demos.deal_required', meta: {} }
 const templateUnavailable = { data: null, error: 'errors.demos.template_not_available', meta: {} }
 const subtypeUnavailable = { data: null, error: 'errors.demos.subtype_not_available', meta: {} }
 const meetingUnavailable = { data: null, error: 'errors.demos.meeting_not_available', meta: {} }
@@ -713,12 +717,13 @@ demosRouter.post('/', async (req, res) => {
   const answers = cleanDiscoveryAnswers(body.discoveryAnswers)
   const questionTexts = await discoveryTexts(answers, {})
   if (body.activityId) {
-    const [activity] = await db.select({ userId: activities.userId, teamId: activities.teamId }).from(activities)
+    const [activity] = await db.select({ userId: activities.userId, teamId: activities.teamId, whatId: activities.crmWhatId, whatType: activities.crmWhatType }).from(activities)
       .where(eq(activities.id, body.activityId)).limit(1)
     if (!activity || activity.userId !== req.user!.id || activity.teamId !== body.teamId) { res.status(400).json(activityUnavailable); return }
     const [existing] = await db.select({ id: demos.id }).from(demos).where(eq(demos.activityId, body.activityId)).limit(1)
     if (existing) { res.status(409).json({ data: null, error: 'errors.demos.activity_has_demo', meta: { demoId: existing.id } }); return }
-  }
+    if (!demoHasDeal({ recordType: activity.whatId ? activity.whatType : null, dealName: body.dealName, noDeal: body.noDeal })) { res.status(400).json(dealRequired); return }
+  } else if (!demoHasDeal({ recordType: body.crmLink?.type, dealName: body.dealName, noDeal: body.noDeal })) { res.status(400).json(dealRequired); return }
   const attach = [...new Set(body.noteIds)]
   if (!(await ownsNotes(req.user!.id, attach))) { res.status(400).json(noteUnavailable); return }
   const template = body.templateId ? await readableDemoTemplate(body.templateId, req.user!.id) : null
@@ -1072,6 +1077,32 @@ demosRouter.get('/:id/activity-candidates', async (req, res) => {
 // PUT /api/demos/:id/activity { activityId } — the owner links a demo whose activity was deleted to another of
 // their activities (v1.542.0). The demo takes the activity's time; its kept record stays as the fallback when the
 // new activity has no record of its own.
+// The link from a demo with no activity to one of the owner's activities (PUT /:id/activity, and PATCH with
+// activityId since v1.578.0): what it writes, and the activity's record type for the deal check.
+type ActivityLink = { set: Partial<typeof demos.$inferInsert>; recordType: string | null }
+async function activityLinkFor(row: typeof demos.$inferSelect, activityId: string): Promise<ActivityLink | { status: number; body: unknown }> {
+  const [activity] = await db.select({
+    userId: activities.userId, teamId: activities.teamId, isArchived: activities.isArchived, whatId: activities.crmWhatId,
+    whatType: activities.crmWhatType, start: activities.startDatetime, end: activities.endDatetime,
+  }).from(activities).where(eq(activities.id, activityId)).limit(1)
+  if (!activity || activity.userId !== row.userId || activity.teamId !== row.teamId || activity.isArchived) return { status: 400, body: activityUnavailable }
+  const [existing] = await db.select({ id: demos.id }).from(demos).where(eq(demos.activityId, activityId)).limit(1)
+  if (existing) return { status: 409, body: { data: null, error: 'errors.demos.activity_has_demo', meta: { demoId: existing.id } } }
+  return {
+    // The activity's own record wins from now on; the kept one stays only when it has none.
+    recordType: activity.whatId ? activity.whatType : row.crmWhatType,
+    set: {
+      activityId,
+      ...(activity.whatId ? { ...crmColumns(null), crmWhatDeleted: false, crmAccountDeleted: false } : {}),
+      deletedActivityTitle: null, deletedActivityStart: null, activityDeletedAt: null,
+      // A calendar block ImpactIQ made stays where it is; the demo is on the activity's meeting now.
+      ...(row.outlookBlock ? {} : { outlookEventId: null }),
+      scheduledStart: activity.start,
+      meetingMinutes: meetingMinutesBetween(activity.start, activity.end),
+    },
+  }
+}
+
 demosRouter.put('/:id/activity', async (req, res) => {
   const row = await readableDemo(req, res)
   if (!row) return
@@ -1079,24 +1110,10 @@ demosRouter.put('/:id/activity', async (req, res) => {
   if (row.activityId) { res.status(409).json({ data: null, error: 'errors.demos.demo_has_activity', meta: {} }); return }
   const parsed = z.object({ activityId: uuid }).safeParse(req.body)
   if (!parsed.success) { res.status(400).json(invalid); return }
-  const [activity] = await db.select({
-    userId: activities.userId, teamId: activities.teamId, isArchived: activities.isArchived, whatId: activities.crmWhatId,
-    start: activities.startDatetime, end: activities.endDatetime,
-  }).from(activities).where(eq(activities.id, parsed.data.activityId)).limit(1)
-  if (!activity || activity.userId !== row.userId || activity.teamId !== row.teamId || activity.isArchived) { res.status(400).json(activityUnavailable); return }
-  const [existing] = await db.select({ id: demos.id }).from(demos).where(eq(demos.activityId, parsed.data.activityId)).limit(1)
-  if (existing) { res.status(409).json({ data: null, error: 'errors.demos.activity_has_demo', meta: { demoId: existing.id } }); return }
-  const [saved] = await db.update(demos).set({
-    activityId: parsed.data.activityId,
-    // The activity's own record wins from now on; the kept one stays only when it has none.
-    ...(activity.whatId ? { ...crmColumns(null), crmWhatDeleted: false, crmAccountDeleted: false } : {}),
-    deletedActivityTitle: null, deletedActivityStart: null, activityDeletedAt: null,
-    // A calendar block ImpactIQ made stays where it is; the demo is on the activity's meeting now.
-    ...(row.outlookBlock ? {} : { outlookEventId: null }),
-    scheduledStart: activity.start,
-    meetingMinutes: meetingMinutesBetween(activity.start, activity.end),
-    updatedAt: new Date(),
-  }).where(eq(demos.id, row.id)).returning()
+  const link = await activityLinkFor(row, parsed.data.activityId)
+  if ('status' in link) { res.status(link.status).json(link.body); return }
+  if (!demoHasDeal({ recordType: link.recordType, dealName: row.dealName, noDeal: row.noDeal })) { res.status(400).json(dealRequired); return }
+  const [saved] = await db.update(demos).set({ ...link.set, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()
   const [summary] = await summarize([saved!], req.user!.id)
   res.json({ data: summary, error: null, meta: {} })
 })
@@ -1110,6 +1127,23 @@ demosRouter.patch('/:id', async (req, res) => {
   const parsed = patchSchema.safeParse(req.body)
   if (!parsed.success) { res.status(400).json(invalid); return }
   const body = parsed.data
+  // v1.578.0: a demo with no activity can take one in the same save (the form's picked or new activity).
+  let link: ActivityLink | null = null
+  if (body.activityId !== undefined && body.activityId !== row.activityId) {
+    if (row.activityId) { res.status(409).json({ data: null, error: 'errors.demos.demo_has_activity', meta: {} }); return }
+    const found = await activityLinkFor(row, body.activityId)
+    if ('status' in found) { res.status(found.status).json(found.body); return }
+    link = found
+  }
+  const hasActivity = !!row.activityId || !!link
+  // The deal after this change: the activity's Opportunity, else the demo's own record, a typed name or No deal yet.
+  let recordType: string | null
+  if (link) recordType = link.recordType
+  else if (row.activityId) {
+    const [act] = await db.select({ whatId: activities.crmWhatId, whatType: activities.crmWhatType }).from(activities).where(eq(activities.id, row.activityId)).limit(1)
+    recordType = act?.whatId ? act.whatType : row.crmWhatType
+  } else recordType = body.crmLink !== undefined ? body.crmLink?.type ?? null : row.crmWhatType
+  if (!demoHasDeal({ recordType, dealName: body.dealName !== undefined ? body.dealName : row.dealName, noDeal: body.noDeal ?? row.noDeal })) { res.status(400).json(dealRequired); return }
   let nextProducts: string[] | null = null
   if (body.productIds !== undefined) {
     nextProducts = [...new Set(body.productIds)]
@@ -1145,7 +1179,7 @@ demosRouter.patch('/:id', async (req, res) => {
   // The Outlook meeting: undefined leaves it as it is. A demo planned from an activity keeps that activity's meeting.
   let eventId: string | null | undefined
   let dropBlock: string | null = null
-  if (!row.activityId && body.outlookEventId !== undefined) {
+  if (!hasActivity && body.outlookEventId !== undefined) {
     const current = row.outlookBlock ? null : row.outlookEventId
     if (body.outlookEventId) {
       const picked = await pickedMeeting(req.user!.id, body.outlookEventId, body.scheduledStart ?? row.scheduledStart?.toISOString(), row.id)
@@ -1170,8 +1204,8 @@ demosRouter.patch('/:id', async (req, res) => {
   const onMeeting = eventId !== undefined ? eventId !== null : !!row.outlookEventId && !row.outlookBlock
   // The block: kept unless it is turned off, a meeting was picked, or the demo lost its time or length.
   // Once an activity is logged from the block, the event is that activity's: the demo leaves it alone.
-  const hadBlock = row.outlookBlock && !!row.outlookEventId && !row.activityId && !dropBlock
-  const wantsBlock = !row.activityId && !onMeeting && (body.calendarBlock ?? hadBlock) && !!nextStart && nextMinutes !== null
+  const hadBlock = row.outlookBlock && !!row.outlookEventId && !hasActivity && !dropBlock
+  const wantsBlock = !hasActivity && !onMeeting && (body.calendarBlock ?? hadBlock) && !!nextStart && nextMinutes !== null
   if (hadBlock && !wantsBlock) dropBlock = row.outlookEventId
   const nextRoles = body.roles === undefined ? undefined : cleanDemoRoles(body.roles)
   // Presenters are checked against the products and people the demo will have after this change.
@@ -1212,7 +1246,7 @@ demosRouter.patch('/:id', async (req, res) => {
     discoveryQuestions: questionTexts,
   })
   // The CRM record picked on the form; a demo planned from an activity keeps reading the activity's.
-  const crmChange = body.crmLink === undefined || row.activityId ? {} : {
+  const crmChange = body.crmLink === undefined || hasActivity ? {} : {
     ...crmColumns(body.crmLink),
     // v1.549.0: another record is a new record; the nightly check flags it again if it is gone too.
     ...((body.crmLink?.id ?? null) !== row.crmWhatId ? { crmWhatDeleted: false } : {}),
@@ -1221,7 +1255,7 @@ demosRouter.patch('/:id', async (req, res) => {
   let updated = await db.transaction(async (tx) => {
     // definedEntries drops undefined only, so a null (presenters never chosen) is kept by this spread.
     const presenterChange = nextPresenters === undefined ? {} : { presenters: nextPresenters }
-    const [next] = await tx.update(demos).set({ ...changes, ...crmChange, ...presenterChange, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()
+    const [next] = await tx.update(demos).set({ ...changes, ...crmChange, ...presenterChange, ...(link?.set ?? {}), updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()
     if (nextProducts) {
       await tx.delete(demoProducts).where(eq(demoProducts.demoId, row.id))
       await tx.insert(demoProducts).values(nextProducts.map((productId, position) => ({ demoId: row.id, productId, position })))
@@ -1247,8 +1281,9 @@ demosRouter.patch('/:id', async (req, res) => {
       }
     }
   }
-  if (row.activityId && (body.customerPeople !== undefined || body.internalPeople !== undefined || body.partnerPeople !== undefined)) {
-    await addPeopleToActivity(row.activityId, [...cleanCustomerPeople(updated.customerPeople, updated.roles), ...cleanPartnerPeople(updated.partnerPeople), ...cleanInternalPeople(updated.internalPeople)])
+  // A newly linked activity gets the demo's people, as when a demo is planned from one.
+  if (updated.activityId && (link || body.customerPeople !== undefined || body.internalPeople !== undefined || body.partnerPeople !== undefined)) {
+    await addPeopleToActivity(updated.activityId, [...cleanCustomerPeople(updated.customerPeople, updated.roles), ...cleanPartnerPeople(updated.partnerPeople), ...cleanInternalPeople(updated.internalPeople)])
   }
   const [summary] = await summarize([updated], req.user!.id)
   res.json({ data: summary, error: null, meta: calendar ? { calendar } : {} })
