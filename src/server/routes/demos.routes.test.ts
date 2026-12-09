@@ -16,6 +16,10 @@ vi.mock('../db/index.js', async () => {
   return { ...actual, db: await createTestDb() }
 })
 
+// v1.578.0: whether a CRM is connected decides if a demo's company must be a CRM record.
+const crm = vi.hoisted(() => ({ connected: false }))
+vi.mock('../services/demos/crmConnected.js', () => ({ isDemoCrmConnected: async () => crm.connected }))
+
 let schema: typeof import('../../../drizzle/schema.js')
 let testDb: TestDb
 let base = ''
@@ -565,6 +569,33 @@ describe('the deal every demo names (v1.578.0)', () => {
     expect((await call<DemoSummary>(ids.rep, 'PATCH', `/${id}`, { dealName: null, crmLink: opp })).json.data.crm?.whatName).toBe('Umbrella expansion')
     expect((await call(ids.rep, 'PATCH', `/${id}`, { crmLink: null })).json.error).toBe('errors.demos.deal_required')
     expect((await call(ids.rep, 'PATCH', `/${id}`, { crmLink: null, noDeal: true })).status).toBe(200)
+  })
+
+  it('with a CRM connected, takes the company only from a CRM record, never a typed name', async () => {
+    crm.connected = true
+    try {
+      expect((await call(ids.rep, 'POST', '/', { ...base(), noDeal: true })).json.error).toBe('errors.demos.company_record_required')
+      expect((await call(ids.rep, 'POST', '/', { ...base(), dealName: 'Umbrella pilot' })).json.error).toBe('errors.demos.company_record_required')
+      const account = { type: 'Account', id: 'ACC-D9', name: 'Umbrella' }
+      // An Account at the least, then an Opportunity or No deal yet.
+      expect((await call(ids.rep, 'POST', '/', { ...base(), crmLink: account })).json.error).toBe('errors.demos.deal_required')
+      const id = (await call<DemoSummary>(ids.rep, 'POST', '/', { ...base(), crmLink: account, noDeal: true })).json.data.id
+      expect((await call(ids.rep, 'PATCH', `/${id}`, { crmLink: null })).json.error).toBe('errors.demos.company_record_required')
+      expect((await call(ids.rep, 'POST', '/', { ...base(), crmLink: opp })).status).toBe(201)
+      // An activity with no record of its own takes the Account picked on the form, and the owner gets it back.
+      const bare = await activityOn('Umbrella with no record', {})
+      expect((await call(ids.rep, 'POST', '/', { ...base(), activityId: bare, noDeal: true })).json.error).toBe('errors.demos.company_record_required')
+      const made = await call<DemoSummary>(ids.rep, 'POST', '/', { ...base(), activityId: bare, noDeal: true, crmLink: account })
+      expect(made.status).toBe(201)
+      expect(made.json.data.crmLink).toMatchObject({ type: 'Account', id: 'ACC-D9' })
+      expect(made.json.data.crm).toMatchObject({ whatType: 'Account', whatName: 'Umbrella', source: 'demo' })
+      expect((await call<DemoSummary>(ids.rep, 'PATCH', `/${made.json.data.id}`, { crmLink: opp, noDeal: false })).json.data.crm?.whatName).toBe('Umbrella expansion')
+      // An activity with its own record supplies the company.
+      const onAccount = await activityOn('Umbrella CRM account', { crmWhatId: 'ACC-D8', crmWhatType: 'Account', crmWhatName: 'Umbrella' })
+      expect((await call(ids.rep, 'POST', '/', { ...base(), activityId: onAccount, noDeal: true })).status).toBe(201)
+    } finally {
+      crm.connected = false
+    }
   })
 
   it('links an activity in the same save, checking the deal against its record', async () => {

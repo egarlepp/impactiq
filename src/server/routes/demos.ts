@@ -14,6 +14,7 @@ import { shapeDemoRole } from '../services/demos/personas.js'
 import { planUseCases, scriptUseCasesFor } from '../services/playbooks/useCases.js'
 import { cleanDemoScript, DEMO_SCRIPT_MAX, DEMO_SCRIPT_SKIPS_MAX } from '../../shared/demoScript.js'
 import { customOutcomesFor } from '../services/demos/customOutcomes.js'
+import { isDemoCrmConnected } from '../services/demos/crmConnected.js'
 import type { DemoStep } from '../../shared/demoSteps.js'
 import {
   cleanDemoRoles, cleanExpectedOutcomes, demoHasDeal, DEMO_ATTACHED_NOTES_MAX, DEMO_LIST_MAX, DEMO_NOTE_CHOICES_MAX, DEMO_NOTE_SNIPPET_MAX, DEMO_NOTES_MAX, DEMO_OUTCOME_OTHER_MAX, DEMO_ROLES_PER_DEMO_MAX,
@@ -105,7 +106,7 @@ const discoveryAnswers = z.record(z.string().uuid(), z.string().max(DEMO_DISCOVE
 const discoveryAdded = z.array(z.string().uuid()).max(DEMO_DISCOVERY_ADDED_MAX)
 // The use cases picked for this demo, in order, with the steps left out (Plan a Demo → Deliver The Demo).
 const script = z.array(z.object({ useCaseId: z.string().uuid(), skipStepIds: z.array(z.string().uuid()).max(DEMO_SCRIPT_SKIPS_MAX).default([]) })).max(DEMO_SCRIPT_MAX)
-// The CRM record picked on the form, as the search gave it. Only used on a demo with no activity.
+// The CRM record picked on the form, as the search gave it. Used on a demo whose activity has no record of its own.
 const crmText = z.string().trim().max(DEMO_CRM_TEXT_MAX).nullable().default(null)
 const crmLink = z.object({
   type: z.enum(DEMO_CRM_TYPES),
@@ -202,6 +203,14 @@ const noteUnavailable = { data: null, error: 'errors.demos.note_not_available', 
 const painMissing = { data: null, error: 'errors.demos.pain_not_found', meta: {} }
 // v1.578.0: a demo names a company (its title) and a deal: an Opportunity, a typed deal name or No deal yet.
 const dealRequired = { data: null, error: 'errors.demos.deal_required', meta: {} }
+// With a CRM connected the company is a CRM record (the linked activity's, else one picked on the demo), never typed.
+const companyRecordRequired = { data: null, error: 'errors.demos.company_record_required', meta: {} }
+
+/** What a demo's company and deal lack after a save, as the answer to send; null when both are there. */
+async function demoRecordProblem(d: { recordType: string | null | undefined; dealName: string | null | undefined; noDeal: boolean | null | undefined }): Promise<typeof dealRequired | null> {
+  if (!d.recordType && await isDemoCrmConnected()) return companyRecordRequired
+  return demoHasDeal(d) ? null : dealRequired
+}
 const templateUnavailable = { data: null, error: 'errors.demos.template_not_available', meta: {} }
 const subtypeUnavailable = { data: null, error: 'errors.demos.subtype_not_available', meta: {} }
 const meetingUnavailable = { data: null, error: 'errors.demos.meeting_not_available', meta: {} }
@@ -366,8 +375,8 @@ export async function summarize(rows: DemoRow[], callerId: string): Promise<Demo
           salesStage: picked.salesStage, forecastCategory: picked.forecastCategory, amount: picked.amount, closeDate: picked.closeDate, source: 'demo' as const,
         }
         : null,
-    // The record's id goes only to the owner, whose form keeps it (on a demo with no activity).
-    crmLink: r.userId === callerId && !r.activityId ? picked : null,
+    // The record's id goes only to the owner, whose form keeps it (on a demo whose activity has no record).
+    crmLink: r.userId === callerId && !a?.whatId ? picked : null,
     dealName: r.dealName,
     noDeal: r.noDeal,
     deletedActivity: !r.activityId && r.activityDeletedAt
@@ -716,14 +725,18 @@ demosRouter.post('/', async (req, res) => {
   if (painLabel === 'missing') { res.status(400).json(painMissing); return }
   const answers = cleanDiscoveryAnswers(body.discoveryAnswers)
   const questionTexts = await discoveryTexts(answers, {})
+  let activityRecordType: string | null = null
   if (body.activityId) {
     const [activity] = await db.select({ userId: activities.userId, teamId: activities.teamId, whatId: activities.crmWhatId, whatType: activities.crmWhatType }).from(activities)
       .where(eq(activities.id, body.activityId)).limit(1)
     if (!activity || activity.userId !== req.user!.id || activity.teamId !== body.teamId) { res.status(400).json(activityUnavailable); return }
     const [existing] = await db.select({ id: demos.id }).from(demos).where(eq(demos.activityId, body.activityId)).limit(1)
     if (existing) { res.status(409).json({ data: null, error: 'errors.demos.activity_has_demo', meta: { demoId: existing.id } }); return }
-    if (!demoHasDeal({ recordType: activity.whatId ? activity.whatType : null, dealName: body.dealName, noDeal: body.noDeal })) { res.status(400).json(dealRequired); return }
-  } else if (!demoHasDeal({ recordType: body.crmLink?.type, dealName: body.dealName, noDeal: body.noDeal })) { res.status(400).json(dealRequired); return }
+    if (activity.whatId) activityRecordType = activity.whatType
+  }
+  // The activity's own record wins; a record picked on the form counts only when the activity has none.
+  const recordProblem = await demoRecordProblem({ recordType: activityRecordType ?? body.crmLink?.type, dealName: body.dealName, noDeal: body.noDeal })
+  if (recordProblem) { res.status(400).json(recordProblem); return }
   const attach = [...new Set(body.noteIds)]
   if (!(await ownsNotes(req.user!.id, attach))) { res.status(400).json(noteUnavailable); return }
   const template = body.templateId ? await readableDemoTemplate(body.templateId, req.user!.id) : null
@@ -777,8 +790,8 @@ demosRouter.post('/', async (req, res) => {
       discoveryAdded: cleanDiscoveryAdded(body.discoveryAdded),
       script: cleanDemoScript(body.script),
       discoveryQuestions: questionTexts,
-      // A demo planned from an activity reads the activity's CRM record instead.
-      ...crmColumns(body.activityId ? null : body.crmLink),
+      // A demo planned from an activity reads the activity's CRM record instead, when it has one.
+      ...crmColumns(activityRecordType ? null : body.crmLink),
     }).returning()
     await tx.insert(demoProducts).values(ids.map((productId, position) => ({ demoId: created!.id, productId, position })))
     if (attach.length > 0) await tx.insert(demoNotes).values(attach.map((noteId, position) => ({ demoId: created!.id, noteId, position })))
@@ -1079,7 +1092,7 @@ demosRouter.get('/:id/activity-candidates', async (req, res) => {
 // new activity has no record of its own.
 // The link from a demo with no activity to one of the owner's activities (PUT /:id/activity, and PATCH with
 // activityId since v1.578.0): what it writes, and the activity's record type for the deal check.
-type ActivityLink = { set: Partial<typeof demos.$inferInsert>; recordType: string | null }
+type ActivityLink = { set: Partial<typeof demos.$inferInsert>; recordType: string | null; activityHasRecord: boolean }
 async function activityLinkFor(row: typeof demos.$inferSelect, activityId: string): Promise<ActivityLink | { status: number; body: unknown }> {
   const [activity] = await db.select({
     userId: activities.userId, teamId: activities.teamId, isArchived: activities.isArchived, whatId: activities.crmWhatId,
@@ -1091,6 +1104,7 @@ async function activityLinkFor(row: typeof demos.$inferSelect, activityId: strin
   return {
     // The activity's own record wins from now on; the kept one stays only when it has none.
     recordType: activity.whatId ? activity.whatType : row.crmWhatType,
+    activityHasRecord: !!activity.whatId,
     set: {
       activityId,
       ...(activity.whatId ? { ...crmColumns(null), crmWhatDeleted: false, crmAccountDeleted: false } : {}),
@@ -1112,7 +1126,8 @@ demosRouter.put('/:id/activity', async (req, res) => {
   if (!parsed.success) { res.status(400).json(invalid); return }
   const link = await activityLinkFor(row, parsed.data.activityId)
   if ('status' in link) { res.status(link.status).json(link.body); return }
-  if (!demoHasDeal({ recordType: link.recordType, dealName: row.dealName, noDeal: row.noDeal })) { res.status(400).json(dealRequired); return }
+  const recordProblem = await demoRecordProblem({ recordType: link.recordType, dealName: row.dealName, noDeal: row.noDeal })
+  if (recordProblem) { res.status(400).json(recordProblem); return }
   const [saved] = await db.update(demos).set({ ...link.set, updatedAt: new Date() }).where(eq(demos.id, row.id)).returning()
   const [summary] = await summarize([saved!], req.user!.id)
   res.json({ data: summary, error: null, meta: {} })
@@ -1136,14 +1151,17 @@ demosRouter.patch('/:id', async (req, res) => {
     link = found
   }
   const hasActivity = !!row.activityId || !!link
-  // The deal after this change: the activity's Opportunity, else the demo's own record, a typed name or No deal yet.
-  let recordType: string | null
-  if (link) recordType = link.recordType
+  // The record after this change: the activity's when it has one, else the demo's own (picked now, kept, or
+  // cleared by a link to an activity with a record).
+  let activityRecordType: string | null = null
+  if (link) activityRecordType = link.activityHasRecord ? link.recordType : null
   else if (row.activityId) {
     const [act] = await db.select({ whatId: activities.crmWhatId, whatType: activities.crmWhatType }).from(activities).where(eq(activities.id, row.activityId)).limit(1)
-    recordType = act?.whatId ? act.whatType : row.crmWhatType
-  } else recordType = body.crmLink !== undefined ? body.crmLink?.type ?? null : row.crmWhatType
-  if (!demoHasDeal({ recordType, dealName: body.dealName !== undefined ? body.dealName : row.dealName, noDeal: body.noDeal ?? row.noDeal })) { res.status(400).json(dealRequired); return }
+    activityRecordType = act?.whatId ? act.whatType : null
+  }
+  const recordType = activityRecordType ?? (body.crmLink !== undefined ? body.crmLink?.type ?? null : row.crmWhatType)
+  const recordProblem = await demoRecordProblem({ recordType, dealName: body.dealName !== undefined ? body.dealName : row.dealName, noDeal: body.noDeal ?? row.noDeal })
+  if (recordProblem) { res.status(400).json(recordProblem); return }
   let nextProducts: string[] | null = null
   if (body.productIds !== undefined) {
     nextProducts = [...new Set(body.productIds)]
@@ -1245,8 +1263,8 @@ demosRouter.patch('/:id', async (req, res) => {
     script: body.script === undefined ? undefined : cleanDemoScript(body.script),
     discoveryQuestions: questionTexts,
   })
-  // The CRM record picked on the form; a demo planned from an activity keeps reading the activity's.
-  const crmChange = body.crmLink === undefined || hasActivity ? {} : {
+  // The CRM record picked on the form; a demo whose activity has a record keeps reading that one.
+  const crmChange = body.crmLink === undefined || activityRecordType ? {} : {
     ...crmColumns(body.crmLink),
     // v1.549.0: another record is a new record; the nightly check flags it again if it is gone too.
     ...((body.crmLink?.id ?? null) !== row.crmWhatId ? { crmWhatDeleted: false } : {}),
