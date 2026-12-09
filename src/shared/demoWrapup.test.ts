@@ -48,10 +48,10 @@ describe('wrapupEffortHours', () => {
 })
 
 describe('demoCanWrapUp', () => {
-  it('needs an ended run or an outcome', () => {
-    expect(demoCanWrapUp({ runEndedAt: null, outcome: null })).toBe(false)
-    expect(demoCanWrapUp({ runEndedAt: '2026-12-01T10:00:00Z', outcome: null })).toBe(true)
-    expect(demoCanWrapUp({ runEndedAt: null, outcome: 'mixed' })).toBe(true)
+  it('needs an ended run or a review', () => {
+    expect(demoCanWrapUp({ runEndedAt: null, disposition: null })).toBe(false)
+    expect(demoCanWrapUp({ runEndedAt: '2026-12-01T10:00:00Z', disposition: null })).toBe(true)
+    expect(demoCanWrapUp({ runEndedAt: null, disposition: 'no_show' })).toBe(true)
   })
 })
 
@@ -65,11 +65,11 @@ describe('buildWrapupText blocks', () => {
 describe('parseWrapupFill', () => {
   it('keeps only the parts asked for, bounded and cleaned', () => {
     const answer = 'Here you go: {"outcome":"landed_well","summary":"  Went\\n well ","nextStep":"Workshop","followUps":["Send deck","",7],"competitors":["Initrode"]}'
-    expect(parseWrapupFill(answer, ['outcome', 'summary', 'followUps'])).toEqual({ outcome: 'landed_well', summary: 'Went well', followUps: ['Send deck'] })
+    expect(parseWrapupFill(answer, ['summary', 'followUps'])).toEqual({ summary: 'Went well', followUps: ['Send deck'] })
   })
 
-  it('answers no outcome for a value that is not one, and null for no JSON', () => {
-    expect(parseWrapupFill('{"outcome":"great"}', ['outcome', 'competitors'])).toEqual({ outcome: null, competitors: [] })
+  it('answers empty values for missing keys, and null for no JSON', () => {
+    expect(parseWrapupFill('{"outcome":"great"}', ['nextStep', 'competitors'])).toEqual({ nextStep: '', competitors: [] })
     expect(parseWrapupFill('I could not read that.', ['summary'])).toBeNull()
     expect(parseWrapupFill('[1,2]', ['summary'])).toBeNull()
   })

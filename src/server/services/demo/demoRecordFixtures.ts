@@ -1,13 +1,15 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 import { db } from '../../db/index.js'
-import { activities, activityNotes, demoCompetitorCards, demoNotes, demoPains, demoProducts, demos, demoSteps, demoTemplateProducts, demoTemplates, demoUseCases, products, teamActivityTypes, teamActivityTypeSubtypes } from '../../../../drizzle/schema.js'
+import { activities, activityNotes, demoCompetitorCards, demoReviewChoices, demoNotes, demoPains, demoProducts, demos, demoSteps, demoTemplateProducts, demoTemplates, demoUseCases, products, teamActivityTypes, teamActivityTypeSubtypes } from '../../../../drizzle/schema.js'
 import { buildDemoPlan, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../../shared/demoPlan.js'
 import type { DemoScriptItem } from '../../../shared/demoScript.js'
 import { formatRunClock, summarizeRun, type DemoRunEvent, type DemoRunState } from '../../../shared/demoRun.js'
 import { applyWrapupToNotes, buildWrapupText } from '../../../shared/demoWrapup.js'
 import type { ExpectedOutcomeKey } from '../../../shared/demoRecord.js'
 import type { DemoBriefContent } from '../../../shared/demoBrief.js'
-import type { DemoFollowUp, DemoOutcomeKey } from '../../../shared/demoReview.js'
+import type { DemoDisposition, DemoFollowUp, DemoReviewPick } from '../../../shared/demoReview.js'
+import { BASE_REVIEW_CHOICES, type ReviewChoiceKind } from '../../../shared/demoReviewChoices.js'
+import { toPick } from '../demos/reviewChoices.js'
 
 // The activities table under another name: seedDemoRecords takes the sample activities as `activities`.
 const activityRows = activities
@@ -109,55 +111,82 @@ export const DEMO_RECORD_FIXTURES: DemoRecordFixture[] = [
 ]
 
 export interface DemoReviewFixture {
-  outcome: DemoOutcomeKey
+  disposition: DemoDisposition
+  /** Base After The Demo items by key (src/shared/demoReviewChoices.ts); none for a No-Show. */
+  assessment: string | null
+  sentiment: string | null
+  nextStep: string | null
+  /** The review in English for the sample wrap-up text, as demoReviewLine() writes it. */
+  line: string
+  nextStepText: string
   summary: string
-  nextStep: string
-  /** Follow-ups, with how many days after the demo each is due. */
-  followUps: { text: string; done: boolean; dueInDays: number | null }[]
+  /** Follow-ups, with how many days after the demo each is due, and the Follow-Ups item they came from. */
+  followUps: { text: string; done: boolean; dueInDays: number | null; key?: string }[]
 }
 
 /**
- * What came of the reviewed sample demos (v1.495.0), used in turn. Each
- * person's newest past demo is left without one, so it shows as Needs review.
+ * What came of the reviewed sample demos (v1.495.0; v1.581.0 disposition and picks), used in
+ * turn. Each person's newest past demo is left without one, so it shows as Needs review.
  */
 export const DEMO_REVIEW_FIXTURES: DemoReviewFixture[] = [
   {
-    outcome: 'landed_well',
+    disposition: 'completed', assessment: 'strong_fit', sentiment: 'champion_engaged', nextStep: 'deep_dive_demo',
+    line: 'Completed · Strong Fit · Champion Engaged', nextStepText: 'Deep Dive Demo',
     summary: 'The intake and ownership flow matched how they want to work. They asked how approvals are delegated during leave, and whether reports can be scheduled.',
-    nextStep: 'Technical deep dive with their administrator',
     followUps: [
-      { text: 'Send the recording and the run sheet', done: true, dueInDays: 1 },
+      { text: 'Send the recording and the run sheet', done: true, dueInDays: 1, key: 'send_recording' },
       { text: 'Answer the delegation question in writing', done: true, dueInDays: 2 },
       { text: 'Book the technical deep dive', done: false, dueInDays: 7 },
     ],
   },
   {
-    outcome: 'mixed',
+    disposition: 'completed', assessment: 'partial_fit', sentiment: 'neutral_passive', nextStep: 'deep_dive_demo',
+    line: 'Completed · Partial Fit (Workaround) · Neutral/Passive', nextStepText: 'Deep Dive Demo',
     summary: 'The board landed with operations, less so with finance, who wanted their own measures in it. We ran out of time before the export step.',
-    nextStep: 'Second session for finance with their measures loaded',
     followUps: [
       { text: 'Ask finance for their month-end measures', done: true, dueInDays: 2 },
       { text: 'Prepare a board with those measures', done: false, dueInDays: 6 },
     ],
   },
   {
-    outcome: 'did_not_land',
+    disposition: 'completed', assessment: 'gap_identified', sentiment: 'skeptical', nextStep: 'stalled',
+    line: 'Completed · Gap Identified · Skeptical', nextStepText: 'Stalled',
     summary: 'They expected a hosted option in their own region, which changed what they wanted to see. Most of the planned steps did not apply.',
-    nextStep: 'Check regional hosting options before any follow-up',
     followUps: [
       { text: 'Confirm regional hosting options', done: false, dueInDays: 3 },
     ],
   },
   {
-    outcome: 'landed_well',
+    disposition: 'completed', assessment: 'strong_fit', sentiment: 'champion_engaged', nextStep: 'eval_requested',
+    line: 'Completed · Strong Fit · Champion Engaged', nextStepText: 'Evaluation requested',
     summary: 'One sync shown end to end was enough. They want to try it against their own ticketing tool.',
-    nextStep: 'Start an evaluation with their test system',
     followUps: [
       { text: 'Send the evaluation plan', done: true, dueInDays: 2 },
       { text: 'Agree success criteria with their IT lead', done: false, dueInDays: 5 },
     ],
   },
+  {
+    disposition: 'no_show', assessment: null, sentiment: null, nextStep: 'reschedule',
+    line: 'No-Show', nextStepText: 'Reschedule',
+    summary: 'Nobody from their side joined. Their coordinator answered an hour later asking for a new time.',
+    followUps: [
+      { text: 'Send three new times', done: true, dueInDays: 0 },
+    ],
+  },
 ]
+
+/** A base item's snapshot: the install's row when it still has one, else the base list's own values. */
+async function basePicks(): Promise<(kind: ReviewChoiceKind, key: string | null) => DemoReviewPick | null> {
+  const rows = await db.select().from(demoReviewChoices).where(isNotNull(demoReviewChoices.key))
+  const byKey = new Map(rows.map((r) => [`${r.kind}:${r.key}`, r]))
+  return (kind, key) => {
+    if (!key) return null
+    const row = byKey.get(`${kind}:${key}`)
+    if (row) return toPick(row)
+    const base = BASE_REVIEW_CHOICES.find((b) => b.kind === kind && b.key === key)
+    return base ? { choiceId: null, key, label: null, icon: base.icon, iconColor: base.iconColor, category: base.category } : null
+  }
+}
 
 const DAY = 86_400_000
 const dayOf = (d: Date): string => d.toISOString().slice(0, 10)
@@ -301,9 +330,9 @@ export function sampleWrapupText(args: {
     heading: `Demo wrap-up: ${args.title}`,
     lines: [
       { label: 'Products', value: args.products.join(', ') },
-      { label: 'Outcome', value: OUTCOME_LABEL[args.review.outcome] },
+      { label: 'Outcome', value: args.review.line },
       { label: 'Summary', value: args.review.summary },
-      { label: 'Next step', value: args.review.nextStep },
+      { label: 'Next step', value: args.review.nextStepText },
       { label: 'Competitors mentioned', value: state.competitorIds.length > 0 ? args.competitor ?? '' : '' },
     ],
     blocks: [[
@@ -316,14 +345,10 @@ export function sampleWrapupText(args: {
   })
 }
 
-const OUTCOME_LABEL: Record<DemoOutcomeKey, string> = {
-  landed_well: 'Landed well', mixed: 'Mixed', did_not_land: 'Did not land', no_show: 'No-show', rescheduled: 'Rescheduled',
-}
-
 /**
  * Marks the demo team's Demo type as a demo type and plans sample demos:
  * a couple from each of the first few people's past Demo activities (those
- * show Review demo; the newest still needs its review, the older has an outcome), and upcoming ones owned by the generating admin (one
+ * show Review demo; the newest still needs its review, the older has its review), and upcoming ones owned by the generating admin (one
  * inside the hour, two later, one with no time yet). Returns how many it made.
  */
 export async function seedDemoRecords(opts: {
@@ -341,6 +366,7 @@ export async function seedDemoRecords(opts: {
   const deals = opts.deals ?? []
   if (demoTypeId) await db.update(teamActivityTypes).set({ isDemoType: true }).where(eq(teamActivityTypes.id, demoTypeId))
 
+  const pickOf = await basePicks()
   const painByLabel = new Map((await db.select({ id: demoPains.id, label: demoPains.label }).from(demoPains)).map((p) => [p.label.toLowerCase(), p]))
   // The Demo type's Subtypes: a demo planned from an activity takes that activity's, the rest take turns.
   const subtypes = demoTypeId
@@ -469,12 +495,19 @@ export async function seedDemoRecords(opts: {
     const review = DEMO_REVIEW_FIXTURES[reviewTurn % DEMO_REVIEW_FIXTURES.length]!
     reviewTurn += 1
     const ended = start.getTime() + (minutes ?? 60) * 60_000
-    const followUps: DemoFollowUp[] = review.followUps.map((f, i) => ({
-      id: `demo-follow-up-${reviewTurn}-${i + 1}`, text: f.text, done: f.done, due: f.dueInDays === null ? null : dayOf(new Date(ended + f.dueInDays * DAY)),
-    }))
+    const followUps: DemoFollowUp[] = review.followUps.map((f, i) => {
+      const from = f.key ? pickOf('follow_up', f.key) : null
+      return {
+        id: `demo-follow-up-${reviewTurn}-${i + 1}`, text: f.text, done: f.done, due: f.dueInDays === null ? null : dayOf(new Date(ended + f.dueInDays * DAY)),
+        choiceId: from?.choiceId ?? null, icon: from?.icon ?? null, iconColor: from?.iconColor ?? null,
+      }
+    })
     return {
       columns: {
-        status: 'completed', outcome: review.outcome, outcomeSummary: review.summary, nextStep: review.nextStep, followUps,
+        status: 'completed', disposition: review.disposition, outcomeSummary: review.summary, followUps,
+        reviewAssessment: pickOf('assessment', review.assessment),
+        reviewSentiment: pickOf('sentiment', review.sentiment),
+        reviewNextStep: pickOf('next_step', review.nextStep),
         reviewedAt: new Date(Math.min(now.getTime(), ended + DAY)),
       },
       fixture: review,
@@ -494,7 +527,7 @@ export async function seedDemoRecords(opts: {
   // The admin first, so their own week shows a Review demo when they have a Demo activity.
   const owners = [...byPerson.keys()].sort((a, b) => Number(b === adminUserId) - Number(a === adminUserId)).slice(0, LINKED_PEOPLE)
   for (const userId of owners) {
-    // The newest is left waiting for its review; the older ones have an outcome.
+    // The newest is left waiting for its review; the older ones have theirs.
     for (const [i, a] of byPerson.get(userId)!.slice(0, LINKED_PER_PERSON).entries()) {
       await plan({
         reviewed: i > 0,

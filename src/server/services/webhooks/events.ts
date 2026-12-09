@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { cleanReviewPick } from '../../../shared/demoReview.js'
 import { and, asc, eq } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import {
@@ -286,7 +287,10 @@ export async function demoEventData(demoId: string): Promise<{ teamId: string; u
         products: demoProductRows,
         runStartedAt: d.runStartedAt?.toISOString() ?? null,
         runEndedAt: d.runEndedAt?.toISOString() ?? null,
-        outcome: d.outcome,
+        // The review's disposition and what its picks count as (v1.581.0), never their wording.
+        disposition: d.disposition,
+        assessment: cleanReviewPick(d.reviewAssessment)?.category ?? null,
+        sentiment: cleanReviewPick(d.reviewSentiment)?.category ?? null,
         reviewedAt: d.reviewedAt?.toISOString() ?? null,
         activityId: d.activityId,
         url: base ? `${base}/demos/${encodeURIComponent(d.id)}` : null,

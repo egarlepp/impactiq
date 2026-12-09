@@ -2,7 +2,6 @@ import { asc, eq } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { demoProducts, demos, products } from '../../../../drizzle/schema.js'
 import { DEMO_TRANSCRIPT_MAX_CHARS, DEMO_TRANSCRIPT_MIN_CHARS, cleanTranscriptText } from '../../../shared/demoAssessment.js'
-import { DEMO_OUTCOME_KEYS } from '../../../shared/demoReview.js'
 import {
   DEMO_WRAPUP_FILL_ITEMS_MAX, DEMO_WRAPUP_FILL_LINE_MAX, DEMO_WRAPUP_FILL_SUMMARY_MAX, parseWrapupFill,
   type DemoWrapupFillPart, type DemoWrapupFillResult, type DemoWrapupView,
@@ -43,7 +42,6 @@ export async function buildWrapupView(callerId: string, demo: WrapupDemo): Promi
 }
 
 const FIELD_RULES: Record<DemoWrapupFillPart, string> = {
-  outcome: `"outcome": one of ${DEMO_OUTCOME_KEYS.map((k) => `"${k}"`).join(', ')}, or null when the transcript does not show how the demo went.`,
   summary: `"summary": two to four plain sentences on what was shown and how the customer reacted, at most ${DEMO_WRAPUP_FILL_SUMMARY_MAX} characters.`,
   nextStep: `"nextStep": the one next step that was agreed, in one sentence of at most ${DEMO_WRAPUP_FILL_LINE_MAX} characters, or "" when none was agreed.`,
   followUps: `"followUps": up to ${DEMO_WRAPUP_FILL_ITEMS_MAX} follow-up actions someone promised, one short sentence each naming who owes it when the transcript says so; [] when there are none.`,
@@ -75,7 +73,6 @@ export function wrapupFillUserPrompt(input: { title: string; products: string[];
 function fillSchema(parts: readonly DemoWrapupFillPart[]): Record<string, unknown> {
   const list = { type: 'array', items: { type: 'string' } }
   const all: Record<DemoWrapupFillPart, unknown> = {
-    outcome: { type: ['string', 'null'], enum: [...DEMO_OUTCOME_KEYS, null] },
     summary: { type: 'string' },
     nextStep: { type: 'string' },
     followUps: list,

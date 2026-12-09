@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { demoAssessments, demos } from '../../../../drizzle/schema.js'
 import { scoreDemoRubric, type DemoAnalysis, type DemoCriterionResult, type DemoRubricResult } from '../../../shared/demoAssessment.js'
-import type { DemoOutcomeKey } from '../../../shared/demoReview.js'
+import { cleanReviewPick } from '../../../shared/demoReview.js'
 import { rubricsForDemo } from '../demos/assessment.js'
 
 // Sample demo coaching for Demo Data (v1.497.0): the reviewed sample demos
@@ -98,8 +98,9 @@ const COACHING: Record<number, string> = {
 const NOT_SEEN = 'The transcript shows nothing either way for this one.'
 const NOT_SEEN_COACHING = 'Make room for it next time, even for a minute, so it can be seen.'
 
-const fixtureFor = (outcome: string | null): DemoCoachingFixture =>
-  DEMO_COACHING_FIXTURES[outcome === 'mixed' || outcome === 'did_not_land' ? outcome : 'landed_well']
+/** Coaching that fits the review: a fit coached as having landed, a partial fit as mixed, anything else as not landing. */
+const fixtureFor = (category: string | null): DemoCoachingFixture =>
+  DEMO_COACHING_FIXTURES[category === 'fit' ? 'landed_well' : category === 'partial' ? 'mixed' : 'did_not_land']
 
 /**
  * Writes sample coaching on the demo team's reviewed demos. Call after the
@@ -109,10 +110,9 @@ export async function seedDemoCoaching(opts: { teamId: string; adminUserId: stri
   const rows = await db.select().from(demos).where(and(eq(demos.teamId, opts.teamId), eq(demos.status, 'completed')))
   let made = 0
   for (const demo of rows) {
-    const outcome = demo.outcome as DemoOutcomeKey | null
-    // A demo nobody showed up to has no transcript to coach from.
-    if (outcome === 'no_show' || outcome === 'rescheduled') continue
-    const fixture = fixtureFor(outcome)
+    // A demo nobody showed up to, or one that was cancelled, has no transcript to coach from.
+    if (demo.disposition !== 'completed') continue
+    const fixture = fixtureFor(cleanReviewPick(demo.reviewAssessment)?.category ?? null)
     const rubrics: DemoRubricResult[] = (await rubricsForDemo(demo)).map((rubric) => {
       const criteria: DemoCriterionResult[] = rubric.criteria.map((c, i) => {
         const level = fixture.levels[i % fixture.levels.length] ?? null

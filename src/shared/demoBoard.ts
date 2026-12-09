@@ -14,7 +14,7 @@ const startMs = (d: Pick<DemoSummary, 'scheduledStart'>): number | null => {
 const isClosed = (d: Pick<DemoSummary, 'status'>): boolean => d.status === 'completed' || d.status === 'abandoned'
 
 /**
- * A demo that has no outcome yet and is over: its run was ended, or it was
+ * A demo that has no review yet and is over: its run was ended, or it was
  * never run and its meeting has ended. A run still going is not waiting for a
  * review, even when it runs past the meeting's end.
  */
@@ -255,13 +255,13 @@ export interface DemoMetrics {
   /** Minutes until the next demo starts; 0 when one is running; null when none has a time. */
   minutesToNext: number | null
   needsReview: number
-  /** Demos given an outcome today. */
+  /** Demos reviewed today. */
   completedToday: number
   /** Hours of demos whose meeting falls in this week (Monday to Sunday). */
   hoursThisWeek: number
   /**
    * Influenced Pipeline: ACV of the open Opportunities behind the demos done this week: the meeting fell in this week
-   * and has ended, the demo was not abandoned, a no-show or rescheduled, and the Opportunity's stage counts as pipeline
+   * and has ended, the demo was not abandoned, a No-Show or Cancelled, and the Opportunity's stage counts as pipeline
    * (src/shared/stageOutcomes.ts). Each Opportunity counts once, at its highest ACV.
    */
   pipelineThisWeek: number
@@ -277,7 +277,7 @@ export interface DemoMetrics {
   quarterHours: number
 }
 
-type Measured = Timed & Pick<DemoSummary, 'reviewedAt' | 'effortHours'> & Partial<Pick<DemoSummary, 'pipeline' | 'outcome'>>
+type Measured = Timed & Pick<DemoSummary, 'reviewedAt' | 'effortHours'> & Partial<Pick<DemoSummary, 'pipeline' | 'disposition'>>
 
 /** yyyy-MM of the reader's local month, to compare with a CRM close date (a plain yyyy-MM-dd date). */
 const monthKey = (now: Date): string => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
@@ -312,7 +312,7 @@ export function demoMetrics(demos: readonly Measured[], now: Date = new Date(), 
     }
     if (d.status === 'abandoned' || ms === null) continue
     if (ms >= week.start && ms < week.end) m.hoursThisWeek += demoHours(d)
-    const held = !!d.pipeline && d.outcome !== 'no_show' && d.outcome !== 'rescheduled' && demoPhase(d.scheduledStart, d.meetingMinutes, now) === 'review'
+    const held = !!d.pipeline && d.disposition !== 'no_show' && d.disposition !== 'cancelled' && demoPhase(d.scheduledStart, d.meetingMinutes, now) === 'review'
     if (held && d.pipeline) {
       const p = d.pipeline
       if (p.stage === 'open' && ms >= week.start && ms < week.end) pipeline.set(p.key, Math.max(pipeline.get(p.key) ?? 0, p.acv))

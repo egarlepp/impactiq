@@ -927,30 +927,65 @@ describe('reviewing a demo and its history', () => {
     expect((await call(ids.otherLeader, 'GET', `/${demo.first}/history`)).status).toBe(404)
   })
 
-  it('lets only the owner record the outcome and follow-ups', async () => {
-    expect((await call(ids.peer, 'PATCH', `/${demo.first}/review`, { outcome: 'mixed' })).status).toBe(403)
-    expect((await call(ids.leader, 'PATCH', `/${demo.first}/review`, { outcome: 'mixed' })).status).toBe(403)
-    expect((await call(ids.otherLeader, 'PATCH', `/${demo.first}/review`, { outcome: 'mixed' })).status).toBe(404)
-    expect((await call(ids.rep, 'PATCH', `/${demo.first}/review`, { outcome: 'great' })).status).toBe(400)
+  it('lets only the owner record the review and follow-ups', async () => {
+    expect((await call(ids.peer, 'PATCH', `/${demo.first}/review`, { disposition: 'no_show' })).status).toBe(403)
+    expect((await call(ids.leader, 'PATCH', `/${demo.first}/review`, { disposition: 'no_show' })).status).toBe(403)
+    expect((await call(ids.otherLeader, 'PATCH', `/${demo.first}/review`, { disposition: 'no_show' })).status).toBe(404)
+    expect((await call(ids.rep, 'PATCH', `/${demo.first}/review`, { disposition: 'great' })).status).toBe(400)
+    const base = async (kind: string, key: string) => (await testDb.select().from(schema.demoReviewChoices)
+      .where(and(eq(schema.demoReviewChoices.kind, kind), eq(schema.demoReviewChoices.key, key))))[0]!
+    const strong = await base('assessment', 'strong_fit')
+    const champion = await base('sentiment', 'champion_engaged')
+    const recording = await base('follow_up', 'send_recording')
+    // The Review tab is offered the approved items, and only the owner asks for them.
+    const choices = await call<{ id: string; kind: string }[]>(ids.rep, 'GET', `/${demo.first}/review/choices`)
+    expect(choices.json.data.map((c) => c.id)).toEqual(expect.arrayContaining([strong.id, champion.id, recording.id]))
+    expect((await call(ids.peer, 'GET', `/${demo.first}/review/choices`)).status).toBe(403)
+    // Completed needs its Assessment and Sentiment; a pick of the wrong kind is refused.
+    const missing = await call(ids.rep, 'PATCH', `/${demo.first}/review`, { disposition: 'completed', assessment: { choiceId: strong.id } })
+    expect([missing.status, missing.json.error]).toEqual([400, 'errors.demos.review_needs_assessment'])
+    expect((await call(ids.rep, 'PATCH', `/${demo.first}/review`, { disposition: 'completed', assessment: { choiceId: champion.id }, sentiment: { choiceId: champion.id } })).status).toBe(400)
     const res = await call<DemoSummary>(ids.rep, 'PATCH', `/${demo.first}/review`, {
-      outcome: 'landed_well', outcomeSummary: ' They asked for pricing. ', nextStep: 'Proposal',
-      followUps: [{ id: 'a', text: ' Send the recording ', done: false, due: '2027-03-05' }, { id: 'b', text: '   ', done: false, due: null }, { id: 'c', text: 'Book review', done: true, due: 'soon' }],
+      disposition: 'completed', assessment: { choiceId: strong.id }, sentiment: { choiceId: champion.id }, nextStep: { writeIn: ' Proposal walkthrough ' },
+      outcomeSummary: ' They asked for pricing. ',
+      followUps: [
+        { id: 'a', text: ' Send the recording ', done: false, due: '2027-03-05', choiceId: recording.id },
+        { id: 'b', text: '   ', done: false, due: null }, { id: 'c', text: 'Book review', done: true, due: 'soon' },
+      ],
     })
     expect(res.status).toBe(200)
     expect(res.json.data).toMatchObject({
-      status: 'completed', outcome: 'landed_well', outcomeSummary: 'They asked for pricing.', nextStep: 'Proposal',
-      followUps: [{ id: 'a', text: 'Send the recording', done: false, due: '2027-03-05' }, { id: 'c', text: 'Book review', done: true, due: null }],
+      status: 'completed', disposition: 'completed', outcomeSummary: 'They asked for pricing.',
+      assessment: { choiceId: strong.id, key: 'strong_fit', label: null, category: 'fit', icon: 'CircleCheckBig' },
+      sentiment: { choiceId: champion.id, key: 'champion_engaged', category: 'positive' },
+      nextStep: { key: null, label: 'Proposal walkthrough', category: null },
+      followUps: [
+        { id: 'a', text: 'Send the recording', done: false, due: '2027-03-05', choiceId: recording.id, icon: 'Send' },
+        { id: 'c', text: 'Book review', done: true, due: null, choiceId: null, icon: null },
+      ],
     })
+    // The next step written in is now a User Created Next Steps item of the owner's, for every product.
+    const written = (await testDb.select().from(schema.demoReviewChoices).where(eq(schema.demoReviewChoices.label, 'Proposal walkthrough')))[0]!
+    expect(written).toMatchObject({ kind: 'next_step', allProducts: true, createdBy: ids.rep, approvedAt: null })
+    expect(res.json.data.nextStep!.choiceId).toBe(written.id)
     const reviewedAt = res.json.data.reviewedAt
     expect(reviewedAt).not.toBeNull()
     // Ticking a follow-up sends only the follow-ups and keeps the rest.
-    const ticked = await call<DemoSummary>(ids.rep, 'PATCH', `/${demo.first}/review`, { followUps: [{ id: 'a', text: 'Send the recording', done: true, due: '2027-03-05' }] })
-    expect(ticked.json.data).toMatchObject({ status: 'completed', outcome: 'landed_well', nextStep: 'Proposal', reviewedAt })
+    const ticked = await call<DemoSummary>(ids.rep, 'PATCH', `/${demo.first}/review`, { followUps: [{ id: 'a', text: 'Send the recording', done: true, due: '2027-03-05', choiceId: recording.id }] })
+    expect(ticked.json.data).toMatchObject({ status: 'completed', disposition: 'completed', assessment: { choiceId: strong.id }, nextStep: { label: 'Proposal walkthrough' }, reviewedAt })
     expect(ticked.json.data.followUps).toHaveLength(1)
-    // A reviewed demo's plan is closed; clearing the outcome reopens it.
+    // A deleted item still reads on the demo.
+    await testDb.delete(schema.demoReviewChoices).where(eq(schema.demoReviewChoices.id, written.id))
+    const kept = await call<DemoSummary>(ids.rep, 'PATCH', `/${demo.first}/review`, { outcomeSummary: 'Still there' })
+    expect(kept.json.data.nextStep).toMatchObject({ choiceId: written.id, label: 'Proposal walkthrough' })
+    // No-Show keeps no Assessment or Sentiment, and refuses one.
+    expect((await call(ids.rep, 'PATCH', `/${demo.first}/review`, { disposition: 'no_show', assessment: { choiceId: strong.id } })).status).toBe(400)
+    const noShow = await call<DemoSummary>(ids.rep, 'PATCH', `/${demo.first}/review`, { disposition: 'no_show' })
+    expect(noShow.json.data).toMatchObject({ disposition: 'no_show', assessment: null, sentiment: null, nextStep: { label: 'Proposal walkthrough' } })
+    // A reviewed demo's plan is closed; clearing the disposition reopens it and drops every pick.
     expect((await call(ids.rep, 'PATCH', `/${demo.first}`, { title: 'Changed' })).status).toBe(409)
-    const cleared = await call<DemoSummary>(ids.rep, 'PATCH', `/${demo.first}/review`, { outcome: null })
-    expect(cleared.json.data).toMatchObject({ status: 'planned', outcome: null, reviewedAt: null })
+    const cleared = await call<DemoSummary>(ids.rep, 'PATCH', `/${demo.first}/review`, { disposition: null })
+    expect(cleared.json.data).toMatchObject({ status: 'planned', disposition: null, nextStep: null, reviewedAt: null })
   })
 })
 

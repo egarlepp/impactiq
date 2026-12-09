@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, or } from 'drizzle-orm'
+import { cleanReviewPick } from '../../../shared/demoReview.js'
 import { cleanCustomOutcomes, personasForLabels } from '../../../shared/demoContent.js'
 import { db } from '../../db/index.js'
 import { activities, activityNotes, demoDiscoveryQuestions, demoNotes, demoProducts, demoRoles, demoSteps, demos, products, teamActivityTypes } from '../../../../drizzle/schema.js'
@@ -257,13 +258,17 @@ export async function briefMaterial(callerId: string, demo: BriefDemo, productId
 
   // What came of the presenter's own earlier demos here.
   const earlier = await db.select({
-    start: demos.scheduledStart, outcome: demos.outcome, summary: demos.outcomeSummary, nextStep: demos.nextStep,
+    start: demos.scheduledStart, disposition: demos.disposition, assessment: demos.reviewAssessment, sentiment: demos.reviewSentiment,
+    summary: demos.outcomeSummary, nextStep: demos.reviewNextStep,
   }).from(demos)
-    .where(and(eq(demos.userId, callerId), ne(demos.id, demo.id), inArray(demos.activityId, found.map((f) => f.id)), isNotNull(demos.outcome)))
+    .where(and(eq(demos.userId, callerId), ne(demos.id, demo.id), inArray(demos.activityId, found.map((f) => f.id)), isNotNull(demos.disposition)))
     .orderBy(desc(demos.scheduledStart))
     .limit(EARLIER_DEMOS_MAX)
   material.earlierDemos = earlier.map((d) => ({
-    date: d.start ? day(d.start) : null, outcome: (d.outcome ?? '').replace(/_/g, ' '), summary: d.summary, nextStep: d.nextStep,
+    date: d.start ? day(d.start) : null,
+    outcome: [d.disposition, plainPick(d.assessment), plainPick(d.sentiment)].filter(Boolean).join(', ').replace(/_/g, ' '),
+    summary: d.summary,
+    nextStep: plainPick(d.nextStep),
   }))
   return material
 }
@@ -296,4 +301,10 @@ export async function writeBrief(callerId: string, demo: BriefDemo, language: De
   // updatedAt is left alone: writing a brief does not change the demo's plan.
   await db.update(demos).set({ prepBrief: { ...content }, prepBriefAt: now }).where(eq(demos.id, demo.id))
   return { ok: true, data: { ...content, writtenAt: now.toISOString() } }
+}
+
+/** A review pick as plain text for the brief's material: its label, else its base key in words. */
+function plainPick(v: unknown): string {
+  const pick = cleanReviewPick(v)
+  return pick ? pick.label ?? (pick.key ?? '').replace(/_/g, ' ') : ''
 }

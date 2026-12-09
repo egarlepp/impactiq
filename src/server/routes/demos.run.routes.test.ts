@@ -196,11 +196,11 @@ describe('running a demo', () => {
     expect((await run(ids.rep, 'POST', '/start')).json.error).toBe('errors.demos.run_closed')
   })
 
-  it('taking an outcome back leaves a demo that was run in progress, and a reviewed demo is not reset', async () => {
-    const reviewed = await call<DemoSummary>(ids.rep, 'PATCH', `/${ids.demo}/review`, { outcome: 'landed_well' })
+  it('taking the review back leaves a demo that was run in progress, and a reviewed demo is not reset', async () => {
+    const reviewed = await call<DemoSummary>(ids.rep, 'PATCH', `/${ids.demo}/review`, { disposition: 'no_show' })
     expect(reviewed.json.data.status).toBe('completed')
     expect((await run(ids.rep, 'POST', '/reset')).json.error).toBe('errors.demos.run_closed')
-    const back = await call<DemoSummary>(ids.rep, 'PATCH', `/${ids.demo}/review`, { outcome: null })
+    const back = await call<DemoSummary>(ids.rep, 'PATCH', `/${ids.demo}/review`, { disposition: null })
     expect(back.json.data.status).toBe('in_progress')
     expect(back.json.data.runEndedAt).not.toBeNull()
   })

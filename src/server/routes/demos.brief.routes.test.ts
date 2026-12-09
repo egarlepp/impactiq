@@ -102,7 +102,9 @@ async function seed(opts: { aiOn?: boolean; products?: boolean; isDemo?: boolean
   // An earlier demo of the owner's on the same Opportunity, already reviewed.
   await testDb.insert(schema.demos).values({
     userId: owner.id, teamId: team!.id, activityId: earlier.id, title: 'Earlier', status: 'completed',
-    outcome: 'landed_well', outcomeSummary: 'Audit reports resonated.', nextStep: 'A deeper session on intake.',
+    disposition: 'completed', outcomeSummary: 'Audit reports resonated.',
+    reviewAssessment: { choiceId: null, key: 'strong_fit', label: null, icon: null, iconColor: null, category: 'fit' },
+    reviewNextStep: { choiceId: null, key: null, label: 'A deeper session on intake', icon: null, iconColor: null, category: null },
   })
   // The owner's notes: a shared one and a private one are theirs to use; a note by someone else is not.
   const note = async (createdBy: string, body: string, isPrivate = false) => {
@@ -146,7 +148,7 @@ describe('the prep brief', () => {
     for (const part of [
       'Demo: Hooli, operations', 'Meeting length: 45 minutes', 'Account: Hooli', 'Opportunity: Hooli Expansion', 'Sales stage: Technical Validation',
       'No clear owner for requests', 'Operations Manager: Morgan Hale', 'evaluation', 'One place for requests', 'Request intake walk-through (8 min)',
-      'Keep it on intake.', 'Hooli discovery call', 'outcome landed well', 'Audit reports resonated.', 'A deeper session on intake.',
+      'Keep it on intake.', 'Hooli discovery call', 'completed, strong fit', 'Audit reports resonated.', 'A deeper session on intake',
       'They want fewer handoffs.', 'Budget is tight this year.', 'How do requests reach you today?',
       'Goals: Know who owns each request', 'Context: Runs the intake team', 'Frustrations: Chasing status updates',
     ]) expect(prompt.user).toContain(part)

@@ -82,13 +82,13 @@ describe('filling the wrap-up from a transcript', () => {
   it('makes one AI call for all ticked fields and returns only those', async () => {
     const { owner, demo } = await seed()
     callProvider.mockResolvedValueOnce(ok({
-      outcome: 'landed_well', summary: '  Showed one restore end to end.  ', nextStep: 'Send pricing by Friday.',
+      summary: '  Showed one restore end to end.  ', nextStep: 'Send pricing by Friday.',
       followUps: ['Send pricing', ''], competitors: ['Globex Backup'], extra: 'ignored',
     }))
-    const res = await call<DemoWrapupFillResult>(owner.id, 'POST', `/${demo.id}/wrapup/fill`, { source: 'upload', transcript: TRANSCRIPT, parts: ['competitors', 'summary', 'outcome'] })
+    const res = await call<DemoWrapupFillResult>(owner.id, 'POST', `/${demo.id}/wrapup/fill`, { source: 'upload', transcript: TRANSCRIPT, parts: ['competitors', 'summary'] })
     expect(res.status).toBe(200)
     expect(callProvider).toHaveBeenCalledTimes(1)
-    expect(res.json.data).toEqual({ fields: { outcome: 'landed_well', summary: 'Showed one restore end to end.', competitors: ['Globex Backup'] }, truncated: false })
+    expect(res.json.data).toEqual({ fields: { summary: 'Showed one restore end to end.', competitors: ['Globex Backup'] }, truncated: false })
     const prompt = callProvider.mock.calls[0]![1]
     expect(prompt.feature).toBe('demo_wrapup')
     expect(prompt.user).toContain('Demo: Hooli, operations')

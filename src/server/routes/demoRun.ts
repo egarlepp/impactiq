@@ -244,11 +244,11 @@ demoRunRouter.post('/end', async (req, res) => {
 
 // POST /api/demos/:id/run/reset — throws the run away and puts the demo back
 // to planned, for a rehearsal or a run started by mistake. Not once the demo
-// has its outcome: the review would then describe a run that is gone.
+// has its review: the review would then describe a run that is gone.
 demoRunRouter.post('/reset', async (req, res) => {
   const row = await loadDemo(req, res, true)
   if (!row) return
-  if (row.outcome || row.status === 'completed' || row.status === 'abandoned') { res.status(409).json(closed); return }
+  if (row.disposition || row.status === 'completed' || row.status === 'abandoned') { res.status(409).json(closed); return }
   const [updated] = await db.update(demos).set({
     status: 'planned', runStartedAt: null, runEndedAt: null, runPausedAt: null, runPausedSeconds: 0, runPauseCount: 0, runAutoEnded: false, runAutoEndReason: null, runPresentedSeconds: null, runState: {}, updatedAt: new Date(),
   }).where(eq(demos.id, row.id)).returning()
