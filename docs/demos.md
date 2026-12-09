@@ -1065,8 +1065,8 @@ decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API t
 Eric's option D2 (design canvas in the project's Demos thread). The form (`components/demos/DemoPlanForm.tsx`) is built
 from `components/demos/plan/`:
 
-- **Layout.** A deal bar (`PlanDealBar`) on top, the numbered steps (`PlanStepper`) in three phases (Set up: Meeting,
-  Products; Audience: Who is on the call, Presenters (v1.534, moved here in v1.537.2); Shape the demo: Quick discovery (moved here in v1.537.2), Pain and outcome, Notes), then three columns:
+- **Layout.** A deal bar (`PlanDealBar`) on top, the numbered steps (`PlanStepper`) in four phases (Set up: Meeting,
+  Products; Audience: Who is on the call, Presenters (v1.534, moved here in v1.537.2); Shape the demo: Quick discovery (moved here in v1.537.2), Pain and outcome; Deliver The Demo (v1.570.0): Script, Notes (moved here in v1.573.0)), then three columns:
   the activity the demo is planned from (`PlanActivityPanel`) with the template bar, the phases with their step cards,
   and Demo focus plus Ready to save (`PlanFocus`, `PlanReady`). The run timeline (`PlanTimeline`) is at the bottom.
 - **Collapse and expand** follow `admin/FormSection.tsx` (chevron, summary while closed, status pill, dashed line);

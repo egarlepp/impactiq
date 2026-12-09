@@ -13,9 +13,10 @@ export type PlanPhaseKey = 'setup' | 'audience' | 'shape' | 'deliver'
 export const PLAN_PHASES: readonly { key: PlanPhaseKey; steps: readonly DemoPlanSectionKey[] }[] = [
   { key: 'setup', steps: ['meeting', 'products'] },
   { key: 'audience', steps: ['people', 'presenters'] },
-  { key: 'shape', steps: ['discovery', 'pain', 'notes'] },
+  { key: 'shape', steps: ['discovery', 'pain'] },
   // v1.570.0: Deliver The Demo, where the script is built from the products' use cases.
-  { key: 'deliver', steps: ['script'] },
+  // v1.573.0: Notes moved here, after the script.
+  { key: 'deliver', steps: ['script', 'notes'] },
 ]
 
 /** Each phase's icon, beside its name in the stepper and on its heading. */
@@ -35,7 +36,7 @@ export function PlanStepper({ states, focus, onPick }: {
 }) {
   const { t } = useTranslation()
   return (
-    <nav aria-label={t('demos.plan_page.steps_title')} className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-[2fr_2fr_3fr_1fr]">
+    <nav aria-label={t('demos.plan_page.steps_title')} className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-4">
       {PLAN_PHASES.map((phase, p) => {
         const PhaseIcon = PHASE_ICON[phase.key]
         const done = phase.steps.filter((s) => states[s] === 'done').length
