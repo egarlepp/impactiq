@@ -38,6 +38,8 @@ export interface ActivityType {
   sortOrder: number
   color?: string | null
   icon?: string | null
+  // v1.493.0: activities of this type are demos (the checkbox on Activity Types).
+  isDemoType?: boolean
   // v1.255.0: Guide fields, read-only reference content — see Guide.tsx.
   useThisWhen?: string | null
   usuallyAttachTo?: string | null

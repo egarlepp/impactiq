@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Flame, ListOrdered, MessageCircleQuestion, MousePointerClick, NotebookPen, Package, Presentation, Save, Target, Users, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, FilePlus2, Flame, ListOrdered, MessageCircleQuestion, MousePointerClick, NotebookPen, Package, Pencil, Presentation, Save, Target, Trash2, Users, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Button, buttonVariants } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
@@ -14,18 +14,27 @@ import {
   type DemoActivityLink, type DemoNoteRef, type DemoPlanningOptions, type DemoSummary, type ExpectedOutcomeKey,
 } from '../../../shared/demoRecord.js'
 import {
-  demoCompanyName, discoveryStepFlags, planDiscoveryQuestions, readPlanReturnTo, isDemoCrmType, isInternalEmail, peopleWithoutRole, planPeopleBody, planPeopleRows,
+  DEMO_CRM_TEXT_MAX as DEAL_NAME_MAX, demoCompanyName, discoveryStepFlags, planDiscoveryQuestions, readPlanReturnTo, isDemoCrmType, isInternalEmail, peopleWithoutRole, planPeopleBody, planPeopleRows,
   initialPresenters, ownerOnCall, planPresentersBody, presenterKey, presenterOptions,
   type DemoActivityDetails, type DemoCrmLink, type DemoCrmSnapshot, type DemoPlanSectionKey, type PlanPersonRow,
 } from '../../../shared/demoPlanPage.js'
 import { DemoTemplateBar } from './DemoTemplateBar.js'
 import { demoTemplateChoices, type DemoTemplate } from '../../../shared/demoTemplate.js'
-import { meetingMinutesBetween, type DemoCalendarResult, type DemoMeetingChoice, type DemoMeetingMeta, type DemoMeetingPrefill } from '../../../shared/demoMeeting.js'
+import { demoMeetingWindow, meetingMinutesBetween, type DemoCalendarResult, type DemoMeetingChoice, type DemoMeetingMeta, type DemoMeetingPrefill } from '../../../shared/demoMeeting.js'
+import type { Suggestion } from '../../hooks/useSuggestions.js'
+import type { ActivityType } from '../../store/team.js'
+import { useCrmProvider } from '../../store/crmProvider.js'
+import { useSalesforce } from '../../hooks/useSalesforce.js'
+import { useCrmMe } from '../../hooks/useCrmMe.js'
+import { ActivityForm, type CalendarEventPrefill, type DeferredActivity } from '../activities/ActivityForm.js'
+import { meetingPrefillFromSuggestion } from './plan/meetingSuggestion.js'
+import type { PlanMeetingType } from './plan/PlanMeetingPicker.js'
 import type { SfSelection } from '../salesforce/SfSearch.js'
 import { CARD, ERROR_BOX, OK_PILL, fromLocalInput, toLocalInput } from './demoUi.js'
+import { DynamicIcon } from '../ui/icon-picker.js'
 import { PlanCard, PlanPhase, PlanToolbar, THEME_TEXT, usePlanOpen, type PlanStepState } from './plan/planUi.js'
 import { PHASE_ICON, PLAN_PHASES, PLAN_STEP_ORDER, PlanStepper, phaseOf } from './plan/PlanStepper.js'
-import { PlanDealBar, type PlanDealInfo } from './plan/PlanDealBar.js'
+import { PlanDealBar, type PlanDealInfo, type PlanDealMode } from './plan/PlanDealBar.js'
 import { PlanActivityPanel } from './plan/PlanActivityPanel.js'
 import { DeletedActivityCard } from './DeletedActivityCard.js'
 import { PlanActivityEdit } from './plan/PlanActivityEdit.js'
@@ -42,7 +51,8 @@ import { PlanGoal, PlanNotes, PlanProducts } from './plan/PlanFields.js'
 import { PlanMeetingFields } from './plan/PlanMeetingFields.js'
 
 // Plan a Demo, and the same form to change a planned demo (v1.531.0, option
-// D2). A deal bar on top, then the steps grouped in three phases; under them
+// D2). A deal bar on top (v1.576.0: its company and deal are required, picked
+// from the CRM or typed), then the steps grouped in phases; under them
 // three columns: the activity the demo is planned from, the phases with their
 // step cards (all collapsed until opened), and what the discovery answers mean
 // plus whether the plan can be saved. The run timeline at the bottom uses the
@@ -61,6 +71,12 @@ function selectionFromLink(link: DemoCrmLink | null): SfSelection | null {
   if (!link) return null
   return { id: link.id, name: link.name, type: link.type, extra: { amount: link.amount, closeDate: link.closeDate, stageName: link.salesStage, forecastCategoryName: link.forecastCategory, ownerName: link.ownerName, accountId: link.accountId, accountName: link.accountName } }
 }
+
+function selectionFromMeeting(crm: DemoMeetingContextCrm | null): SfSelection | null {
+  if (!crm) return null
+  return { id: crm.id, name: crm.name, type: crm.type, extra: { accountId: crm.accountId, accountName: crm.accountName ?? (crm.type === 'Account' ? crm.name : null) } }
+}
+type DemoMeetingContextCrm = NonNullable<NonNullable<DemoMeetingPrefill['context']>['crm']>
 
 function linkFromSelection(s: SfSelection | null): DemoCrmLink | null {
   if (!s || !isDemoCrmType(s.type)) return null
@@ -113,7 +129,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   fromMeeting: DemoMeetingPrefill | undefined
   templateId: string | null
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
   // The activity the demo is planned from. The edit icon on its card changes the activity in a drawer on this page,
@@ -122,20 +138,37 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   const details = activity?.details ?? null
   const initialDetails = activityProp?.details ?? null
   const [editingActivity, setEditingActivity] = useState(false)
+  // The activity the plan was opened from (or a deleted one's replacement): its meeting can't be changed here.
+  // v1.576.0: without one, picking a meeting already logged as a demo activity links that activity instead.
+  const [lockedActivity, setLockedActivity] = useState(!!activityProp || !!demo?.activityId)
   // v1.542.0: the activity this demo was planned from was deleted; the owner can link another here.
   const [deletedActivity, setDeletedActivity] = useState(demo?.deletedActivity ?? null)
   const fromActivity = !!activity || !!demo?.activityId
-  // Opened from a meeting suggested on the Activities page: what its card showed.
-  const meetingContext = isNew && !activity ? fromMeeting?.context ?? null : null
+  // The meeting the plan is on when nobody has logged it: what its card on the Activities page shows. Set when the
+  // plan was opened from a suggested meeting, and (v1.576.0) when a meeting is picked in the Meeting step.
+  const [meetingPrefill, setMeetingPrefill] = useState<DemoMeetingPrefill | null>(isNew && !activityProp ? fromMeeting ?? null : null)
+  const meetingContext = !activity ? meetingPrefill?.context ?? null : null
   const [options, setOptions] = useState<DemoPlanningOptions | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const meetingCrm = meetingContext?.crm ?? null
-  const [title, setTitle] = useState(demo?.title ?? (activity
-    ? (details?.companyName ?? activity.title).slice(0, DEMO_TITLE_MAX)
-    : ((meetingCrm ? meetingCrm.accountName ?? (meetingCrm.type === 'Account' ? meetingCrm.name : null) : null) ?? fromMeeting?.title ?? '').slice(0, DEMO_TITLE_MAX)))
+  // v1.576.0: the company typed in the deal bar (the demo's title), and the typed deal or "No deal yet".
+  const [title, setTitle] = useState(demo?.title ?? '')
+  const [dealName, setDealName] = useState(demo?.dealName ?? '')
+  const [noDeal, setNoDeal] = useState(demo?.noDeal ?? false)
+  const crmProvider = useCrmProvider()
+  // The install's CRM connection is saved (Salesforce app or HubSpot key). Unknown while loading counts as saved.
+  const sfStatus = useSalesforce().status
+  const hsStatus = useCrmMe().status
+  const crmConfigured = crmProvider === 'salesforce' ? (sfStatus?.configured ?? true)
+    : crmProvider === 'hubspot' ? (hsStatus?.configured ?? true) : false
+  const [dealMode, setDealMode] = useState<PlanDealMode>(demo && !demo.crmLink && demo.title.trim() ? 'typed' : 'crm')
   // A meeting's suggested record starts picked, as a snapshot like any record picked here.
-  const [crmPick, setCrmPick] = useState<SfSelection | null>(selectionFromLink(demo?.crmLink ?? null)
-    ?? (meetingCrm ? { id: meetingCrm.id, name: meetingCrm.name, type: meetingCrm.type, extra: { accountId: meetingCrm.accountId, accountName: meetingCrm.accountName ?? (meetingCrm.type === 'Account' ? meetingCrm.name : null) } } : null))
+  const [crmPick, setCrmPick] = useState<SfSelection | null>(selectionFromLink(demo?.crmLink ?? null) ?? selectionFromMeeting(meetingCrm))
+  // The record was picked by the person (not filled in from a meeting): picking another meeting leaves it alone.
+  const crmByUser = useRef(!!demo?.crmLink)
+  // A CRM pick that would replace typed names waits here for a yes, asked once.
+  const [pendingCrm, setPendingCrm] = useState<SfSelection | null>(null)
+  const overwriteAsked = useRef(false)
   const [when, setWhen] = useState(toLocalInput(demo?.scheduledStart ?? (isNew ? activity?.scheduledStart : null) ?? fromMeeting?.start ?? null))
   const [minutes, setMinutes] = useState<number | null>(demo ? demo.meetingMinutes : activity?.meetingMinutes ?? (fromMeeting ? meetingMinutesBetween(fromMeeting.start, fromMeeting.end) : 60))
   const [productIds, setProductIds] = useState<string[]>(demo?.products.map((p) => p.id) ?? [])
@@ -165,12 +198,25 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   const [meetingId, setMeetingId] = useState<string | null>(demo?.meeting?.id ?? fromMeeting?.id ?? null)
   const [block, setBlock] = useState(!!demo?.meeting?.block)
   const [savedWith, setSavedWith] = useState<{ id: string; calendar: DemoCalendarResult } | null>(null)
+  // v1.576.0: each meeting's suggested type (the Activities page's), for the meetings nobody has logged.
+  const [suggestions, setSuggestions] = useState<Map<string, Suggestion> | null>(null)
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false)
+  // v1.576.0: a new demo activity filled in from the plan, saved only together with the demo.
+  const [teamTypes, setTeamTypes] = useState<ActivityType[] | null>(null)
+  const [newActivity, setNewActivity] = useState<{ prefill: CalendarEventPrefill; hidden: boolean } | null>(null)
+  const [draft, setDraft] = useState<DeferredActivity | null>(null)
+  const draftRef = useRef<DeferredActivity | null>(null)
+  // The people rows filled in from a meeting or an activity, so picking another one can replace them.
+  const autoPeople = useRef<PlanPersonRow[] | null>(null)
+  const peopleFor = useRef<string | null>(null)
   const open = usePlanOpen()
+  const openedOnce = useRef(false)
+  const statesRef = useRef<Record<DemoPlanSectionKey, PlanStepState> | null>(null)
   // The card opened last: ringed in the stepper and lighting up the timeline.
   const [focus, setFocus] = useState<DemoPlanSectionKey | null>(null)
 
   useEffect(() => {
-    if (fromActivity) return
+    if (lockedActivity) return
     let cancelled = false
     void api.get<DemoMeetingChoice[]>('/api/demos/meetings').then((res) => {
       if (cancelled || !res.data) return
@@ -179,7 +225,30 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
       setCalendar({ connected: !!meta?.connected, canWrite: !!meta?.canWrite })
     })
     return () => { cancelled = true }
-  }, [fromActivity])
+  }, [lockedActivity])
+
+  // v1.576.0: the type the Activities page suggests for each meeting nobody has logged (keyword rules, then the AI
+  // classifier, answers cached per meeting), so the meeting list can show it and offer only demo types.
+  useEffect(() => {
+    if (lockedActivity || !calendar.connected) return
+    let cancelled = false
+    const { from, to } = demoMeetingWindow()
+    const params = new URLSearchParams({ teamId, start: from.toISOString(), end: to.toISOString() })
+    setSuggestionsLoading(true)
+    void api.get<Suggestion[]>(`/api/outlook/suggestions?${params.toString()}`).then((res) => {
+      if (cancelled) return
+      setSuggestionsLoading(false)
+      setSuggestions(new Map((res.data ?? []).map((x) => [x.outlookEventId, x])))
+    })
+    return () => { cancelled = true }
+  }, [lockedActivity, calendar.connected, teamId])
+
+  // A saved demo on a meeting nobody has logged shows that meeting's card once its suggestion is known.
+  useEffect(() => {
+    if (!suggestions || meetingPrefill || activity || !meetingId) return
+    const found = suggestions.get(meetingId)
+    if (found) setMeetingPrefill(meetingPrefillFromSuggestion(found))
+  }, [suggestions, meetingPrefill, activity, meetingId])
 
   useEffect(() => {
     let cancelled = false
@@ -198,7 +267,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
 
   // The meeting's suggested record: Stage, Forecast, Amount and Close as ImpactIQ last stored them.
   useEffect(() => {
-    if (!meetingCrm) return
+    if (!meetingCrm || crmByUser.current) return
     let cancelled = false
     void api.get<DemoCrmSnapshot | null>(`/api/demos/crm-snapshot?type=${encodeURIComponent(meetingCrm.type)}&id=${encodeURIComponent(meetingCrm.id)}`).then((res) => {
       const snap = res.data
@@ -212,25 +281,42 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
 
   // The meeting's invitees, sorted into ours and theirs once the internal domains are known.
   const meetingDetails: DemoActivityDetails | null = useMemo(() => {
-    if (!meetingContext || !fromMeeting) return null
+    if (!meetingContext || !meetingPrefill) return null
     const domains = options?.internalDomains ?? []
-    const minutesOf = meetingMinutesBetween(fromMeeting.start, fromMeeting.end)
-    const link = linkFromSelection(crmPick)
+    const minutesOf = meetingMinutesBetween(meetingPrefill.start, meetingPrefill.end)
+    const link = linkFromSelection(crmPick) ?? linkFromSelection(selectionFromMeeting(meetingContext.crm))
     return {
       typeName: meetingContext.typeName, typeColor: meetingContext.typeColor, status: 'draft', subtypeName: null,
-      start: fromMeeting.start, end: fromMeeting.end, effortHours: Math.round((minutesOf / 60) * 100) / 100,
-      meetingSubject: fromMeeting.title, isPrivateMeeting: fromMeeting.title === null, meetingOwner: meetingContext.meetingOwner,
+      start: meetingPrefill.start, end: meetingPrefill.end, effortHours: Math.round((minutesOf / 60) * 100) / 100,
+      meetingSubject: meetingPrefill.title, isPrivateMeeting: meetingPrefill.title === null, meetingOwner: meetingContext.meetingOwner,
       crm: link, companyName: demoCompanyName(link), products: [],
       invitees: meetingContext.attendees.map((a) => ({ name: a.name, email: a.email, internal: isInternalEmail(a.email, domains), addedInImpactIQ: false })),
       notes: '',
     }
-  }, [meetingContext, fromMeeting, options?.internalDomains, crmPick])
-  const meetingPeopleSet = useRef(false)
+  }, [meetingContext, meetingPrefill, options?.internalDomains, crmPick])
+  // The meeting's invitees fill Who is on the call while it is empty or still holds the last meeting's people.
   useEffect(() => {
-    if (!meetingDetails || !options || meetingPeopleSet.current) return
-    meetingPeopleSet.current = true
-    setPeople((rows) => (rows.length > 0 ? rows : planPeopleRows({ customer: [], internal: [] }, meetingDetails.invitees, meetingDetails.companyName)))
-  }, [meetingDetails, options])
+    if (!meetingDetails || !options || !meetingPrefill || peopleFor.current === meetingPrefill.id) return
+    peopleFor.current = meetingPrefill.id
+    setPeople((rows) => {
+      if (rows.length > 0 && rows !== autoPeople.current) return rows
+      const next = planPeopleRows({ customer: [], internal: [] }, meetingDetails.invitees, meetingDetails.companyName)
+      autoPeople.current = next
+      return next
+    })
+  }, [meetingDetails, options, meetingPrefill])
+
+  // v1.576.0: a new plan opens step 1 only; a saved demo opens its first unfinished step. Nothing else is remembered.
+  useEffect(() => {
+    if (!options || openedOnce.current || !statesRef.current) return
+    openedOnce.current = true
+    const states = statesRef.current
+    const first = isNew ? 'meeting' : PLAN_STEP_ORDER.find((st) => states[st] !== 'done') ?? 'meeting'
+    open.only([`phase:${phaseOf(first)}`, `step:${first}`])
+    if (!isNew) setFocus(first)
+    // open is a new object each render; this runs once, when the form first has its options.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [options, isNew])
 
   const [startTemplate, setStartTemplate] = useState<DemoTemplate | null>(null)
   useEffect(() => {
@@ -285,6 +371,29 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   const subtype = subtypeId ? subtypes.find((s) => s.id === subtypeId) ?? null : null
   const subtypeKept = !!demo?.subtypeName && subtypeId === demo.subtypeId && !subtype
   const subtypeLocked = demo ? demo.subtypeFromActivity : !!activity?.subtypeId && !!subtype
+
+  // v1.576.0: each meeting's type for the meeting list: the logged activity's, else the one the Activities page suggests.
+  const meetingTypes = useMemo(() => {
+    const map = new Map<string, PlanMeetingType>()
+    for (const m of meetings ?? []) {
+      if (m.activity) {
+        map.set(m.id, {
+          name: m.activity.typeName, color: m.activity.typeColor, icon: m.activity.typeIcon, isDemo: m.activity.isDemoType, logged: true,
+          hasDemo: !!m.activity.demoId && m.activity.demoId !== demo?.id,
+        })
+        continue
+      }
+      const found = suggestions?.get(m.id)
+      if (!found) continue
+      const none = found.isNonActivitySuggestion
+      map.set(m.id, {
+        name: none ? t('demos.meeting.non_activity') : found.suggestedActivityTypeName,
+        color: none ? null : found.suggestedActivityTypeColor, icon: none ? 'CalendarOff' : found.suggestedActivityTypeIcon,
+        isDemo: !none && !!found.suggestedActivityTypeIsDemo, logged: false, hasDemo: false,
+      })
+    }
+    return map
+  }, [meetings, suggestions, demo?.id, t])
 
   if (loadError) return <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(loadError, { defaultValue: loadError })}</span></div>
   if (!options) return <div className="flex justify-center p-10"><Spinner /></div>
@@ -341,36 +450,163 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
     setTemplateSkipped(c.skippedProducts)
   }
 
-  function pickMeeting(id: string) {
+  // v1.576.0: only a meeting of a demo type can be picked (the list grays the rest out). One logged as an activity
+  // links that activity, as if Plan Demo had been clicked on it; one nobody has logged fills the left card from what
+  // the Activities page suggests for it, and its record when none was picked by hand.
+  async function pickMeeting(id: string) {
     const picked = (meetings ?? []).find((m) => m.id === id) ?? null
     setMeetingId(picked ? picked.id : id || null)
-    if (!picked) return
+    if (!picked) {
+      if (!id) {
+        setMeetingPrefill(null)
+        if (!lockedActivity) setActivity(null)
+      }
+      return
+    }
     setWhen(toLocalInput(picked.start))
     setMinutes(picked.minutes)
     setBlock(false)
-    if (!title.trim() && picked.subject) setTitle(picked.subject.slice(0, DEMO_TITLE_MAX))
+    if (picked.activity && !lockedActivity) {
+      setMeetingPrefill(null)
+      const res = await api.get<DemoActivityLink>(`/api/demos/activity/${encodeURIComponent(picked.activity.id)}`)
+      if (!res.data) { setFormError(res.error ?? 'errors.network'); return }
+      const link = res.data
+      setActivity(link)
+      if (link.subtypeId) setSubtypeId(link.subtypeId)
+      const d = link.details
+      if (d) {
+        peopleFor.current = `activity:${link.activityId}`
+        setPeople((rows) => {
+          if (rows.length > 0 && rows !== autoPeople.current) return rows
+          const next = planPeopleRows({ customer: [], internal: [] }, d.invitees, d.companyName)
+          autoPeople.current = next
+          return next
+        })
+      }
+      return
+    }
+    if (!lockedActivity) setActivity(null)
+    const found = suggestions?.get(picked.id)
+    const prefill: DemoMeetingPrefill = found ? meetingPrefillFromSuggestion(found) : { id: picked.id, title: picked.subject, start: picked.start, end: picked.end }
+    setMeetingPrefill(prefill)
+    const crm = prefill.context?.crm ?? null
+    const typedEmpty = !title.trim() && !dealName.trim()
+    if (crm && hasCrm && !crmByUser.current && (dealMode === 'crm' || typedEmpty)) {
+      setCrmPick(selectionFromMeeting(crm))
+      setDealMode('crm')
+      if (crm.type === 'Opportunity') setNoDeal(false)
+    } else if (crm && typedEmpty) {
+      // Typing only (no CRM connection, or the typed mode is on): the meeting's suggested names fill the empty fields.
+      setTitle((demoCompanyName(linkFromSelection(selectionFromMeeting(crm))) ?? '').slice(0, DEMO_TITLE_MAX))
+      if (crm.type === 'Opportunity') { setDealName(crm.name.slice(0, DEAL_NAME_MAX)); setNoDeal(false) }
+    }
   }
 
-  // Picking a CRM record names the demo after its company.
+  // Picking a CRM record names the demo after its company. Names typed by hand are replaced only after a yes.
   function pickCrm(s: SfSelection | null) {
+    if (s && !overwriteAsked.current) {
+      const company = demoCompanyName(linkFromSelection(s)) ?? ''
+      const deal = s.type === 'Opportunity' ? s.name : ''
+      const typedCompany = title.trim()
+      const typedDeal = dealName.trim()
+      if ((typedCompany && company && typedCompany !== company) || (typedDeal && deal && typedDeal !== deal)) { setPendingCrm(s); return }
+    }
+    applyCrm(s)
+  }
+  function applyCrm(s: SfSelection | null) {
+    crmByUser.current = !!s
     setCrmPick(s)
+    setPendingCrm(null)
+    if (!s) return
     const company = demoCompanyName(linkFromSelection(s))
     if (company) setTitle(company.slice(0, DEMO_TITLE_MAX))
+    if (s.type === 'Opportunity') { setDealName(s.name.slice(0, DEAL_NAME_MAX)); setNoDeal(false) }
   }
+  // Typing starts from the names the record gave, so nothing has to be typed twice.
+  function changeMode(next: PlanDealMode) {
+    if (next === 'typed' && crmPick) {
+      const link = linkFromSelection(crmPick)
+      if (!title.trim()) setTitle((demoCompanyName(link) ?? '').slice(0, DEMO_TITLE_MAX))
+      if (!dealName.trim() && link?.type === 'Opportunity') setDealName(link.name.slice(0, DEAL_NAME_MAX))
+    }
+    setPendingCrm(null)
+    setDealMode(next)
+  }
+
+  async function openNewActivity() {
+    if (newActivity) { setNewActivity({ ...newActivity, hidden: false }); return }
+    let types = teamTypes
+    if (!types) {
+      const res = await api.get<ActivityType[]>(`/api/teams/${encodeURIComponent(teamId)}/activity-types`)
+      if (!res.data) { setFormError(res.error ?? 'errors.network'); return }
+      types = res.data
+      setTeamTypes(types)
+    }
+    const demoTypes = types.filter((x) => x.isDemoType)
+    if (demoTypes.length === 0) { setFormError('demos.plan_page.new_activity_no_type'); return }
+    const m = meetingPrefill
+    const found = m ? suggestions?.get(m.id) : undefined
+    const startIso = m?.start ?? fromLocalInput(when) ?? new Date().toISOString()
+    const endIso = m?.end ?? new Date(Date.parse(startIso) + (minutes ?? 60) * 60_000).toISOString()
+    const typeId = found?.suggestedActivityTypeId && demoTypes.some((x) => x.id === found.suggestedActivityTypeId) ? found.suggestedActivityTypeId : demoTypes[0]!.id
+    setNewActivity({
+      hidden: false,
+      prefill: {
+        outlookEventId: m?.id ?? '',
+        title: m?.title ?? companyName,
+        startDatetime: startIso,
+        endDatetime: endIso,
+        activityTypeId: typeId,
+        ...(found?.meetingOwner ? { meetingOwner: found.meetingOwner } : {}),
+        meetingOwnerEmail: found?.organizerEmail ?? null,
+        attendees: found && !found.isPrivate ? found.attendees ?? [] : [],
+        isPrivate: found?.isPrivate ?? false,
+        crm: dealModeShown === 'crm' ? crmPick : null,
+      },
+    })
+  }
+  function discardNewActivity() {
+    draftRef.current = null
+    setDraft(null)
+    setNewActivity(null)
+  }
+
+  // v1.576.0: the company and the deal. From a linked activity (or the new one waiting to be saved) they come from its
+  // record; otherwise from the record picked in the bar, or typed there. Typed names have no Stage or Forecast.
+  const hasCrm = crmConfigured
+  const activityMode = fromActivity || !!draft
+  const dealModeShown: PlanDealMode = !hasCrm ? 'typed' : dealMode
+  const draftLink = draft ? linkFromSelection(draft.crm) : null
+  const crmLink = activityMode || dealModeShown === 'typed' ? null : linkFromSelection(crmPick)
+  const actCrm = details?.crm ?? draftLink
+  const deal: PlanDealInfo | null = actCrm
+    ? { companyName: details?.crm ? details.companyName : demoCompanyName(actCrm), recordType: actCrm.type, recordName: actCrm.name, salesStage: actCrm.salesStage, forecastCategory: actCrm.forecastCategory, amount: actCrm.amount, closeDate: actCrm.closeDate, source: 'activity' }
+    : crmLink
+      ? { companyName: demoCompanyName(crmLink), recordType: crmLink.type, recordName: crmLink.name, salesStage: crmLink.salesStage, forecastCategory: crmLink.forecastCategory, amount: crmLink.amount, closeDate: crmLink.closeDate, source: 'demo' }
+      : fromActivity && demo?.crm?.whatName
+        ? { companyName: demo.crm.accountName, recordType: demo.crm.whatType, recordName: demo.crm.whatName, salesStage: demo.crm.salesStage, forecastCategory: demo.crm.forecastCategory, amount: demo.crm.amount, closeDate: demo.crm.closeDate, source: demo.crm.source }
+        : null
+  const dealIsOpp = deal?.recordType === 'Opportunity'
+  const typingAllowed = activityMode || dealModeShown === 'typed'
+  const companyName = (deal?.companyName?.trim() || (typingAllowed ? title.trim() : '')).slice(0, DEMO_TITLE_MAX)
+  const typedDeal = typingAllowed && !dealIsOpp ? dealName.trim() : ''
+  const dealText = dealIsOpp ? deal?.recordName ?? '' : noDeal ? t('demos.plan_page.deal_none') : typedDeal
+  const dealGiven = !!dealText
 
   const minutesValid = minutes === null || (Number.isInteger(minutes) && minutes >= MIN_MEETING_MINUTES && minutes <= MAX_MEETING_MINUTES)
   const subtypeMissing = !(subtypes.length === 0 || subtype || subtypeKept || subtypeLocked)
   const noRole = peopleWithoutRole(people)
   const answered = questions.filter((q) => answers[q.id]).length
   const missing = [
-    ...(title.trim() ? [] : [t('demos.plan_page.who_label')]),
+    ...(companyName ? [] : [t('demos.plan_page.deal_company_label')]),
+    ...(dealGiven ? [] : [t('demos.plan_page.deal_deal_label')]),
     ...(subtypeMissing ? [t('demos.form.field_subtype')] : []),
     ...(minutesValid ? [] : [t('demos.form.field_length')]),
     ...(productIds.length > 0 ? [] : [t('demos.form.field_products')]),
     ...noRole.map((r) => t('demos.plan_page.ready_no_role', { name: r.name })),
   ]
   const states: Record<DemoPlanSectionKey, PlanStepState> = {
-    meeting: title.trim() && !subtypeMissing && minutesValid ? 'done' : title.trim() ? 'partial' : 'todo',
+    meeting: !subtypeMissing && minutesValid ? 'done' : 'todo',
     products: productIds.length > 0 ? 'done' : 'todo',
     people: people.length === 0 && keptRoles.length === 0 ? 'todo' : noRole.length > 0 ? 'partial' : 'done',
     discovery: questions.length > 0 && answered === questions.length ? 'done' : answered > 0 ? 'partial' : 'todo',
@@ -379,8 +615,10 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
     notes: notes.trim() || noteIds.length > 0 ? 'done' : 'todo',
     script: shownScript.length > 0 ? 'done' : 'todo',
   }
+  statesRef.current = states
   const done = [
-    ...(title.trim() && !subtypeMissing ? [t('demos.plan_page.ready_who', { name: title.trim() })] : []),
+    ...(companyName ? [t('demos.plan_page.ready_company', { name: companyName })] : []),
+    ...(dealGiven ? [t('demos.plan_page.ready_deal', { name: dealText })] : []),
     ...(productIds.length > 0 ? [t('demos.plan_page.ready_products', { count: productIds.length, steps: plan.steps.length })] : []),
     ...(people.length > 0 && noRole.length === 0 ? [t('demos.plan_page.ready_people', { count: people.length })] : []),
     ...(answered > 0 ? [t('demos.plan_page.focus_count', { answered, total: questions.length })] : []),
@@ -394,7 +632,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   const minutesText = minutes === null ? t('demos.form.length_none') : t('demos.minutes', { count: minutes })
   const productText = productIds.map((id) => productNames.get(id) ?? '').filter(Boolean).join(', ')
   const summaries: Record<DemoPlanSectionKey, string> = {
-    meeting: [title.trim() || t('demos.plan_page.summary_no_name'), minutesText, subtype?.name ?? (subtypeKept ? demo?.subtypeName : null)].filter(Boolean).join(' · '),
+    meeting: [companyName || t('demos.plan_page.summary_no_name'), minutesText, subtype?.name ?? (subtypeKept ? demo?.subtypeName : null)].filter(Boolean).join(' · '),
     products: productIds.length === 0 ? t('demos.plan_page.summary_no_products') : `${productText} · ${t('demos.plan_page.summary_steps_fit', { count: plan.steps.length })}`,
     people: people.length === 0 ? t('demos.plan_page.summary_no_people') : noRole.length > 0 ? t('demos.plan_page.summary_people_missing', { count: people.length, missing: noRole.length }) : t('demos.plan_page.summary_people', { count: people.length }),
     discovery: questions.length === 0 ? t('demos.plan_page.discovery_empty_short') : t('demos.plan_page.focus_count', { answered, total: questions.length }),
@@ -423,22 +661,24 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   }
   const allKeys = [...PLAN_PHASES.map((p) => `phase:${p.key}`), ...PLAN_STEP_ORDER.map((s) => `step:${s}`)]
 
-  const crmLink = fromActivity ? null : linkFromSelection(crmPick)
-  const actCrm = details?.crm ?? null
-  const deal: PlanDealInfo | null = actCrm
-    ? { companyName: details?.companyName ?? null, recordType: actCrm.type, recordName: actCrm.name, salesStage: actCrm.salesStage, forecastCategory: actCrm.forecastCategory, amount: actCrm.amount, closeDate: actCrm.closeDate, source: 'activity' }
-    : crmLink
-      ? { companyName: demoCompanyName(crmLink), recordType: crmLink.type, recordName: crmLink.name, salesStage: crmLink.salesStage, forecastCategory: crmLink.forecastCategory, amount: crmLink.amount, closeDate: crmLink.closeDate, source: 'demo' }
-      : demo?.crm?.whatName
-        ? { companyName: demo.crm.accountName, recordType: demo.crm.whatType, recordName: demo.crm.whatName, salesStage: demo.crm.salesStage, forecastCategory: demo.crm.forecastCategory, amount: demo.crm.amount, closeDate: demo.crm.closeDate, source: demo.crm.source }
-        : null
-
   async function save() {
     if (missing.length > 0) return
     setSaving(true)
     setFormError(null)
+    // v1.576.0: a new activity filled in from the plan is saved first, then the demo is planned from it; if the demo
+    // can't be saved, the new activity is removed again, so a cancelled or failed plan never leaves one behind.
+    let createdId: string | null = null
+    if (draft) {
+      const made = await draft.run()
+      if ('error' in made) { setSaving(false); setFormError(made.error); return }
+      createdId = made.id
+    }
+    const activityId = createdId ?? activity?.activityId ?? null
+    const linkAfter = !!demo && !demo.activityId && !!activityId
     const body = {
-      title: title.trim(),
+      title: companyName,
+      dealName: dealIsOpp ? null : typedDeal || null,
+      noDeal: !dealIsOpp && noDeal,
       productIds,
       meetingMinutes: minutes,
       scheduledStart: fromLocalInput(when),
@@ -457,14 +697,17 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
       discoveryAnswers: Object.fromEntries([...questions.filter((q) => answers[q.id]).map((q) => [q.id, answers[q.id]!] as const), ...keptAnswers.map((k) => [k.id, k.answer] as const)]),
       discoveryAdded: addedQuestions.filter((id) => questions.some((q) => q.id === id)),
       script: shownScript,
-      ...(fromActivity ? {} : { crmLink }),
+      ...(activityId ? {} : { crmLink }),
       ...(demo && !templateTouched ? {} : { templateId: template?.id ?? null }),
       ...(subtypeKept || demo?.subtypeFromActivity ? {} : { subtypeId: subtype?.id ?? null }),
-      ...(fromActivity ? {} : { outlookEventId: meetingId, calendarBlock: !meetingId && block && !!when && minutes !== null }),
+      ...(activityId ? {} : { outlookEventId: meetingId, calendarBlock: !meetingId && block && !!when && minutes !== null }),
     }
-    const res = demo
+    let res = demo
       ? await api.patch<DemoSummary>(`/api/demos/${demo.id}`, body)
-      : await api.post<DemoSummary>('/api/demos', { ...body, teamId, activityId: activity?.activityId ?? null })
+      : await api.post<DemoSummary>('/api/demos', { ...body, teamId, activityId })
+    // A saved demo with no activity takes the one picked (or made) here through the link route.
+    if (res.data && demo && linkAfter) res = await api.put<DemoSummary>(`/api/demos/${demo.id}/activity`, { activityId })
+    if (!res.data && createdId) await api.delete(`/api/activities/${encodeURIComponent(createdId)}?deleteNotes=1&deleteOutlookEvent=1`)
     setSaving(false)
     if (!res.data) { setFormError(res.error === 'errors.demos.meeting_not_available' ? 'demos.meeting.gone' : res.error ?? 'errors.network'); return }
     const result = (res.meta as { calendar?: DemoCalendarResult } | undefined)?.calendar
@@ -477,14 +720,14 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
       case 'meeting':
         return (
           <PlanMeetingFields
-            teamId={teamId} title={title} onTitle={setTitle}
-            activityMeeting={fromActivity ? { subject: details?.meetingSubject ?? null, isPrivate: !!details?.isPrivateMeeting } : null}
-            activityHasCrm={fromActivity}
+            activityMeeting={lockedActivity ? { subject: details?.meetingSubject ?? null, isPrivate: !!details?.isPrivateMeeting } : null}
             subtypes={subtypes} subtypeValue={subtypeKept ? '__kept' : subtype?.id ?? ''} subtypeRequired={subtypes.length > 0 && !subtypeLocked}
             subtypeLocked={subtypeLocked} keptSubtypeName={subtypeKept ? demo?.subtypeName ?? null : null} showSubtype={subtypes.length > 0 || subtypeKept || subtypeLocked}
             onSubtype={(v) => setSubtypeId(v === '__kept' ? demo?.subtypeId ?? null : v || null)}
             meetings={meetings} calendar={calendar} meetingId={meetingId} meetingKnown={!!meetingId && (meetings ?? []).some((m) => m.id === meetingId)}
-            ownDemoId={demo?.id ?? null} ownMeetingId={demo?.meeting?.id ?? null} onMeeting={pickMeeting}
+            ownDemoId={demo?.id ?? null} ownMeetingId={demo?.meeting?.id ?? null} onMeeting={(id) => void pickMeeting(id)}
+            meetingTypes={meetingTypes} meetingTypesLoading={suggestionsLoading}
+            meetingLockedReason={draft ? 'demos.plan_page.new_activity_locks_meeting' : null} timeLocked={!!activity || !!draft}
             when={when} onWhen={setWhen} minutes={minutes} onMinutes={setMinutes} block={block} onBlock={setBlock}
           />
         )
@@ -559,6 +802,20 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
     }
   }
 
+  // v1.576.0: a new demo activity for this plan, filled in in the activity drawer and saved with the demo.
+  // Icon only on the meeting card, where the heading column is narrow; labelled on the blank card.
+  const newActivityButton = (compact: boolean): React.ReactNode => (!lockedActivity && !activity && !draft
+    ? (
+      <button
+        type="button" onClick={() => void openNewActivity()} title={t('demos.plan_page.new_activity_hint')}
+        aria-label={compact ? t('demos.plan_page.new_activity') : undefined}
+        className={cn('-mr-1 -mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md border border-gray-300 bg-white text-[11px] font-medium hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700', compact ? 'p-1' : 'px-2 py-0.5', THEME_TEXT)}
+      >
+        <FilePlus2 className="h-3.5 w-3.5" />{!compact && t('demos.plan_page.new_activity')}
+      </button>
+    )
+    : null)
+
   // Back is a bold icon at the start of the deal bar; its tooltip says where it goes.
   const backLink = (
     <Link to={backTo} title={backLabel} aria-label={backLabel} className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700', THEME_TEXT)}>
@@ -571,9 +828,25 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
       <PlanDealBar
         deal={deal}
         leading={backLink}
-        picker={fromActivity ? null : { teamId, onPick: pickCrm }}
+        picker={activityMode ? null : { teamId, onPick: pickCrm }}
+        mode={activityMode ? 'typed' : dealModeShown}
+        {...(!activityMode && hasCrm ? { onMode: changeMode } : {})}
+        typed={{
+          company: title, deal: dealName, noDeal,
+          onCompany: setTitle,
+          onDeal: (v) => { setDealName(v); if (v.trim()) setNoDeal(false) },
+          onNoDeal: setNoDeal,
+        }}
         {...(fromActivity ? { emptyText: t('demos.plan_page.deal_none_activity') } : {})}
       />
+      {pendingCrm && (
+        <div role="alertdialog" aria-label={t('demos.plan_page.deal_overwrite_title')} className="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span className="min-w-0 flex-1">{t('demos.plan_page.deal_overwrite', { company: title.trim() || '—', deal: dealName.trim() || '—' })}</span>
+          <Button size="sm" onClick={() => { overwriteAsked.current = true; applyCrm(pendingCrm) }}><CheckCircle2 className="h-3.5 w-3.5" />{t('demos.plan_page.deal_overwrite_yes')}</Button>
+          <Button size="sm" variant="outline" onClick={() => setPendingCrm(null)}><X className="h-3.5 w-3.5" />{t('common.cancel')}</Button>
+        </div>
+      )}
       <PlanStepper states={states} focus={focus} onPick={pickStep} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)_minmax(15rem,1fr)]">
@@ -598,7 +871,37 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
               }}
             />
           )}
-          {meetingDetails && fromMeeting && <PlanActivityPanel kind="meeting" title={fromMeeting.title ?? t('demos.meeting.private')} details={meetingDetails} />}
+          {meetingDetails && meetingPrefill && (
+            <PlanActivityPanel kind="meeting" title={meetingPrefill.title ?? t('demos.meeting.private')} details={meetingDetails} action={newActivityButton(true)} />
+          )}
+          {draft && (
+            <section className={cn(CARD, 'flex flex-col gap-1.5')}>
+              <div className="flex items-start justify-between gap-2">
+                <p className={cn('flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide', THEME_TEXT)}><FilePlus2 className="h-3.5 w-3.5" />{t('demos.plan_page.new_activity_heading')}</p>
+                <span className="-mr-1 -mt-1 flex shrink-0 items-center">
+                  <button type="button" onClick={() => void openNewActivity()} title={t('demos.plan_page.new_activity_edit')} aria-label={t('demos.plan_page.new_activity_edit')} className={cn('rounded p-1 hover:bg-black/5 dark:hover:bg-white/10', THEME_TEXT)}>
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <button type="button" onClick={discardNewActivity} title={t('demos.plan_page.new_activity_discard')} aria-label={t('demos.plan_page.new_activity_discard')} className="rounded p-1 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40">
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </span>
+              </div>
+              <p className="break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{draft.title || t('demos.plan_page.summary_no_name')}</p>
+              <p className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300">
+                {(() => {
+                  const type = teamTypes?.find((x) => x.id === draft.activityTypeId)
+                  return type ? <><DynamicIcon name={type.icon} className="h-3.5 w-3.5 shrink-0" style={type.color ? { color: type.color } : undefined} />{type.name}</> : null
+                })()}
+              </p>
+              <p className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                <CalendarDays className="h-3 w-3 shrink-0" />
+                {new Date(draft.startIso).toLocaleString(i18n.language, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+                {' – '}{new Date(draft.endIso).toLocaleTimeString(i18n.language, { timeStyle: 'short' })}
+              </p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{t(draft.status === 'submitted' ? 'demos.plan_page.new_activity_pending_submit' : 'demos.plan_page.new_activity_pending_draft')}</p>
+            </section>
+          )}
           {deletedActivity && demo && !activity && (
             <DeletedActivityCard
               demoId={demo.id}
@@ -606,15 +909,19 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
               isOwner
               onLinked={(saved) => {
                 if (!saved.activityId) return
+                setLockedActivity(true)
                 void api.get<DemoActivityLink>(`/api/demos/activity/${encodeURIComponent(saved.activityId)}`).then((res) => {
                   if (res.data) { setActivity(res.data); setDeletedActivity(null) }
                 })
               }}
             />
           )}
-          {!details && !meetingDetails && !demo?.activityId && !deletedActivity && (
+          {!details && !meetingDetails && !demo?.activityId && !deletedActivity && !draft && (
             <section className={cn(CARD, 'flex flex-col gap-1.5')}>
-              <p className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100"><MousePointerClick className={cn('h-4 w-4 shrink-0', THEME_TEXT)} />{t('demos.plan_page.blank_title')}</p>
+              <div className="flex items-start justify-between gap-2">
+                <p className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100"><MousePointerClick className={cn('h-4 w-4 shrink-0', THEME_TEXT)} />{t('demos.plan_page.blank_title')}</p>
+                {newActivityButton(false)}
+              </div>
               <p className="text-xs text-gray-500 dark:text-gray-400">{t('demos.plan_page.blank_body')}</p>
             </section>
           )}
@@ -675,6 +982,24 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
         </aside>
       </div>
 
+      {newActivity && teamTypes && (
+        <ActivityForm
+          open
+          hidden={newActivity.hidden}
+          teamId={teamId}
+          activityTypes={teamTypes.filter((x) => x.isDemoType)}
+          prefill={newActivity.prefill}
+          onSaved={() => undefined}
+          // Closed without a Save: nothing is kept unless an earlier Save already handed the activity over.
+          onClose={() => setNewActivity((a) => (a && draftRef.current ? { ...a, hidden: true } : null))}
+          deferSave={(d) => {
+            draftRef.current = d
+            setDraft(d)
+            setWhen(toLocalInput(d.startIso))
+            setMinutes(meetingMinutesBetween(d.startIso, d.endIso))
+          }}
+        />
+      )}
       <PlanTimeline plan={plan} productIds={productIds} productNames={productNames} focus={focus} flags={stepFlags} presenters={timelinePresenters} useCases={options?.useCases ?? []} scripted={shownScript.length > 0} />
     </div>
   )

@@ -5,7 +5,7 @@ import { Building2, CalendarClock, CheckCircle2, ClipboardCheck, Clock, External
 import { buttonVariants } from '../ui/button.js'
 import { cn } from '../../lib/utils.js'
 import { DEMO_BOARD_COLUMNS, groupDemosForBoard, type DemoBoardColumn } from '../../../shared/demoBoard.js'
-import type { DemoSummary } from '../../../shared/demoRecord.js'
+import { typedDemoDeal, type DemoSummary } from '../../../shared/demoRecord.js'
 import { followUpProgress } from '../../../shared/demoReview.js'
 import { DemoStatusPill, DemoAutoEndedMark, DemoTemplateMark, MUTED_PILL, OK_PILL, ProductPill, formatDemoTime } from './demoUi.js'
 
@@ -56,6 +56,10 @@ function Drawer({ demo, href, onClose }: { demo: DemoSummary; href: string; onCl
           {demo.subtypeName && <div className={ROW}><MonitorPlay className={ROW_ICON} /><span className="min-w-0 break-words">{demo.subtypeName}</span></div>}
           {demo.crm?.whatName && demo.crm.whatType !== 'Account' && <div className={ROW}><Target className={ROW_ICON} /><span className="min-w-0 break-words">{demo.crm.whatName}</span></div>}
           {(demo.crm?.accountName || demo.crm?.whatType === 'Account') && <div className={ROW}><Building2 className={ROW_ICON} /><span className="min-w-0 break-words">{demo.crm?.accountName ?? demo.crm?.whatName}</span></div>}
+          {(() => {
+            const typed = typedDemoDeal(demo)
+            return typed && <div className={ROW}><Target className={ROW_ICON} /><span className="min-w-0 break-words">{typed.noDeal ? t('demos.plan_page.deal_none') : typed.deal}</span></div>
+          })()}
           {demo.painLabel && <div className={ROW}><Flame className={ROW_ICON} /><span className="min-w-0 break-words">{demo.painLabel}</span></div>}
           {demo.products.length > 0 && <div className="flex flex-wrap gap-1">{demo.products.map((p) => <ProductPill key={p.id} product={p} />)}</div>}
           {demo.roles.length > 0 && (

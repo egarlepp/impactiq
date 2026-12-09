@@ -934,8 +934,9 @@ describe('use cases behind a plan\'s steps (v1.567.0)', () => {
       // The main steps of use cases the script does not pick are listed as left out, not dropped silently.
       expect(followed.json.data.plan.cut.filter((c) => c.reason === 'script').map((c) => c.step.title)).toEqual(['Vault reports', 'Shield policies'])
       expect(followed.json.data.useCases.map((u) => u.id)).toEqual([shown!.id])
-      // A script whose use cases are all gone changes nothing.
-      await call(ids.rep, 'PATCH', `/${created.json.data.id}`, { script: [{ useCaseId: waiting!.id.replace(/.$/, '0'), skipStepIds: [] }] })
+      // A script whose use cases are all gone changes nothing. (A fixed id: changing the last digit of a real one
+      // left it unchanged one time in 16 and made this test flaky.)
+      await call(ids.rep, 'PATCH', `/${created.json.data.id}`, { script: [{ useCaseId: '00000000-0000-4000-8000-000000000000', skipStepIds: [] }] })
       const fallback = await call<DemoDetail>(ids.rep, 'GET', `/${created.json.data.id}`)
       expect(fallback.json.data.plan.scripted).toBe(false)
       expect(fallback.json.data.plan.steps.map((st) => st.title)).toEqual(['Vault welcome', 'Vault restore', 'Vault reports', 'Shield policies', 'Vault close'])

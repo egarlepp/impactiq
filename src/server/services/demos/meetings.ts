@@ -1,13 +1,13 @@
-import { and, asc, eq, gte, inArray, isNull, lte } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm'
 import { db } from '../../db/index.js'
-import { demos, outlookEvents, userIntegrations, users } from '../../../../drizzle/schema.js'
+import { activities, demos, outlookEvents, teamActivityTypes, userIntegrations, users } from '../../../../drizzle/schema.js'
 import { demoCalendarFor, isDemoCalendarUser } from '../demo/generator.js'
 import { OutlookScopeError, createCalendarEvent, deleteCalendarEvent, updateCalendarEvent } from '../outlook/client.js'
 import { syncUserCalendar } from '../outlook/sync.js'
 import { logSafe } from '../../lib/logSafe.js'
 import { demoNeedsReview } from '../../../shared/demoBoard.js'
 import {
-  DEMO_MEETING_CHOICES_MAX, isPickableMeeting, meetingMinutesBetween, type DemoCalendarResult, type DemoMeetingChoice, type DemoMeetingMeta,
+  DEMO_MEETING_CHOICES_MAX, isPickableMeeting, meetingMinutesBetween, type DemoCalendarResult, type DemoMeetingActivity, type DemoMeetingChoice, type DemoMeetingMeta,
 } from '../../../shared/demoMeeting.js'
 
 // The Outlook side of a demo (docs/demos.md, phase 3): the caller's own
@@ -113,8 +113,31 @@ export async function demoStateOnMeetings(userId: string, eventIds: readonly str
   return out
 }
 
+/**
+ * v1.576.0: the caller's own activities logged from these meetings (or written back as them), with their type and
+ * any demo already planned from them, by meeting id. Archived activities are left out.
+ */
+export async function activitiesOnMeetings(userId: string, eventIds: readonly string[]): Promise<Map<string, DemoMeetingActivity>> {
+  const out = new Map<string, DemoMeetingActivity>()
+  if (eventIds.length === 0) return out
+  const ids = [...eventIds]
+  const rows = await db.select({
+    id: activities.id, eventId: activities.outlookEventId, writebackId: activities.outlookWritebackEventId,
+    typeName: teamActivityTypes.name, typeColor: teamActivityTypes.color, typeIcon: teamActivityTypes.icon, isDemoType: teamActivityTypes.isDemoType,
+    demoId: demos.id,
+  }).from(activities)
+    .leftJoin(teamActivityTypes, eq(teamActivityTypes.id, activities.activityTypeId))
+    .leftJoin(demos, eq(demos.activityId, activities.id))
+    .where(and(eq(activities.userId, userId), eq(activities.isArchived, false), or(inArray(activities.outlookEventId, ids), inArray(activities.outlookWritebackEventId, ids))))
+  for (const r of rows) {
+    const value: DemoMeetingActivity = { id: r.id, typeName: r.typeName, typeColor: r.typeColor, typeIcon: r.typeIcon, isDemoType: !!r.isDemoType, demoId: r.demoId }
+    for (const key of [r.eventId, r.writebackId]) if (key && !out.has(key)) out.set(key, value)
+  }
+  return out
+}
+
 /** A meeting as the form gets it: a private meeting's subject is never sent. */
-export function meetingChoice(m: DemoMeeting, demoId: string | null): DemoMeetingChoice {
+export function meetingChoice(m: DemoMeeting, demoId: string | null, activity: DemoMeetingActivity | null = null): DemoMeetingChoice {
   return {
     id: m.id,
     subject: m.isPrivate ? null : m.subject,
@@ -123,6 +146,7 @@ export function meetingChoice(m: DemoMeeting, demoId: string | null): DemoMeetin
     end: m.end.toISOString(),
     minutes: meetingMinutesBetween(m.start, m.end),
     demoId,
+    activity,
   }
 }
 

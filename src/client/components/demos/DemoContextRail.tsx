@@ -6,7 +6,7 @@ import { api } from '../../lib/api.js'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
 import { Button, buttonVariants } from '../ui/button.js'
 import { cn } from '../../lib/utils.js'
-import type { DemoDetail, DemoSummary } from '../../../shared/demoRecord.js'
+import { typedDemoDeal, type DemoDetail, type DemoSummary } from '../../../shared/demoRecord.js'
 import { followUpProgress } from '../../../shared/demoReview.js'
 import { demoNeedsReview } from '../../../shared/demoBoard.js'
 import { DeletedActivityCard } from './DeletedActivityCard.js'
@@ -24,6 +24,7 @@ const MUTED = 'text-xs text-gray-500 dark:text-gray-400'
 export function DemoContextRail({ demo, onReview, onSaved, onActivityLinked }: { demo: DemoDetail; onReview: () => void; onSaved: (saved: DemoSummary) => void; onActivityLinked: (saved: DemoSummary) => void }) {
   const { t, i18n } = useTranslation()
   const crmCtx = useCrmLabelContext()
+  const typed = typedDemoDeal(demo)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const progress = followUpProgress(demo.followUps)
@@ -43,12 +44,18 @@ export function DemoContextRail({ demo, onReview, onSaved, onActivityLinked }: {
     <div className="flex flex-col gap-3 print:hidden">
       <section className={RAIL_CARD}>
         <h3 className={RAIL_TITLE}><Link2 className="h-3.5 w-3.5" />{t('demos.rail.for_title')}</h3>
-        {demo.crm && (demo.crm.whatName || demo.crm.accountName) ? (
+        {(demo.crm && (demo.crm.whatName || demo.crm.accountName)) || typed ? (
           <div className="flex flex-col gap-2">
-            {demo.crm.whatName && demo.crm.whatType !== 'Account' && (
+            {typed?.company && (
+              <div className={ROW}><Building2 className={ROW_ICON} /><div className="min-w-0"><p className={MUTED}>{t('demos.plan_page.deal_company_label')}</p><p className="break-words font-medium">{typed.company}</p></div></div>
+            )}
+            {typed && (
+              <div className={ROW}><Target className={ROW_ICON} /><div className="min-w-0"><p className={MUTED}>{t('demos.plan_page.deal_deal_label')}</p><p className="break-words font-medium">{typed.noDeal ? t('demos.plan_page.deal_none') : typed.deal}</p></div></div>
+            )}
+            {demo.crm?.whatName && demo.crm.whatType !== 'Account' && (
               <div className={ROW}><Target className={ROW_ICON} /><div className="min-w-0"><p className={MUTED}>{t('sf.opportunity', { context: crmCtx })}</p><p className="break-words font-medium">{demo.crm.whatName}</p></div></div>
             )}
-            {(demo.crm.accountName || demo.crm.whatType === 'Account') && (
+            {demo.crm && (demo.crm.accountName || demo.crm.whatType === 'Account') && (
               <div className={ROW}><Building2 className={ROW_ICON} /><div className="min-w-0"><p className={MUTED}>{t('sf.account', { context: crmCtx })}</p><p className="break-words font-medium">{demo.crm.accountName ?? demo.crm.whatName}</p></div></div>
             )}
           </div>

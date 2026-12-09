@@ -3,7 +3,7 @@ import { demoMeetingWindow, groupMeetingsByDay, isDemoMeetingPrefill, isPickable
 import { MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from './demoPlan.js'
 
 const meeting = (id: string, start: string): DemoMeetingChoice => ({
-  id, subject: id, isPrivate: false, start, end: start, minutes: 30, demoId: null,
+  id, subject: id, isPrivate: false, start, end: start, minutes: 30, demoId: null, activity: null,
 })
 
 describe('isPickableMeeting', () => {
