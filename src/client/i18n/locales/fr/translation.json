@@ -2160,7 +2160,9 @@
       "demo_value_statements": "Énoncés de valeur",
       "demo_stories": "Récits",
       "demo_open_questions": "Questions ouvertes",
-      "sales_stages": "Étapes de vente"
+      "sales_stages": "Étapes de vente",
+      "demo_what_came_of_it": "Ce qui en est ressorti",
+      "demo_follow_ups": "Suivis"
     },
     "role_mgmt": {
       "intro": "Définissez ce que chaque rôle peut ouvrir, une zone à la fois. Cliquez sur un niveau pour le modifier. Les App Admins ont toujours tout.",
@@ -4081,7 +4083,8 @@
       "products": "Produits",
       "plan_demo": "Préparer la démo",
       "build_script": "Construire le script",
-      "in_the_room": "Pendant la démo"
+      "in_the_room": "Pendant la démo",
+      "after_demo": "Après la démo"
     },
     "sales_team_alignment": {
       "description": "Attribuez à chaque utilisateur ImpactIQ les Managers de propriétaires de compte {{crm}} (responsables commerciaux) et Propriétaires de compte (commerciaux) qu'il soutient. Alimente le tableau Sales Team Breakdown.",
@@ -5526,6 +5529,39 @@
       "saved": "Enregistré. Tous les écrans comptent désormais ces étapes ainsi.",
       "affects_title": "Où cela s'applique",
       "affects_desc": "Chaque chiffre d'ACV : les tuiles et la pastille ACV impacté et Pipeline influencé dans Activités, les cartes Démos et les détails de la démo, le classement des utilisateurs, la vue multi-équipes, le ROI des opportunités, le coût par ACV, le coût des projets, l'activité d'équipe en détail, l'Attach Rate et les filtres d'ACV de Plus coûteux et de la répartition par équipe commerciale. C'est identique pour toutes les équipes."
+    },
+    "demo_review_choices": {
+      "description": "Les listes dans lesquelles l'onglet Revue puise après une démo : l'évaluation technique du SE, le ressenti technique de l'acheteur et la prochaine étape. Chaque choix a une icône et une couleur, et vaut pour tous les produits ou certains. Noms de 1 à 3 mots.",
+      "follow_ups_description": "Les suivis proposés quand on en ajoute un à une démo. Chacun peut toujours écrire le sien. Chaque suivi vaut pour tous les produits ou certains.",
+      "filter_all": "Tous les produits",
+      "add": "Ajouter",
+      "empty": "Cette liste est encore vide.",
+      "no_match": "Rien dans cette liste pour ce produit.",
+      "delete_confirm": "Supprimer « {{label}} » ? Les démos qui l'ont déjà choisi gardent leur texte.",
+      "add_title": "Ajouter à {{list}}",
+      "edit_title": "Modifier dans {{list}}",
+      "field_label": "Nom",
+      "field_icon": "Icône",
+      "field_color": "Couleur de l'icône",
+      "field_category": "Compte comme",
+      "field_category_hint": "Comment le tableau de bord Démos regroupe ce choix.",
+      "word_count_one": "{{count}} mot. Conseillé : 1 à {{max}}.",
+      "word_count_other": "{{count}} mots. Conseillé : 1 à {{max}}.",
+      "reset_name": "Reprendre le nom d'origine",
+      "move_up": "Monter",
+      "move_down": "Descendre",
+      "kind": {
+        "assessment": "Évaluation technique",
+        "sentiment": "Ressenti technique",
+        "next_step": "Prochaines étapes",
+        "follow_up": "Suivis"
+      },
+      "kind_hint": {
+        "assessment": "L'avis objectif du SE sur l'adéquation du produit aux besoins.",
+        "sentiment": "Une lecture à chaud de la réaction de l'acheteur à la démo.",
+        "next_step": "Ce qui se passe après la démo. La liste Prochaine étape de l'onglet Revue.",
+        "follow_up": "Les tâches que le SE ou l'équipe doit au client après la démo."
+      }
     }
   },
   "nudge": {
@@ -6172,7 +6208,9 @@
       "company_record_required": "Lorsque {{crm}} est connecté, choisissez l'entreprise de la démo dans {{crm}} au lieu de la saisir.",
       "use_case_invalid": "Vérifiez le cas d'usage : il lui faut un nom.",
       "use_case_has_steps": "Ce cas d'usage a encore des étapes. Déplacez-les ou supprimez-les d'abord.",
-      "use_case_not_found": "Ce cas d'usage n'existe plus."
+      "use_case_not_found": "Ce cas d'usage n'existe plus.",
+      "review_choice_invalid": "Donnez au choix un nom, une couleur d'icône valide et au moins un produit.",
+      "review_choice_duplicate": "Cette liste a déjà un choix portant ce nom."
     },
     "products": {
       "import_invalid": "Choisissez au moins un élément à importer."
@@ -7974,6 +8012,36 @@
       "engage": "Impliquer et valider",
       "success": "Vous saurez que cela a fonctionné quand",
       "outcomes": "Prochaines étapes attendues : {{list}}"
+    },
+    "review_choice": {
+      "strong_fit": "Très adapté",
+      "partial_fit": "Adapté en partie (contournement)",
+      "gap_identified": "Écart identifié",
+      "not_a_fit": "Pas adapté",
+      "champion_engaged": "Champion engagé",
+      "neutral_passive": "Neutre/Passif",
+      "skeptical": "Sceptique",
+      "hostile_blocked": "Hostile/Bloqué",
+      "deep_dive_demo": "Démo approfondie",
+      "eval_requested": "{{evalTerm}} demandé",
+      "stalled": "Au point mort",
+      "proposal_pricing": "Proposition ou tarifs",
+      "security_review": "Revue de sécurité",
+      "reschedule": "Reprogrammer",
+      "send_recording": "Envoyer l'enregistrement",
+      "send_recap": "Envoyer le récapitulatif",
+      "share_pricing": "Partager les options tarifaires",
+      "send_security_docs": "Envoyer la documentation de sécurité"
+    },
+    "review_category": {
+      "fit": "Adapté",
+      "partial": "Partiel",
+      "gap": "Écart",
+      "not_fit": "Pas adapté",
+      "positive": "Positif",
+      "neutral": "Neutre",
+      "negative": "Négatif",
+      "blocked": "Bloqué"
     }
   }
 }

@@ -13,6 +13,7 @@ import { demoRescueRoutes } from './demoRescue.js'
 import { demoRolesRoutes } from './demoRoles.js'
 import { demoPainsRoutes } from './demoPains.js'
 import { demoOutcomesRoutes } from './demoOutcomes.js'
+import { demoReviewChoicesRoutes } from './demoReviewChoices.js'
 import { demoOpenQuestionsRoutes } from './demoOpenQuestions.js'
 import { demoValueStatementsRoutes } from './demoValueStatements.js'
 import { demoStoriesRoutes } from './demoStories.js'
@@ -51,6 +52,7 @@ playbooksRouter.use(demoRescueRoutes)
 playbooksRouter.use(demoRolesRoutes)
 playbooksRouter.use(demoPainsRoutes)
 playbooksRouter.use(demoOutcomesRoutes)
+playbooksRouter.use(demoReviewChoicesRoutes)
 playbooksRouter.use(demoOpenQuestionsRoutes)
 playbooksRouter.use(demoValueStatementsRoutes)
 playbooksRouter.use(demoStoriesRoutes)

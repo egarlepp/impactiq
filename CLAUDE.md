@@ -1635,6 +1635,7 @@ All team-scoped screens require an active team; global sections live under Globa
   approved, anyone else's waits in the page's User Created group. A new content table adds the columns, a kind in
   `APPROVAL_KINDS`, `contentWriteGuard()` on PATCH and DELETE, and `approval` on its answers. Anything outside Playbooks
   reads approved rows only (`isNotNull(approvedAt)`), except Plan a Demo's questions, pains and outcomes (v1.536+). Leaders and Team Admins hold the `playbooks` key by default.
+- *(v1.580+)* **After The Demo lists** (`src/shared/demoReviewChoices.ts`, `routes/playbooks/demoReviewChoices.ts`, `admin/DemoReviewChoicesConfig.tsx`): Playbooks pages What Came of It (Technical Assessment, Technical Sentiment, Next Steps) and Follow-Ups, one table `demo_review_choices` by `kind`, scoped and approved like pains (kind `review_choices`), with icon, color, `position` and, on Assessment and Sentiment, a `category` checked by `categoryFits()`. Base items (`BASE_REVIEW_CHOICES`, migration 0232) have a `key` and no label: show them through `reviewChoiceText()`; change the list, the migration and the locales together (`demoReviewChoices.test.ts`).
 - *(v1.509+)* **Documentation Sources** (Playbooks, `routes/playbooks/docSources.ts`, `services/docSources/`,
   `src/shared/docSources.ts`): a GitHub repository's Markdown pages copied on a schedule (`doc_source_sync`) and searched
   with Postgres full-text search (`searchDocs()`). No AI call in the copy or the search; keep it that way. GitHub hosts

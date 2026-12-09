@@ -9,6 +9,8 @@ import {
   demoPainProducts,
   demoOutcomeProducts,
   demoOutcomes,
+  demoReviewChoiceProducts,
+  demoReviewChoices,
   demoPains,
   demoRescueAnswerProducts,
   demoRescueAnswers,
@@ -51,6 +53,8 @@ interface DemoContentSeed {
   openQuestionIds?: string[]
   valueStatementIds?: string[]
   storyIds?: string[]
+  /** v1.580.0: After The Demo choices (Playbooks → What Came of It, Follow-Ups). */
+  reviewChoiceIds?: string[]
 }
 
 interface StepFixture {
@@ -733,6 +737,24 @@ export const DEMO_OUTCOME_FIXTURES: { label: string; products: string[] | 'all' 
   { label: 'A workshop with the reporting team', products: ['Analytics'] },
 ]
 export const DEMO_USER_CREATED_OUTCOME: { label: string; product: string } = { label: 'An introduction to the budget owner', product: 'Core Platform' }
+// After The Demo choices (v1.580.0), added beside the base lists every install has. The
+// approved ones first; the user-created ones wait for approval.
+export interface DemoReviewChoiceFixture {
+  kind: 'assessment' | 'sentiment' | 'next_step' | 'follow_up'
+  label: string
+  icon: string
+  iconColor: string | null
+  category: string | null
+  products: string[] | 'all'
+}
+export const DEMO_REVIEW_CHOICE_FIXTURES: DemoReviewChoiceFixture[] = [
+  { kind: 'next_step', label: 'Intro to partner', icon: 'Handshake', iconColor: null, category: null, products: 'all' },
+  { kind: 'follow_up', label: 'Book a workshop', icon: 'CalendarPlus', iconColor: null, category: null, products: ['Analytics'] },
+]
+export const DEMO_USER_CREATED_REVIEW_CHOICES: DemoReviewChoiceFixture[] = [
+  { kind: 'assessment', label: 'Needs Integration', icon: 'Wrench', iconColor: '#d97706', category: 'partial', products: ['Core Platform'] },
+  { kind: 'follow_up', label: 'Send the API guide', icon: 'BookOpen', iconColor: null, category: null, products: 'all' },
+]
 export const DEMO_USER_CREATED_ROLE: DemoPersonaFixture = {
   label: 'Procurement Lead', groupLabel: 'Business',
   goals: 'Compare vendors on the same terms and get the purchase approved this quarter.',
@@ -828,7 +850,7 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
     return out.length === names.length ? out : null
   }
   const key = (s: string) => s.trim().toLowerCase()
-  const seed: Required<DemoContentSeed> = { roleIds: [], painIds: [], outcomeIds: [], rescueIds: [], questionIds: [], objectionIds: [], openQuestionIds: [], valueStatementIds: [], storyIds: [] }
+  const seed: Required<DemoContentSeed> = { roleIds: [], painIds: [], outcomeIds: [], rescueIds: [], questionIds: [], objectionIds: [], openQuestionIds: [], valueStatementIds: [], storyIds: [], reviewChoiceIds: [] }
 
   // All products content (v1.541.0): added after what is already there, never twice.
   const allQuestions = await db.select({ question: demoDiscoveryQuestions.question }).from(demoDiscoveryQuestions).where(isNull(demoDiscoveryQuestions.productId))
@@ -876,6 +898,27 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
     seed.outcomeIds.push(row.id)
     if (productIds.length > 0) await db.insert(demoOutcomeProducts).values(productIds.map((productId) => ({ outcomeId: row.id, productId })))
   }
+
+  const haveChoices = new Set((await db.select({ kind: demoReviewChoices.kind, label: demoReviewChoices.label }).from(demoReviewChoices))
+    .map((r) => `${r.kind}:${key(r.label ?? '')}`))
+  const nextPosition = new Map<string, number>()
+  for (const r of await db.select({ kind: demoReviewChoices.kind, position: demoReviewChoices.position }).from(demoReviewChoices)) {
+    nextPosition.set(r.kind, Math.max(nextPosition.get(r.kind) ?? 0, r.position + 1))
+  }
+  const addReviewChoice = async (c: DemoReviewChoiceFixture, who: string | null, approval: { approvedAt: null; approvedBy: null } | Record<string, never>) => {
+    const productIds = scope(c.products)
+    if (!productIds || haveChoices.has(`${c.kind}:${key(c.label)}`)) return
+    const position = nextPosition.get(c.kind) ?? 0
+    nextPosition.set(c.kind, position + 1)
+    const [row] = await db.insert(demoReviewChoices).values({
+      kind: c.kind, label: c.label, icon: c.icon, iconColor: c.iconColor, category: c.category, position,
+      allProducts: c.products === 'all', updatedBy: who, createdBy: who, ...approval,
+    }).returning({ id: demoReviewChoices.id })
+    if (!row) return
+    seed.reviewChoiceIds.push(row.id)
+    if (productIds.length > 0) await db.insert(demoReviewChoiceProducts).values(productIds.map((productId) => ({ choiceId: row.id, productId })))
+  }
+  for (const c of DEMO_REVIEW_CHOICE_FIXTURES) await addReviewChoice(c, adminUserId, {})
 
   const haveAnswers = new Set((await db.select({ question: demoRescueAnswers.question }).from(demoRescueAnswers)).map((r) => key(r.question)))
   for (const a of DEMO_RESCUE_FIXTURES) {
@@ -929,6 +972,7 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
         await db.insert(demoOutcomeProducts).values({ outcomeId: outcome.id, productId: outcomeProduct })
       }
     }
+    for (const [n, c] of DEMO_USER_CREATED_REVIEW_CHOICES.entries()) await addReviewChoice(c, author(n), waiting)
     if (!haveRoles.has(key(DEMO_USER_CREATED_ROLE.label))) {
       const [role] = await db.insert(demoRoles).values({
         ...DEMO_USER_CREATED_ROLE, updatedBy: author(0), createdBy: author(0), ...waiting,
@@ -968,6 +1012,8 @@ export async function removeDemoContent(): Promise<void> {
   if (roleIds.length > 0) await db.delete(demoRoles).where(inArray(demoRoles.id, roleIds))
   if (painIds.length > 0) await db.delete(demoPains).where(inArray(demoPains.id, painIds))
   if (outcomeIds.length > 0) await db.delete(demoOutcomes).where(inArray(demoOutcomes.id, outcomeIds))
+  const reviewChoiceIds = ids(seed.reviewChoiceIds)
+  if (reviewChoiceIds.length > 0) await db.delete(demoReviewChoices).where(inArray(demoReviewChoices.id, reviewChoiceIds))
   if (rescueIds.length > 0) await db.delete(demoRescueAnswers).where(inArray(demoRescueAnswers.id, rescueIds))
   await removeScriptLibraries(seed)
   // The All products questions and objections the seed added; what is left is renumbered.

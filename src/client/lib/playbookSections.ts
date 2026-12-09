@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { BookOpenCheck, BookOpenText, Flame, Gem, Goal, LibraryBig, LifeBuoy, MessageCircleQuestion, MessagesSquare, Package, ShieldQuestion, Swords, Target, UsersRound } from 'lucide-react'
+import { BookOpenCheck, BookOpenText, Flag, Flame, Gem, Goal, LibraryBig, LifeBuoy, ListTodo, MessageCircleQuestion, MessagesSquare, Package, ShieldQuestion, Swords, Target, UsersRound } from 'lucide-react'
 
 // Playbooks (v1.504.0): the sidebar page that holds the demo content, moved
 // out of Playbooks → Demo Content. One sidebar link opens a second-tier menu, like
@@ -27,6 +27,8 @@ export type PlaybookSection =
   | 'demo_value_statements'
   | 'demo_stories'
   | 'demo_open_questions'
+  | 'demo_what_came_of_it'
+  | 'demo_follow_ups'
   | 'doc_sources'
   | 'products'
 
@@ -43,6 +45,9 @@ export const PLAYBOOK_SECTION_ICONS: Record<PlaybookSection, ComponentType<{ cla
   demo_value_statements: Gem,
   demo_stories: BookOpenText,
   demo_open_questions: MessagesSquare,
+  // v1.580.0: After The Demo, the lists a demo's review picks from.
+  demo_what_came_of_it: Flag,
+  demo_follow_ups: ListTodo,
   doc_sources: LibraryBig,
   products: Package,
 }
@@ -64,6 +69,11 @@ export const PLAYBOOK_GROUPS: { key: string; labelKey: string; items: PlaybookSe
     key: 'in_the_room',
     labelKey: 'admin.categories.in_the_room',
     items: ['demo_objections', 'demo_competitors', 'demo_rescue'],
+  },
+  {
+    key: 'after_demo',
+    labelKey: 'admin.categories.after_demo',
+    items: ['demo_what_came_of_it', 'demo_follow_ups'],
   },
   {
     key: 'products',

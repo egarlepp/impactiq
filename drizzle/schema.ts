@@ -2029,6 +2029,36 @@ export const demoOutcomeProducts = pgTable('demo_outcome_products', {
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
 }, (t) => [primaryKey({ columns: [t.outcomeId, t.productId] }), index('demo_outcome_products_product_idx').on(t.productId)])
 
+// After The Demo lists (v1.580.0, src/shared/demoReviewChoices.ts): Technical Assessment,
+// Technical Sentiment, Next Steps and Follow-Ups, told apart by `kind`. A base item (migration
+// 0232) has a `key` and no label until renamed; its text comes from the locale files. Scoped and
+// approved like pains (approval kind `review_choices`).
+export const demoReviewChoices = pgTable('demo_review_choices', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  kind: text('kind').$type<'assessment' | 'sentiment' | 'next_step' | 'follow_up'>().notNull(),
+  key: text('key'),
+  label: text('label'),
+  icon: text('icon'),
+  iconColor: text('icon_color'),
+  category: text('category'),
+  position: integer('position').notNull().default(0),
+  allProducts: boolean('all_products').notNull().default(true),
+  createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }).defaultNow(),
+  approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  index('demo_review_choices_kind_idx').on(t.kind, t.position),
+  uniqueIndex('demo_review_choices_key_idx').on(t.kind, t.key),
+])
+
+export const demoReviewChoiceProducts = pgTable('demo_review_choice_products', {
+  choiceId: uuid('choice_id').notNull().references(() => demoReviewChoices.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+}, (t) => [primaryKey({ columns: [t.choiceId, t.productId] }), index('demo_review_choice_products_product_idx').on(t.productId)])
+
 // Script libraries (v1.543.0, src/shared/demoScriptLibrary.ts): Open-Ended
 // Questions to ask while showing something, Value Statements (business or
 // technology, tied to pains and outcomes) and Stories. Written once in
