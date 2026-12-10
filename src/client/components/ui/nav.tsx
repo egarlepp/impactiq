@@ -300,6 +300,12 @@ export function AppNav() {
   const settingsActive = location.pathname === '/settings' || location.pathname.startsWith('/settings/')
   const canSeeSettings = hasPermission(user, 'settings')
 
+  // Top stop of the sidebar gradient: the collapse badge's fill, since half of
+  // it hangs outside the sidebar over the page.
+  const sidebarTopBg =
+    theme === 'dark'
+      ? 'var(--color-sidebar-bg-dark-from, var(--color-sidebar-bg-dark, var(--color-sidebar-bg, #111827)))'
+      : 'var(--color-sidebar-bg-light-from, var(--color-sidebar-bg-light, var(--color-sidebar-bg, #ffffff)))'
   const collapseLabel = isMobile ? t('nav.close_menu') : collapsed ? t('nav.expand_sidebar') : t('nav.collapse_sidebar')
 
   const updateModal = updateModalOpen && (
@@ -313,7 +319,8 @@ export function AppNav() {
         'relative flex h-full flex-col border-r border-gray-200 bg-white px-2 py-4 transition-all duration-200 dark:border-gray-700 dark:bg-gray-900',
         collapsed ? 'w-20' : 'w-56',
         'print:hidden',
-        // The phone drawer can be taller than the screen.
+        // The phone drawer can be taller than the screen; the desktop sidebar
+        // must not scroll, or it would clip the collapse badge hanging past its edge.
         isMobile && 'overflow-y-auto',
       )}
       style={{
@@ -331,9 +338,9 @@ export function AppNav() {
             : 'var(--color-border-light, #e5e7eb)',
       }}
     >
-      {/* Header: logo + wordmark. pt-3 leaves the top corner free for the
-          collapse toggle, so it sits clear of the logo in both states. */}
-      <div className={cn('mb-6 flex items-center pt-3', collapsed ? 'justify-center px-0' : 'px-2')}>
+      {/* Header: logo + wordmark. h-10 in both states, so the collapse badge
+          (top 22px = py-4 + half of h-10 - half its 28px) is centered on it either way. */}
+      <div className={cn('mb-6 flex h-10 items-center', collapsed ? 'justify-center px-0' : 'px-2')}>
         {collapsed ? (
           <img
             src="/logo-9-iq-spark-arcs.svg"
@@ -353,18 +360,24 @@ export function AppNav() {
             </div>
           </div>
         )}
-        {/* Collapse toggle: one small icon button pinned to the sidebar's
-            top-right corner, the same size and place open or collapsed. */}
+        {/* Collapse toggle: a small round badge hanging half outside the
+            sidebar's right edge, centered on the logo row, in the same place
+            open or collapsed; the icon shows which way it will go. It carries
+            the sidebar's own top color and border, since half of it sits over
+            the page. On the phone drawer it is an X inside the corner. */}
         <button
           type="button"
           onClick={() => { if (isMobile) closeMobileNav(); else setCollapsed((c) => !c) }}
           aria-label={collapseLabel}
           title={collapseLabel}
           aria-expanded={isMobile ? undefined : !collapsed}
-          className="absolute right-1 top-1 z-10 rounded-md p-1 transition-colors"
-          style={{ color: inactiveTextColor }}
+          className={cn(
+            'absolute top-[22px] z-10 rounded-full border p-1.5 shadow-sm transition-colors',
+            isMobile ? 'right-2' : '-right-3',
+          )}
+          style={{ color: inactiveTextColor, backgroundColor: sidebarTopBg, borderColor: sidebarBorderColor }}
           onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = navHoverBg }}
-          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '' }}
+          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = sidebarTopBg }}
         >
           {isMobile ? <X className="h-4 w-4" /> : collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
         </button>
