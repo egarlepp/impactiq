@@ -38,6 +38,7 @@ import { OutlookDisconnected } from '../components/leader/OutlookDisconnected.js
 import { AiAssessmentScores } from '../components/leader/AiAssessmentScores.js'
 import { DemosDashboard } from '../components/leader/DemosDashboard.js'
 import { DemosOrphaned } from '../components/leader/DemosOrphaned.js'
+import { DemoOutcomes } from '../components/leader/DemoOutcomes.js'
 import { Spinner } from '../components/ui/spinner.js'
 import { PageHeader } from '../components/ui/page-header.js'
 import { MultiSelect } from '../components/ui/multi-select.js'
@@ -121,6 +122,7 @@ const NO_COMPARE_TABS = new Set<Tab>([
   'sales_team_breakdown', 'userLeaderboard', 'projectCosting',
   'teamActivityDeepDive', 'wonWithoutPoc', 'historyOverview',
   'sfDisconnected', 'closedLostReview', 'outlookDisconnected', 'aiAssessments', 'demos', 'demosOrphaned',
+  'demoOutcomes',
 ])
 
 // v1.214.0: tabs where the Subteam / Team-member / Products chips don't
@@ -889,6 +891,7 @@ export default function Dashboard() {
             {tab === 'aiAssessments' && <AiAssessmentScores teamId={scopeTeamId} weeksBack={effectiveWeeksBack} productIds={productIds} memberIds={effectiveMemberIds} />}
             {tab === 'demos' && <DemosDashboard teamId={scopeTeamId} weeksBack={effectiveWeeksBack} productIds={productIds} memberIds={effectiveMemberIds} />}
             {tab === 'demosOrphaned' && <DemosOrphaned teamId={scopeTeamId} memberIds={effectiveMemberIds} />}
+            {tab === 'demoOutcomes' && <DemoOutcomes teamId={scopeTeamId} weeksBack={effectiveWeeksBack} productIds={productIds} memberIds={effectiveMemberIds} />}
             {tab === 'attachRate' && <AttachRate teamId={scopeTeamId} weeksBack={effectiveWeeksBack} memberIds={effectiveMemberIds.length > 0 ? effectiveMemberIds : undefined} stages={stageFilter} forecast={forecastFilter} acv={acvFilter} productIds={productIds} compareMode={compareMode} />}
           </div>
         </div>

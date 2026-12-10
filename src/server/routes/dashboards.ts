@@ -16,6 +16,7 @@ import { attachRateDashRoutes } from './dashboards/attachRate.js'
 import { historyDashRoutes } from './dashboards/history.js'
 import { aiAssessmentsDashRoutes } from './dashboards/aiAssessments.js'
 import { demosDashRoutes } from './dashboards/demos.js'
+import { demoOutcomesDashRoutes } from './dashboards/demoOutcomes.js'
 
 // Kept importable from here for services/dashboards/closedLostReview.ts.
 export { dateWindow, productFilterCond, amountInRanges } from './dashboards/shared.js'
@@ -148,3 +149,4 @@ dashboardsRouter.use(attachRateDashRoutes)
 dashboardsRouter.use(historyDashRoutes)
 dashboardsRouter.use(aiAssessmentsDashRoutes)
 dashboardsRouter.use(demosDashRoutes)
+dashboardsRouter.use(demoOutcomesDashRoutes)
