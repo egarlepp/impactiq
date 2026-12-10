@@ -214,10 +214,10 @@ export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewC
       </div>
       {demos.length === 0
         ? (
-          <div className="flex flex-col items-center gap-1.5 rounded-md border border-dashed border-gray-300 px-3 py-6 text-center dark:border-gray-700">
-            <Presentation className="h-6 w-6 text-indigo-500 dark:text-indigo-400" />
+          <div className="flex w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-gray-300 px-4 py-12 text-center dark:border-gray-700">
+            <Presentation className="h-8 w-8 text-indigo-500 dark:text-indigo-400" />
             <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t(scope === 'team' ? 'demos.list.empty_team' : 'demos.list.empty')}</p>
-            {scope === 'mine' && <p className="text-xs text-gray-500 dark:text-gray-400">{t('demos.list.empty_hint')}</p>}
+            {scope === 'mine' && <p className="max-w-md text-xs text-gray-500 dark:text-gray-400">{t('demos.list.empty_hint')}</p>}
           </div>
         )
         : body}
