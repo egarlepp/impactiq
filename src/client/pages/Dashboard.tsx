@@ -71,7 +71,7 @@ const WEEKS_OPTIONS = [1, 4, 8, 12, 0]
 // v1.137.0: which groups show the Stage / Forecast filter chips + the
 // Refresh-from-SF button. Filters only make sense for Opp-touching
 // dashboards (Manager / Revenue / Accounts).
-const STAGE_FILTER_GROUPS = new Set(['leader.group.manager', 'leader.group.revenue', 'leader.group.accounts', 'leader.group.infrastructure', 'leader.group.coverage'])
+const STAGE_FILTER_GROUPS = new Set(['leader.group.manager', 'leader.group.revenue', 'leader.group.accounts', 'leader.group.projects', 'leader.group.coverage'])
 
 // ACV-range (opportunity size) filter buckets. Shown alongside the Stage /
 // Forecast chips on the same Opp-touching dashboards. Each `value` is a slug
