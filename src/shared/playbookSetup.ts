@@ -95,6 +95,18 @@ export const SETUP_STEP_KEYS = [
 ] as const
 export type SetupStepKey = (typeof SETUP_STEP_KEYS)[number]
 
+/**
+ * Each step's tier (v1.594.0). setupSteps() uses these, and every Playbooks page's "Used in" strip reads them,
+ * so the page and the guide always agree on whether its content is required.
+ */
+export const SETUP_STEP_TIER: Record<SetupStepKey, SetupTier> = {
+  demos_on: 'admin', demo_type: 'admin',
+  products: 'required', use_cases: 'required',
+  pains: 'recommended', discovery: 'recommended', rescue: 'recommended',
+  value_statements: 'optional', stories: 'optional', objections: 'optional', competitors: 'optional', doc_sources: 'optional',
+  personas: 'starter', outcomes: 'starter', open_questions: 'starter', what_came_of_it: 'starter', follow_ups: 'starter',
+}
+
 /** Where a step is done: a Playbooks section, or an Admin section. */
 export type SetupTarget = { kind: 'playbooks'; section: string } | { kind: 'admin'; section: string }
 
@@ -126,51 +138,51 @@ export function setupSteps(status: PlaybookSetupStatus, productId: string | null
   const readiness = status.products.map((p) => ({ p, r: productReadiness(p, status.shared) }))
   const offered = readiness.filter(({ r }) => r.published && r.onTeam)
   const steps: SetupStep[] = [
-    { key: 'demos_on', tier: 'admin', target: ADMIN('demo_settings'), done: status.demosEnabled, count: status.demosEnabled ? 1 : 0 },
-    { key: 'demo_type', tier: 'admin', target: ADMIN('activity_types'), done: status.demoTypeCount > 0, count: status.demoTypeCount },
+    { key: 'demos_on', tier: SETUP_STEP_TIER.demos_on, target: ADMIN('demo_settings'), done: status.demosEnabled, count: status.demosEnabled ? 1 : 0 },
+    { key: 'demo_type', tier: SETUP_STEP_TIER.demo_type, target: ADMIN('activity_types'), done: status.demoTypeCount > 0, count: status.demoTypeCount },
   ]
   if (product) {
     const r = productReadiness(product, status.shared)
     steps.push(
-      { key: 'products', tier: 'required', target: PB('products'), done: r.published && r.onTeam, count: r.published && r.onTeam ? 1 : 0 },
-      { key: 'use_cases', tier: 'required', target: PB('demo_steps'), done: r.hasSteps, count: counts.useCases },
+      { key: 'products', tier: SETUP_STEP_TIER.products, target: PB('products'), done: r.published && r.onTeam, count: r.published && r.onTeam ? 1 : 0 },
+      { key: 'use_cases', tier: SETUP_STEP_TIER.use_cases, target: PB('demo_steps'), done: r.hasSteps, count: counts.useCases },
     )
   } else {
     const withoutSteps = offered.filter(({ r }) => !r.hasSteps)
     steps.push(
       {
-        key: 'products', tier: 'required', target: PB('products'), done: offered.length > 0,
+        key: 'products', tier: SETUP_STEP_TIER.products, target: PB('products'), done: offered.length > 0,
         count: offered.length, of: status.products.length,
         missing: readiness.filter(({ r }) => !(r.published && r.onTeam)).map(({ p }) => p.id),
       },
       {
-        key: 'use_cases', tier: 'required', target: PB('demo_steps'),
+        key: 'use_cases', tier: SETUP_STEP_TIER.use_cases, target: PB('demo_steps'),
         done: offered.length > 0 && withoutSteps.length === 0,
         count: offered.length - withoutSteps.length, of: offered.length,
         missing: withoutSteps.map(({ p }) => p.id),
       },
     )
   }
-  const has = (key: SetupStepKey, tier: SetupTier, section: string, n: number): SetupStep =>
-    ({ key, tier, target: PB(section), done: n > 0, count: n })
+  const has = (key: SetupStepKey, section: string, n: number): SetupStep =>
+    ({ key, tier: SETUP_STEP_TIER[key], target: PB(section), done: n > 0, count: n })
   const rc = status.reviewChoices
   const assessable = Math.min(rc.assessment, rc.sentiment)
   steps.push(
-    has('pains', 'recommended', 'demo_pains', counts.pains),
-    has('discovery', 'recommended', 'demo_discovery', counts.discovery),
-    has('rescue', 'recommended', 'demo_rescue', counts.rescue),
-    has('value_statements', 'optional', 'demo_value_statements', counts.valueStatements),
-    has('stories', 'optional', 'demo_stories', counts.stories),
-    has('objections', 'optional', 'demo_objections', counts.objections),
-    has('competitors', 'optional', 'demo_competitors', counts.competitors),
-    has('doc_sources', 'optional', 'doc_sources', status.docSources),
-    { ...has('personas', 'starter', 'demo_roles', status.personas), warn: status.personas === 0 },
+    has('pains', 'demo_pains', counts.pains),
+    has('discovery', 'demo_discovery', counts.discovery),
+    has('rescue', 'demo_rescue', counts.rescue),
+    has('value_statements', 'demo_value_statements', counts.valueStatements),
+    has('stories', 'demo_stories', counts.stories),
+    has('objections', 'demo_objections', counts.objections),
+    has('competitors', 'demo_competitors', counts.competitors),
+    has('doc_sources', 'doc_sources', status.docSources),
+    { ...has('personas', 'demo_roles', status.personas), warn: status.personas === 0 },
     // The built-in Expected Next Steps are always there; the count is the ones added.
-    { key: 'outcomes', tier: 'starter', target: PB('demo_outcomes'), done: true, count: counts.outcomes },
-    { ...has('open_questions', 'starter', 'demo_open_questions', counts.openQuestions), warn: counts.openQuestions === 0 },
+    { key: 'outcomes', tier: SETUP_STEP_TIER.outcomes, target: PB('demo_outcomes'), done: true, count: counts.outcomes },
+    { ...has('open_questions', 'demo_open_questions', counts.openQuestions), warn: counts.openQuestions === 0 },
     // A Completed review needs an Assessment and a Sentiment, so an emptied list is a warning.
-    { key: 'what_came_of_it', tier: 'starter', target: PB('demo_what_came_of_it'), done: assessable > 0, count: rc.assessment + rc.sentiment + rc.nextStep, warn: assessable === 0 },
-    { ...has('follow_ups', 'starter', 'demo_follow_ups', rc.followUp), warn: rc.followUp === 0 },
+    { key: 'what_came_of_it', tier: SETUP_STEP_TIER.what_came_of_it, target: PB('demo_what_came_of_it'), done: assessable > 0, count: rc.assessment + rc.sentiment + rc.nextStep, warn: assessable === 0 },
+    { ...has('follow_ups', 'demo_follow_ups', rc.followUp), warn: rc.followUp === 0 },
   )
   return steps
 }

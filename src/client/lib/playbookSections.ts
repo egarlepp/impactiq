@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import type { SetupStepKey } from '../../shared/playbookSetup.js'
 import { BookOpenCheck, BookOpenText, Flag, ListChecks, Flame, Gem, Goal, LibraryBig, LifeBuoy, ListTodo, MessageCircleQuestion, MessagesSquare, Package, ShieldQuestion, Swords, Target, UsersRound } from 'lucide-react'
 
 // Playbooks (v1.504.0): the sidebar page that holds the demo content, moved
@@ -64,6 +65,13 @@ export const PLAYBOOK_GROUPS: { key: string; labelKey: string; items: PlaybookSe
     labelKey: 'admin.categories.start_here',
     items: ['setup_guide'],
   },
+  // v1.594.0: second, right under the guide: a published product is the first required step, and every
+  // other page's content is written for products.
+  {
+    key: 'products',
+    labelKey: 'admin.categories.products',
+    items: ['products', 'doc_sources'],
+  },
   {
     key: 'plan_demo',
     labelKey: 'admin.categories.plan_demo',
@@ -84,12 +92,30 @@ export const PLAYBOOK_GROUPS: { key: string; labelKey: string; items: PlaybookSe
     labelKey: 'admin.categories.after_demo',
     items: ['demo_what_came_of_it', 'demo_follow_ups'],
   },
-  {
-    key: 'products',
-    labelKey: 'admin.categories.products',
-    items: ['products', 'doc_sources'],
-  },
 ]
+
+/**
+ * The Setup Guide step each page fills (v1.594.0). The page's "Used in" strip (demoContent/PlaybookUsedIn.tsx)
+ * shows that step's "used" text and tier, so a page and the guide say the same thing. Every section but the
+ * guide itself has one; playbookSections.test.ts checks it matches where the guide's step opens.
+ */
+export const PLAYBOOK_SECTION_STEP: Record<Exclude<PlaybookSection, 'setup_guide'>, SetupStepKey> = {
+  products: 'products',
+  doc_sources: 'doc_sources',
+  demo_roles: 'personas',
+  demo_pains: 'pains',
+  demo_outcomes: 'outcomes',
+  demo_discovery: 'discovery',
+  demo_steps: 'use_cases',
+  demo_value_statements: 'value_statements',
+  demo_stories: 'stories',
+  demo_open_questions: 'open_questions',
+  demo_objections: 'objections',
+  demo_competitors: 'competitors',
+  demo_rescue: 'rescue',
+  demo_what_came_of_it: 'what_came_of_it',
+  demo_follow_ups: 'follow_ups',
+}
 
 /** Sections that stay open with Demos off. Everything else is demo content. */
 export const NON_DEMO_PLAYBOOK_SECTIONS: readonly PlaybookSection[] = ['products']
