@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  emptyContentCounts, productReadiness, setupProgress, setupSteps, walkthroughProductId,
+  currentSetupTier, emptyContentCounts, productReadiness, setupPercent, setupProgress, setupSteps, walkthroughProductId,
   type PlaybookSetupStatus, type SetupContentCounts, type SetupProduct,
 } from './playbookSetup.js'
 
@@ -75,5 +75,24 @@ describe('setupSteps', () => {
     expect(p.total).toBe(15)
     expect(p.requiredTotal).toBe(4)
     expect(p.requiredDone).toBe(0)
+  })
+})
+
+describe('currentSetupTier', () => {
+  it('opens on the first tier with a step to do, and on none once all are done', () => {
+    const s = status({ products: [product('Empty')] })
+    expect(currentSetupTier(setupSteps(s, null))).toBe('required')
+    const done = setupSteps(status(), null).map((x) => ({ ...x, done: true }))
+    expect(currentSetupTier(done)).toBeNull()
+    const adminLeft = done.map((x) => (x.key === 'demo_type' ? { ...x, done: false } : x))
+    expect(currentSetupTier(adminLeft)).toBe('admin')
+  })
+})
+
+describe('setupPercent', () => {
+  it('rounds down so only a finished guide reads 100', () => {
+    expect(setupPercent({ done: 14, total: 15 })).toBe(93)
+    expect(setupPercent({ done: 15, total: 15 })).toBe(100)
+    expect(setupPercent({ done: 0, total: 0 })).toBe(0)
   })
 })

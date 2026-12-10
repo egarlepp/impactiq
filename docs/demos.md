@@ -692,6 +692,15 @@ From Eric's review: demo content should not need Admin, so the people who write 
   always have it; since v1.535.0 `leader` and `team_admin` are granted it by default (migration 0215), because they approve content. The server check is `hasPlaybooksAccess()`
   (`services/playbooks/access.ts`), used by `requirePlaybooks` on every `/api/playbooks` route. The router is not under
   `adminRouter`, whose blanket gate turns away non-admins.
+- **Setup Guide and Demo Readiness** (v1.591.0, polished v1.593.0). Playbooks opens on Start Here → Setup Guide
+  (`components/admin/PlaybookSetupGuide.tsx`, rules in `src/shared/playbookSetup.ts`, counts from
+  `GET /api/playbooks/setup`, approved rows across the install, no AI call). Steps in order: Admin (Demos on, a demo
+  activity type), Required (a published product on a team, Use Case steps), Recommended, Optional and starter content.
+  A product is demo ready when `productReadiness()` says so. The guide opens on one product while none is ready
+  (`walkthroughProductId()`, `?product=`), else on the whole install; Walk Through switches. Only the section with the
+  next step starts open (`currentSetupTier()`), the bar shows `setupPercent()`, and a product still holding up a
+  required step is listed with its own icon, linking to its walkthrough. Playbooks → Products shows the same counts
+  per product in the Demo Readiness table (`demoContent/DemoReadinessTable.tsx`).
 - **Products for the pickers.** `GET /api/playbooks/products` answers every product's id, name, demo status and active
   flag (demo content is app-wide, not per team).
 - **Products** (v1.562.0, moved from Admin → Workplace): `pages/Playbooks.tsx` renders `ProductsConfig` as the

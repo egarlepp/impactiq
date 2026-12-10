@@ -106,7 +106,7 @@ export interface SetupStep {
   /** The figure shown on the step (a count, or "n of m" with `of`). */
   count: number
   of?: number
-  /** Names of the products a required step still waits on (install view only). */
+  /** Ids of the products a required step still waits on (install view only), so the guide can draw each one. */
   missing?: string[]
   /** A starter list that was emptied: the step is shown as a warning, not as optional. */
   warn?: boolean
@@ -141,13 +141,13 @@ export function setupSteps(status: PlaybookSetupStatus, productId: string | null
       {
         key: 'products', tier: 'required', target: PB('products'), done: offered.length > 0,
         count: offered.length, of: status.products.length,
-        missing: readiness.filter(({ r }) => !(r.published && r.onTeam)).map(({ p }) => p.name),
+        missing: readiness.filter(({ r }) => !(r.published && r.onTeam)).map(({ p }) => p.id),
       },
       {
         key: 'use_cases', tier: 'required', target: PB('demo_steps'),
         done: offered.length > 0 && withoutSteps.length === 0,
         count: offered.length - withoutSteps.length, of: offered.length,
-        missing: withoutSteps.map(({ p }) => p.name),
+        missing: withoutSteps.map(({ p }) => p.id),
       },
     )
   }
@@ -185,4 +185,17 @@ export function setupProgress(steps: readonly SetupStep[]): { done: number; tota
     requiredDone: required.filter((s) => s.done).length,
     requiredTotal: required.length,
   }
+}
+
+/**
+ * The tier the guide opens on (v1.593.0): the first one, in setup order, with a step still to do. Later
+ * tiers stay folded until it is finished; null once every step is done, so the whole guide folds.
+ */
+export function currentSetupTier(steps: readonly SetupStep[]): SetupTier | null {
+  return SETUP_TIERS.find((tier) => steps.some((s) => s.tier === tier && !s.done)) ?? null
+}
+
+/** Share of the counted (Playbooks) steps that are done, 0–100, rounded down so 100 means all done. */
+export function setupPercent(progress: { done: number; total: number }): number {
+  return progress.total > 0 ? Math.floor((progress.done / progress.total) * 100) : 0
 }

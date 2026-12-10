@@ -1598,7 +1598,7 @@ All team-scoped screens require an active team; global sections live under Globa
 - *(v1.591+)* **Setup Guide and Demo Readiness** (`src/shared/playbookSetup.ts`, `GET /api/playbooks/setup`,
   `components/admin/PlaybookSetupGuide.tsx`, `demoContent/DemoReadinessTable.tsx`): Playbooks opens on the guide. A product is
   demo ready when `productReadiness()` says so (published, on a team, approved Use Case steps); counts are approved rows
-  across the install. A new Playbooks content page adds its step to `setupSteps()` and, if per product, a column.
+  across the install. Only the first tier with a step to do starts open (`currentSetupTier()`). A new Playbooks content page adds its step to `setupSteps()` and, if per product, a column.
 - *(v1.541+)* **All products and open questions** (`services/demos/ordered.ts`, `src/shared/demoContent.ts`): a null
   `product_id` on discovery questions, objections and competitor cards means All products (the pages send `'all'`,
   `parseProductScope()`; scope a query with `inScope()`). Anything that reads those tables for a set of products adds
