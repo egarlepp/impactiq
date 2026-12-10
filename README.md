@@ -35,7 +35,7 @@ Its business case should answer five leadership questions:
 
 ![Team Dashboard showing the What changed panel and the capacity heatmap](docs/screenshots/04-team-heatmap.png)
 
-More screenshots (App Health, the Guide, My Notes, Demos, the Demo Library, Plan a Demo's script builder and Playbooks → Use Cases) are in [docs/screenshots/](docs/screenshots/).
+More screenshots (App Health, the Guide, My Notes, a demo's review, the Demo Library, Plan a Demo's script builder and Playbooks → Use Cases) are in [docs/screenshots/](docs/screenshots/).
 
 ## Feature Highlights
 
