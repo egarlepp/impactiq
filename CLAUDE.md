@@ -1595,6 +1595,10 @@ All team-scoped screens require an active team; global sections live under Globa
   the demo content pages are a sidebar entry after Demos, not Admin sections. One page key, `playbooks`
   (`hasPlaybooksAccess()`, `middleware/playbooks.ts`), covers them and system Demo Templates; Leaders and Team Admins hold it by default (v1.535+), removable in Role Management.
   Never mount a Playbooks route on `adminRouter`. Demo Settings is Admin → Integrations.
+- *(v1.591+)* **Setup Guide and Demo Readiness** (`src/shared/playbookSetup.ts`, `GET /api/playbooks/setup`,
+  `components/admin/PlaybookSetupGuide.tsx`, `demoContent/DemoReadinessTable.tsx`): Playbooks opens on the guide. A product is
+  demo ready when `productReadiness()` says so (published, on a team, approved Use Case steps); counts are approved rows
+  across the install. A new Playbooks content page adds its step to `setupSteps()` and, if per product, a column.
 - *(v1.541+)* **All products and open questions** (`services/demos/ordered.ts`, `src/shared/demoContent.ts`): a null
   `product_id` on discovery questions, objections and competitor cards means All products (the pages send `'all'`,
   `parseProductScope()`; scope a query with `inScope()`). Anything that reads those tables for a set of products adds

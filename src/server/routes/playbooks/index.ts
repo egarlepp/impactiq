@@ -21,6 +21,7 @@ import { docSourcesRoutes } from './docSources.js'
 import { contentApprovalRoutes } from './approval.js'
 import { productsRoutes } from './products.js'
 import { productsImportRoutes } from './productsImport.js'
+import { playbookSetupRoutes } from './setup.js'
 
 // Playbooks (v1.504.0), mounted at /api/playbooks behind requireAuth: the demo
 // content pages that used to sit under Playbooks → Demo Content. Not on
@@ -43,6 +44,8 @@ playbooksRouter.get('/products', requireDemosEnabled, requirePlaybooks, async (_
 // the Demos switch, since the Log Activity form uses products too.
 playbooksRouter.use(productsRoutes)
 playbooksRouter.use(productsImportRoutes)
+// The Setup Guide's counts (v1.591.0): page key only, like Products.
+playbooksRouter.use(playbookSetupRoutes)
 playbooksRouter.use(demoStepsRoutes)
 playbooksRouter.use(demoUseCasesRoutes)
 playbooksRouter.use(demoDiscoveryRoutes)

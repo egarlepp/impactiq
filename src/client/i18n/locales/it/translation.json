@@ -2186,7 +2186,8 @@
       "demo_open_questions": "Domande aperte",
       "sales_stages": "Fasi di vendita",
       "demo_what_came_of_it": "Cosa ne è emerso",
-      "demo_follow_ups": "Follow-up"
+      "demo_follow_ups": "Follow-up",
+      "setup_guide": "Guida alla configurazione"
     },
     "role_mgmt": {
       "intro": "Imposta cosa può aprire ogni ruolo, un'area alla volta. Fai clic su un livello per cambiarlo. Gli App Admin hanno sempre tutto.",
@@ -4110,7 +4111,8 @@
       "plan_demo": "Pianificare la demo",
       "build_script": "Costruire lo script",
       "in_the_room": "Durante la demo",
-      "after_demo": "Dopo la demo"
+      "after_demo": "Dopo la demo",
+      "start_here": "Inizia qui"
     },
     "sales_team_alignment": {
       "description": "Assegna a ciascun utente ImpactIQ i Manager dei proprietari di account {{crm}} (leader commerciali) e i Proprietari di account (venditori) che supporta. Alimenta la dashboard Sales Team Breakdown.",
@@ -5608,6 +5610,153 @@
       "clear": "Cancella",
       "none_available": "Non ci sono ancora casi d'uso per questi prodotti. Aggiungili nella pagina Casi d'uso.",
       "no_match": "Nessun caso d'uso o passaggio corrisponde."
+    },
+    "playbook_setup": {
+      "load_failed": "Impossibile caricare i conteggi della configurazione. Ricarica la pagina per riprovare.",
+      "title_install": "Configurazione delle demo per l'intera installazione",
+      "title_product": "Configurare {{name}}",
+      "intro_install": "Due passaggi obbligatori permettono ai tuoi team di pianificare e condurre una demo. Tutto il resto migliora le demo. Conta solo il contenuto approvato.",
+      "intro_product": "Ciò su cui può contare una demo di questo prodotto: il suo contenuto più quello tenuto per tutti i prodotti.",
+      "view_label": "Percorri",
+      "view_install": "Intera installazione",
+      "required_progress": "{{done}} di {{total}} obbligatori",
+      "progress": "{{done}} di {{total}} passaggi dei Playbook hanno contenuto",
+      "how_to_use": "Come usare: Playbook",
+      "no_products": "Non ci sono ancora prodotti. Inizia da Prodotti: aggiungine uno, assegnalo a un team e pubblicalo.",
+      "tier_done": "{{done}} di {{total}} completati",
+      "tiers": {
+        "admin": "Prima di iniziare: da impostare in Amministrazione",
+        "required": "Obbligatorio",
+        "recommended": "Consigliato",
+        "optional": "Facoltativo",
+        "starter": "Pronto all’uso: contenuto iniziale incluso"
+      },
+      "open": "Apri",
+      "ask_admin": "Chiedi al tuo amministratore dell’app",
+      "used_in": "Usato in:",
+      "missing": "In attesa: {{names}}",
+      "pill": {
+        "on": "Attivo",
+        "off": "Disattivo",
+        "none": "Nessuno per ora",
+        "emptied": "Svuotato",
+        "of": "{{done}} di {{total}}",
+        "built_in": "Predefiniti + {{n}} aggiunti",
+        "offered": "Proposto per le demo",
+        "not_offered": "Non ancora proposto",
+        "review_title": "Voci di valutazione: {{assessment}} · Voci di sentiment: {{sentiment}}"
+      },
+      "steps": {
+        "demos_on": {
+          "title": "Demo attivate",
+          "why": "L’unico interruttore per le demo, la Libreria demo e tutte le pagine dei Playbook tranne Prodotti.",
+          "used": "Amministrazione → Integrazioni → Impostazioni demo"
+        },
+        "demo_type": {
+          "title": "Un tipo di attività demo",
+          "why": "Spunta «Questo è un tipo demo» su un tipo di attività. Le sue attività e riunioni suggerite ricevono Pianifica demo, e solo le sue riunioni possono essere collegate a una demo.",
+          "used": "Amministrazione → Tipi di attività"
+        },
+        "products": {
+          "title": "Pubblica i tuoi prodotti",
+          "why": "Pianifica una demo propone solo prodotti pubblicati, attivi e assegnati al team. I nuovi prodotti partono come Bozza.",
+          "used": "Pianifica una demo › Impostazione, Libreria demo",
+          "how": "Apri Prodotti, assegna ogni prodotto ai suoi team e imposta lo stato demo su Pubblicato. Importa da CriteriaIQ può aggiungere prodotti."
+        },
+        "use_cases": {
+          "title": "Scrivi casi d’uso con passaggi",
+          "why": "Il piano, la timeline di esecuzione, la scheda di esecuzione e la vista del presentatore di una demo si basano sui passaggi approvati dei casi d’uso. Senza di essi una demo non ha nulla da mostrare.",
+          "used": "Pianifica una demo › Script, scheda di esecuzione, vista del presentatore, brief di preparazione",
+          "how": "Inizia ogni caso d’uso con il suo obiettivo e come capirai che ha funzionato, poi aggiungi i passaggi con i loro minuti. Segna un passaggio di apertura e uno di chiusura."
+        },
+        "pains": {
+          "title": "Problemi del cliente",
+          "why": "I problemi che i tuoi prodotti risolvono. Una demo si concentra su uno, che guida Aggiungi consigliati nello script.",
+          "used": "Pianifica una demo › Dai forma alla demo, script, brief di preparazione"
+        },
+        "discovery": {
+          "title": "Domande di discovery",
+          "why": "Le risposte della discovery rapida cambiano il focus della demo. Con Tutti i prodotti, Aggiungi domande iniziali aggiunge un set di convalida.",
+          "used": "Pianifica una demo › Dai forma alla demo, timeline di esecuzione, vista del presentatore"
+        },
+        "rescue": {
+          "title": "Risposte Soccorso",
+          "why": "Risposte brevi a domande difficili, trovate in pochi secondi durante la demo senza chiamare l’IA.",
+          "used": "Vista del presentatore › Soccorso"
+        },
+        "value_statements": {
+          "title": "Dichiarazioni di valore",
+          "why": "Ciò che l’acquirente guadagna, collegato a problemi e prossimi passi attesi, e scelto in un caso d’uso.",
+          "used": "Vista del presentatore › Valore, script › Aggiungi consigliati"
+        },
+        "stories": {
+          "title": "Storie",
+          "why": "Storie di clienti raccontate senza nominare il cliente, scelte in un caso d’uso.",
+          "used": "Vista del presentatore › Storia, Libreria demo"
+        },
+        "objections": {
+          "title": "Obiezioni",
+          "why": "Le obiezioni che ti aspetti e come rispondere.",
+          "used": "Scheda di esecuzione, Libreria demo"
+        },
+        "competitors": {
+          "title": "Schede concorrenti",
+          "why": "Come posizionarsi rispetto a ciascun concorrente.",
+          "used": "Scheda di esecuzione, Libreria demo"
+        },
+        "doc_sources": {
+          "title": "Fonti di documentazione",
+          "why": "Documentazione di prodotto copiata periodicamente e cercata per parola.",
+          "used": "Soccorso, Libreria demo"
+        },
+        "personas": {
+          "title": "Personas demo",
+          "why": "Chi partecipa alla chiamata: obiettivi, contesto e frustrazioni. Ogni installazione include un set di base.",
+          "used": "Pianifica una demo › Pubblico, scheda di esecuzione"
+        },
+        "outcomes": {
+          "title": "Prossimi passi attesi",
+          "why": "I prossimi passi predefiniti ci sono sempre. Aggiungi i tuoi solo se non sono adatti.",
+          "used": "Pianifica una demo › Dai forma alla demo, casi d’uso"
+        },
+        "open_questions": {
+          "title": "Domande aperte",
+          "why": "Domande da porre dopo aver mostrato qualcosa. Ogni installazione include un set iniziale.",
+          "used": "Vista del presentatore › Domande, scheda di esecuzione"
+        },
+        "what_came_of_it": {
+          "title": "Cosa ne è emerso",
+          "why": "Una revisione completata richiede una valutazione tecnica e un sentiment tecnico, quindi conserva almeno una voce per ciascuno.",
+          "used": "Revisione, dashboard Demo"
+        },
+        "follow_ups": {
+          "title": "Follow-up",
+          "why": "La checklist proposta dopo una demo.",
+          "used": "Scheda Follow-up dopo una demo"
+        }
+      },
+      "readiness": {
+        "title": "Prontezza per le demo",
+        "summary": "{{ready}} di {{total}} prodotti pronti",
+        "product": "Prodotto",
+        "status": "Stato demo",
+        "teams": "Team",
+        "ready_col": "Prontezza",
+        "cols": {
+          "useCases": "Casi d’uso",
+          "steps": "Passaggi",
+          "discovery": "Discovery",
+          "pains": "Problemi",
+          "valueStatements": "Valore",
+          "stories": "Storie",
+          "objections": "Obiezioni",
+          "competitors": "Concorrenti",
+          "rescue": "Soccorso"
+        },
+        "ready": "Pronto per la demo",
+        "walk": "Percorri",
+        "hint": "Un prodotto è pronto per la demo quando è pubblicato, assegnato a un team e ha passaggi nei casi d’uso. +n è il contenuto tenuto per tutti i prodotti, presente in ogni demo. L’ambra blocca una demo; il grigio la rende solo più povera."
+      }
     }
   },
   "nudge": {
@@ -6700,7 +6849,7 @@
     "demo_library_title": "Libreria demo",
     "demo_library_body": "La **Libreria demo** (barra laterale, sotto Impara) mostra la demo completa di ogni prodotto pubblicato: prima i casi d'uso, poi i passi, le domande, le obiezioni, le schede concorrenti, le dichiarazioni di valore, le storie e le risposte Soccorso. Usala per prepararti prima di avere una riunione da pianificare. È di sola lettura; i contenuti si scrivono nei Playbook.\n\n- **Cerca** filtra tutta la pagina mentre scrivi. Se per un prodotto è stata copiata della documentazione, premi Invio o fai clic su **Cerca nella documentazione** per portare lì la ricerca (una ricerca per parole, senza IA).\n- **La colonna sinistra** ha tre categorie: **Sistema** (i prodotti, con i modelli di sistema), **I miei modelli** e **Modelli del team**. Le icone in alto mostrano o nascondono una categoria, e il pulsante con le frecce le comprime o espande tutte.\n- **Un modello** mostra cosa imposta e la demo completa dei suoi prodotti; fai clic su **Pianifica una demo da questo modello** per partire da lì. I modelli si salvano e si modificano nel modulo Pianifica una demo.",
     "playbooks_title": "Playbook",
-    "playbooks_body": "I **Playbook** (barra laterale, sotto Lavoro) sono dove il tuo team scrive i contenuti con cui si costruiscono le demo. Leader e Team Admin possono aprirli per impostazione predefinita; il tuo App Admin può dare la pagina Playbook ad altri ruoli in Gestione ruoli. Finché Demo è disattivato, si vede solo Prodotti.\n\n#### Cosa contengono\n- **Pianificare la demo**: **Personas demo** (chi partecipa: obiettivi, contesto, frustrazioni), **Problemi del cliente**, **Prossimi passi attesi** e **Domande di discovery**.\n- **Costruire lo script**: **Casi d'uso** (la demo di un prodotto raccontata partendo dall'obiettivo: l'obiettivo, come capire che ha funzionato, e i passi, le dichiarazioni di valore, la storia e le domande che lo mostrano), **Dichiarazioni di valore** (cosa guadagna l'acquirente, come dichiarazione di business o tecnica, legata a problemi e prossimi passi attesi), **Storie** (una storia di un cliente raccontata senza nominarlo) e **Domande aperte** (sotto dei titoli; ogni installazione parte con un set iniziale che puoi modificare).\n- **Durante la demo**: **Obiezioni**, **Schede concorrenti** e **Risposte Soccorso**.\n- **Prodotti**: **Prodotti**, ognuno con uno stato demo (bozza, pubblicato o ritirato; solo i pubblicati vengono proposti in pianificazione) e un **Importa da CriteriaIQ** che legge i prodotti senza modificare CriteriaIQ, e **Fonti di documentazione**: le pagine Markdown di un repository GitHub o il llms.txt di un sito web, copiate secondo una pianificazione e cercate per parole, mai con l'IA.\n\n#### Un prodotto o tutti\nDomande di discovery, obiezioni e schede concorrenti si possono scrivere per un prodotto o per **Tutti i prodotti**; problemi, risposte Soccorso e gli elenchi dello script per tutti i prodotti o per alcuni. Una domanda di discovery è **Risposta a scelta** (posta nella Discovery rapida mentre pianifichi) oppure **Aperta** (posta a voce dopo aver mostrato qualcosa ed elencata sotto il suo titolo nella scaletta). In Domande di discovery, con Tutti i prodotti scelto, **Aggiungi domande iniziali** aggiunge un set di domande aperte di convalida nella tua lingua.\n\n#### Contenuti dei colleghi\nChiunque pianifichi una demo può aggiungere una domanda di discovery, un problema o un prossimo passo atteso. Ciò che aggiunge un Leader o un amministratore è approvato subito; il resto compare nel gruppo **Creati dagli utenti** della pagina, segnato come **Non approvato**, finché un App Admin, un Team Admin o un Leader non lo approva. Possono eliminarlo il suo autore, gli App Admin e i Team Admin. Solo i contenuti approvati arrivano alla Libreria demo e alla scaletta.",
+    "playbooks_body": "I **Playbook** (barra laterale, sotto Lavoro) sono dove il tuo team scrive i contenuti con cui si costruiscono le demo. Leader e Team Admin possono aprirli per impostazione predefinita; il tuo App Admin può dare la pagina Playbook ad altri ruoli in Gestione ruoli. Finché Demo è disattivato, si vede solo Prodotti.\n\n#### Cosa contengono\n- **Pianificare la demo**: **Personas demo** (chi partecipa: obiettivi, contesto, frustrazioni), **Problemi del cliente**, **Prossimi passi attesi** e **Domande di discovery**.\n- **Costruire lo script**: **Casi d'uso** (la demo di un prodotto raccontata partendo dall'obiettivo: l'obiettivo, come capire che ha funzionato, e i passi, le dichiarazioni di valore, la storia e le domande che lo mostrano), **Dichiarazioni di valore** (cosa guadagna l'acquirente, come dichiarazione di business o tecnica, legata a problemi e prossimi passi attesi), **Storie** (una storia di un cliente raccontata senza nominarlo) e **Domande aperte** (sotto dei titoli; ogni installazione parte con un set iniziale che puoi modificare).\n- **Durante la demo**: **Obiezioni**, **Schede concorrenti** e **Risposte Soccorso**.\n- **Prodotti**: **Prodotti**, ognuno con uno stato demo (bozza, pubblicato o ritirato; solo i pubblicati vengono proposti in pianificazione) e un **Importa da CriteriaIQ** che legge i prodotti senza modificare CriteriaIQ, e **Fonti di documentazione**: le pagine Markdown di un repository GitHub o il llms.txt di un sito web, copiate secondo una pianificazione e cercate per parole, mai con l'IA.\n\n#### Un prodotto o tutti\nDomande di discovery, obiezioni e schede concorrenti si possono scrivere per un prodotto o per **Tutti i prodotti**; problemi, risposte Soccorso e gli elenchi dello script per tutti i prodotti o per alcuni. Una domanda di discovery è **Risposta a scelta** (posta nella Discovery rapida mentre pianifichi) oppure **Aperta** (posta a voce dopo aver mostrato qualcosa ed elencata sotto il suo titolo nella scaletta). In Domande di discovery, con Tutti i prodotti scelto, **Aggiungi domande iniziali** aggiunge un set di domande aperte di convalida nella tua lingua.\n\n#### Contenuti dei colleghi\nChiunque pianifichi una demo può aggiungere una domanda di discovery, un problema o un prossimo passo atteso. Ciò che aggiunge un Leader o un amministratore è approvato subito; il resto compare nel gruppo **Creati dagli utenti** della pagina, segnato come **Non approvato**, finché un App Admin, un Team Admin o un Leader non lo approva. Possono eliminarlo il suo autore, gli App Admin e i Team Admin. Solo i contenuti approvati arrivano alla Libreria demo e alla scaletta.\n\n#### Inizia dalla guida alla configurazione\nLa **Guida alla configurazione** (in Inizia qui, la pagina con cui si aprono i Playbook) mostra cosa scrivere prima di poter pianificare e condurre una demo, con conteggi aggiornati per l'intera installazione. Due passaggi sono obbligatori: un prodotto **pubblicato** e assegnato a un team, e **casi d'uso con passaggi** per quel prodotto. Prima vengono due impostazioni di Amministrazione: demo attivate e un tipo di attività segnato come tipo demo. Sono consigliati Problemi del cliente, Domande di discovery e Risposte Soccorso; Personas demo, Prossimi passi attesi, Domande aperte e gli elenchi di Dopo la demo sono già compilati. Finché nessun prodotto è pronto, la guida ti accompagna su un prodotto; **Percorri** passa tra i prodotti e l'intera installazione. In **Prodotti**, la tabella **Prontezza per le demo** mostra cosa ha ogni prodotto, con **+n** per il contenuto tenuto per tutti i prodotti.\n\n#### Dopo la demo\n**Cosa ne è emerso** (la valutazione tecnica, il sentiment tecnico e i prossimi passi tra cui sceglie una revisione) e **Follow-up** (la checklist proposta dopo una demo).",
     "admin_title": "Orientamento Admin",
     "admin_body": "Le schermate di amministrazione sono sotto **Amministrazione** nella barra laterale, raggruppate per categorie. Quelle che vedi dipendono dalla Gestione ruoli; gli App Admin le vedono tutte. Non serve ricordare ogni pagina, basta sapere quale categoria aprire:\n\n- **Attività e regole**: Tipi di attività (con la casella tipo di demo, i sottotipi e il testo della Guida), Regole per parole chiave, Regole di promemoria, Valutazioni IA (griglie per le chiamate e le sezioni in cui sono scritte le note IA), Mappature campi CRM, Campi tasso di associazione, Importa attività, Modelli di attività, Fasi di vendita (quali fasi di vendita di {{crm}} contano come pipeline, vinta, persa, annullata o duplicata).\n- **Team e persone**: Gestione team, Gestione utenti (ruoli, connessioni, ultimo accesso), Gestione ruoli (quali pagine può aprire ogni ruolo), Gruppi di capacità, Gruppi di costo, Allineamento team vendite.\n- **Ambiente di lavoro**: Calendari (calendari delle festività), Terminologia (la parola della tua organizzazione per una valutazione, oggi \"{{evalTerm}}\"), Flight Deck (la checklist all'accesso) e Annunci.\n- **Integrazioni**: la pagina Integrazioni ({{crm}}, Outlook, accesso, e-mail, Slack, progetti e CriteriaIQ, trascrizioni delle chiamate, aggiornamenti dell'app e altro, raggruppate in attive e non ancora configurate), Assistente IA (fornitori, budget mensile, interruttori per funzione e consumi), Webhook di eventi, Comunicazioni (modelli e-mail), Server MCP, Importazione storica CRM e Impostazioni demo.\n- **Aspetto**: Temi.\n- **Monitoraggio e audit**: Salute app, Registro di audit, Cronologia accessi, Sincronizzazione CRM, Cronologia solleciti, Salute delle attività, Pianificazione (processi in background, con un interruttore per sospenderli tutti) e Backup e ripristino.\n- **Dati di esempio**: Dati demo, che aggiungono un team di esempio per provare l'app. Finché ci sono, i processi in background si sospendono da soli per impostazione predefinita.\n\nLe pagine dei contenuti delle demo non sono in Amministrazione: sono sotto **Playbook** nella barra laterale.\n\n**Salute app** è la schermata predefinita quando apri Amministrazione; è la prima da controllare se qualcosa sembra lento o rotto. Se una schermata di team sembra vuota, controlla prima il selettore del team in cima alla pagina.",
     "criteriaiq_title": "Collegare CriteriaIQ",
