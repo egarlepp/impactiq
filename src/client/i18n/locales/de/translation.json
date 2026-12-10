@@ -2166,7 +2166,8 @@
       "demo_open_questions": "Offene Fragen",
       "sales_stages": "Vertriebsphasen",
       "demo_what_came_of_it": "Was daraus wurde",
-      "demo_follow_ups": "Nachfassaktionen"
+      "demo_follow_ups": "Nachfassaktionen",
+      "setup_guide": "Einrichtungsleitfaden"
     },
     "role_mgmt": {
       "intro": "Legen Sie Bereich für Bereich fest, was jede Rolle öffnen kann. Klicken Sie auf eine Stufe, um sie zu ändern. App-Admins haben immer alles.",
@@ -4090,7 +4091,8 @@
       "plan_demo": "Demo planen",
       "build_script": "Skript aufbauen",
       "in_the_room": "Im Termin",
-      "after_demo": "Nach der Demo"
+      "after_demo": "Nach der Demo",
+      "start_here": "Hier starten"
     },
     "sales_team_alignment": {
       "description": "Weisen Sie jedem ImpactIQ-Benutzer die {{crm}} Account-Owner-Manager (Sales Leader) und Account Owner (Vertriebsmitarbeiter) zu, die er unterstützt. Speist das Sales-Team-Breakdown-Dashboard.",
@@ -5588,6 +5590,153 @@
       "clear": "Leeren",
       "none_available": "Für diese Produkte gibt es noch keine Anwendungsfälle. Legen Sie sie auf der Seite Anwendungsfälle an.",
       "no_match": "Kein Anwendungsfall oder Schritt passt."
+    },
+    "playbook_setup": {
+      "load_failed": "Die Einrichtungszahlen konnten nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
+      "title_install": "Demo-Einrichtung für die gesamte Installation",
+      "title_product": "{{name}} einrichten",
+      "intro_install": "Zwei Pflichtschritte ermöglichen es Ihren Teams, eine Demo zu planen und durchzuführen. Alles andere macht Demos besser. Es zählen nur freigegebene Inhalte.",
+      "intro_product": "Worauf eine Demo dieses Produkts zurückgreifen kann: seine eigenen Inhalte plus die Inhalte für alle Produkte.",
+      "view_label": "Durchgehen",
+      "view_install": "Gesamte Installation",
+      "required_progress": "{{done}} von {{total}} Pflichtschritten",
+      "progress": "{{done}} von {{total}} Playbook-Schritten haben Inhalte",
+      "how_to_use": "Anleitung: Playbooks",
+      "no_products": "Es gibt noch keine Produkte. Beginnen Sie mit Produkte: Legen Sie eines an, weisen Sie es einem Team zu und veröffentlichen Sie es.",
+      "tier_done": "{{done}} von {{total}} erledigt",
+      "tiers": {
+        "admin": "Bevor Sie beginnen: in der Verwaltung festlegen",
+        "required": "Erforderlich",
+        "recommended": "Empfohlen",
+        "optional": "Optional",
+        "starter": "Einsatzbereit: Startinhalte enthalten"
+      },
+      "open": "Öffnen",
+      "ask_admin": "Fragen Sie Ihren App-Admin",
+      "used_in": "Verwendet in:",
+      "missing": "Ausstehend: {{names}}",
+      "pill": {
+        "on": "Ein",
+        "off": "Aus",
+        "none": "Noch keine",
+        "emptied": "Geleert",
+        "of": "{{done}} von {{total}}",
+        "built_in": "Integriert + {{n}} hinzugefügt",
+        "offered": "Für Demos angeboten",
+        "not_offered": "Noch nicht angeboten",
+        "review_title": "Bewertungseinträge: {{assessment}} · Stimmungseinträge: {{sentiment}}"
+      },
+      "steps": {
+        "demos_on": {
+          "title": "Demos eingeschaltet",
+          "why": "Der eine Schalter für Demos, die Demo-Bibliothek und alle Playbook-Seiten außer Produkte.",
+          "used": "Verwaltung → Integrationen → Demo-Einstellungen"
+        },
+        "demo_type": {
+          "title": "Ein Demo-Aktivitätstyp",
+          "why": "Setzen Sie bei einem Aktivitätstyp das Häkchen „Dies ist ein Demo-Typ“. Seine Aktivitäten und vorgeschlagenen Meetings erhalten „Demo planen“, und nur seine Meetings können mit einer Demo verknüpft werden.",
+          "used": "Verwaltung → Aktivitätstypen"
+        },
+        "products": {
+          "title": "Produkte veröffentlichen",
+          "why": "„Demo planen“ bietet nur Produkte an, die veröffentlicht, aktiv und dem Team zugewiesen sind. Neue Produkte beginnen als Entwurf.",
+          "used": "Demo planen › Einrichtung, Demo-Bibliothek",
+          "how": "Öffnen Sie Produkte, weisen Sie jedes Produkt seinen Teams zu und setzen Sie den Demo-Status auf Veröffentlicht. „Aus CriteriaIQ importieren“ kann Produkte übernehmen."
+        },
+        "use_cases": {
+          "title": "Anwendungsfälle mit Schritten schreiben",
+          "why": "Plan, Ablauf-Zeitleiste, Ablaufblatt und Präsentationsansicht einer Demo entstehen aus freigegebenen Schritten der Anwendungsfälle. Ohne sie hat eine Demo nichts, was sie zeigen kann.",
+          "used": "Demo planen › Skript, Ablaufblatt, Präsentationsansicht, Vorbereitungsbriefing",
+          "how": "Beginnen Sie jeden Anwendungsfall mit seinem Ziel und woran Sie den Erfolg erkennen, und fügen Sie dann Schritte mit ihren Minuten hinzu. Markieren Sie einen Eröffnungs- und einen Abschlussschritt."
+        },
+        "pains": {
+          "title": "Pain Points",
+          "why": "Die Probleme, die Ihre Produkte lösen. Eine Demo konzentriert sich auf eines, und es steuert „Empfohlene hinzufügen“ im Skript.",
+          "used": "Demo planen › Demo gestalten, Skript, Vorbereitungsbriefing"
+        },
+        "discovery": {
+          "title": "Discovery-Fragen",
+          "why": "Antworten aus der Schnell-Discovery verändern den Schwerpunkt der Demo. Mit „Alle Produkte“ fügt „Startfragen hinzufügen“ einen Validierungssatz hinzu.",
+          "used": "Demo planen › Demo gestalten, Ablauf-Zeitleiste, Präsentationsansicht"
+        },
+        "rescue": {
+          "title": "Rettungsanker-Antworten",
+          "why": "Kurze Antworten auf schwierige Fragen, während der Demo in Sekunden gefunden, ohne KI-Aufruf.",
+          "used": "Präsentationsansicht › Rettungsanker"
+        },
+        "value_statements": {
+          "title": "Nutzenaussagen",
+          "why": "Was der Käufer gewinnt, verknüpft mit Pain Points und erwarteten nächsten Schritten und in einem Anwendungsfall ausgewählt.",
+          "used": "Präsentationsansicht › Nutzen, Skript › Empfohlene hinzufügen"
+        },
+        "stories": {
+          "title": "Storys",
+          "why": "Kundengeschichten ohne Nennung des Kunden, in einem Anwendungsfall ausgewählt.",
+          "used": "Präsentationsansicht › Story, Demo-Bibliothek"
+        },
+        "objections": {
+          "title": "Einwände",
+          "why": "Erwarteter Widerspruch und wie Sie darauf antworten.",
+          "used": "Ablaufblatt, Demo-Bibliothek"
+        },
+        "competitors": {
+          "title": "Wettbewerberkarten",
+          "why": "Wie Sie sich gegenüber jedem Wettbewerber positionieren.",
+          "used": "Ablaufblatt, Demo-Bibliothek"
+        },
+        "doc_sources": {
+          "title": "Dokumentationsquellen",
+          "why": "Produktdokumentation, regelmäßig kopiert und per Stichwort durchsucht.",
+          "used": "Rettungsanker, Demo-Bibliothek"
+        },
+        "personas": {
+          "title": "Demo-Personas",
+          "why": "Wer am Termin teilnimmt: Ziele, Kontext und Frustrationen. Jede Installation bringt einen Grundsatz mit.",
+          "used": "Demo planen › Publikum, Ablaufblatt"
+        },
+        "outcomes": {
+          "title": "Erwartete nächste Schritte",
+          "why": "Die integrierten nächsten Schritte sind immer vorhanden. Fügen Sie eigene nur hinzu, wenn sie nicht passen.",
+          "used": "Demo planen › Demo gestalten, Anwendungsfälle"
+        },
+        "open_questions": {
+          "title": "Offene Fragen",
+          "why": "Fragen, die Sie stellen, nachdem Sie etwas gezeigt haben. Jede Installation bringt einen Startsatz mit.",
+          "used": "Präsentationsansicht › Fragen, Ablaufblatt"
+        },
+        "what_came_of_it": {
+          "title": "Was daraus wurde",
+          "why": "Eine abgeschlossene Nachbesprechung braucht eine technische Bewertung und eine technische Stimmung. Behalten Sie von beidem mindestens einen Eintrag.",
+          "used": "Nachbesprechung, Demos-Dashboard"
+        },
+        "follow_ups": {
+          "title": "Nachfassaktionen",
+          "why": "Die Checkliste, die nach einer Demo angeboten wird.",
+          "used": "Karte „Nachfassaktionen“ nach einer Demo"
+        }
+      },
+      "readiness": {
+        "title": "Demo-Bereitschaft",
+        "summary": "{{ready}} von {{total}} Produkten bereit",
+        "product": "Produkt",
+        "status": "Demo-Status",
+        "teams": "Teams",
+        "ready_col": "Bereitschaft",
+        "cols": {
+          "useCases": "Anwendungsfälle",
+          "steps": "Schritte",
+          "discovery": "Discovery",
+          "pains": "Pain Points",
+          "valueStatements": "Nutzen",
+          "stories": "Storys",
+          "objections": "Einwände",
+          "competitors": "Wettbewerber",
+          "rescue": "Rettungsanker"
+        },
+        "ready": "Demo-bereit",
+        "walk": "Durchgehen",
+        "hint": "Ein Produkt ist demo-bereit, wenn es veröffentlicht ist, einem Team zugewiesen ist und Schritte in Anwendungsfällen hat. +n sind Inhalte für alle Produkte, Teil jeder Demo. Gelb verhindert eine Demo; Grau macht sie nur dünner."
+      }
     }
   },
   "nudge": {
@@ -6700,7 +6849,7 @@
     "demo_library_title": "Demo-Bibliothek",
     "demo_library_body": "Die **Demo-Bibliothek** (Seitenleiste, unter Lernen) zeigt die vollständige Demo jedes veröffentlichten Produkts: zuerst die Anwendungsfälle, dann die Schritte, Fragen, Einwände, Wettbewerberkarten, Nutzenaussagen, Storys und Rettungsanker-Antworten. Nutzen Sie sie zur Vorbereitung, bevor es einen Termin zu planen gibt. Sie ist schreibgeschützt; die Inhalte entstehen in den Playbooks.\n\n- **Suchen** filtert beim Tippen alles auf der Seite. Wo für ein Produkt Dokumentation kopiert wurde, trägt Enter oder **Dokumentation durchsuchen** die Suche dorthin weiter (eine Wortsuche, keine KI).\n- **Die linke Spalte** hat drei Kategorien: **System** (die Produkte mit den Systemvorlagen), **Meine Vorlagen** und **Teamvorlagen**. Die Symbole oben blenden eine Kategorie ein oder aus, die Pfeil-Schaltfläche klappt alle auf oder zu.\n- **Eine Vorlage** zeigt, was sie festlegt, und die vollständige Demo ihrer Produkte; mit **Demo mit dieser Vorlage planen** starten Sie von ihr aus. Vorlagen werden im Formular Demo planen gespeichert und geändert.",
     "playbooks_title": "Playbooks",
-    "playbooks_body": "In den **Playbooks** (Seitenleiste, unter Arbeit) schreibt Ihr Team die Inhalte, aus denen Demos entstehen. Leader und Team Admins können sie standardmäßig öffnen; Ihr App Admin kann die Seite Playbooks in der Rollenverwaltung weiteren Rollen geben. Solange Demos ausgeschaltet ist, wird nur Produkte angezeigt.\n\n#### Was darin steht\n- **Demo planen**: **Demo-Personas** (wer im Gespräch ist: Ziele, Kontext, Frustrationen), **Pain Points**, **Erwartete nächste Schritte** und **Discovery-Fragen**.\n- **Skript aufbauen**: **Anwendungsfälle** (die Demo eines Produkts vom Ziel her erzählt: das Ziel, woran man den Erfolg erkennt, und die Schritte, Nutzenaussagen, Story und Fragen, die es zeigen), **Nutzenaussagen** (was der Käufer gewinnt, als Business- oder Technik-Aussage, verknüpft mit Pain Points und erwarteten nächsten Schritten), **Storys** (eine Kundengeschichte, ohne den Kunden zu nennen) und **Offene Fragen** (unter Überschriften; jede Installation startet mit einem Startsatz, den Sie bearbeiten können).\n- **Im Termin**: **Einwände**, **Wettbewerberkarten** und **Rettungsanker-Antworten**.\n- **Produkte**: **Produkte**, jedes mit einem Demo-Status (Entwurf, veröffentlicht oder eingestellt; nur veröffentlichte werden beim Planen angeboten) und **Aus CriteriaIQ importieren**, das Produkte liest, ohne CriteriaIQ zu ändern, sowie **Dokumentationsquellen**: die Markdown-Seiten eines GitHub-Repositorys oder die llms.txt einer Website, nach Zeitplan kopiert und per Wortsuche durchsucht, nie per KI.\n\n#### Ein Produkt oder alle\nDiscovery-Fragen, Einwände und Wettbewerberkarten können für ein Produkt oder für **Alle Produkte** geschrieben werden; Pain Points, Rettungsanker-Antworten und die Skript-Listen für alle oder ausgewählte Produkte. Eine Discovery-Frage ist **Antwort auswählen** (in der Schnellen Discovery beim Planen gestellt) oder **Offene Frage** (laut gestellt, nachdem Sie etwas gezeigt haben, und im Ablaufplan unter ihrer Überschrift gelistet). Bei Discovery-Fragen fügt **Startfragen hinzufügen** mit gewähltem Alle Produkte einen Satz offener Validierungsfragen in Ihrer Sprache hinzu.\n\n#### Inhalte von Kollegen\nWer eine Demo plant, kann eine Discovery-Frage, einen Pain Point oder einen erwarteten nächsten Schritt hinzufügen. Was ein Leader oder Admin hinzufügt, ist sofort freigegeben; alles andere steht in der Gruppe **Von Benutzern erstellt** der Seite, markiert als **Nicht freigegeben**, bis ein App Admin, Team Admin oder Leader es freigibt. Löschen können es sein Verfasser, App Admins und Team Admins. Nur freigegebene Inhalte erscheinen in der Demo-Bibliothek und im Ablaufplan.",
+    "playbooks_body": "In den **Playbooks** (Seitenleiste, unter Arbeit) schreibt Ihr Team die Inhalte, aus denen Demos entstehen. Leader und Team Admins können sie standardmäßig öffnen; Ihr App Admin kann die Seite Playbooks in der Rollenverwaltung weiteren Rollen geben. Solange Demos ausgeschaltet ist, wird nur Produkte angezeigt.\n\n#### Was darin steht\n- **Demo planen**: **Demo-Personas** (wer im Gespräch ist: Ziele, Kontext, Frustrationen), **Pain Points**, **Erwartete nächste Schritte** und **Discovery-Fragen**.\n- **Skript aufbauen**: **Anwendungsfälle** (die Demo eines Produkts vom Ziel her erzählt: das Ziel, woran man den Erfolg erkennt, und die Schritte, Nutzenaussagen, Story und Fragen, die es zeigen), **Nutzenaussagen** (was der Käufer gewinnt, als Business- oder Technik-Aussage, verknüpft mit Pain Points und erwarteten nächsten Schritten), **Storys** (eine Kundengeschichte, ohne den Kunden zu nennen) und **Offene Fragen** (unter Überschriften; jede Installation startet mit einem Startsatz, den Sie bearbeiten können).\n- **Im Termin**: **Einwände**, **Wettbewerberkarten** und **Rettungsanker-Antworten**.\n- **Produkte**: **Produkte**, jedes mit einem Demo-Status (Entwurf, veröffentlicht oder eingestellt; nur veröffentlichte werden beim Planen angeboten) und **Aus CriteriaIQ importieren**, das Produkte liest, ohne CriteriaIQ zu ändern, sowie **Dokumentationsquellen**: die Markdown-Seiten eines GitHub-Repositorys oder die llms.txt einer Website, nach Zeitplan kopiert und per Wortsuche durchsucht, nie per KI.\n\n#### Ein Produkt oder alle\nDiscovery-Fragen, Einwände und Wettbewerberkarten können für ein Produkt oder für **Alle Produkte** geschrieben werden; Pain Points, Rettungsanker-Antworten und die Skript-Listen für alle oder ausgewählte Produkte. Eine Discovery-Frage ist **Antwort auswählen** (in der Schnellen Discovery beim Planen gestellt) oder **Offene Frage** (laut gestellt, nachdem Sie etwas gezeigt haben, und im Ablaufplan unter ihrer Überschrift gelistet). Bei Discovery-Fragen fügt **Startfragen hinzufügen** mit gewähltem Alle Produkte einen Satz offener Validierungsfragen in Ihrer Sprache hinzu.\n\n#### Inhalte von Kollegen\nWer eine Demo plant, kann eine Discovery-Frage, einen Pain Point oder einen erwarteten nächsten Schritt hinzufügen. Was ein Leader oder Admin hinzufügt, ist sofort freigegeben; alles andere steht in der Gruppe **Von Benutzern erstellt** der Seite, markiert als **Nicht freigegeben**, bis ein App Admin, Team Admin oder Leader es freigibt. Löschen können es sein Verfasser, App Admins und Team Admins. Nur freigegebene Inhalte erscheinen in der Demo-Bibliothek und im Ablaufplan.\n\n#### Mit dem Einrichtungsleitfaden beginnen\nDer **Einrichtungsleitfaden** (unter „Hier starten“, die Seite, mit der Playbooks öffnet) zeigt, was vor der ersten Demo geschrieben werden muss, mit aktuellen Zahlen für die gesamte Installation. Zwei Schritte sind erforderlich: ein Produkt, das **veröffentlicht** und einem Team zugewiesen ist, und **Anwendungsfälle mit Schritten** dafür. Zwei Einstellungen in der Verwaltung kommen zuerst: Demos eingeschaltet und ein Aktivitätstyp, der als Demo-Typ markiert ist. Pain Points, Discovery-Fragen und Rettungsanker-Antworten werden empfohlen; Demo-Personas, erwartete nächste Schritte, offene Fragen und die Listen unter „Nach der Demo“ sind bereits gefüllt. Solange kein Produkt bereit ist, führt der Leitfaden durch ein Produkt; **Durchgehen** wechselt zwischen Produkten und der gesamten Installation. Unter **Produkte** zeigt die Tabelle **Demo-Bereitschaft**, was jedes Produkt hat, mit **+n** für Inhalte, die für alle Produkte gelten.\n\n#### Nach der Demo\n**Was daraus wurde** (technische Bewertung, technische Stimmung und nächste Schritte, aus denen eine Nachbesprechung wählt) und **Nachfassaktionen** (die Checkliste nach einer Demo).",
     "admin_title": "Admin-Orientierung",
     "admin_body": "Die Admin-Bildschirme liegen unter **Admin** in der Seitenleiste, nach Kategorien geordnet. Welche Sie sehen, hängt von der Rollenverwaltung ab; App Admins sehen alle. Sie müssen nicht jede Seite kennen, nur die richtige Kategorie:\n\n- **Aktivitäten & Regeln**: Aktivitätstypen (mit dem Kontrollkästchen für Demo-Typen, Subtypen und den Leitfaden-Texten), Schlüsselwortregeln, Erinnerungsregeln, KI-Bewertungen (Kriterien für Gespräche und die Abschnitte der KI-Notizen), CRM-Feldzuordnungen, Attach-Rate-Felder, Aktivitäten importieren, Aktivitätsvorlagen, Vertriebsphasen (welche {{crm}}-Vertriebsphasen als Pipeline, gewonnen, verloren, abgebrochen oder doppelt zählen).\n- **Team & Personen**: Team-Verwaltung, Benutzerverwaltung (Rollen, Verbindungen, letzte Anmeldung), Rollenverwaltung (welche Seiten jede Rolle öffnen darf), Kapazitätsgruppen, Kostengruppen, Sales-Team-Zuordnung.\n- **Arbeitsumgebung**: Kalender (Feiertagskalender), Terminologie (das Wort Ihrer Organisation für eine Evaluierung, derzeit „{{evalTerm}}“), Flight Deck (die Checkliste bei der Anmeldung) und Ankündigungen.\n- **Integrationen**: die Seite Integrationen ({{crm}}, Outlook, Anmeldung, E-Mail, Slack, Projekte und CriteriaIQ, Gesprächstranskripte, App-Updates und mehr, gruppiert in aktiv und noch nicht eingerichtet), KI-Assistent (Anbieter, Monatsbudget, Schalter je Funktion und Nutzung), Ereignis-Webhooks, Kommunikation (E-Mail-Vorlagen), MCP-Server, Historischer CRM-Import und Demo-Einstellungen.\n- **Erscheinungsbild**: Designs.\n- **Überwachung & Audit**: App-Zustand, Audit-Log, Anmeldeverlauf, CRM-Synchronisierung, Nudge-Verlauf, Aktivitäten-Gesundheit, Zeitplanung (Hintergrundaufgaben, mit einem Schalter, um alle anzuhalten) und Sicherung & Wiederherstellung.\n- **Beispieldaten**: Demo-Daten, die ein Beispielteam zum Ausprobieren anlegen. Solange sie vorhanden sind, pausieren die Hintergrundaufgaben standardmäßig von selbst.\n\nDie Seiten mit Demo-Inhalten sind nicht im Admin-Bereich: Sie liegen unter **Playbooks** in der Seitenleiste.\n\n**App-Zustand** ist der Standardbildschirm beim Öffnen von Admin; dort sollten Sie zuerst nachsehen, wenn etwas langsam oder kaputt wirkt. Wirkt ein teambezogener Bildschirm leer, prüfen Sie zuerst die Teamauswahl oben auf der Seite.",
     "criteriaiq_title": "CriteriaIQ verbinden",

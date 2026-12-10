@@ -22,6 +22,7 @@ import {
 } from '../../../shared/demos.js'
 import { TeamAssignmentPicker } from './TeamAssignmentPicker.js'
 import { CriteriaIqProductImport } from './CriteriaIqProductImport.js'
+import { DemoReadinessTable } from './demoContent/DemoReadinessTable.js'
 
 interface Product {
   id: string
@@ -270,6 +271,8 @@ export function ProductsConfig() {
         </div>
       </div>
       <CriteriaIqProductImport open={importOpen} onClose={() => setImportOpen(false)} onImported={() => void reload()} />
+      {/* v1.589.0: what each product's demos have to draw on, read again after every change to the list. */}
+      {demosEnabled && <DemoReadinessTable refreshKey={rows} />}
       {demosEnabled && (
         <p className="flex items-start gap-2 text-xs text-gray-500 dark:text-gray-400">
           <Presentation className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" />

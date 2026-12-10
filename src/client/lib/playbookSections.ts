@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { BookOpenCheck, BookOpenText, Flag, Flame, Gem, Goal, LibraryBig, LifeBuoy, ListTodo, MessageCircleQuestion, MessagesSquare, Package, ShieldQuestion, Swords, Target, UsersRound } from 'lucide-react'
+import { BookOpenCheck, BookOpenText, Flag, ListChecks, Flame, Gem, Goal, LibraryBig, LifeBuoy, ListTodo, MessageCircleQuestion, MessagesSquare, Package, ShieldQuestion, Swords, Target, UsersRound } from 'lucide-react'
 
 // Playbooks (v1.504.0): the sidebar page that holds the demo content, moved
 // out of Playbooks → Demo Content. One sidebar link opens a second-tier menu, like
@@ -16,6 +16,7 @@ export const PLAYBOOKS_PAGE_KEY = 'playbooks'
 export const PLAYBOOKS_ICON = BookOpenCheck
 
 export type PlaybookSection =
+  | 'setup_guide'
   | 'demo_steps'
   | 'demo_discovery'
   | 'demo_objections'
@@ -33,6 +34,8 @@ export type PlaybookSection =
   | 'products'
 
 export const PLAYBOOK_SECTION_ICONS: Record<PlaybookSection, ComponentType<{ className?: string }>> = {
+  // v1.589.0: what to write first, with live progress (components/admin/PlaybookSetupGuide.tsx).
+  setup_guide: ListChecks,
   // v1.547.0: the Use Cases page (the key stays, so links to ?section=demo_steps keep working).
   demo_steps: Goal,
   demo_discovery: MessageCircleQuestion,
@@ -55,6 +58,12 @@ export const PLAYBOOK_SECTION_ICONS: Record<PlaybookSection, ComponentType<{ cla
 /** The second-tier menu: group headings with their sections underneath. Section names are the `admin.sections.<key>` strings. */
 // v1.541.0: grouped by when the content is used. A section added later goes in the group it serves.
 export const PLAYBOOK_GROUPS: { key: string; labelKey: string; items: PlaybookSection[] }[] = [
+  // v1.589.0: always first, and the page Playbooks opens on.
+  {
+    key: 'start_here',
+    labelKey: 'admin.categories.start_here',
+    items: ['setup_guide'],
+  },
   {
     key: 'plan_demo',
     labelKey: 'admin.categories.plan_demo',
@@ -96,7 +105,7 @@ export function visiblePlaybookGroups(demosEnabled: boolean): typeof PLAYBOOK_GR
 /** Where a link to the Products page goes. */
 export const PLAYBOOK_PRODUCTS_PATH = '/playbooks?section=products'
 
-export const DEFAULT_PLAYBOOK_SECTION: PlaybookSection = 'demo_roles'
+export const DEFAULT_PLAYBOOK_SECTION: PlaybookSection = 'setup_guide'
 
 export function isPlaybookSection(value: string | null): value is PlaybookSection {
   return value !== null && Object.prototype.hasOwnProperty.call(PLAYBOOK_SECTION_ICONS, value)

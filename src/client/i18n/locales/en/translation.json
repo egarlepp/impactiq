@@ -2186,7 +2186,8 @@
       "demo_open_questions": "Open-Ended Questions",
       "sales_stages": "Sales Stages",
       "demo_what_came_of_it": "What Came of It",
-      "demo_follow_ups": "Follow-Ups"
+      "demo_follow_ups": "Follow-Ups",
+      "setup_guide": "Setup Guide"
     },
     "sync_issues": {
       "empty": "No {{crm}} sync issues right now. 🎉",
@@ -4110,7 +4111,8 @@
       "plan_demo": "Plan The Demo",
       "build_script": "Build The Script",
       "in_the_room": "In The Room",
-      "after_demo": "After The Demo"
+      "after_demo": "After The Demo",
+      "start_here": "Start Here"
     },
     "sales_team_alignment": {
       "description": "Assign each ImpactIQ user the {{crm}} Account Owner Managers (sales leaders) and Account Owners (sales reps) they support. Drives the Sales Team Breakdown dashboard.",
@@ -5608,6 +5610,153 @@
       "clear": "Clear",
       "none_available": "There are no use cases for these products yet. Add them on the Use Cases page.",
       "no_match": "No use case or step matches."
+    },
+    "playbook_setup": {
+      "load_failed": "Couldn't load the setup counts. Reload the page to try again.",
+      "title_install": "Demo setup across the install",
+      "title_product": "Setting up {{name}}",
+      "intro_install": "Two required steps let your teams plan and run a demo. Everything else makes demos better. Only approved content counts.",
+      "intro_product": "What a demo of this product has to draw on: its own content plus what is kept for All products.",
+      "view_label": "Walk Through",
+      "view_install": "Whole install",
+      "required_progress": "{{done}} of {{total}} required",
+      "progress": "{{done}} of {{total}} Playbooks steps have content",
+      "how_to_use": "How to Use: Playbooks",
+      "no_products": "There are no products yet. Start with Products: add one, assign it to a team and publish it.",
+      "tier_done": "{{done}} of {{total}} done",
+      "tiers": {
+        "admin": "Before you start: set in Admin",
+        "required": "Required",
+        "recommended": "Recommended",
+        "optional": "Optional",
+        "starter": "Ready to use: starter content included"
+      },
+      "open": "Open",
+      "ask_admin": "Ask your App Admin",
+      "used_in": "Used in:",
+      "missing": "Waiting on: {{names}}",
+      "pill": {
+        "on": "On",
+        "off": "Off",
+        "none": "None yet",
+        "emptied": "Emptied",
+        "of": "{{done}} of {{total}}",
+        "built_in": "Built-in + {{n}} added",
+        "offered": "Offered for demos",
+        "not_offered": "Not offered yet",
+        "review_title": "Assessment items: {{assessment}} · Sentiment items: {{sentiment}}"
+      },
+      "steps": {
+        "demos_on": {
+          "title": "Demos turned on",
+          "why": "The one switch for Demos, the Demo Library and every Playbooks page but Products.",
+          "used": "Admin → Integrations → Demo Settings"
+        },
+        "demo_type": {
+          "title": "A demo activity type",
+          "why": "Tick \"This is a demo type\" on an activity type. Its activities and suggested meetings get Plan Demo, and only its meetings can be linked to a demo.",
+          "used": "Admin → Activity Types"
+        },
+        "products": {
+          "title": "Publish your products",
+          "why": "Plan a Demo offers only products that are published, active and assigned to the team. New products start as Draft.",
+          "used": "Plan a Demo › Set up, Demo Library",
+          "how": "Open Products, assign each product to its teams and set its Demo status to Published. Import from CriteriaIQ can bring products in."
+        },
+        "use_cases": {
+          "title": "Write Use Cases with steps",
+          "why": "A demo's plan, Run Timeline, run sheet and presenter view are built from approved Use Case steps. Without them a demo has nothing to run.",
+          "used": "Plan a Demo › Script, run sheet, presenter view, prep brief",
+          "how": "Start each Use Case with its goal and how you'll know it worked, then add steps with their minutes. Mark one opening and one closing step."
+        },
+        "pains": {
+          "title": "Pains",
+          "why": "The problems your products solve. A demo focuses on one, and it drives Add recommended in the Script.",
+          "used": "Plan a Demo › Shape the demo, Script, prep brief"
+        },
+        "discovery": {
+          "title": "Discovery Questions",
+          "why": "Quick discovery answers reshape the demo's focus. With All products picked, Add Starter Questions adds a validation set.",
+          "used": "Plan a Demo › Shape the demo, Run Timeline, presenter view"
+        },
+        "rescue": {
+          "title": "Rescue Me Answers",
+          "why": "Short answers to hard questions, found in seconds during a demo without an AI call.",
+          "used": "Presenter view › Rescue Me"
+        },
+        "value_statements": {
+          "title": "Value Statements",
+          "why": "What the buyer gains, tied to pains and expected next steps, and picked on a Use Case.",
+          "used": "Presenter view › Value, Script › Add recommended"
+        },
+        "stories": {
+          "title": "Stories",
+          "why": "Customer stories told without naming the customer, picked on a Use Case.",
+          "used": "Presenter view › Story, Demo Library"
+        },
+        "objections": {
+          "title": "Objections",
+          "why": "Pushback you expect and how to answer it.",
+          "used": "Run sheet, Demo Library"
+        },
+        "competitors": {
+          "title": "Competitor Cards",
+          "why": "How to position against each competitor.",
+          "used": "Run sheet, Demo Library"
+        },
+        "doc_sources": {
+          "title": "Documentation Sources",
+          "why": "Product documentation copied on a schedule and searched by word.",
+          "used": "Rescue Me, Demo Library"
+        },
+        "personas": {
+          "title": "Demo Personas",
+          "why": "Who is on the call: goals, context and frustrations. A base set comes with every install.",
+          "used": "Plan a Demo › Audience, run sheet"
+        },
+        "outcomes": {
+          "title": "Expected Next Steps",
+          "why": "The built-in next steps are always there. Add your own only if they don't fit.",
+          "used": "Plan a Demo › Shape the demo, Use Cases"
+        },
+        "open_questions": {
+          "title": "Open-Ended Questions",
+          "why": "Questions to ask after showing something. A starter set comes with every install.",
+          "used": "Presenter view › Ask, run sheet"
+        },
+        "what_came_of_it": {
+          "title": "What Came of It",
+          "why": "A Completed review needs a Technical Assessment and a Technical Sentiment, so keep at least one of each.",
+          "used": "Review, Demos dashboard"
+        },
+        "follow_ups": {
+          "title": "Follow-Ups",
+          "why": "The checklist offered after a demo.",
+          "used": "Follow-ups card after a demo"
+        }
+      },
+      "readiness": {
+        "title": "Demo Readiness",
+        "summary": "{{ready}} of {{total}} products ready",
+        "product": "Product",
+        "status": "Demo Status",
+        "teams": "Teams",
+        "ready_col": "Readiness",
+        "cols": {
+          "useCases": "Use Cases",
+          "steps": "Steps",
+          "discovery": "Discovery",
+          "pains": "Pains",
+          "valueStatements": "Value",
+          "stories": "Stories",
+          "objections": "Objections",
+          "competitors": "Competitors",
+          "rescue": "Rescue Me"
+        },
+        "ready": "Demo ready",
+        "walk": "Walk through",
+        "hint": "A product is demo ready when it is published, on a team and has Use Case steps. +n is content kept for All products, part of every demo. Amber stops a demo; gray only makes it thinner."
+      }
     }
   },
   "nudge": {
@@ -6700,7 +6849,7 @@
     "demo_library_title": "Demo Library",
     "demo_library_body": "**Demo Library** (sidebar, under Learn) shows every published product's full demo: its use cases first, then the steps, the questions, objections, competitor cards, value statements, stories and Rescue Me answers. Use it to prepare before there is a meeting to plan. It is read only; the content is written in Playbooks.\n\n- **Search** filters everything on the page as you type. Where documentation has been copied for a product, press Enter or click **Search the documentation** to carry the search into it (a word search, no AI).\n- **The left column** has three categories: **System** (the products, with the system templates), **My Templates** and **Team Templates**. The icons on top show or hide a category, and the arrows button folds or opens them all.\n- **A template** shows what it sets and the full demo of its products; click **Plan a Demo from This Template** to start from it. Templates are saved and changed on the Plan a Demo form.",
     "playbooks_title": "Playbooks",
-    "playbooks_body": "**Playbooks** (sidebar, under Work) is where your team writes the content demos are built from. Leaders and Team Admins can open it by default; your App Admin can give the Playbooks page to more roles in Role Management. While Demos is off, only Products is shown.\n\n#### What's in it\n- **Plan The Demo**: **Demo Personas** (who is on the call: goals, context, frustrations), **Pains**, **Expected Next Steps** and **Discovery Questions**.\n- **Build The Script**: **Use Cases** (a product's demo told goal first: the goal, how you'll know it worked, and the steps, value statements, story and questions that show it), **Value Statements** (what the buyer gains, as a business or a technology statement, tied to pains and expected next steps), **Stories** (a customer story told without naming the customer) and **Open-Ended Questions** (under headings; every install starts with a starter set you can edit).\n- **In The Room**: **Objections**, **Competitor Cards** and **Rescue Me Answers**.\n- **Products**: **Products**, each with a demo status (draft, published or retired; only published products are offered when planning) and an **Import from CriteriaIQ** that reads products without changing CriteriaIQ, and **Documentation Sources**: a GitHub repository's Markdown pages or a website's llms.txt, copied on a schedule and searched by word, never by AI.\n\n#### One product or all of them\nDiscovery Questions, Objections and Competitor Cards can be written for one product or for **All products**; Pains, Rescue Me Answers and the script lists for every product or chosen ones. A discovery question is **Pick an answer** (asked in Quick discovery while planning) or **Open-ended** (asked aloud after you show something, listed under its heading on the run sheet). On Discovery Questions, with All products picked, **Add Starter Questions** adds a set of open validation questions in your language.\n\n#### Content from colleagues\nAnyone planning a demo can add a discovery question, a pain or an expected next step. What a leader or an admin adds is approved at once; anyone else's shows in the page's **User Created** group, marked **Unapproved**, until an App Admin, Team Admin or Leader approves it. Its author, App Admins and Team Admins can delete it. Only approved content reaches the Demo Library and the run sheet.",
+    "playbooks_body": "**Playbooks** (sidebar, under Work) is where your team writes the content demos are built from. Leaders and Team Admins can open it by default; your App Admin can give the Playbooks page to more roles in Role Management. While Demos is off, only Products is shown.\n\n#### Start with the Setup Guide\n**Setup Guide** (under Start Here, the page Playbooks opens on) shows what to write before a demo can be planned and run, with live counts across the whole install. Two steps are required: a product that is **published** and on a team, and **Use Cases with steps** for it. Two Admin settings come first: Demos turned on, and an activity type marked as a demo type. Pains, Discovery Questions and Rescue Me Answers are recommended; Demo Personas, Expected Next Steps, Open-Ended Questions and the After The Demo lists start filled. While no product is ready, the guide walks you through one product; **Walk Through** switches between products and the whole install. On **Products**, the **Demo Readiness** table shows what each product has, with **+n** for content kept for All products.\n\n#### What's in it\n- **Plan The Demo**: **Demo Personas** (who is on the call: goals, context, frustrations), **Pains**, **Expected Next Steps** and **Discovery Questions**.\n- **Build The Script**: **Use Cases** (a product's demo told goal first: the goal, how you'll know it worked, and the steps, value statements, story and questions that show it), **Value Statements** (what the buyer gains, as a business or a technology statement, tied to pains and expected next steps), **Stories** (a customer story told without naming the customer) and **Open-Ended Questions** (under headings; every install starts with a starter set you can edit).\n- **In The Room**: **Objections**, **Competitor Cards** and **Rescue Me Answers**.\n- **After The Demo**: **What Came of It** (the Technical Assessment, Technical Sentiment and Next Steps a review picks from) and **Follow-Ups** (the checklist offered after a demo).\n- **Products**: **Products**, each with a demo status (draft, published or retired; only published products are offered when planning) and an **Import from CriteriaIQ** that reads products without changing CriteriaIQ, and **Documentation Sources**: a GitHub repository's Markdown pages or a website's llms.txt, copied on a schedule and searched by word, never by AI.\n\n#### One product or all of them\nDiscovery Questions, Objections and Competitor Cards can be written for one product or for **All products**; Pains, Rescue Me Answers and the script lists for every product or chosen ones. A discovery question is **Pick an answer** (asked in Quick discovery while planning) or **Open-ended** (asked aloud after you show something, listed under its heading on the run sheet). On Discovery Questions, with All products picked, **Add Starter Questions** adds a set of open validation questions in your language.\n\n#### Content from colleagues\nAnyone planning a demo can add a discovery question, a pain or an expected next step. What a leader or an admin adds is approved at once; anyone else's shows in the page's **User Created** group, marked **Unapproved**, until an App Admin, Team Admin or Leader approves it. Its author, App Admins and Team Admins can delete it. Only approved content reaches the Demo Library and the run sheet.",
     "admin_title": "Admin orientation",
     "admin_body": "Admin screens are under **Admin** in the sidebar, grouped into categories. Which ones you see depends on Role Management; App Admins see all of them. You don't need to memorize every page, just which category to open:\n\n- **Activities & Rules**: Activity Types (including the demo type checkbox, Subtypes and the Guide text), Keyword Rules, Nudge Rules, AI Assessments (call rubrics and the sections AI Notes are written in), CRM Field Mappings, Attach Rate Fields, Import Activities, Activity Templates, Sales Stages (which {{crm}} sales stages count as Pipeline, Closed Won, Closed Lost, Cancelled or Duplicate).\n- **Team & People**: Team Management, User Management (roles, connections, last login), Role Management (which pages each role can open), Capacity Groups, Cost Groups, Sales Team Alignment.\n- **Workplace**: Calendars (holiday calendars), Terminology (your organization's word for an evaluation, today \"{{evalTerm}}\"), Flight Deck (the sign-in checklist) and Announcements.\n- **Integrations**: the Integrations page ({{crm}}, Outlook, sign-in, email, Slack, Projects and CriteriaIQ, Call Transcripts, App Updates and more, grouped into active and not yet set up), AI Assistant (providers, monthly budget, per-feature switches and usage), Event Webhooks, Communications (email templates), MCP Server, CRM Historical Import and Demo Settings.\n- **Appearance**: Theming.\n- **Monitoring & Audit**: App Health, Audit Log, Login History, CRM Sync, Nudge History, Activity Health, Scheduling (background jobs, with a switch to pause them all) and Backup & Restore.\n- **Sample Data**: Demo Data, which adds a sample team to try the app with. While it's there, background jobs pause on their own by default.\n\nThe demo content pages are not in Admin: they are under **Playbooks** in the sidebar.\n\n**App Health** is the default screen when opening Admin; it's the first thing worth checking if something feels slow or broken. If a team-scoped screen looks empty, check the team selector at the top of the page first.",
     "criteriaiq_title": "Connecting CriteriaIQ",
