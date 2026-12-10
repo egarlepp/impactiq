@@ -1056,6 +1056,29 @@ describe('use cases behind a plan\'s steps (v1.567.0)', () => {
       // The main steps of use cases the script does not pick are listed as left out, not dropped silently.
       expect(followed.json.data.plan.cut.filter((c) => c.reason === 'script').map((c) => c.step.title)).toEqual(['Vault reports', 'Shield policies'])
       expect(followed.json.data.useCases.map((u) => u.id)).toEqual([shown!.id])
+      // v1.585.0: the opening step is the demo's own, so the use case it comes from is not listed unless the script picked it.
+      const welcome = vaultSteps.find((st) => st.title === 'Vault welcome')!
+      const [opener] = await testDb.insert(schema.demoUseCases).values({ productId: ids.vault, position: 2, title: 'Opens the demo' }).returning()
+      await testDb.update(schema.demoSteps).set({ useCaseId: opener!.id }).where(eq(schema.demoSteps.id, welcome.id))
+      // A use case kept for All products is offered whatever products are picked, and its steps come with the options.
+      const [shared] = await testDb.insert(schema.demoUseCases).values({ productId: null, position: 0, title: 'Agree the goal' }).returning()
+      const [sharedStep] = await testDb.insert(schema.demoSteps).values({ productId: null, useCaseId: shared!.id, position: 0, title: 'Confirm the goal', durationMinutes: 3 }).returning()
+      try {
+        const picked = await call<DemoDetail>(ids.rep, 'GET', `/${created.json.data.id}`)
+        expect(picked.json.data.plan.steps.map((st) => st.title)).toEqual(['Vault welcome', 'Vault restore', 'Vault close'])
+        expect(picked.json.data.useCases.map((u) => u.id)).toEqual([shown!.id])
+        const withShared = await call<DemoPlanningOptions>(ids.rep, 'GET', `/options?teamId=${ids.team}`)
+        expect(withShared.json.data.sharedSteps.map((st) => st.title)).toEqual(['Confirm the goal'])
+        expect(withShared.json.data.scriptUseCases[0]).toMatchObject({ id: shared!.id, productId: null })
+        // With no script it is told first, after the opening, and named ahead of the products' use cases.
+        await call(ids.rep, 'PATCH', `/${created.json.data.id}`, { script: [] })
+        const everything = await call<DemoDetail>(ids.rep, 'GET', `/${created.json.data.id}`)
+        expect(everything.json.data.plan.steps.map((st) => st.title)).toEqual(['Vault welcome', 'Confirm the goal', 'Vault restore', 'Vault reports', 'Shield policies', 'Vault close'])
+        expect(everything.json.data.useCases.map((u) => u.title)).toEqual(['Agree the goal', 'Restore in minutes', 'Opens the demo'])
+      } finally {
+        await testDb.delete(schema.demoSteps).where(eq(schema.demoSteps.id, sharedStep!.id))
+        for (const u of [opener, shared]) await testDb.delete(schema.demoUseCases).where(eq(schema.demoUseCases.id, u!.id))
+      }
       // A script whose use cases are all gone changes nothing. (A fixed id: changing the last digit of a real one
       // left it unchanged one time in 16 and made this test flaky.)
       await call(ids.rep, 'PATCH', `/${created.json.data.id}`, { script: [{ useCaseId: '00000000-0000-4000-8000-000000000000', skipStepIds: [] }] })

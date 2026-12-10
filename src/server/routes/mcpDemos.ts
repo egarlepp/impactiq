@@ -6,6 +6,7 @@ import { demoRoles, demoSteps, demos } from '../../../drizzle/schema.js'
 import { getAccessibleTeamIds } from '../middleware/rbac.js'
 import { canSeeDemo, demosAccess, readableDemoTeams, seesTeamDemos } from '../services/demos/access.js'
 import { isDemosEnabled } from '../services/demos/settings.js'
+import { stepsOfferedFor } from '../services/playbooks/useCases.js'
 import { searchDocs } from '../services/docSources/search.js'
 import { shapeDemoRole } from '../services/demos/personas.js'
 import { summarize } from './demos.js'
@@ -154,7 +155,7 @@ export async function mcpDemoGet(userId: string, id: string, now: Date = new Dat
   const steps = productIds.length === 0 ? [] : await db.select({
     id: demoSteps.id, productId: demoSteps.productId, title: demoSteps.title, durationMinutes: demoSteps.durationMinutes,
     optional: demoSteps.optional, role: demoSteps.role, position: demoSteps.position, useCaseId: demoSteps.useCaseId,
-  }).from(demoSteps).where(and(inArray(demoSteps.productId, productIds), isNotNull(demoSteps.approvedAt)))
+  }).from(demoSteps).where(stepsOfferedFor(productIds))
   // The plan follows the presenter's script when one is picked (v1.571.0), as the Demos page shows it.
   const plan = buildDemoPlan(productIds, steps, row.meetingMinutes, summary!.script)
   const productName = new Map(summary!.products.map((p) => [p.id, p.name]))
@@ -169,7 +170,7 @@ export async function mcpDemoGet(userId: string, id: string, now: Date = new Dat
         meetingMinutes: plan.meetingMinutes,
         plannedMinutes: plan.plannedMinutes,
         followsScript: plan.scripted,
-        steps: plan.steps.map((s) => ({ title: s.title, product: productName.get(s.productId) ?? null, minutes: s.durationMinutes, role: s.role, optional: s.optional })),
+        steps: plan.steps.map((s) => ({ title: s.title, product: s.productId === null ? null : productName.get(s.productId) ?? null, minutes: s.durationMinutes, role: s.role, optional: s.optional })),
         cut: plan.cut.map((c) => ({ title: c.step.title, reason: c.reason })),
       },
     },

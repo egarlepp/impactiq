@@ -11,7 +11,7 @@ import { Button } from '../../ui/button.js'
 import { cn } from '../../../lib/utils.js'
 import { INFO_PILL, MUTED_PILL, OK_PILL } from '../demoUi.js'
 import { VALUE_KIND_PILL } from '../DemoRunTools.js'
-import { PRODUCT_SWATCHES } from './PlanTimeline.js'
+import { PRODUCT_SWATCHES, SHARED_SWATCH } from './PlanTimeline.js'
 import { HINT, THEME_BORDER, THEME_SOFT, THEME_TEXT } from './planUi.js'
 
 // Plan a Demo → Deliver The Demo → Script (v1.570.0): the script builder.
@@ -73,7 +73,7 @@ export function PlanScript({ useCases, steps, script, onChange, productIds, prod
   const full = items.length >= DEMO_SCRIPT_MAX
   const recommended = offered.filter((u) => isRecommendedUseCase(u, recommend))
   const toAdd = recommended.filter((u) => !inScript.has(u.id))
-  const swatch = (productId: string) => PRODUCT_SWATCHES[Math.max(0, productIds.indexOf(productId)) % PRODUCT_SWATCHES.length]!
+  const swatch = (productId: string | null) => productId === null ? SHARED_SWATCH : PRODUCT_SWATCHES[Math.max(0, productIds.indexOf(productId)) % PRODUCT_SWATCHES.length]!
   const details = detailsId ? byId.get(detailsId) ?? null : null
 
   const dragStart = (e: DragEvent, id: string) => {
@@ -109,6 +109,9 @@ export function PlanScript({ useCases, steps, script, onChange, productIds, prod
   if (offered.length === 0) return <p className={HINT}>{t('demos.script.available_none')}</p>
 
   const left = clock.budgetMinutes === null ? null : clock.budgetMinutes - clock.plannedMinutes
+  const nameOf = (productId: string | null) => (productId === null ? t('demos.all_products') : productNames.get(productId) ?? '')
+  // The use cases kept for All products come first (v1.585.0), then each product's.
+  const groups = [null, ...productIds].filter((id) => offered.some((u) => u.productId === id))
   const dropLine = (index: number) => dropAt === index && <li aria-hidden="true" className="h-0.5 rounded-full bg-[var(--color-primary-light,#2563eb)] dark:bg-[var(--color-primary-dark,#3b82f6)]" />
 
   return (
@@ -118,14 +121,13 @@ export function PlanScript({ useCases, steps, script, onChange, productIds, prod
         {/* Available */}
         <section className={PANE} aria-label={t('demos.script.available_title')} onDragOver={(e) => { if (dragging && inScript.has(dragging)) { e.preventDefault(); setDropAt(null) } }} onDrop={dropOut}>
           <h3 className={PANE_TITLE}><BookOpenText className={cn('h-3.5 w-3.5', THEME_TEXT)} />{t('demos.script.available_title')}<span className="font-normal text-gray-500 dark:text-gray-400">{offered.length}</span></h3>
-          {productIds.map((productId) => {
+          {groups.map((productId) => {
             const mine = offered.filter((u) => u.productId === productId)
-            if (mine.length === 0) return null
             return (
-              <div key={productId} className="flex flex-col gap-1.5">
-                {productIds.length > 1 && (
+              <div key={productId ?? 'all'} className="flex flex-col gap-1.5">
+                {groups.length > 1 && (
                   <p className="flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                    <span className={cn('h-2 w-2 rounded-sm', swatch(productId))} />{productNames.get(productId) ?? ''}
+                    <span className={cn('h-2 w-2 rounded-sm', swatch(productId))} />{nameOf(productId)}
                   </p>
                 )}
                 <ul className="flex flex-col gap-1.5">
@@ -223,7 +225,7 @@ export function PlanScript({ useCases, steps, script, onChange, productIds, prod
                     </p>
                     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 pl-5">
                       <span className={cn(HINT, 'mr-auto flex flex-wrap items-center gap-x-1.5')}>
-                        {productIds.length > 1 && <span className="flex items-center gap-1"><span className={cn('h-2 w-2 rounded-sm', swatch(useCase.productId))} />{productNames.get(useCase.productId) ?? ''}</span>}
+                        {groups.length > 1 && <span className="flex items-center gap-1"><span className={cn('h-2 w-2 rounded-sm', swatch(useCase.productId))} />{nameOf(useCase.productId)}</span>}
                         <span>{t('demos.script.item_time', { kept: time.kept, total: time.steps, minutes: time.minutes })}</span>
                       </span>
                       <span className="flex items-center">
@@ -259,7 +261,7 @@ export function PlanScript({ useCases, steps, script, onChange, productIds, prod
       {details && (
         <UseCaseDrawer
           useCase={details}
-          productName={productNames.get(details.productId) ?? ''}
+          productName={nameOf(details.productId)}
           steps={steps.filter((s) => s.useCaseId === details.id && s.role === 'core').sort((a, b) => a.position - b.position)}
           item={script.find((i) => i.useCaseId === details.id) ?? null}
           canAdd={!full}

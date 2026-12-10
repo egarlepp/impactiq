@@ -166,6 +166,29 @@ describe('the prep brief', () => {
     expect(row!.updatedAt.getTime()).toBe(demo.updatedAt.getTime())
   })
 
+  it('says when the planned steps are no longer the ones the brief was written from, without an AI call (v1.585.0)', async () => {
+    const { owner, demo } = await seed()
+    callProvider.mockResolvedValueOnce(ok(BRIEF))
+    expect((await write(owner.id, demo.id)).json.data.planChanged).toBe(false)
+    expect((await view(owner.id, demo.id)).json.data.brief?.planChanged).toBe(false)
+
+    // A step kept for All products joins every plan, this demo's too.
+    const [useCase] = await testDb.insert(schema.demoUseCases).values({ productId: null, position: 0, title: 'Agree the goal' }).returning()
+    const [step] = await testDb.insert(schema.demoSteps).values({ productId: null, useCaseId: useCase!.id, position: 0, title: 'Confirm the goal', durationMinutes: 3 }).returning()
+    try {
+      expect((await view(owner.id, demo.id)).json.data.brief?.planChanged).toBe(true)
+    } finally {
+      await testDb.delete(schema.demoSteps).where(eq(schema.demoSteps.id, step!.id))
+      await testDb.delete(schema.demoUseCases).where(eq(schema.demoUseCases.id, useCase!.id))
+    }
+    // Back to the plan it was written from; a brief that kept no steps is never flagged.
+    expect((await view(owner.id, demo.id)).json.data.brief?.planChanged).toBe(false)
+    await testDb.update(schema.demos).set({ prepBrief: { ...BRIEF } }).where(eq(schema.demos.id, demo.id))
+    await testDb.insert(schema.demoSteps).values({ productId: (await testDb.select().from(schema.demoProducts).where(eq(schema.demoProducts.demoId, demo.id)))[0]!.productId, position: 1, title: 'Another step', durationMinutes: 2 })
+    expect((await view(owner.id, demo.id)).json.data.brief?.planChanged).toBe(false)
+    expect(callProvider).toHaveBeenCalledTimes(1)
+  })
+
   it('spends no AI call on a demo with no products, a closed demo or a bad request', async () => {
     const bare = await seed({ products: false })
     expect((await view(bare.owner.id, bare.demo.id)).json.data.blockedReason).toBe('no_products')

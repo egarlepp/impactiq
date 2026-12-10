@@ -332,11 +332,12 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   }, [startTemplate, options])
 
   const retired = useMemo(() => (demo?.products ?? []).filter((p) => options && !options.products.some((o) => o.id === p.id)), [demo, options])
-  const productSteps = useMemo(() => (options?.products ?? []).filter((p) => productIds.includes(p.id)).flatMap((p) => p.steps), [options, productIds])
-  // Use cases in the order the products were picked; the script kept to the ones still on offer.
-  const scriptUseCases = useMemo(() => productIds.flatMap((id) => (options?.scriptUseCases ?? []).filter((u) => u.productId === id)), [options, productIds])
+  // The steps of the use cases kept for All products are part of any demo that shows a product (v1.585.0).
+  const productSteps = useMemo(() => [...(productIds.length > 0 ? options?.sharedSteps ?? [] : []), ...(options?.products ?? []).filter((p) => productIds.includes(p.id)).flatMap((p) => p.steps)], [options, productIds])
+  // The use cases kept for All products, then the products' in the order picked; the script kept to the ones still on offer.
+  const scriptUseCases = useMemo(() => (productIds.length === 0 ? [] : [null, ...productIds]).flatMap((id) => (options?.scriptUseCases ?? []).filter((u) => u.productId === id)), [options, productIds])
   const shownScript = useMemo(() => scriptForProducts(script, scriptUseCases, productIds, productSteps).filter((i) => scriptItemTime(i.useCaseId, productSteps).steps > 0), [script, scriptUseCases, productIds, productSteps])
-  const plan = useMemo(() => buildDemoPlan(productIds, (options?.products ?? []).flatMap((p) => p.steps), minutes, shownScript), [productIds, options, minutes, shownScript])
+  const plan = useMemo(() => buildDemoPlan(productIds, productSteps, minutes, shownScript), [productIds, productSteps, minutes, shownScript])
   const productNames = useMemo(() => new Map([...(options?.products ?? []), ...retired].map((p) => [p.id, p.name])), [options, retired])
   const pains = useMemo(() => painsForProducts(options?.pains ?? [], productIds), [options, productIds])
   const offeredOutcomes = useMemo(() => painsForProducts(options?.outcomes ?? [], productIds), [options, productIds])

@@ -161,6 +161,11 @@ the `playbooks` page key instead of App Admin. Every route uses `requireDemosEna
   steps (**Ask During**, optional, `src/shared/demoQuestionLinks.ts`, table `demo_question_links`): a tied question
   comes first under This step with a link icon, is listed in the step's Ask fold, marks only its own steps on the Run
   Timeline, and is never also matched by its wording; an untied one is word-matched as before.
+  Since v1.586.0 a use case, and its steps, can be for All products (null `product_id`, Product: All products on the
+  page): its steps are in every demo that has a product, after the opening and before the products' own use cases
+  (`stepsOfferedFor()`), it is first in the script builder, and it draws only on all-products content. A prep brief
+  notes when the planned steps changed after it was written (`planChanged`), and a scripted demo lists only the use
+  cases its script picked (`scriptedUseCaseIds()`).
 - **Routes** (`routes/playbooks/demoDiscovery.ts`, `routes/playbooks/demoObjections.ts`): the same six as Demo Steps under
   `/api/playbooks/demo-discovery-questions` and `/api/playbooks/demo-objections`. Audited `demo_discovery.*` and
   `demo_objection.*` (deletes are destructive). At most 100 of each per product (`errors.demos.content_limit`).

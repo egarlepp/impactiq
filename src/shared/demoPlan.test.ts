@@ -162,3 +162,38 @@ describe('buildDemoPlan with a script (v1.570.0)', () => {
     expect(buildDemoPlan(['a'], all, 30, [{ useCaseId: 'z', skipStepIds: [] }])).toEqual(buildDemoPlan(['a'], all, 30))
   })
 })
+
+describe('steps kept for All products (v1.585.0)', () => {
+  const shared = (position: number, minutes: number, role: StepRole = 'core'): PlanStepInput => ({
+    id: `all${++n}`, productId: null, position, title: `all-${position}`, durationMinutes: minutes, optional: false, role,
+  })
+
+  it('tells them first, after the opening, whatever products are picked', () => {
+    const all = [shared(0, 2), shared(1, 2)]
+    expect(titles(buildDemoPlan(['b', 'a'], [...a, ...b, ...all], null).steps))
+      .toEqual(['b-0', 'all-0', 'all-1', 'b-1', 'b-2', 'b-3', 'a-1', 'a-2', 'a-3', 'b-4'])
+  })
+
+  it('opens and closes with the All products list when it has such a step', () => {
+    const all = [shared(0, 1, 'opening'), shared(1, 2), shared(2, 1, 'closing')]
+    const plan = buildDemoPlan(['a'], [...a, ...all], null)
+    expect(titles(plan.steps)).toEqual(['all-0', 'all-1', 'a-1', 'a-2', 'a-3', 'all-2'])
+    expect(plan.cut.map((c) => [c.step.title, c.reason])).toEqual([['a-0', 'duplicate'], ['a-4', 'duplicate']])
+  })
+
+  it('gives them the first turn when fitting the meeting, and lists the cut ones first', () => {
+    const all = [shared(0, 4), shared(1, 30)]
+    const plan = buildDemoPlan(['a'], [...a, ...all], 30)
+    // 30 minutes keeps 25 for steps: opening 3 + closing 3 + all-0 4 + a-1 5 + a-2 5 + a-3 4 = 24.
+    expect(titles(plan.steps)).toEqual(['a-0', 'all-0', 'a-1', 'a-2', 'a-3', 'a-4'])
+    expect(plan.cut.map((c) => [c.step.title, c.reason])).toEqual([['all-1', 'time']])
+  })
+
+  it('follows a script that picks one of their use cases', () => {
+    const all = [{ ...shared(0, 2), useCaseId: 'shared' }]
+    const mine = a.map((s) => (s.title === 'a-1' ? { ...s, useCaseId: 'own' } : s))
+    const plan = buildDemoPlan(['a'], [...mine, ...all], null, [{ useCaseId: 'own', skipStepIds: [] }, { useCaseId: 'shared', skipStepIds: [] }])
+    expect(plan.scripted).toBe(true)
+    expect(titles(plan.steps)).toEqual(['a-0', 'a-1', 'all-0', 'a-4'])
+  })
+})

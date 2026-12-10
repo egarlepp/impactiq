@@ -11,9 +11,9 @@ import { definedEntries } from '../lib/records.js'
 import { buildDemoPlan, MAX_DEMO_PRODUCTS, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../shared/demoPlan.js'
 import { cleanCustomOutcomes, DEMO_CUSTOM_OUTCOMES_PER_DEMO_MAX, type DemoCompetitorCard, type DemoDiscoveryQuestion, type DemoObjection, type DemoOutcome, type DemoPain, type DemoRole, personasForLabels } from '../../shared/demoContent.js'
 import { shapeDemoRole } from '../services/demos/personas.js'
-import { planUseCases, scriptUseCasesFor } from '../services/playbooks/useCases.js'
+import { planUseCases, scriptUseCasesFor, stepsOfferedFor } from '../services/playbooks/useCases.js'
 import { asksForDiscovery } from '../services/playbooks/questionLinks.js'
-import { cleanDemoScript, DEMO_SCRIPT_MAX, DEMO_SCRIPT_SKIPS_MAX } from '../../shared/demoScript.js'
+import { cleanDemoScript, DEMO_SCRIPT_MAX, DEMO_SCRIPT_SKIPS_MAX, scriptedUseCaseIds } from '../../shared/demoScript.js'
 import { customOutcomesFor } from '../services/demos/customOutcomes.js'
 import { isDemoCrmConnected } from '../services/demos/crmConnected.js'
 import type { DemoStep } from '../../shared/demoSteps.js'
@@ -476,7 +476,7 @@ demosRouter.get('/options', async (req, res) => {
     ids.length === 0 ? [] : db.select({
       id: demoSteps.id, productId: demoSteps.productId, useCaseId: demoSteps.useCaseId, position: demoSteps.position, title: demoSteps.title,
       durationMinutes: demoSteps.durationMinutes, optional: demoSteps.optional, role: demoSteps.role,
-    }).from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))).orderBy(asc(demoSteps.position)),
+    }).from(demoSteps).where(stepsOfferedFor(ids)).orderBy(asc(demoSteps.position)),
     db.select().from(demoRoles).where(isNotNull(demoRoles.approvedAt)),
     // Pains and questions waiting for approval are offered too, marked Unapproved (v1.536.0).
     db.select().from(demoPains),
@@ -498,6 +498,8 @@ demosRouter.get('/options', async (req, res) => {
   for (const l of outcomeLinks) outcomeProducts.set(l.outcomeId, [...(outcomeProducts.get(l.outcomeId) ?? []), l.productId])
   const data: DemoPlanningOptions = {
     products: productRows.map((p) => ({ ...p, steps: stepRows.filter((s) => s.productId === p.id) })),
+    // The steps of the use cases kept for All products (v1.585.0): part of every plan, whatever products are picked.
+    sharedSteps: stepRows.filter((s) => s.productId === null),
     useCases: scriptUseCases.map((u) => ({ id: u.id, productId: u.productId, title: u.title, goal: u.goal, successSignal: u.successSignal })),
     scriptUseCases,
     roles: roleRows.map((r): DemoRole => shapeDemoRole(r)),
@@ -1081,7 +1083,7 @@ demosRouter.get('/:id', async (req, res) => {
     [...rows].sort((a, b) => rank(a.productId) - rank(b.productId) || a.position - b.position)
   const none = ids.length === 0
   const [steps, discovery, objections, competitors, closing, attached, personaRows, useCaseRows] = await Promise.all([
-    none ? [] : db.select().from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))),
+    none ? [] : db.select().from(demoSteps).where(stepsOfferedFor(ids)),
     none ? [] : db.select().from(demoDiscoveryQuestions).where(and(or(inArray(demoDiscoveryQuestions.productId, ids), isNull(demoDiscoveryQuestions.productId)), isNotNull(demoDiscoveryQuestions.approvedAt))),
     none ? [] : db.select().from(demoObjections).where(and(or(inArray(demoObjections.productId, ids), isNull(demoObjections.productId)), isNotNull(demoObjections.approvedAt))),
     none ? [] : db.select().from(demoCompetitorCards).where(and(or(inArray(demoCompetitorCards.productId, ids), isNull(demoCompetitorCards.productId)), isNotNull(demoCompetitorCards.approvedAt))),
@@ -1103,15 +1105,17 @@ demosRouter.get('/:id', async (req, res) => {
   const discoveryAsks = await asksForDiscovery(discovery.map((q) => q.id))
   // The presenter's script decides the middle of the plan (v1.571.0); with none picked the plan is fitted to the meeting.
   const plan = buildDemoPlan<DemoStep>(ids, steps.map((s) => iso(s)), row.meetingMinutes, summary!.script)
-  const shownUseCaseIds = [...new Set(plan.steps.flatMap((st) => (st.useCaseId ? [st.useCaseId] : [])))]
+  // A scripted demo names only the use cases its script picked (v1.585.0): the opening and closing steps are the
+  // demo's own, so the use case one of them comes from is not listed unless it was picked too.
+  const scriptedIds = scriptedUseCaseIds(summary!.script, steps) ?? []
   const data: DemoDetail = {
     ...summary!,
     plan,
-    // Only the use cases a step of this plan points at: in the script's order when the plan follows one, else in
-    // the demo's product order (every use case with a step, shown or cut for time).
+    // In the script's order when the plan follows one, else the ones kept for All products and then the demo's
+    // products in its order (every use case with a step, shown or cut for time).
     useCases: plan.scripted
-      ? shownUseCaseIds.flatMap((id) => useCaseRows.filter((u) => u.id === id))
-      : ids.flatMap((id) => useCaseRows.filter((u) => u.productId === id && steps.some((st) => st.useCaseId === u.id))),
+      ? scriptedIds.flatMap((id) => useCaseRows.filter((u) => u.id === id))
+      : [null, ...ids].flatMap((id) => useCaseRows.filter((u) => u.productId === id && steps.some((st) => st.useCaseId === u.id))),
     activity,
     project,
     attachedNotes,

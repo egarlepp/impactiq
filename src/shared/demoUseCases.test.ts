@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { emptyUseCaseSections, groupStepsByUseCase, hasNamedGroup, pickForUseCase, scriptHasContent, stepsInUseCaseOrder, useCaseTime } from './demoUseCases.js'
+import { emptyUseCaseSections, groupStepsByUseCase, hasNamedGroup, pickForUseCase, scriptHasContent, stepsInUseCaseOrder, useCaseOffered, useCaseTime } from './demoUseCases.js'
 
 const step = (id: string, useCaseId: string | null, durationMinutes = 5, optional = false) => ({ id, useCaseId, durationMinutes, optional })
 
@@ -66,6 +66,18 @@ describe('pickForUseCase', () => {
   it('keeps the use case\'s own order and drops what is gone or not offered for its product', () => {
     expect(pickForUseCase(['c', 'b', 'gone', 'a', 'd'], items, 'p1').map((i) => i.id)).toEqual(['b', 'a'])
     expect(pickForUseCase([], items, 'p1')).toEqual([])
+  })
+
+  it('keeps only what is for every product when the use case is kept for All products', () => {
+    expect(pickForUseCase(['c', 'b', 'a', 'd'], items, null).map((i) => i.id)).toEqual(['a'])
+  })
+})
+
+describe('useCaseOffered', () => {
+  it('offers a product\'s use case in a demo of that product, and one kept for All products in any demo', () => {
+    expect(useCaseOffered({ productId: 'p1' }, ['p1', 'p2'])).toBe(true)
+    expect(useCaseOffered({ productId: 'p3' }, ['p1', 'p2'])).toBe(false)
+    expect(useCaseOffered({ productId: null }, ['p2'])).toBe(true)
   })
 })
 

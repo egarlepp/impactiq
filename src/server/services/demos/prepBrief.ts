@@ -6,13 +6,14 @@ import { activities, activityNotes, demoDiscoveryQuestions, demoNotes, demoProdu
 import { getAccessibleTeamIds } from '../../middleware/rbac.js'
 import {
   DEMO_BRIEF_LANGUAGES, DEMO_BRIEF_LINES_MAX, DEMO_BRIEF_LINE_MAX, DEMO_BRIEF_SUMMARY_MAX, HIDDEN_DEMO_BRIEF,
-  cleanDemoBrief, demoBriefOpen, parseDemoBrief,
+  briefPlanStepIds, cleanDemoBrief, demoBriefOpen, parseDemoBrief, samePlanSteps,
   type DemoBrief, type DemoBriefBlockedReason, type DemoBriefLanguage, type DemoBriefView,
 } from '../../../shared/demoBrief.js'
 import { demoCustomerSide, cleanCustomerPeople } from '../../../shared/demoPeople.js'
 import { buildDemoPlan } from '../../../shared/demoPlan.js'
 import { cleanDemoScript } from '../../../shared/demoScript.js'
 import { runAi } from '../ai/gateway.js'
+import { stepsOfferedFor } from '../playbooks/useCases.js'
 import { getAiNotesTeam, teamOverLimit } from '../aiNotes/generate.js'
 import { BLOCKED_ERROR, aiError, runBlockedReason } from './assessment.js'
 
@@ -43,9 +44,26 @@ const BRIEF_ERROR: Record<'closed' | 'no_products', { status: number; error: str
   no_products: { status: 409, error: 'errors.demos.brief_no_products' },
 }
 
-function storedBrief(demo: Pick<BriefDemo, 'prepBrief' | 'prepBriefAt'>): DemoBrief | null {
+/**
+ * The stored brief. It keeps the ids of the planned steps it was written from (v1.585.0); when the plan has
+ * other steps now (the script, the products or the meeting length changed) it says so. No AI call.
+ */
+async function storedBrief(demo: BriefDemo, productIds: readonly string[]): Promise<DemoBrief | null> {
   const content = cleanDemoBrief(demo.prepBrief)
-  return content && demo.prepBriefAt ? { ...content, writtenAt: demo.prepBriefAt.toISOString() } : null
+  if (!content || !demo.prepBriefAt) return null
+  const writtenFrom = briefPlanStepIds(demo.prepBrief)
+  const planChanged = writtenFrom !== null && !samePlanSteps(writtenFrom, await planStepIds(demo, productIds))
+  return { ...content, writtenAt: demo.prepBriefAt.toISOString(), planChanged }
+}
+
+/** The steps the demo will run now, in order: its script when one is picked, else fitted to the meeting. */
+async function planStepIds(demo: BriefDemo, productIds: readonly string[]): Promise<string[]> {
+  if (productIds.length === 0) return []
+  const rows = await db.select({
+    id: demoSteps.id, productId: demoSteps.productId, useCaseId: demoSteps.useCaseId, position: demoSteps.position, title: demoSteps.title,
+    durationMinutes: demoSteps.durationMinutes, optional: demoSteps.optional, role: demoSteps.role,
+  }).from(demoSteps).where(stepsOfferedFor(productIds))
+  return buildDemoPlan(productIds, rows, demo.meetingMinutes, cleanDemoScript(demo.script)).steps.map((s) => s.id)
 }
 
 const productIdsOf = async (demoId: string): Promise<string[]> =>
@@ -62,8 +80,9 @@ async function blockedReason(callerId: string, demo: BriefDemo, productCount: nu
 /** The brief card for this caller. No provider call. Anyone but the owner gets nothing. */
 export async function buildBriefView(callerId: string, demo: BriefDemo): Promise<DemoBriefView> {
   if (demo.userId !== callerId) return HIDDEN_DEMO_BRIEF
-  const reason = await blockedReason(callerId, demo, (await productIdsOf(demo.id)).length)
-  return { visible: true, canWrite: reason === null, blockedReason: reason, brief: storedBrief(demo) }
+  const productIds = await productIdsOf(demo.id)
+  const reason = await blockedReason(callerId, demo, productIds.length)
+  return { visible: true, canWrite: reason === null, blockedReason: reason, brief: await storedBrief(demo, productIds) }
 }
 
 export function briefSystemPrompt(language: DemoBriefLanguage): string {
@@ -95,6 +114,8 @@ const BRIEF_SCHEMA: Record<string, unknown> = {
 }
 
 export interface BriefMaterial {
+  /** The planned steps' ids, kept with the brief to tell later whether the plan moved on. Not part of the prompt. */
+  planStepIds: string[]
   title: string
   when: string | null
   meetingMinutes: number | null
@@ -174,7 +195,7 @@ export async function briefMaterial(callerId: string, demo: BriefDemo, productId
   const ids = [...productIds]
   const [productRows, stepRows, discovery, attached, personaRows] = await Promise.all([
     db.select({ id: products.id, name: products.name, tagline: products.tagline }).from(products).where(inArray(products.id, ids)),
-    db.select().from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))),
+    db.select().from(demoSteps).where(stepsOfferedFor(ids)),
     db.select({ productId: demoDiscoveryQuestions.productId, position: demoDiscoveryQuestions.position, question: demoDiscoveryQuestions.question })
       // The questions with answers to pick from (Quick discovery), the products' own and the ones for All products; open questions are for after the demo.
       .from(demoDiscoveryQuestions).where(and(eq(demoDiscoveryQuestions.kind, 'choice'), or(inArray(demoDiscoveryQuestions.productId, ids), isNull(demoDiscoveryQuestions.productId)), isNotNull(demoDiscoveryQuestions.approvedAt))),
@@ -195,6 +216,7 @@ export async function briefMaterial(callerId: string, demo: BriefDemo, productId
     [...rows].sort((a, b) => rank(a.productId) - rank(b.productId) || a.position - b.position)
 
   const material: BriefMaterial = {
+    planStepIds: plan.steps.map((s) => s.id),
     title: demo.title,
     when: demo.scheduledStart ? demo.scheduledStart.toISOString() : null,
     meetingMinutes: demo.meetingMinutes,
@@ -299,8 +321,8 @@ export async function writeBrief(callerId: string, demo: BriefDemo, language: De
   if (!content) return { ok: false, status: 502, error: 'errors.demo_assessment.failed' }
   const now = new Date()
   // updatedAt is left alone: writing a brief does not change the demo's plan.
-  await db.update(demos).set({ prepBrief: { ...content }, prepBriefAt: now }).where(eq(demos.id, demo.id))
-  return { ok: true, data: { ...content, writtenAt: now.toISOString() } }
+  await db.update(demos).set({ prepBrief: { ...content, planStepIds: material.planStepIds }, prepBriefAt: now }).where(eq(demos.id, demo.id))
+  return { ok: true, data: { ...content, writtenAt: now.toISOString(), planChanged: false } }
 }
 
 /** A review pick as plain text for the brief's material: its label, else its base key in words. */

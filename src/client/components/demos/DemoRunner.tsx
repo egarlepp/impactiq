@@ -824,7 +824,7 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
                 <p className="flex flex-wrap items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
                   <span>{t('demos.run.step_of', { n: index + 1, total: steps.length })}{useCase ? <span title={useCase.goal.trim() || undefined}> · {useCase.title}</span> : null}</span>
                   {step.optional && <span className={MUTED_PILL}><HelpCircle className="h-3 w-3" />{t('admin.demo_steps.optional')}</span>}
-                  {several && <span className={MUTED_PILL}>{productName.get(step.productId)}</span>}
+                  {several && <span className={MUTED_PILL}>{step.productId === null ? t('demos.all_products') : productName.get(step.productId)}</span>}
                   {skipped.includes(step.id) && <span className={WARN_PILL}><SkipForward className="h-3 w-3" />{t('demos.run.skipped')}</span>}
                 </p>
                 <h2 className="break-words text-xl font-semibold text-gray-900 dark:text-gray-100 sm:text-2xl">{step.title}</h2>

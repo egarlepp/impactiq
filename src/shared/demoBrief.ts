@@ -38,6 +38,19 @@ export interface DemoBriefContent {
 
 export interface DemoBrief extends DemoBriefContent {
   writtenAt: string
+  /** The demo's planned steps are no longer the ones this brief was written from (v1.585.0): it says so and offers a rewrite. */
+  planChanged: boolean
+}
+
+/** The ids of the planned steps a stored brief was written from, in order; null for a brief that kept none. */
+export function briefPlanStepIds(raw: unknown): string[] | null {
+  const ids = raw && typeof raw === 'object' ? (raw as Record<string, unknown>)['planStepIds'] : null
+  return Array.isArray(ids) && ids.every((id): id is string => typeof id === 'string') ? ids : null
+}
+
+/** Whether two plans show the same steps in the same order. */
+export function samePlanSteps(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id, i) => id === b[i])
 }
 
 /** A demo that has ended or was closed is past preparing. */

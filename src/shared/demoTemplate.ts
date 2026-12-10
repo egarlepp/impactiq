@@ -85,7 +85,7 @@ export function demoTemplateChoices(
   subtypes: readonly Pick<DemoSubtypeOption, 'id' | 'name'>[] = [],
   outcomes: readonly DemoOutcome[] = [],
   questions: readonly { id: string; productId: string | null }[] = [],
-  useCases: readonly { id: string; productId: string }[] = [],
+  useCases: readonly { id: string; productId: string | null }[] = [],
 ): DemoTemplateChoices {
   const usable = template.products.filter((p) => plannableProductIds.includes(p.id))
   const productIds = usable.slice(0, maxProducts).map((p) => p.id)

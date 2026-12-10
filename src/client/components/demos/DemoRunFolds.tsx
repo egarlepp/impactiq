@@ -240,7 +240,7 @@ export function StoryParts({ story, wide = false, large = false }: { story: Stor
 
 // ── Discovery ─────────────────────────────────────────────────────────────────────────────────────
 
-export function DiscoveryFoldPanel({ demo, currentStep }: { demo: DemoDetail; currentStep: { id: string; productId: string; title: string; useCaseId?: string | null } | null }) {
+export function DiscoveryFoldPanel({ demo, currentStep }: { demo: DemoDetail; currentStep: { id: string; productId: string | null; title: string; useCaseId?: string | null } | null }) {
   const { t } = useTranslation()
   const ticks = useRunTicks(demo.id, demo.runStartedAt)
   const choice = useMemo(() => demo.discovery.filter((q) => q.kind !== 'open'), [demo.discovery])

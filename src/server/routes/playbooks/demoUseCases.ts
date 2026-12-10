@@ -9,7 +9,9 @@ import { requirePlaybooks } from '../../middleware/playbooks.js'
 import { requireDemosEnabled } from '../../middleware/demos.js'
 import { contentWriteGuard } from '../../middleware/playbookContent.js'
 import { newContentFor, stampShaped } from '../../services/playbooks/approval.js'
-import { closeUseCaseGaps, regroupSteps, shapeUseCases } from '../../services/playbooks/useCases.js'
+import { closeUseCaseGaps, inUseCaseScope, regroupSteps, shapeUseCases, type UseCaseScope } from '../../services/playbooks/useCases.js'
+import { parseProductScope } from '../../services/demos/ordered.js'
+import { ALL_PRODUCTS_ID } from '../../../shared/demoContent.js'
 import { askTargets } from '../../services/playbooks/questionLinks.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
@@ -23,7 +25,8 @@ import {
 // on (demo_use_case_links); its steps are demo steps that point at it
 // (routes/playbooks/demoSteps.ts). Needs the Playbooks page key, refused while
 // Demos is off. Positions are 0..n-1 per product, and every change that moves
-// a use case regroups the product's steps (regroupSteps).
+// a use case regroups the product's steps (regroupSteps). The use cases kept for All products
+// (v1.585.0) are a list of their own: the page sends productId 'all', stored as a null product.
 export const demoUseCasesRoutes = Router()
 
 const gate = [requireDemosEnabled, requirePlaybooks]
@@ -42,8 +45,10 @@ const fields = {
     questionIds: picks.default([]),
   }),
 }
+/** A product's id, or 'all' for the list kept for All products. */
+const scope = z.union([uuid, z.literal(ALL_PRODUCTS_ID)]).transform((v): UseCaseScope => (v === ALL_PRODUCTS_ID ? null : v))
 const createSchema = z.object({
-  productId: uuid,
+  productId: scope,
   title: fields.title,
   goal: fields.goal.default(''),
   successSignal: fields.successSignal.default(''),
@@ -89,9 +94,9 @@ function queryString(req: Request, key: string): string | undefined {
   return typeof v === 'string' ? v : undefined
 }
 
-async function listFor(req: Request, productId: string) {
+async function listFor(req: Request, productId: UseCaseScope) {
   const rows = await db.select().from(demoUseCases)
-    .where(eq(demoUseCases.productId, productId))
+    .where(inUseCaseScope(demoUseCases.productId, productId))
     .orderBy(asc(demoUseCases.position), asc(demoUseCases.createdAt))
   return stampShaped(req, rows, await shapeUseCases(rows))
 }
@@ -99,7 +104,7 @@ async function listFor(req: Request, productId: string) {
 // How many use cases each product has, for the product picker. Products with none are left out.
 demoUseCasesRoutes.get('/demo-use-cases/summary', ...gate, async (_req, res) => {
   const rows = await db.select({ productId: demoUseCases.productId, count: sql<string>`count(*)` }).from(demoUseCases).groupBy(demoUseCases.productId)
-  res.json({ data: rows.map((r) => ({ productId: r.productId, count: Number(r.count) })), error: null, meta: {} })
+  res.json({ data: rows.map((r) => ({ productId: r.productId ?? ALL_PRODUCTS_ID, count: Number(r.count) })), error: null, meta: {} })
 })
 
 // Every product's use cases with their steps, for the Ask During picker on the question pages
@@ -109,18 +114,18 @@ demoUseCasesRoutes.get('/demo-use-cases/ask-targets', ...gate, async (_req, res)
 })
 
 demoUseCasesRoutes.get('/demo-use-cases', ...gate, async (req, res) => {
-  const productId = uuid.safeParse(queryString(req, 'productId'))
-  if (!productId.success) { res.status(400).json(invalid); return }
-  res.json({ data: await listFor(req, productId.data), error: null, meta: {} })
+  const productId = parseProductScope(queryString(req, 'productId'))
+  if (productId === undefined) { res.status(400).json(invalid); return }
+  res.json({ data: await listFor(req, productId), error: null, meta: {} })
 })
 
 demoUseCasesRoutes.post('/demo-use-cases', ...gate, async (req, res) => {
   const parsed = createSchema.safeParse(req.body)
   if (!parsed.success) { res.status(400).json(invalid); return }
   const { productId } = parsed.data
-  const [product] = await db.select({ id: products.id, name: products.name }).from(products).where(eq(products.id, productId)).limit(1)
-  if (!product) { res.status(404).json({ data: null, error: 'errors.demos.product_not_found', meta: {} }); return }
-  const [stats] = await db.select({ count: sql<string>`count(*)` }).from(demoUseCases).where(eq(demoUseCases.productId, productId))
+  const [product] = productId === null ? [] : await db.select({ id: products.id, name: products.name }).from(products).where(eq(products.id, productId)).limit(1)
+  if (productId !== null && !product) { res.status(404).json({ data: null, error: 'errors.demos.product_not_found', meta: {} }); return }
+  const [stats] = await db.select({ count: sql<string>`count(*)` }).from(demoUseCases).where(inUseCaseScope(demoUseCases.productId, productId))
   const count = Number(stats?.count ?? 0)
   if (count >= USE_CASES_PER_PRODUCT_MAX) { res.status(400).json({ data: null, error: 'errors.demos.content_limit', meta: {} }); return }
   const approval = await newContentFor(req)
@@ -133,7 +138,7 @@ demoUseCasesRoutes.post('/demo-use-cases', ...gate, async (req, res) => {
     if (ties.length > 0) await tx.insert(demoUseCaseLinks).values(ties.map((tie) => ({ ...tie, useCaseId: row!.id })))
     return row!
   })
-  await logAudit(req, { action: 'demo_use_case.create', targetType: 'demo_use_case', targetId: inserted.id, meta: { title: inserted.title, productId, productName: product.name } })
+  await logAudit(req, { action: 'demo_use_case.create', targetType: 'demo_use_case', targetId: inserted.id, meta: { title: inserted.title, productId, productName: product?.name ?? null } })
   const [data] = await stampShaped(req, [inserted], await shapeUseCases([inserted]))
   res.status(201).json({ data, error: null, meta: {} })
 })
@@ -187,20 +192,20 @@ demoUseCasesRoutes.delete('/demo-use-cases/:id', ...gate, contentWriteGuard(demo
 // Saves a new order for one product's use cases, and puts its steps in that order too. `ids`
 // must be exactly that product's use cases, so an order built from a stale list is refused.
 demoUseCasesRoutes.post('/demo-use-cases/reorder', ...gate, async (req, res) => {
-  const parsed = z.object({ productId: uuid, ids: z.array(uuid).min(1).max(USE_CASES_PER_PRODUCT_MAX) }).safeParse(req.body)
+  const parsed = z.object({ productId: scope, ids: z.array(uuid).min(1).max(USE_CASES_PER_PRODUCT_MAX) }).safeParse(req.body)
   if (!parsed.success) { res.status(400).json(invalid); return }
   const { productId, ids } = parsed.data
   const ok = await db.transaction(async (tx) => {
-    const current = await tx.select({ id: demoUseCases.id }).from(demoUseCases).where(eq(demoUseCases.productId, productId))
+    const current = await tx.select({ id: demoUseCases.id }).from(demoUseCases).where(inUseCaseScope(demoUseCases.productId, productId))
     const have = new Set(current.map((r) => r.id))
     if (new Set(ids).size !== ids.length || ids.length !== have.size || ids.some((x) => !have.has(x))) return false
     for (const [index, useCaseId] of ids.entries()) {
-      await tx.update(demoUseCases).set({ position: index }).where(and(eq(demoUseCases.id, useCaseId), eq(demoUseCases.productId, productId)))
+      await tx.update(demoUseCases).set({ position: index }).where(and(eq(demoUseCases.id, useCaseId), inUseCaseScope(demoUseCases.productId, productId)))
     }
     await regroupSteps(tx, productId)
     return true
   })
   if (!ok) { res.status(409).json({ data: null, error: 'errors.demos.reorder_mismatch', meta: {} }); return }
-  await logAudit(req, { action: 'demo_use_case.reorder', targetType: 'product', targetId: productId, meta: { count: ids.length } })
+  await logAudit(req, { action: 'demo_use_case.reorder', targetType: 'product', targetId: productId ?? ALL_PRODUCTS_ID, meta: { count: ids.length } })
   res.json({ data: await listFor(req, productId), error: null, meta: {} })
 })

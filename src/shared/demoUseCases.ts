@@ -13,7 +13,8 @@ import type { DemoStep } from './demoSteps.js'
 
 export interface DemoUseCase {
   id: string
-  productId: string
+  /** The product whose demo it is part of; null when it is kept for All products (v1.585.0). */
+  productId: string | null
   position: number
   title: string
   /** What the buyer wants to reach. */
@@ -156,12 +157,18 @@ type Scoped = { id: string; allProducts: boolean; productIds: string[] }
 
 /**
  * A use case's picks read from the approved libraries: each id in the order the use case holds it, leaving out an
- * item that is gone, not approved, or no longer offered for the use case's product.
+ * item that is gone, not approved, or no longer offered for the use case's product. A use case kept for All
+ * products (null) keeps only what is itself offered for every product.
  */
-export function pickForUseCase<T extends Scoped>(ids: readonly string[], items: readonly T[], productId: string): T[] {
+export function pickForUseCase<T extends Scoped>(ids: readonly string[], items: readonly T[], productId: string | null): T[] {
   const byId = new Map(items.map((i) => [i.id, i]))
   return ids.flatMap((id) => {
     const item = byId.get(id)
-    return item && (item.allProducts || item.productIds.includes(productId)) ? [item] : []
+    return item && (item.allProducts || (productId !== null && item.productIds.includes(productId))) ? [item] : []
   })
+}
+
+/** Whether a use case is told in a demo of these products: one of theirs, or one kept for All products. */
+export function useCaseOffered(useCase: { productId: string | null }, productIds: readonly string[]): boolean {
+  return useCase.productId === null || productIds.includes(useCase.productId)
 }

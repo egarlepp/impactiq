@@ -24,7 +24,7 @@ import type { DemoDoStep } from '../../../shared/demoSteps.js'
 import type { CompetitorPoint, DiscoveryOption } from '../../../shared/demoContent.js'
 import { removeDemoDocSources, seedDemoDocSources } from './docSourceFixtures.js'
 import { removeScriptLibraries, seedScriptLibraries } from './scriptLibraryFixtures.js'
-import { seedDemoUseCases } from './useCaseFixtures.js'
+import { removeDemoSharedUseCases, seedDemoUseCases } from './useCaseFixtures.js'
 
 // Sample Demos content (v1.490.0): four of the demo products get a full demo
 // (product fields, steps, discovery questions, objections, competitor cards),
@@ -55,6 +55,8 @@ interface DemoContentSeed {
   storyIds?: string[]
   /** v1.580.0: After The Demo choices (Playbooks → What Came of It, Follow-Ups). */
   reviewChoiceIds?: string[]
+  /** v1.585.0: the use cases kept for All products (no product to go with). */
+  sharedUseCaseIds?: string[]
 }
 
 interface StepFixture {
@@ -850,7 +852,7 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
     return out.length === names.length ? out : null
   }
   const key = (s: string) => s.trim().toLowerCase()
-  const seed: Required<DemoContentSeed> = { roleIds: [], painIds: [], outcomeIds: [], rescueIds: [], questionIds: [], objectionIds: [], openQuestionIds: [], valueStatementIds: [], storyIds: [], reviewChoiceIds: [] }
+  const seed: Required<DemoContentSeed> = { roleIds: [], painIds: [], outcomeIds: [], rescueIds: [], questionIds: [], objectionIds: [], openQuestionIds: [], valueStatementIds: [], storyIds: [], reviewChoiceIds: [], sharedUseCaseIds: [] }
 
   // All products content (v1.541.0): added after what is already there, never twice.
   const allQuestions = await db.select({ question: demoDiscoveryQuestions.question }).from(demoDiscoveryQuestions).where(isNull(demoDiscoveryQuestions.productId))
@@ -984,7 +986,7 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
   // Open-Ended Questions, Value Statements and Stories (v1.543.0), after the pains and outcomes they are tied to.
   Object.assign(seed, await seedScriptLibraries({ adminUserId, productIdByName, scope, contributorId: author(2) }))
   // Use Cases (v1.547.0), after the steps and the libraries they tie together. They go with the demo products.
-  await seedDemoUseCases({ adminUserId, productIdByName, contributorId: author(3), now })
+  Object.assign(seed, { sharedUseCaseIds: (await seedDemoUseCases({ adminUserId, productIdByName, contributorId: author(3), now })).sharedUseCaseIds })
 
   counts.roles = seed.roleIds.length
   counts.pains = seed.painIds.length
@@ -1015,6 +1017,8 @@ export async function removeDemoContent(): Promise<void> {
   const reviewChoiceIds = ids(seed.reviewChoiceIds)
   if (reviewChoiceIds.length > 0) await db.delete(demoReviewChoices).where(inArray(demoReviewChoices.id, reviewChoiceIds))
   if (rescueIds.length > 0) await db.delete(demoRescueAnswers).where(inArray(demoRescueAnswers.id, rescueIds))
+  // Before the libraries: its steps and its picks go with it.
+  await removeDemoSharedUseCases(ids(seed.sharedUseCaseIds))
   await removeScriptLibraries(seed)
   // The All products questions and objections the seed added; what is left is renumbered.
   const questionIds = ids(seed.questionIds)

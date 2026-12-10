@@ -9,7 +9,7 @@ import { getAccessibleTeamIds } from '../middleware/rbac.js'
 import { rateLimit } from '../middleware/rate-limit.js'
 import { productsWithDocs, searchDocs } from '../services/docSources/search.js'
 import { approvedScriptLibrary } from '../services/playbooks/scriptLibrary.js'
-import { approvedUseCases } from '../services/playbooks/useCases.js'
+import { approvedUseCases, stepsOfferedFor } from '../services/playbooks/useCases.js'
 import { libraryItemsForProducts } from '../../shared/demoScriptLibrary.js'
 import { DEMO_LIBRARY_DOC_HITS, DEMO_LIBRARY_QUERY_MAX, type DemoLibraryProduct, type DemoLibraryRescue } from '../../shared/demoLibrary.js'
 
@@ -86,7 +86,7 @@ export async function buildDemoLibrary(teamId: string): Promise<DemoLibraryProdu
   if (ids.length === 0) return []
 
   const [steps, discovery, objections, competitors, answers, answerLinks, withDocs, script, useCases, addedOutcomes] = await Promise.all([
-    db.select().from(demoSteps).where(and(inArray(demoSteps.productId, ids), isNotNull(demoSteps.approvedAt))).orderBy(asc(demoSteps.position)),
+    db.select().from(demoSteps).where(stepsOfferedFor(ids)).orderBy(asc(demoSteps.position)),
     db.select().from(demoDiscoveryQuestions).where(and(or(inArray(demoDiscoveryQuestions.productId, ids), isNull(demoDiscoveryQuestions.productId)), isNotNull(demoDiscoveryQuestions.approvedAt))).orderBy(asc(demoDiscoveryQuestions.position)),
     db.select().from(demoObjections).where(and(or(inArray(demoObjections.productId, ids), isNull(demoObjections.productId)), isNotNull(demoObjections.approvedAt))).orderBy(asc(demoObjections.position)),
     db.select().from(demoCompetitorCards).where(and(or(inArray(demoCompetitorCards.productId, ids), isNull(demoCompetitorCards.productId)), isNotNull(demoCompetitorCards.approvedAt))).orderBy(asc(demoCompetitorCards.position)),
@@ -115,14 +115,17 @@ export async function buildDemoLibrary(teamId: string): Promise<DemoLibraryProdu
     const openQuestions = libraryItemsForProducts(script.openQuestions, [p.id])
     // A use case names only what the library shows for this product: approved, and offered for it.
     const offered = (ids: readonly string[], list: readonly { id: string }[]) => ids.filter((id) => list.some((x) => x.id === id))
+    const forUseCase = <T extends { allProducts: boolean }>(u: { productId: string | null }, list: readonly T[]): readonly T[] => (u.productId === null ? list.filter((x) => x.allProducts) : list)
     return {
       ...p,
-      useCases: useCases.filter((u) => u.productId === p.id).map((u) => ({
+      // The use cases kept for All products come first, as a demo tells them (v1.585.0).
+      useCases: [...useCases.filter((u) => u.productId === null), ...useCases.filter((u) => u.productId === p.id)].map((u) => ({
         id: u.id, title: u.title, goal: u.goal, successSignal: u.successSignal, outcomeKeys: u.outcomeKeys,
         outcomeLabels: u.outcomeIds.flatMap((id) => { const l = outcomeLabel.get(id); return l === undefined ? [] : [l] }),
-        valueIds: offered(u.valueIds, valueStatements), storyIds: offered(u.storyIds, stories), questionIds: offered(u.questionIds, openQuestions),
+        // One kept for All products draws only on what is itself for every product.
+        valueIds: offered(u.valueIds, forUseCase(u, valueStatements)), storyIds: offered(u.storyIds, forUseCase(u, stories)), questionIds: offered(u.questionIds, forUseCase(u, openQuestions)),
       })),
-      steps: steps.filter((s) => s.productId === p.id).map((s) => iso(s)),
+      steps: [...steps.filter((s) => s.productId === null), ...steps.filter((s) => s.productId === p.id)].map((s) => iso(s)),
       discovery: [...discovery.filter((q) => q.productId === p.id), ...discovery.filter((q) => q.productId === null)].map((q) => iso(q)),
       objections: [...objections.filter((o) => o.productId === p.id), ...objections.filter((o) => o.productId === null)].map((o) => iso(o)),
       competitors: [...competitors.filter((c) => c.productId === p.id), ...competitors.filter((c) => c.productId === null)].map((c) => iso(c)),
