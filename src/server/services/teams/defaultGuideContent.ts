@@ -73,7 +73,7 @@ export const DEFAULT_GUIDE_CONTENT: Record<string, { useThisWhen: string; usuall
   // evaluation type name onto it (shared/terminology.ts defaultTypeKey).
   'Eval Work': {
     useThisWhen: "You're doing hands-on technical work required to execute an evaluation.",
-    usuallyAttachTo: 'Opportunity + Evaluation record',
+    usuallyAttachTo: 'Opportunity + CriteriaIQ Project and/or CRM Custom record',
     examples: 'POC setup, trial configuration, workshop, CloudLAB, Assessment, installation, success-criteria testing',
     subtypes: ['POC', 'Trial', 'Workshop', 'CloudLAB', 'Installation / Configuration', 'Testing / Validation', 'Success Criteria Review'],
   },

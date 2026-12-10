@@ -58,7 +58,7 @@ export async function runSeed() {
     {
       name: evalWork, crmObjectType: 'Event' as const, sortOrder: 4,
       useThisWhen: "You're doing hands-on technical work required to execute an evaluation.",
-      usuallyAttachTo: 'Opportunity + Evaluation record',
+      usuallyAttachTo: 'Opportunity + CriteriaIQ Project and/or CRM Custom record',
       examples: 'POC setup, trial configuration, workshop, CloudLAB, Assessment, installation, success-criteria testing',
     },
     {
