@@ -49,6 +49,8 @@ import { seedDemoNoteProfiles } from './profileFixtures.js'
 import { removeDemoContent, seedDemoContent } from './demoContentFixtures.js'
 import { attachDemoRecordNotes, seedDemoRecords, seedDemoTemplates, type DemoRecordDeal } from './demoRecordFixtures.js'
 import { seedDemoCoaching } from './demoCoachingFixtures.js'
+import { removeDemoStageOutcomes, seedDemoStageOutcomes } from './stageFixtures.js'
+import { isDemoCrmConnected } from '../demos/crmConnected.js'
 import { clearJobPauseCache } from '../jobs/jobPause.js'
 import { getCrmProviderId } from '../crm/providerSetting.js'
 import { getEffectiveCrmFeatures } from '../crm/features.js'
@@ -207,6 +209,10 @@ const OPPS: OppFixture[] = [
   { id: 'demo-opp-008', name: 'India Pharma Analytics', accountId: 'demo-acc-004', stage: 'Closed Lost', forecast: 'Omitted', acv: 130000, closeInDays: -15, isClosed: true, isWon: false },
   { id: 'demo-opp-009', name: 'Juliet Energy Integrations', accountId: 'demo-acc-005', stage: 'Prospecting', forecast: 'Pipeline', acv: 60000, closeInDays: 150, isClosed: false, isWon: false },
   { id: 'demo-opp-010', name: 'Hotel Co Mobile Rollout', accountId: 'demo-acc-003', stage: 'Closed Lost', forecast: 'Omitted', acv: 45000, closeInDays: -60, isClosed: true, isWon: false },
+  // v1.585.0: closed but neither won nor lost. Admin → Sales Stages counts these stages as Cancelled and
+  // Duplicate (stageFixtures.ts), so their ACV is left out of every figure while their hours still count.
+  { id: 'demo-opp-019', name: 'Golf Bank Mobile Pilot', accountId: 'demo-acc-002', stage: 'Closed Cancelled', forecast: 'Omitted', acv: 85000, closeInDays: -25, isClosed: true, isWon: false },
+  { id: 'demo-opp-020', name: 'Juliet Energy Platform (duplicate)', accountId: 'demo-acc-005', stage: 'Closed Duplicate', forecast: 'Omitted', acv: 60000, closeInDays: -40, isClosed: true, isWon: false },
 ]
 // Opportunities with no ImpactIQ activity, so Attach Rate has a real
 // denominator (some covered by an Assigned SE, some not).
@@ -952,8 +958,11 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
       }] : []
     }),
     deals: demoRecordDeals(now),
+    crmConnected: await isDemoCrmConnected(),
     now,
   })
+  // Admin → Sales Stages: the demo deals' Cancelled and Duplicate stages (v1.585.0), taken off again on Remove.
+  await seedDemoStageOutcomes(crm)
   // Team templates for Plan a Demo (v1.494.0).
   await seedDemoTemplates({ teamId, adminUserId, productIdByName: demoProductIdByName })
 
@@ -1550,6 +1559,7 @@ export async function removeDemoData(): Promise<{ teams: number; users: number; 
   // objections and competitor cards cascade; the seeded roles, pains and
   // Rescue Me answers are removed by id first.
   await removeDemoContent()
+  await removeDemoStageOutcomes()
   const { products: productsTbl } = await import('../../../../drizzle/schema.js')
   await db.delete(productsTbl).where(like(productsTbl.name, `${DEMO_PRODUCT_PREFIX}%`))
 

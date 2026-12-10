@@ -148,7 +148,11 @@ describe('demo data', () => {
     expect(fromTemplate.every((d) => templates.some((tpl) => tpl.id === d.templateId && tpl.name === d.templateName))).toBe(true)
     // v1.532.1: upcoming demos with no activity keep an Opportunity's Stage, Forecast, Amount and Close
     // date, and stored customer meetings carry the record a calendar sync would suggest.
-    const standalone = seededDemos.filter((d) => d.activityId === null)
+    // v1.585.0: with no CRM connected, one names its company and deal as typed text instead.
+    const typed = seededDemos.filter((d) => d.dealName)
+    expect(typed).toHaveLength(1)
+    expect([typed[0]!.crmWhatId, typed[0]!.noDeal, typed[0]!.dealName]).toEqual([null, false, 'Platform rollout'])
+    const standalone = seededDemos.filter((d) => d.activityId === null && !d.dealName)
     expect(standalone.length).toBeGreaterThan(0)
     expect(standalone.every((d) => d.crmWhatType === 'Opportunity' && !!d.crmSalesStage && !!d.crmForecastCategory && d.crmAmount !== null && !!d.crmCloseDate)).toBe(true)
     // Which subjects land on which days depends on the date and the generated user ids, so every stored
@@ -559,7 +563,8 @@ describe('demo data', () => {
     // Sample coaching: one per reviewed demo, never scored by its own presenter,
     // with the Demo type's assessment snapshotted when one is assigned.
     const coaching = await testDb.select().from(schema.demoAssessments)
-    expect(coaching.map((c) => c.demoId).sort()).toEqual(reviewed.map((d) => d.id).sort())
+    // A No-Show or Cancelled demo has nothing to coach.
+    expect(coaching.map((c) => c.demoId).sort()).toEqual(reviewed.filter((d) => d.disposition === 'completed').map((d) => d.id).sort())
     for (const c of coaching) {
       const d = planned.find((x) => x.id === c.demoId)!
       expect((c.analysis as { summary: string }).summary.length).toBeGreaterThan(40)
@@ -600,9 +605,11 @@ describe('demo data', () => {
 
     const all = await testDb.select().from(schema.demos)
     const now = new Date()
-    // Every demo from a past activity was run to the end, one optional step skipped.
-    const finished = all.filter((d) => d.activityId)
+    // Every held demo from a past activity was run to the end, one optional step skipped (or ended on its own);
+    // a No-Show or Cancelled one was never presented.
+    const finished = all.filter((d) => d.activityId && (d.disposition === null || d.disposition === 'completed'))
     expect(finished.length).toBeGreaterThan(0)
+    expect(all.filter((d) => d.disposition === 'no_show' || d.disposition === 'cancelled').every((d) => !d.runStartedAt && !d.wrapupAt)).toBe(true)
     for (const d of finished) {
       expect(d.runStartedAt && d.runEndedAt && d.runEndedAt.getTime() > d.runStartedAt.getTime() && d.runEndedAt.getTime() <= now.getTime()).toBeTruthy()
       expect(d.runPausedAt).toBeNull()
@@ -636,6 +643,75 @@ describe('demo data', () => {
     const again = await gen.generateDemoData({ contributorCount: 1, weeksBack: 1, includeAdmin: false, adminUserId: admin!.id, enableDemos: true })
     expect(again.demosTurnedOn).toBe(false)
     await settings.setDemosSettings({ enabled: false })
+  })
+
+  it('covers every review outcome, an auto-ended run, orphans, Sales Stages and Plan a Demo details (v1.585.0)', async () => {
+    const stages = await import('../crm/stageOutcomes.js')
+    // An admin already set one stage: Generate leaves it, and Remove keeps it.
+    await stages.saveStageOutcomeSettings({ salesforce: [{ stage: 'Closed Duplicate', outcome: 'lost' }], hubspot: [] })
+    const [admin] = await testDb.insert(schema.users).values({ oktaId: `okta-admin-cover-${Date.now()}`, email: `admin-cover-${Date.now()}@example.com`, displayName: 'Admin Cover', isAppAdmin: true }).returning()
+    await gen.generateDemoData({ contributorCount: 6, weeksBack: 8, includeAdmin: true, adminUserId: admin!.id })
+    const all = await testDb.select().from(schema.demos)
+    const reviewed = all.filter((d) => d.reviewedAt)
+
+    // Every disposition, and between the held demos every Assessment and Sentiment category.
+    expect(new Set(reviewed.map((d) => d.disposition))).toEqual(new Set(['completed', 'no_show', 'cancelled']))
+    const held = reviewed.filter((d) => d.disposition === 'completed')
+    const cat = (p: unknown) => (p as { category: string | null } | null)?.category ?? null
+    expect(new Set(held.map((d) => cat(d.reviewAssessment)))).toEqual(new Set(['fit', 'partial', 'gap', 'not_fit']))
+    expect(new Set(held.map((d) => cat(d.reviewSentiment)))).toEqual(new Set(['positive', 'neutral', 'negative', 'blocked']))
+    expect(reviewed.filter((d) => d.disposition !== 'completed').every((d) => d.reviewAssessment === null && d.reviewSentiment === null && !d.runStartedAt)).toBe(true)
+    // One assessment was written in on the review: a User Created item, still waiting for approval.
+    const writtenIn = held.map((d) => d.reviewAssessment as { choiceId: string | null; label: string | null }).find((p) => p.label === 'Needs Integration')
+    expect(writtenIn?.choiceId).toBeTruthy()
+    const [choice] = await testDb.select().from(schema.demoReviewChoices).where(eq(schema.demoReviewChoices.id, writtenIn!.choiceId!))
+    expect(choice!.approvedAt).toBeNull()
+
+    // One teammate's demo was left paused and ended on its own, waiting for its review.
+    const autoEnded = all.filter((d) => d.runAutoEnded)
+    expect(autoEnded).toHaveLength(1)
+    const ended = autoEnded[0]!
+    expect([ended.runAutoEndReason, ended.status, ended.reviewedAt, ended.runPausedAt, ended.userId === admin!.id]).toEqual(['paused', 'in_progress', null, null, false])
+    expect(ended.runEndedAt!.getTime()).toBeLessThanOrEqual(Date.now())
+    expect(ended.runPresentedSeconds).toBeGreaterThan(0)
+
+    // Two orphans: an activity deleted (the demo kept its record), and a record and its Account deleted in the CRM.
+    const activityGone = all.filter((d) => d.activityDeletedAt)
+    expect(activityGone).toHaveLength(1)
+    expect([activityGone[0]!.activityId, !!activityGone[0]!.deletedActivityTitle, activityGone[0]!.crmWhatType]).toEqual([null, true, 'Opportunity'])
+    const recordGone = all.filter((d) => d.crmWhatDeleted)
+    expect(recordGone).toHaveLength(1)
+    expect(recordGone[0]!.crmAccountDeleted).toBe(true)
+
+    // Plan a Demo details on demos still to be presented.
+    const upcoming = all.filter((d) => !d.runStartedAt && !d.reviewedAt)
+    expect(upcoming.some((d) => Object.keys(d.discoveryAnswers).length > 0)).toBe(true)
+    expect(upcoming.every((d) => Object.keys(d.discoveryAnswers).every((id) => !!d.discoveryQuestions[id]))).toBe(true)
+    const added = upcoming.flatMap((d) => d.discoveryAdded)
+    expect(added.length).toBeGreaterThan(0)
+    const questions = await testDb.select().from(schema.demoDiscoveryQuestions)
+    expect(added.every((id) => questions.find((q) => q.id === id)?.approvedAt === null)).toBe(true)
+    expect(upcoming.some((d) => d.customOutcomes.length > 0)).toBe(true)
+    const withPresenters = all.filter((d) => Array.isArray(d.presenters))
+    expect(withPresenters.length).toBeGreaterThan(0)
+    expect(withPresenters.every((d) => (d.presenters as { kind: string }[]).some((p) => p.kind === 'internal'))).toBe(true)
+    // A template keeps a script, a Subtype and an Expected Next Step from Playbooks.
+    const templates = await testDb.select().from(schema.demoTemplates)
+    expect(templates.some((t) => t.script.length > 0 && !!t.subtypeName && t.customOutcomes.length > 0)).toBe(true)
+
+    // Sales Stages: Cancelled set by Generate, the admin's own Duplicate setting left as it was.
+    const team = (await testDb.select().from(schema.teams)).find((t) => t.slug === gen.DEMO_TEAM_SLUG)!
+    const closedActivities = (await testDb.select().from(schema.activities).where(eq(schema.activities.teamId, team.id))).filter((a) => a.salesStage === 'Closed Cancelled')
+    expect(closedActivities.length).toBeGreaterThan(0)
+    stages.clearStageOutcomeCache()
+    expect((await stages.getStageOutcomeSettings()).salesforce).toEqual([
+      { stage: 'Closed Duplicate', outcome: 'lost' },
+      { stage: 'Closed Cancelled', outcome: 'cancelled' },
+    ])
+    await gen.removeDemoData()
+    stages.clearStageOutcomeCache()
+    expect((await stages.getStageOutcomeSettings()).salesforce).toEqual([{ stage: 'Closed Duplicate', outcome: 'lost' }])
+    await stages.saveStageOutcomeSettings({ salesforce: [], hubspot: [] })
   })
 
   it('keeps the sample demo content inside the limits the admin pages enforce', () => {
