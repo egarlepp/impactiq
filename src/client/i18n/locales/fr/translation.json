@@ -4967,7 +4967,6 @@
       "turn_on": "Activer",
       "turn_off": "Désactiver",
       "turn_off_confirm": "Désactiver Démos ? Tous les écrans Démos et les champs de démo des Produits sont masqués pour tout le monde. Rien n'est supprimé, et tout revient à la réactivation.",
-      "building_note": "Démos est encore en cours de développement. Pour l'instant, l'activer affiche les champs de démo dans Playbooks → Produits. La page Démos, la Bibliothèque de démos et le reste du Contenu des démos arriveront dans de prochaines versions.",
       "transcript_warn_label": "Seuil d’alerte des transcriptions de démos",
       "transcript_warn_hint": "Les transcriptions importées ou collées sur les démos sont conservées sans limite de durée. App Health avertit dès qu’elles dépassent cette taille.",
       "transcript_warn_unit": "Mo",

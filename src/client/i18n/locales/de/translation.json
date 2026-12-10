@@ -4967,7 +4967,6 @@
       "turn_on": "Einschalten",
       "turn_off": "Ausschalten",
       "turn_off_confirm": "Demos ausschalten? Alle Demos-Bildschirme und die Demo-Felder bei Produkten werden für alle ausgeblendet. Es wird nichts gelöscht, und beim Wiedereinschalten ist alles wieder da.",
-      "building_note": "Demos wird noch entwickelt. Derzeit zeigt das Einschalten die Demo-Felder unter Playbooks → Produkte. Die Seite Demos, die Demo-Bibliothek und die übrigen Demo-Inhalte folgen in späteren Versionen.",
       "transcript_warn_label": "Warngrenze für Demo-Transkripte",
       "transcript_warn_hint": "Bei Demos hochgeladene oder eingefügte Transkripte werden ohne Zeitlimit aufbewahrt. App Health warnt, sobald sie mehr als diese Größe belegen.",
       "transcript_warn_unit": "MB",

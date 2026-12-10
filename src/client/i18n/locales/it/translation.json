@@ -4987,7 +4987,6 @@
       "turn_on": "Attiva",
       "turn_off": "Disattiva",
       "turn_off_confirm": "Disattivare Demo? Tutte le schermate Demo e i campi demo in Prodotti vengono nascosti a tutti. Non viene eliminato nulla e riattivandolo torna tutto.",
-      "building_note": "Demo è ancora in fase di sviluppo. Per ora, attivandolo compaiono i campi demo in Playbook → Prodotti. La pagina Demo, la Libreria demo e il resto dei Contenuti demo arriveranno nelle prossime versioni.",
       "transcript_warn_label": "Soglia di avviso per le trascrizioni delle demo",
       "transcript_warn_hint": "Le trascrizioni caricate o incollate nelle demo vengono conservate senza limiti di tempo. App Health avvisa quando superano questa dimensione.",
       "transcript_warn_unit": "MB",

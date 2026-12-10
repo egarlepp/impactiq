@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertCircle, CheckCircle2, CircleSlash, HardDrive, Info, Power, PowerOff, Presentation, Save } from 'lucide-react'
+import { AlertCircle, CheckCircle2, CircleSlash, HardDrive, Power, PowerOff, Presentation, Save } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Badge } from '../ui/badge.js'
 import { Button } from '../ui/button.js'
@@ -111,10 +111,6 @@ export function DemoSettingsConfig() {
               </Button>
               {warnSaved && <Badge variant="success" className="inline-flex items-center gap-1"><CheckCircle2 className="h-3 w-3" />{t('admin.demo_settings.saved')}</Badge>}
             </div>
-          </div>
-          <div className="flex items-start gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
-            <Info className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{t('admin.demo_settings.building_note')}</span>
           </div>
         </div>
       )}
