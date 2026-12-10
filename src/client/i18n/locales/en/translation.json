@@ -4254,6 +4254,8 @@
       "category_inactive": "{{n}} inactive",
       "category_active_title": "Active: turned on and set up ({{active}}). Inactive: turned off or not set up ({{inactive}}).",
       "pause": {
+        "expand": "Show details",
+        "collapse": "Hide details",
         "title": "Pause scheduled jobs",
         "status_running": "Scheduled jobs are running.",
         "status_manual": "Scheduled jobs are paused. Queued work, such as CRM write-back, waits and is sent once you resume.",
@@ -4270,7 +4272,8 @@
           "sync_audit_cull": "cleans up old log rows in the app’s own database",
           "restart_scheduler": "a maintenance restart you scheduled",
           "password_expiry_enforcement": "the 90-day password expiry",
-          "refresh_criteriaiq_projects": "the CriteriaIQ connection, which Demo Mode uses too"
+          "refresh_criteriaiq_projects": "the CriteriaIQ connection, which Demo Mode uses too",
+          "demo_run_auto_end": "ends demo runs left paused or running long past their meeting, in the app’s own database"
         },
         "not_jobs": "Database migrations run when the server starts and backups are taken from Backup & Restore, so a pause never affects them.",
         "row_paused": "Paused",

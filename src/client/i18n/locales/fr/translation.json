@@ -4234,6 +4234,8 @@
       "category_inactive": "{{n}} inactives",
       "category_active_title": "Actives : activées et configurées ({{active}}). Inactives : désactivées ou non configurées ({{inactive}}).",
       "pause": {
+        "expand": "Afficher les détails",
+        "collapse": "Masquer les détails",
         "title": "Suspendre les tâches planifiées",
         "status_running": "Les tâches planifiées s’exécutent.",
         "status_manual": "Les tâches planifiées sont suspendues. Le travail en file d’attente, comme l’écriture dans le CRM, attend et sera envoyé à la reprise.",
@@ -4250,7 +4252,8 @@
           "sync_audit_cull": "supprime les anciennes lignes de journal de la base de données de l’application",
           "restart_scheduler": "un redémarrage de maintenance que vous avez planifié",
           "password_expiry_enforcement": "l’expiration des mots de passe après 90 jours",
-          "refresh_criteriaiq_projects": "la connexion CriteriaIQ, que le mode démo utilise aussi"
+          "refresh_criteriaiq_projects": "la connexion CriteriaIQ, que le mode démo utilise aussi",
+          "demo_run_auto_end": "termine les démos laissées en pause ou en cours bien après leur réunion, dans la base de données de l’application"
         },
         "not_jobs": "Les migrations de la base de données s’exécutent au démarrage du serveur et les sauvegardes se font depuis Sauvegarde et restauration, donc une suspension ne les touche jamais.",
         "row_paused": "Suspendu",

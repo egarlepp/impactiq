@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CirclePause, CirclePlay, FlaskConical, ShieldCheck } from 'lucide-react'
+import { ChevronsDownUp, ChevronsUpDown, CirclePause, CirclePlay, FlaskConical, ShieldCheck } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Spinner } from '../ui/spinner.js'
 import { cn } from '../../lib/utils.js'
@@ -9,10 +9,13 @@ import { PAUSE_EXEMPT_JOBS, type JobPauseSettings, type JobPauseState } from '..
 // v1.520.0: Admin → Scheduling's master pause. A manual pause switch and an
 // automatic pause while Demo Data is present; the jobs that keep running
 // through either are listed (src/shared/jobPause.ts).
+// v1.587.0: the card opens collapsed, showing the switches only; the toggle on
+// the right reveals what a pause skips and the jobs that keep running.
 export function SchedulingPauseCard({ pause, onChanged }: { pause: JobPauseState; onChanged: () => void }) {
   const { t } = useTranslation()
   const [saving, setSaving] = useState<keyof JobPauseSettings | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [expanded, setExpanded] = useState(false)
 
   async function save(patch: Partial<JobPauseSettings>) {
     const key = Object.keys(patch)[0] as keyof JobPauseSettings
@@ -57,7 +60,7 @@ export function SchedulingPauseCard({ pause, onChanged }: { pause: JobPauseState
             </p>
           )}
         </div>
-        <div className="flex flex-col gap-2">
+        <div className="flex items-start gap-2">
           <button
             type="button"
             disabled={saving !== null}
@@ -73,6 +76,17 @@ export function SchedulingPauseCard({ pause, onChanged }: { pause: JobPauseState
               ? <Spinner className="h-4 w-4" />
               : pause.manual ? <CirclePlay className="h-4 w-4" /> : <CirclePause className="h-4 w-4" />}
             {pause.manual ? t('admin.scheduling.pause.resume') : t('admin.scheduling.pause.pause_now')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            aria-controls="scheduling-pause-details"
+            title={expanded ? t('admin.scheduling.pause.collapse') : t('admin.scheduling.pause.expand')}
+            aria-label={expanded ? t('admin.scheduling.pause.collapse') : t('admin.scheduling.pause.expand')}
+            className="flex h-[34px] w-8 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+          >
+            {expanded ? <ChevronsDownUp className="h-3.5 w-3.5" /> : <ChevronsUpDown className="h-3.5 w-3.5" />}
           </button>
         </div>
       </div>
@@ -96,7 +110,8 @@ export function SchedulingPauseCard({ pause, onChanged }: { pause: JobPauseState
         </span>
       </label>
 
-      <div className="mt-3 border-t border-gray-200 pt-3 text-xs text-gray-600 dark:border-gray-800 dark:text-gray-400">
+      {expanded && (
+      <div id="scheduling-pause-details" className="mt-3 border-t border-gray-200 pt-3 text-xs text-gray-600 dark:border-gray-800 dark:text-gray-400">
         <p>{t('admin.scheduling.pause.what_pauses')}</p>
         <p className="mt-1.5 flex items-center gap-1.5 font-medium text-gray-700 dark:text-gray-300">
           <ShieldCheck className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
@@ -109,6 +124,7 @@ export function SchedulingPauseCard({ pause, onChanged }: { pause: JobPauseState
         </ul>
         <p className="mt-1.5">{t('admin.scheduling.pause.not_jobs')}</p>
       </div>
+      )}
       {error && <p className="mt-2 text-xs text-rose-700 dark:text-rose-400">{t(error)}</p>}
     </section>
   )
