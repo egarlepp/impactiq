@@ -4254,6 +4254,8 @@
       "category_inactive": "{{n}} inattivi",
       "category_active_title": "Attivi: accesi e configurati ({{active}}). Inattivi: spenti o non configurati ({{inactive}}).",
       "pause": {
+        "expand": "Mostra dettagli",
+        "collapse": "Nascondi dettagli",
         "title": "Sospendi i processi pianificati",
         "status_running": "I processi pianificati sono in esecuzione.",
         "status_manual": "I processi pianificati sono sospesi. Il lavoro in coda, come la scrittura nel CRM, attende e viene inviato alla ripresa.",
@@ -4270,7 +4272,8 @@
           "sync_audit_cull": "elimina le vecchie righe di log dal database dell’app",
           "restart_scheduler": "un riavvio di manutenzione che hai pianificato",
           "password_expiry_enforcement": "la scadenza delle password dopo 90 giorni",
-          "refresh_criteriaiq_projects": "la connessione a CriteriaIQ, usata anche dalla modalità demo"
+          "refresh_criteriaiq_projects": "la connessione a CriteriaIQ, usata anche dalla modalità demo",
+          "demo_run_auto_end": "termina le demo lasciate in pausa o in corso ben oltre la riunione, nel database dell’app"
         },
         "not_jobs": "Le migrazioni del database vengono eseguite all’avvio del server e i backup si fanno da Backup e ripristino, quindi una sospensione non li riguarda mai.",
         "row_paused": "Sospeso",

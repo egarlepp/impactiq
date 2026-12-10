@@ -4234,6 +4234,8 @@
       "category_inactive": "無効 {{n}}",
       "category_active_title": "有効: オンで設定済み（{{active}}）。無効: オフまたは未設定（{{inactive}}）。",
       "pause": {
+        "expand": "詳細を表示",
+        "collapse": "詳細を隠す",
         "title": "スケジュールジョブの一時停止",
         "status_running": "スケジュールジョブは実行中です。",
         "status_manual": "スケジュールジョブは一時停止中です。CRMへの書き戻しなどの待機中の処理は保持され、再開後に送信されます。",
@@ -4250,7 +4252,8 @@
           "sync_audit_cull": "アプリ自身のデータベースから古いログ行を削除します",
           "restart_scheduler": "予定したメンテナンス再起動",
           "password_expiry_enforcement": "90日のパスワード有効期限",
-          "refresh_criteriaiq_projects": "デモモードでも使うCriteriaIQへの接続"
+          "refresh_criteriaiq_projects": "デモモードでも使うCriteriaIQへの接続",
+          "demo_run_auto_end": "一時停止のまま、または会議終了後も長く実行中のままのデモ実行を終了します（アプリ自身のデータベースのみ）"
         },
         "not_jobs": "データベースの移行はサーバー起動時に実行され、バックアップは「バックアップと復元」から取得するため、一時停止の影響は受けません。",
         "row_paused": "一時停止中",

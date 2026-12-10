@@ -4234,6 +4234,8 @@
       "category_inactive": "{{n}} inaktiv",
       "category_active_title": "Aktiv: eingeschaltet und eingerichtet ({{active}}). Inaktiv: ausgeschaltet oder nicht eingerichtet ({{inactive}}).",
       "pause": {
+        "expand": "Details anzeigen",
+        "collapse": "Details ausblenden",
         "title": "Geplante Jobs pausieren",
         "status_running": "Geplante Jobs laufen.",
         "status_manual": "Geplante Jobs sind pausiert. Wartende Arbeit wie das Zurückschreiben ins CRM bleibt erhalten und wird nach dem Fortsetzen gesendet.",
@@ -4250,7 +4252,8 @@
           "sync_audit_cull": "entfernt alte Protokollzeilen aus der eigenen Datenbank der App",
           "restart_scheduler": "ein von Ihnen geplanter Wartungsneustart",
           "password_expiry_enforcement": "der Passwortablauf nach 90 Tagen",
-          "refresh_criteriaiq_projects": "die CriteriaIQ-Verbindung, die auch der Demomodus nutzt"
+          "refresh_criteriaiq_projects": "die CriteriaIQ-Verbindung, die auch der Demomodus nutzt",
+          "demo_run_auto_end": "beendet Demoläufe, die pausiert oder weit über ihr Meeting hinaus laufen gelassen wurden, in der eigenen Datenbank der App"
         },
         "not_jobs": "Datenbankmigrationen laufen beim Serverstart, und Sicherungen werden unter Sicherung & Wiederherstellung erstellt, daher betrifft eine Pause sie nie.",
         "row_paused": "Pausiert",

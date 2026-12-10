@@ -4234,6 +4234,8 @@
       "category_inactive": "{{n}} inativas",
       "category_active_title": "Ativas: ligadas e configuradas ({{active}}). Inativas: desligadas ou não configuradas ({{inactive}}).",
       "pause": {
+        "expand": "Mostrar detalhes",
+        "collapse": "Ocultar detalhes",
         "title": "Pausar tarefas agendadas",
         "status_running": "As tarefas agendadas estão em execução.",
         "status_manual": "As tarefas agendadas estão pausadas. O trabalho na fila, como a gravação no CRM, aguarda e é enviado quando você retomar.",
@@ -4250,7 +4252,8 @@
           "sync_audit_cull": "remove linhas de registro antigas do banco de dados do próprio app",
           "restart_scheduler": "uma reinicialização de manutenção que você agendou",
           "password_expiry_enforcement": "a expiração de senha em 90 dias",
-          "refresh_criteriaiq_projects": "a conexão com o CriteriaIQ, que o modo de demonstração também usa"
+          "refresh_criteriaiq_projects": "a conexão com o CriteriaIQ, que o modo de demonstração também usa",
+          "demo_run_auto_end": "encerra demos deixadas em pausa ou em andamento muito depois da reunião, no banco de dados do próprio app"
         },
         "not_jobs": "As migrações do banco de dados rodam quando o servidor inicia e os backups são feitos em Backup e restauração, então uma pausa nunca os afeta.",
         "row_paused": "Pausada",
