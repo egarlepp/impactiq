@@ -271,7 +271,7 @@ export function ProductsConfig() {
         </div>
       </div>
       <CriteriaIqProductImport open={importOpen} onClose={() => setImportOpen(false)} onImported={() => void reload()} />
-      {/* v1.589.0: what each product's demos have to draw on, read again after every change to the list. */}
+      {/* v1.591.0: what each product's demos have to draw on, read again after every change to the list. */}
       {demosEnabled && <DemoReadinessTable refreshKey={rows} />}
       {demosEnabled && (
         <p className="flex items-start gap-2 text-xs text-gray-500 dark:text-gray-400">

@@ -1,5 +1,5 @@
 /**
- * Playbooks → Setup Guide and the Demo Readiness table on Products (v1.589.0).
+ * Playbooks → Setup Guide and the Demo Readiness table on Products (v1.591.0).
  *
  * What a team has to write in Playbooks before a demo can be planned and run, worked out from counts of
  * approved content across the whole install (GET /api/playbooks/setup). Nothing here is stored: the guide

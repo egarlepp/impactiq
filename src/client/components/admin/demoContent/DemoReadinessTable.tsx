@@ -9,7 +9,7 @@ import { THEME_TEXT } from '../../demos/plan/planUi.js'
 import { usePlaybookSetup } from './usePlaybookSetup.js'
 import { productReadiness, type SetupContentKey } from '../../../../shared/playbookSetup.js'
 
-// Demo Readiness (v1.589.0): on Playbooks → Products, one row per active product with what a demo of it
+// Demo Readiness (v1.591.0): on Playbooks → Products, one row per active product with what a demo of it
 // has to draw on. Use Cases and Steps are what make a product ready (with published and on a team); the
 // rest only make its demos richer. Content kept for All products shows as +n, since every demo gets it.
 // Read again whenever the product list changes (refreshKey).

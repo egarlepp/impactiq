@@ -34,7 +34,7 @@ export type PlaybookSection =
   | 'products'
 
 export const PLAYBOOK_SECTION_ICONS: Record<PlaybookSection, ComponentType<{ className?: string }>> = {
-  // v1.589.0: what to write first, with live progress (components/admin/PlaybookSetupGuide.tsx).
+  // v1.591.0: what to write first, with live progress (components/admin/PlaybookSetupGuide.tsx).
   setup_guide: ListChecks,
   // v1.547.0: the Use Cases page (the key stays, so links to ?section=demo_steps keep working).
   demo_steps: Goal,
@@ -58,7 +58,7 @@ export const PLAYBOOK_SECTION_ICONS: Record<PlaybookSection, ComponentType<{ cla
 /** The second-tier menu: group headings with their sections underneath. Section names are the `admin.sections.<key>` strings. */
 // v1.541.0: grouped by when the content is used. A section added later goes in the group it serves.
 export const PLAYBOOK_GROUPS: { key: string; labelKey: string; items: PlaybookSection[] }[] = [
-  // v1.589.0: always first, and the page Playbooks opens on.
+  // v1.591.0: always first, and the page Playbooks opens on.
   {
     key: 'start_here',
     labelKey: 'admin.categories.start_here',

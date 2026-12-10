@@ -15,7 +15,7 @@ import {
   setupProgress, setupSteps, walkthroughProductId, type PlaybookSetupStatus, type SetupStep, type SetupTier,
 } from '../../../shared/playbookSetup.js'
 
-// Playbooks → Setup Guide (v1.589.0, src/shared/playbookSetup.ts): what to write in Playbooks before a
+// Playbooks → Setup Guide (v1.591.0, src/shared/playbookSetup.ts): what to write in Playbooks before a
 // demo can be planned and run, with live counts across the whole install. It opens on one product while no
 // product is demo ready (a first-time walkthrough), and on the whole install after that; the picker on top
 // switches. The product is in the URL (?product=), so the readiness table on Products can link to it.

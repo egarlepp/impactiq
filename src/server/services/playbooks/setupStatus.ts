@@ -12,7 +12,7 @@ import {
   emptyContentCounts, type PlaybookSetupStatus, type SetupContentCounts, type SetupContentKey, type SetupProduct,
 } from '../../../shared/playbookSetup.js'
 
-// Playbooks → Setup Guide and the Demo Readiness table (v1.589.0, src/shared/playbookSetup.ts): counts of
+// Playbooks → Setup Guide and the Demo Readiness table (v1.591.0, src/shared/playbookSetup.ts): counts of
 // approved content across the whole install, by product. Reads only; no AI call, nothing stored.
 
 interface Tally {

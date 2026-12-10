@@ -1,4 +1,4 @@
-// Playbooks → Setup Guide counts (v1.589.0), against pglite.
+// Playbooks → Setup Guide counts (v1.591.0), against pglite.
 import { describe, it, expect, beforeAll, vi } from 'vitest'
 import express from 'express'
 import type { AddressInfo } from 'node:net'

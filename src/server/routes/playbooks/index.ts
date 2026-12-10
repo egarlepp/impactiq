@@ -44,7 +44,7 @@ playbooksRouter.get('/products', requireDemosEnabled, requirePlaybooks, async (_
 // the Demos switch, since the Log Activity form uses products too.
 playbooksRouter.use(productsRoutes)
 playbooksRouter.use(productsImportRoutes)
-// The Setup Guide's counts (v1.589.0): page key only, like Products.
+// The Setup Guide's counts (v1.591.0): page key only, like Products.
 playbooksRouter.use(playbookSetupRoutes)
 playbooksRouter.use(demoStepsRoutes)
 playbooksRouter.use(demoUseCasesRoutes)

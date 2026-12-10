@@ -1,7 +1,7 @@
 import type { ChangelogEntry } from '../changelog.js'
 
 const entry: ChangelogEntry = {
-  version: '1.589.0',
+  version: '1.591.0',
   date: '2026-12-10',
   highlights: [
     { category: 'feature', text: 'Playbooks opens on a new Setup Guide: what to write before a demo can be planned and run, required first, with live counts across the whole install and a walkthrough of one product while none is ready yet' },
