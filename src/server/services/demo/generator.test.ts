@@ -535,12 +535,13 @@ describe('demo data', () => {
     // v1.557.0: a demo that was run is in progress (ended or not) until reviewed; one never run is planned.
     expect(planned.every((d) => d.status === 'completed' || (d.status === (d.runStartedAt ? 'in_progress' : 'planned') && d.disposition === null && d.reviewedAt === null))).toBe(true)
     expect(reviewed.every((d) => d.activityId && d.disposition && (d.disposition !== 'completed' || (d.reviewAssessment && d.reviewSentiment)) && d.outcomeSummary && d.followUps.length > 0 && d.reviewedAt && d.reviewedAt.getTime() <= Date.now())).toBe(true)
-    // Each owner's newest demo from a past activity is left waiting for its review.
+    // Each owner's newest demo from a past activity is left waiting for its review, and so is the one auto-ended
+    // run (v1.589.0: the newest demo old enough for the pause limit, which can be an older one).
     const fromActivity = planned.filter((d) => d.activityId)
     for (const userId of new Set(fromActivity.map((d) => d.userId))) {
       const own = fromActivity.filter((d) => d.userId === userId).sort((a, b) => b.scheduledStart!.getTime() - a.scheduledStart!.getTime())
       expect(own[0]!.status).toBe('in_progress')
-      expect(own.slice(1).every((d) => d.status === 'completed')).toBe(true)
+      expect(own.slice(1).every((d) => d.status === (d.runAutoEnded ? 'in_progress' : 'completed'))).toBe(true)
     }
     const mine = planned.filter((d) => d.userId === admin!.id)
     expect(mine.filter((d) => d.scheduledStart && d.scheduledStart.getTime() > Date.now())).toHaveLength(3)
