@@ -1,13 +1,14 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 import { db } from '../../db/index.js'
-import { activities, activityNotes, demoCompetitorCards, demoTranscripts, demoReviewChoices, demoNotes, demoPains, demoProducts, demos, demoSteps, demoTemplateProducts, demoTemplates, demoUseCases, products, teamActivityTypes, teamActivityTypeSubtypes } from '../../../../drizzle/schema.js'
+import { activities, activityNotes, demoCompetitorCards, demoDiscoveryQuestions, demoTranscripts, demoReviewChoices, demoNotes, demoOutcomeProducts, demoOutcomes, demoPains, demoProducts, demos, demoSteps, demoTemplateProducts, demoTemplates, demoUseCases, products, teamActivityTypes, teamActivityTypeSubtypes } from '../../../../drizzle/schema.js'
 import { buildDemoPlan, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../../shared/demoPlan.js'
 import type { DemoScriptItem } from '../../../shared/demoScript.js'
-import { formatRunClock, summarizeRun, type DemoRunEvent, type DemoRunState } from '../../../shared/demoRun.js'
+import { DEMO_AUTO_END_PAUSE_HOURS, DEMO_DEFAULT_MEETING_MINUTES, formatRunClock, summarizeRun, type DemoRunEvent, type DemoRunState } from '../../../shared/demoRun.js'
 import { applyWrapupToNotes, buildWrapupText } from '../../../shared/demoWrapup.js'
 import type { ExpectedOutcomeKey } from '../../../shared/demoRecord.js'
 import type { DemoBriefContent } from '../../../shared/demoBrief.js'
 import type { DemoDisposition, DemoFollowUp, DemoReviewPick } from '../../../shared/demoReview.js'
+import type { DemoPresenter } from '../../../shared/demoPeople.js'
 import { BASE_REVIEW_CHOICES, type ReviewChoiceKind } from '../../../shared/demoReviewChoices.js'
 import { toPick } from '../demos/reviewChoices.js'
 
@@ -34,6 +35,8 @@ interface DemoRecordFixture {
   notes: string
   /** A sample prep brief, as the AI Assistant would write it (src/shared/demoBrief.ts). Shown on the upcoming demos. */
   brief: DemoBriefContent
+  /** v1.585.0: a product someone from our side presents ([product, name from `internal`]); the owner presents the rest. */
+  presenter?: [string, string]
 }
 
 /** Used in turn for the demos planned from past activities and the upcoming ones. */
@@ -67,6 +70,7 @@ export const DEMO_RECORD_FIXTURES: DemoRecordFixture[] = [
     products: ['Security Add-on', 'Core Platform'], pain: 'Audit findings on access reviews', audience: 'security team',
     roles: ['Security Lead', 'Compliance Officer', 'IT Director'], outcomes: ['security_review'],
     customer: [['Tomas Brandt', 'Security Lead'], ['Aiko Mori', 'Compliance Officer'], ['Lena Voss', 'Compliance Officer']], internal: [['Sam Okoro', 'Security Architect']],
+    presenter: ['Security Add-on', 'Sam Okoro'],
     notes: 'An audit is due next quarter. Lead with access reviews and the leaver flow.',
     brief: {
       summary: 'An audit is due next quarter and earlier audits found gaps in access reviews. The security team wants to see how Security Add-on and Core Platform close them, and expects a security review to follow.',
@@ -112,8 +116,10 @@ export const DEMO_RECORD_FIXTURES: DemoRecordFixture[] = [
 
 export interface DemoReviewFixture {
   disposition: DemoDisposition
-  /** Base After The Demo items by key (src/shared/demoReviewChoices.ts); none for a No-Show. */
+  /** Base After The Demo items by key (src/shared/demoReviewChoices.ts); none for a No-Show or a Cancelled demo. */
   assessment: string | null
+  /** v1.585.0: an assessment written in on the review, by its label: a User Created item (demoContentFixtures.ts). */
+  assessmentLabel?: string
   sentiment: string | null
   nextStep: string | null
   /** The review in English for the sample wrap-up text, as demoReviewLine() writes it. */
@@ -127,6 +133,8 @@ export interface DemoReviewFixture {
 /**
  * What came of the reviewed sample demos (v1.495.0; v1.582.0 disposition and picks), used in
  * turn. Each person's newest past demo is left without one, so it shows as Needs review.
+ * v1.585.0: ordered so even a small Demo Data set shows every disposition early, and between
+ * them every Assessment and Sentiment category, plus one assessment written in on the review.
  */
 export const DEMO_REVIEW_FIXTURES: DemoReviewFixture[] = [
   {
@@ -140,12 +148,11 @@ export const DEMO_REVIEW_FIXTURES: DemoReviewFixture[] = [
     ],
   },
   {
-    disposition: 'completed', assessment: 'partial_fit', sentiment: 'neutral_passive', nextStep: 'deep_dive_demo',
-    line: 'Completed · Partial Fit (Workaround) · Neutral/Passive', nextStepText: 'Deep Dive Demo',
-    summary: 'The board landed with operations, less so with finance, who wanted their own measures in it. We ran out of time before the export step.',
+    disposition: 'no_show', assessment: null, sentiment: null, nextStep: 'reschedule',
+    line: 'No-Show', nextStepText: 'Reschedule',
+    summary: 'Nobody from their side joined. Their coordinator answered an hour later asking for a new time.',
     followUps: [
-      { text: 'Ask finance for their month-end measures', done: true, dueInDays: 2 },
-      { text: 'Prepare a board with those measures', done: false, dueInDays: 6 },
+      { text: 'Send three new times', done: true, dueInDays: 0 },
     ],
   },
   {
@@ -154,6 +161,31 @@ export const DEMO_REVIEW_FIXTURES: DemoReviewFixture[] = [
     summary: 'They expected a hosted option in their own region, which changed what they wanted to see. Most of the planned steps did not apply.',
     followUps: [
       { text: 'Confirm regional hosting options', done: false, dueInDays: 3 },
+    ],
+  },
+  {
+    disposition: 'cancelled', assessment: null, sentiment: null, nextStep: 'reschedule',
+    line: 'Cancelled', nextStepText: 'Reschedule',
+    summary: 'Their security lead was pulled into an incident, and their coordinator cancelled on the morning of the call.',
+    followUps: [
+      { text: 'Offer two new times next week', done: false, dueInDays: 2 },
+    ],
+  },
+  {
+    disposition: 'completed', assessment: null, assessmentLabel: 'Needs Integration', sentiment: 'neutral_passive', nextStep: 'proposal_pricing',
+    line: 'Completed · Needs Integration · Neutral/Passive', nextStepText: 'Proposal or Pricing',
+    summary: 'The product does what they need once it is connected to their identity provider. They want pricing before they spend time on the integration.',
+    followUps: [
+      { text: 'Share the pricing options', done: true, dueInDays: 1, key: 'share_pricing' },
+      { text: 'Send the API guide', done: false, dueInDays: 4 },
+    ],
+  },
+  {
+    disposition: 'completed', assessment: 'not_a_fit', sentiment: 'hostile_blocked', nextStep: 'stalled',
+    line: 'Completed · Not a Fit · Hostile/Blocked', nextStepText: 'Stalled',
+    summary: 'They need an on-premises install, which we do not offer. Their IT director had already chosen another vendor and said so early in the call.',
+    followUps: [
+      { text: 'Tell the account team the deal is unlikely', done: true, dueInDays: 0 },
     ],
   },
   {
@@ -166,20 +198,29 @@ export const DEMO_REVIEW_FIXTURES: DemoReviewFixture[] = [
     ],
   },
   {
-    disposition: 'no_show', assessment: null, sentiment: null, nextStep: 'reschedule',
-    line: 'No-Show', nextStepText: 'Reschedule',
-    summary: 'Nobody from their side joined. Their coordinator answered an hour later asking for a new time.',
+    disposition: 'completed', assessment: 'partial_fit', sentiment: 'neutral_passive', nextStep: 'deep_dive_demo',
+    line: 'Completed · Partial Fit (Workaround) · Neutral/Passive', nextStepText: 'Deep Dive Demo',
+    summary: 'The board landed with operations, less so with finance, who wanted their own measures in it. We ran out of time before the export step.',
     followUps: [
-      { text: 'Send three new times', done: true, dueInDays: 0 },
+      { text: 'Ask finance for their month-end measures', done: true, dueInDays: 2 },
+      { text: 'Prepare a board with those measures', done: false, dueInDays: 6 },
     ],
   },
 ]
 
-/** A base item's snapshot: the install's row when it still has one, else the base list's own values. */
-async function basePicks(): Promise<(kind: ReviewChoiceKind, key: string | null) => DemoReviewPick | null> {
-  const rows = await db.select().from(demoReviewChoices).where(isNotNull(demoReviewChoices.key))
-  const byKey = new Map(rows.map((r) => [`${r.kind}:${r.key}`, r]))
-  return (kind, key) => {
+/**
+ * A pick's snapshot: a base item by key (the install's row when it still has one, else the base
+ * list's own values), or v1.585.0 an item added in Playbooks by its label.
+ */
+async function basePicks(): Promise<(kind: ReviewChoiceKind, key: string | null, label?: string) => DemoReviewPick | null> {
+  const rows = await db.select().from(demoReviewChoices)
+  const byKey = new Map(rows.filter((r) => r.key).map((r) => [`${r.kind}:${r.key}`, r]))
+  const byLabel = new Map(rows.filter((r) => r.label).map((r) => [`${r.kind}:${r.label!.toLowerCase()}`, r]))
+  return (kind, key, label) => {
+    if (label) {
+      const row = byLabel.get(`${kind}:${label.toLowerCase()}`)
+      return row ? toPick(row) : null
+    }
     if (!key) return null
     const row = byKey.get(`${kind}:${key}`)
     if (row) return toPick(row)
@@ -217,7 +258,7 @@ export interface DemoRecordDeal {
 
 const HOUR = 3600_000
 /** The most demos planned from one person's past activities. */
-const LINKED_PER_PERSON = 2
+const LINKED_PER_PERSON = 3
 /** The most people whose past demo activities get a demo. */
 const LINKED_PEOPLE = 4
 /** When the admin's upcoming demos start, from now, and how long they are. */
@@ -231,8 +272,11 @@ const UPCOMING: { inHours: number; minutes: number | null }[] = [
 const clampMinutes = (start: Date, end: Date): number =>
   Math.min(MAX_MEETING_MINUTES, Math.max(MIN_MEETING_MINUTES, Math.round((end.getTime() - start.getTime()) / 60_000)))
 
-/** How a sample demo was presented (v1.557.0): run to the end, being presented now, or paused part way. */
-export type SampleRunKind = 'finished' | 'live' | 'paused'
+/**
+ * How a sample demo was presented (v1.557.0): run to the end, being presented now, or paused part way.
+ * v1.585.0: or paused part way and left, so demo_run_auto_end ended it after the pause limit.
+ */
+export type SampleRunKind = 'finished' | 'live' | 'paused' | 'auto_ended'
 
 /** A plan step as the sample runs read it. */
 export interface SampleRunStep { id: string; title: string; durationMinutes: number; optional: boolean; role: string }
@@ -252,8 +296,11 @@ export function sampleRunColumns(args: {
   start: Date | null
   competitorId: string | null
   now: Date
+  /** The meeting's length, for the time an auto-ended run counts as presented (at most the meeting). */
+  meetingMinutes?: number | null
 }): Partial<typeof demos.$inferInsert> {
   const { kind, steps, now } = args
+  if (kind === 'auto_ended') return autoEndedRunColumns(args)
   const skipped = kind === 'finished' ? steps.find((x) => x.optional) ?? null : null
   const shown = steps.filter((x) => x !== skipped)
   const pause = kind === 'finished' ? 120 : 0
@@ -294,6 +341,50 @@ export function sampleRunColumns(args: {
     runPausedAt: kind === 'paused' ? new Date(presentedUntil) : null,
     runPausedSeconds: pause,
     runPauseCount: kind === 'live' ? 0 : 1,
+    runState: state as unknown as Record<string, unknown>,
+  }
+}
+
+/**
+ * A run the presenter paused part way through and never came back to: the first steps up to about
+ * six tenths of the plan, then a pause that demo_run_auto_end ended after DEMO_AUTO_END_PAUSE_HOURS,
+ * with the columns that job writes (services/demos/autoEnd.ts). Needs a meeting that started at
+ * least that long ago; the caller checks.
+ */
+function autoEndedRunColumns(args: { steps: readonly SampleRunStep[]; start: Date | null; now: Date; meetingMinutes?: number | null }): Partial<typeof demos.$inferInsert> {
+  const startedAt = new Date((args.start ?? args.now).getTime() + 3 * 60_000)
+  const budget = Math.round(args.steps.reduce((sum, x) => sum + x.durationMinutes * 60, 0) * 0.6)
+  const stepSeconds: Record<string, number> = {}
+  let used = 0
+  let current: string | null = null
+  for (const x of args.steps) {
+    const take = Math.min(x.durationMinutes * 60, budget - used)
+    if (take <= 0) break
+    stepSeconds[x.id] = take
+    used += take
+    current = x.id
+  }
+  const pausedAt = new Date(startedAt.getTime() + used * 1000)
+  const limitSeconds = DEMO_AUTO_END_PAUSE_HOURS * 3600
+  const state: DemoRunState = {
+    currentStepId: current,
+    stepSeconds,
+    skippedStepIds: [],
+    stepNotes: {},
+    competitorIds: [],
+    events: sampleRunEvents(startedAt, args.steps.filter((x) => stepSeconds[x.id] !== undefined).map((x) => ({ id: x.id, seconds: stepSeconds[x.id]! })), pausedAt),
+    absentPeople: [],
+  }
+  return {
+    status: 'in_progress',
+    runStartedAt: startedAt,
+    runEndedAt: new Date(pausedAt.getTime() + limitSeconds * 1000),
+    runPausedAt: null,
+    runPausedSeconds: limitSeconds,
+    runPauseCount: 1,
+    runAutoEnded: true,
+    runAutoEndReason: 'paused',
+    runPresentedSeconds: Math.min(used, (args.meetingMinutes ?? DEMO_DEFAULT_MEETING_MINUTES) * 60),
     runState: state as unknown as Record<string, unknown>,
   }
 }
@@ -372,6 +463,84 @@ export function sampleTranscriptText(title: string, productNames: readonly strin
   ].join('\n')
 }
 
+/**
+ * A sample script (v1.571.0): the first two approved use cases with a main step of each product, in the demo's
+ * product order, every step ticked. Products with more use cases show what a script leaves out.
+ */
+async function sampleScriptFor(productIds: string[]): Promise<DemoScriptItem[]> {
+  const [useCaseRows, stepRows] = await Promise.all([
+    db.select({ id: demoUseCases.id, productId: demoUseCases.productId }).from(demoUseCases)
+      .where(and(inArray(demoUseCases.productId, productIds), isNotNull(demoUseCases.approvedAt)))
+      .orderBy(asc(demoUseCases.position), asc(demoUseCases.createdAt)),
+    db.select({ useCaseId: demoSteps.useCaseId }).from(demoSteps)
+      .where(and(inArray(demoSteps.productId, productIds), isNotNull(demoSteps.approvedAt), eq(demoSteps.role, 'core'))),
+  ])
+  const shown = new Set(stepRows.map((st) => st.useCaseId))
+  return productIds.flatMap((productId) =>
+    useCaseRows.filter((u) => u.productId === productId && shown.has(u.id)).slice(0, 2).map((u) => ({ useCaseId: u.id, skipStepIds: [] })))
+}
+
+/** v1.585.0: an Orphaned Demos case (src/shared/demoOrphans.ts), as the app itself would have left the demo. */
+export type DemoOrphanSample =
+  | { kind: 'activity_deleted'; activityTitle: string; activityStart: Date; deletedAt: Date }
+  | { kind: 'record_deleted'; checkedAt: Date }
+
+/** The columns detachDemosFromActivities() or the nightly deleted-record check write for an orphan. */
+function orphanColumns(o: DemoOrphanSample): Partial<typeof demos.$inferInsert> {
+  if (o.kind === 'activity_deleted') {
+    return { activityId: null, deletedActivityTitle: o.activityTitle, deletedActivityStart: o.activityStart, activityDeletedAt: o.deletedAt }
+  }
+  // The Opportunity and the Account behind it were both deleted in the CRM.
+  return { crmWhatDeleted: true, crmAccountDeleted: true, crmAccountId: 'demo-acc-090', crmDisconnectCheckedAt: o.checkedAt }
+}
+
+/** Who presents what (src/shared/demoPeople.ts): the fixture's specialist on their product, the owner on the rest. */
+function presentersFor(fixture: DemoRecordFixture, productIds: readonly string[], productIdByName: ReadonlyMap<string, string>): DemoPresenter[] | null {
+  if (!fixture.presenter) return null
+  const [product, name] = fixture.presenter
+  const theirs = productIdByName.get(product)
+  if (!theirs || !productIds.includes(theirs) || !(fixture.internal ?? []).some(([n]) => n === name)) return null
+  return productIds.map((productId) => (productId === theirs ? { productId, kind: 'internal' as const, name } : { productId, kind: 'owner' as const, name: '' }))
+}
+
+/**
+ * What Plan a Demo fills in for a demo still to be presented (v1.585.0): Quick discovery answers to
+ * the approved choice questions of its products (and the text kept with them), and on every second
+ * demo a question still waiting for approval added to its Quick discovery, answered too, plus two
+ * Expected Next Steps from Playbooks (one may be waiting for approval, as Plan a Demo offers them).
+ */
+async function planDetails(productIds: readonly string[], n: number): Promise<Partial<typeof demos.$inferInsert>> {
+  const questions = await db.select({
+    id: demoDiscoveryQuestions.id, question: demoDiscoveryQuestions.question, options: demoDiscoveryQuestions.options, approvedAt: demoDiscoveryQuestions.approvedAt,
+  }).from(demoDiscoveryQuestions)
+    .where(and(eq(demoDiscoveryQuestions.kind, 'choice'), or(inArray(demoDiscoveryQuestions.productId, [...productIds]), isNull(demoDiscoveryQuestions.productId))))
+    .orderBy(asc(demoDiscoveryQuestions.position), asc(demoDiscoveryQuestions.createdAt))
+  const added = n % 2 === 0 ? questions.filter((q) => !q.approvedAt).slice(0, 1) : []
+  const answered = [...questions.filter((q) => q.approvedAt).slice(0, 3), ...added]
+  const answers: Record<string, string> = {}
+  const texts: Record<string, string> = {}
+  for (const [i, q] of answered.entries()) {
+    const option = q.options[(i + n) % Math.max(q.options.length, 1)]
+    if (!option) continue
+    answers[q.id] = option.label
+    texts[q.id] = q.question
+  }
+  const outcomes = n % 2 === 0
+    ? await db.select({ id: demoOutcomes.id, label: demoOutcomes.label, allProducts: demoOutcomes.allProducts, approvedAt: demoOutcomes.approvedAt }).from(demoOutcomes).orderBy(asc(demoOutcomes.createdAt))
+    : []
+  const linkedOutcomes = outcomes.length > 0
+    ? new Set((await db.select({ id: demoOutcomeProducts.outcomeId }).from(demoOutcomeProducts).where(inArray(demoOutcomeProducts.productId, [...productIds]))).map((r) => r.id))
+    : new Set<string>()
+  const inScope = outcomes.filter((o) => o.allProducts || linkedOutcomes.has(o.id))
+  const picked = [...inScope.filter((o) => o.approvedAt).slice(0, 1), ...inScope.filter((o) => !o.approvedAt).slice(0, 1)]
+  return {
+    discoveryAnswers: answers,
+    discoveryQuestions: texts,
+    discoveryAdded: added.filter((q) => answers[q.id] !== undefined).map((q) => q.id),
+    customOutcomes: picked.map((o) => ({ id: o.id, label: o.label })),
+  }
+}
+
 export async function seedDemoRecords(opts: {
   teamId: string
   adminUserId: string
@@ -381,6 +550,8 @@ export async function seedDemoRecords(opts: {
   activities: readonly DemoRecordActivity[]
   /** Open Opportunities the upcoming demos (no activity) are planned for, so their deal bar has Stage, Forecast and Amount. */
   deals?: readonly DemoRecordDeal[]
+  /** v1.585.0: whether a CRM is connected; without one, a sample demo names its company and deal as typed text. */
+  crmConnected?: boolean
   now: Date
 }): Promise<number> {
   const { teamId, adminUserId, demoTypeId, productIdByName, activities, now } = opts
@@ -417,26 +588,19 @@ export async function seedDemoRecords(opts: {
     return { steps: buildDemoPlan(productIds, rows, minutes).steps, competitor: card ?? null }
   }
 
-  /**
-   * A sample script (v1.571.0): the first two approved use cases with a main step of each product, in the demo's
-   * product order, every step ticked. Products with more use cases show what a script leaves out.
-   */
-  async function sampleScript(productIds: string[]): Promise<DemoScriptItem[]> {
-    const [useCaseRows, stepRows] = await Promise.all([
-      db.select({ id: demoUseCases.id, productId: demoUseCases.productId }).from(demoUseCases)
-        .where(and(inArray(demoUseCases.productId, productIds), isNotNull(demoUseCases.approvedAt)))
-        .orderBy(asc(demoUseCases.position), asc(demoUseCases.createdAt)),
-      db.select({ useCaseId: demoSteps.useCaseId }).from(demoSteps)
-        .where(and(inArray(demoSteps.productId, productIds), isNotNull(demoSteps.approvedAt), eq(demoSteps.role, 'core'))),
-    ])
-    const shown = new Set(stepRows.map((st) => st.useCaseId))
-    return productIds.flatMap((productId) =>
-      useCaseRows.filter((u) => u.productId === productId && shown.has(u.id)).slice(0, 2).map((u) => ({ useCaseId: u.id, skipStepIds: [] })))
-  }
+  const sampleScript = sampleScriptFor
   let scriptTurn = 0
+  let detailTurn = 0
   let transcriptTurn = 0
 
-  async function plan(args: { userId: string; title: (audience: string) => string; start: Date | null; minutes: number | null; activityId: string | null; reviewed?: boolean; brief?: boolean; deal?: DemoRecordDeal | null; run?: SampleRunKind; wrapup?: boolean }): Promise<void> {
+  async function plan(args: {
+    userId: string; title: (audience: string) => string; start: Date | null; minutes: number | null; activityId: string | null
+    reviewed?: boolean; brief?: boolean; deal?: DemoRecordDeal | null; run?: SampleRunKind; wrapup?: boolean
+    /** v1.585.0: typed company and deal names instead of a CRM record (only with no CRM connected). */
+    typed?: { company: string; deal: string }
+    /** v1.585.0: an Orphaned Demos case, as the deleted-activity path or the nightly deleted-record check leaves it. */
+    orphan?: DemoOrphanSample
+  }): Promise<void> {
     const fixture = DEMO_RECORD_FIXTURES[turn % DEMO_RECORD_FIXTURES.length]!
     turn += 1
     const productIds = fixture.products.map((n) => productIdByName.get(n)).filter((id): id is string => !!id)
@@ -445,17 +609,22 @@ export async function seedDemoRecords(opts: {
     const fromActivity = args.activityId ? activitySubtype.get(args.activityId) : null
     const subtype = subtypes.find((st) => st.id === fromActivity) ?? subtypes[made % Math.max(subtypes.length, 1)] ?? null
     const review = args.reviewed === true && args.start ? reviewOf(args.start, args.minutes) : null
+    // v1.585.0: a No-Show or Cancelled demo was never presented, so it has no run.
+    const held = !review || review.fixture.disposition === 'completed'
     // v1.557.0: past demos were run in the presenter view, and two are being presented now.
-    const material = args.run ? await runMaterial(productIds, args.minutes) : null
-    const run = args.run && material ? sampleRunColumns({ kind: args.run, steps: material.steps, start: args.start, competitorId: material.competitor?.id ?? null, now }) : {}
-    const title = args.title(fixture.audience)
+    const material = args.run && held ? await runMaterial(productIds, args.minutes) : null
+    const run = args.run && material ? sampleRunColumns({ kind: args.run, steps: material.steps, start: args.start, competitorId: material.competitor?.id ?? null, now, meetingMinutes: args.minutes }) : {}
+    const title = args.typed ? args.typed.company : args.title(fixture.audience)
+    const upcoming = !args.run && !args.reviewed
     // Every second demo still to be presented has a script picked; the others run every use case, as before v1.570.0.
-    const script = !args.run && !args.reviewed && scriptTurn++ % 2 === 0 ? await sampleScript(productIds) : []
+    const script = upcoming && scriptTurn++ % 2 === 0 ? await sampleScript(productIds) : []
+    // v1.585.0: what Plan a Demo fills in besides, on demos still to be presented.
+    const details = upcoming ? await planDetails(productIds, detailTurn++) : null
     // v1.578.0: every demo names its deal. One with no Opportunity (its activity's, or its own) has No deal yet.
     const [linked] = args.activityId
       ? await db.select({ whatId: activityRows.crmWhatId, whatType: activityRows.crmWhatType }).from(activityRows).where(eq(activityRows.id, args.activityId)).limit(1)
       : []
-    const hasOpportunity = args.activityId ? !!linked?.whatId && linked.whatType === 'Opportunity' : !!args.deal
+    const hasOpportunity = args.activityId ? !!linked?.whatId && linked.whatType === 'Opportunity' : !!args.deal || !!args.typed
     const [row] = await db.insert(demos).values({
       userId: args.userId,
       teamId,
@@ -474,8 +643,13 @@ export async function seedDemoRecords(opts: {
       script,
       subtypeId: subtype?.id ?? null,
       subtypeName: subtype?.name ?? null,
-      ...dealColumns(args.activityId ? null : args.deal ?? null),
+      ...dealColumns(args.activityId || args.typed ? null : args.deal ?? null),
+      ...(args.typed ? { dealName: args.typed.deal } : {}),
       noDeal: !hasOpportunity,
+      // v1.585.0: a product shown by the specialist from our side, where the plan names one.
+      presenters: presentersFor(fixture, productIds, productIdByName),
+      ...(details ?? {}),
+      ...(args.orphan ? orphanColumns(args.orphan) : {}),
       ...run,
       // A reviewed demo is completed, whatever its run left.
       ...(review?.columns ?? {}),
@@ -538,7 +712,8 @@ export async function seedDemoRecords(opts: {
     return {
       columns: {
         status: 'completed', disposition: review.disposition, outcomeSummary: review.summary, followUps,
-        reviewAssessment: pickOf('assessment', review.assessment),
+        // A written-in assessment falls back to its nearest base item when the sample contributors' items are missing.
+        reviewAssessment: review.assessmentLabel ? pickOf('assessment', null, review.assessmentLabel) ?? pickOf('assessment', 'partial_fit') : pickOf('assessment', review.assessment),
         reviewSentiment: pickOf('sentiment', review.sentiment),
         reviewNextStep: pickOf('next_step', review.nextStep),
         reviewedAt: new Date(Math.min(now.getTime(), ended + DAY)),
@@ -559,13 +734,19 @@ export async function seedDemoRecords(opts: {
   }
   // The admin first, so their own week shows a Review demo when they have a Demo activity.
   const owners = [...byPerson.keys()].sort((a, b) => Number(b === adminUserId) - Number(a === adminUserId)).slice(0, LINKED_PEOPLE)
+  // v1.585.0: one teammate's newest demo was paused part way and left, so it ended on its own (the amber timer).
+  // Its meeting has to be long enough ago for the pause limit to have run out.
+  let autoEnded = false
   for (const userId of owners) {
     // The newest is left waiting for its review; the older ones have theirs.
     for (const [i, a] of byPerson.get(userId)!.slice(0, LINKED_PER_PERSON).entries()) {
+      const leftPaused = !autoEnded && i === 0 && userId !== adminUserId && a.start.getTime() + (DEMO_AUTO_END_PAUSE_HOURS + 1) * HOUR <= now.getTime()
+      if (leftPaused) autoEnded = true
       await plan({
         reviewed: i > 0,
-        // Every past demo was run to the end; the reviewed ones also have their wrap-up in the activity.
-        run: 'finished',
+        // Every past demo was run to the end (one left paused); the reviewed ones also have their wrap-up in the activity.
+        // A No-Show or Cancelled one was never presented (plan() leaves out its run).
+        run: leftPaused ? 'auto_ended' : 'finished',
         wrapup: i > 0,
         userId,
         title: (audience) => `${a.accountName ?? a.title}, ${audience}`,
@@ -608,6 +789,35 @@ export async function seedDemoRecords(opts: {
       minutes: slot.minutes,
       activityId: null,
       brief: slot.minutes !== null,
+      // v1.585.0: with no CRM connected, Plan a Demo takes typed names; the demo with no time yet shows them.
+      ...(slot.minutes === null && !opts.crmConnected ? { typed: { company: account, deal: 'Platform rollout' } } : {}),
+    })
+  }
+
+  // v1.585.0: two upcoming demos of a teammate's for the Orphaned Demos dashboard: one whose activity was
+  // deleted (the demo kept the record from it), one whose Opportunity and its Account were deleted in the CRM.
+  const orphanOwner = owners.find((u) => u !== adminUserId)
+  if (orphanOwner && deals.length > 0) {
+    const deal = deals[2 % deals.length]!
+    const start = new Date(now.getTime() + 4 * 24 * HOUR)
+    await plan({
+      deal,
+      userId: orphanOwner,
+      title: (audience) => `${deal.accountName}, ${audience}`,
+      start,
+      minutes: 45,
+      activityId: null,
+      orphan: { kind: 'activity_deleted', activityTitle: `${deal.accountName} demo`, activityStart: start, deletedAt: new Date(now.getTime() - 2 * 24 * HOUR) },
+    })
+    const gone: DemoRecordDeal = { ...deals[0]!, id: 'demo-opp-090', name: 'Uniform Bio Platform', accountName: 'Uniform Bio', amount: 110000 }
+    await plan({
+      deal: gone,
+      userId: orphanOwner,
+      title: (audience) => `${gone.accountName}, ${audience}`,
+      start: new Date(now.getTime() + 9 * 24 * HOUR),
+      minutes: 60,
+      activityId: null,
+      orphan: { kind: 'record_deleted', checkedAt: now },
     })
   }
   return made
@@ -663,6 +873,16 @@ export const DEMO_TEMPLATE_FIXTURES: { name: string; description: string; minute
 export async function seedDemoTemplates(opts: { teamId: string; adminUserId: string; productIdByName: ReadonlyMap<string, string> }): Promise<number> {
   const { teamId, adminUserId, productIdByName } = opts
   const painByLabel = new Map((await db.select({ id: demoPains.id, label: demoPains.label }).from(demoPains)).map((p) => [p.label.toLowerCase(), p.id]))
+  // v1.585.0: the first template also keeps a script, a Subtype of the team's demo type and an Expected Next Step
+  // from Playbooks, as Save as template keeps them from a demo.
+  const [demoType] = await db.select({ id: teamActivityTypes.id }).from(teamActivityTypes)
+    .where(and(eq(teamActivityTypes.teamId, teamId), eq(teamActivityTypes.isDemoType, true))).limit(1)
+  const [subtype] = demoType
+    ? await db.select({ name: teamActivityTypeSubtypes.name }).from(teamActivityTypeSubtypes)
+      .where(eq(teamActivityTypeSubtypes.teamActivityTypeId, demoType.id)).orderBy(asc(teamActivityTypeSubtypes.sortOrder), asc(teamActivityTypeSubtypes.name)).limit(1)
+    : []
+  const [allProductsOutcome] = await db.select({ id: demoOutcomes.id, label: demoOutcomes.label }).from(demoOutcomes)
+    .where(and(eq(demoOutcomes.allProducts, true), isNotNull(demoOutcomes.approvedAt))).orderBy(asc(demoOutcomes.createdAt)).limit(1)
   let made = 0
   for (const item of DEMO_TEMPLATE_FIXTURES) {
     const fixture = DEMO_RECORD_FIXTURES[item.fixture]
@@ -680,6 +900,11 @@ export async function seedDemoTemplates(opts: { teamId: string; adminUserId: str
       expectedOutcomes: fixture.outcomes,
       notes: fixture.notes,
       createdBy: adminUserId,
+      ...(made === 0 ? {
+        script: await sampleScriptFor(productIds),
+        subtypeName: subtype?.name ?? null,
+        customOutcomes: allProductsOutcome ? [{ id: allProductsOutcome.id, label: allProductsOutcome.label }] : [],
+      } : {}),
     }).returning({ id: demoTemplates.id })
     if (!row) continue
     await db.insert(demoTemplateProducts).values(productIds.map((productId, position) => ({ templateId: row.id, productId, position })))

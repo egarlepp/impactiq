@@ -301,6 +301,13 @@ Phase 2 is complete with this.
   `applyWrapupToNotes()`). Two demos are in progress: the admin's Live and a teammate's Paused. The Paused one ends on
   its own after 6 hours (`demo_run_auto_end`); the Live one ends on its own 2 hours after its meeting's end (v1.565.0)
   unless someone ends it or Reseed runs first.
+  *(v1.585+)* Up to three demos per person from past activities (the newest still needs its review). One teammate's
+  newest was left paused and ended on its own (`runAutoEnded`, no Audit Log row). Upcoming demos carry Quick discovery
+  answers, an added unapproved question, Expected Next Steps from Playbooks and, on the security demo, a second
+  presenter (`planDetails()`, `presentersFor()`); with no CRM connected one uses typed names. Two upcoming demos of a
+  teammate's are orphans (deleted activity; deleted Opportunity and Account). The first team template keeps a script.
+  Sales Stages: `services/demo/stageFixtures.ts` sets the demo deals' `Closed Cancelled` / `Closed Duplicate` stages
+  only where nobody has, and Remove takes off only those (`demo_stage_outcomes_seed`).
 - **Sidebar:** Work is Activities, Demos, Scheduling, My Notes.
 
 ### Demo Templates (v1.494.0)
@@ -378,7 +385,8 @@ Phase 2 is complete with this.
   review, Reviewed; a card opens a drawer built from the list row, with a link to the demo.
 - **Demo Data**: each person's newest sample demo from a past activity is left needing review; the older ones get a
   disposition, the base Assessment / Sentiment / Next Step picks, a summary and follow-ups (`DEMO_REVIEW_FIXTURES`;
-  one is a No-Show with Reschedule as its next step).
+  *(v1.585+)* ordered so a small set shows Completed, No-Show and Cancelled, and every Assessment and Sentiment category;
+  No-Show and Cancelled demos have no run, wrap-up or coaching, and one assessment is a written-in User Created item).
 - **Projects tab** *(v1.516.0)*: a demo never links a Project. `GET /api/demos/:id/projects` (`routes/demoProjects.ts`,
   `services/demos/projects.ts`, `src/shared/demoProjects.ts`) lists the Projects that other activities link on the demo's
   Opportunity, and, folded, the earlier ones on the rest of its Account (a Project with any activity on the Opportunity is

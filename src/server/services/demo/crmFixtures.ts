@@ -58,6 +58,8 @@ const HUBSPOT_STAGES: Record<string, string> = {
   Negotiation: 'Contract Sent',
   'Closed Won': 'Closed Won',
   'Closed Lost': 'Closed Lost',
+  'Closed Cancelled': 'Closed Cancelled',
+  'Closed Duplicate': 'Closed Duplicate',
 }
 const HUBSPOT_FORECASTS: Record<string, string> = {
   Pipeline: 'Pipeline',
