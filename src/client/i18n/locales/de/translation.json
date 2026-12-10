@@ -3838,7 +3838,9 @@
         "apikey.create": "API-Schlüssel erstellt",
         "apikey.revoke": "API-Schlüssel widerrufen",
         "demo.run.ended": "Demo beendet",
-        "demo.run.auto_ended": "Demo automatisch beendet (über 6 Stunden pausiert oder 2 Stunden nach Terminende noch live)"
+        "demo.run.auto_ended": "Demo automatisch beendet (über 6 Stunden pausiert oder 2 Stunden nach Terminende noch live)",
+        "demo.transcript.attach": "Gesprächstranskript der Demo angehängt",
+        "demo.transcript.remove": "Gesprächstranskript der Demo entfernt"
       },
       "diff": {
         "col_field": "Feld",
@@ -4478,7 +4480,9 @@
         "backup_last": "Letztes Backup {{at}} (Erinnerung nach {{days}} Tagen)",
         "backup_last_off": "Letztes Backup {{at}} (Erinnerung aus)",
         "integration_gong_not_ready": "Gong: Bei der letzten Zugriffsprüfung fehlten Zugriffe ({{at}})",
-        "doc_sources_failed": "Dokumentationsquellen: Bei {{count}} Quelle(n) ist das letzte Kopieren fehlgeschlagen ({{names}}). Siehe Playbooks → Dokumentationsquellen."
+        "doc_sources_failed": "Dokumentationsquellen: Bei {{count}} Quelle(n) ist das letzte Kopieren fehlgeschlagen ({{names}}). Siehe Playbooks → Dokumentationsquellen.",
+        "demo_transcripts": "Demo-Transkripte: {{count}} aufbewahrt ({{size}}, +{{newCount}} / {{newSize}} in 30 Tagen, größtes {{largest}}), verknüpfte Anrufe: {{links}}",
+        "demo_transcripts_over": "Demo-Transkripte belegen {{size}}, über der Warngrenze von {{limit}} ({{count}} aufbewahrt, +{{newCount}} in 30 Tagen)"
       },
       "retention_table": {
         "audit_events": "Audit-Log",
@@ -4963,7 +4967,11 @@
       "turn_on": "Einschalten",
       "turn_off": "Ausschalten",
       "turn_off_confirm": "Demos ausschalten? Alle Demos-Bildschirme und die Demo-Felder bei Produkten werden für alle ausgeblendet. Es wird nichts gelöscht, und beim Wiedereinschalten ist alles wieder da.",
-      "building_note": "Demos wird noch entwickelt. Derzeit zeigt das Einschalten die Demo-Felder unter Playbooks → Produkte. Die Seite Demos, die Demo-Bibliothek und die übrigen Demo-Inhalte folgen in späteren Versionen."
+      "building_note": "Demos wird noch entwickelt. Derzeit zeigt das Einschalten die Demo-Felder unter Playbooks → Produkte. Die Seite Demos, die Demo-Bibliothek und die übrigen Demo-Inhalte folgen in späteren Versionen.",
+      "transcript_warn_label": "Warngrenze für Demo-Transkripte",
+      "transcript_warn_hint": "Bei Demos hochgeladene oder eingefügte Transkripte werden ohne Zeitlimit aufbewahrt. App Health warnt, sobald sie mehr als diese Größe belegen.",
+      "transcript_warn_unit": "MB",
+      "saved": "Gespeichert"
     },
     "demo_steps": {
       "title": "Demo-Schritte",
@@ -6216,7 +6224,9 @@
       "review_choice_invalid": "Geben Sie der Auswahl einen Namen, eine gültige Symbolfarbe und mindestens ein Produkt.",
       "review_choice_duplicate": "Diese Liste hat bereits eine Auswahl mit diesem Namen.",
       "review_invalid": "Diese Bewertung kann nicht gespeichert werden: Technische Einschätzung und Stimmung gibt es nur bei einer abgeschlossenen Demo, und ein nächster Schritt braucht einen Status.",
-      "review_needs_assessment": "Eine abgeschlossene Demo braucht eine technische Einschätzung und eine technische Stimmung."
+      "review_needs_assessment": "Eine abgeschlossene Demo braucht eine technische Einschätzung und eine technische Stimmung.",
+      "transcript_invalid": "Dieses Transkript konnte nicht gespeichert werden. Prüfen Sie den Text und versuchen Sie es erneut.",
+      "transcript_too_long": "Dieses Transkript ist länger, als eine Demo aufbewahren kann."
     },
     "products": {
       "import_invalid": "Wählen Sie mindestens einen Eintrag zum Importieren aus."
@@ -6670,7 +6680,7 @@
     "demo_run_title": "Eine Demo präsentieren",
     "demo_run_body": "#### Der Ablaufplan\nÖffnen Sie eine Demo und wählen Sie **Ablaufplan**: die Personas im Gespräch, die Anwendungsfälle, die Schritte (was sagen, was tun, was hängen bleiben soll), Nutzenaussagen, Storys, Discovery- und offene Fragen, die Abschlussfrage, wahrscheinliche Einwände, Wettbewerberkarten und Rettungsanker-Antworten. Die Symbole oben springen zu einem Abschnitt, das letzte klappt alle Abschnitte auf oder zu. **Drucken** liefert eine Seite zum Mitnehmen.\n\n#### Die Demo durchführen\nKlicken Sie auf **Demo starten** bei der Demo oder bei ihrer Aktivität in der Stunde vor dem Termin. Die Präsentationsansicht zeigt einen Schritt nach dem anderen (was sagen, was tun, was hängen bleiben soll) mit der Uhr neben der geplanten Zeit. Bewegen Sie sich mit **Weiter**, **Zurück** und **Überspringen** oder per Tastatur (**?** zeigt die Kürzel) und schreiben Sie zu jedem Schritt eine Notiz; diese Notizen sehen nur Sie.\n- **Eigenes Fenster** verschiebt die Präsentationsansicht in ein eigenes Fenster, für einen zweiten Monitor.\n- **Schwebendes Fenster** hält den aktuellen Schritt und die Uhr in einem kleinen Fenster über dem, was Sie zeigen, für einen einzigen Monitor (Chrome und Edge).\n- Einwände, Wettbewerberkarten und Discovery-Fragen sind einen Klick entfernt; markieren Sie einen Wettbewerber, der zur Sprache kam.\n\nAlles wird laufend gespeichert; Sie können die Seite schließen und später mit **Demo fortsetzen** weitermachen. **Demo beenden** stoppt die Uhr und führt zur Prüfung. **Durchlauf zurücksetzen** verwirft eine Probe.\n\n#### Live und Pausiert\nWährend Sie präsentieren, zeigt die Demo **Live** mit der präsentierten Zeit ohne Pausen. **Pausieren** hält die Uhr an, und die Demo zeigt **Pausiert** und seit wann. Eine Demo, die länger als 6 Stunden pausiert, endet von selbst; die zusätzlichen Stunden zählen als Pause. Eine Demo, die 2 Stunden nach dem geplanten Ende ihres Termins noch **Live** ist, endet ebenfalls von selbst (eine Demo ohne Terminzeit oder mit spätem Start zählt den Termin ab dem Klick auf **Demo starten**). Beendet ImpactIQ eine Demo, zählt als präsentierte Zeit höchstens die Länge des Termins, und ein Symbol **Automatisch beendet** erscheint neben ihrem Titel, in der Demo-Liste und auf dem Team-Board. Prüfen Sie sie wie gewohnt.\n\n#### Rettungsanker\nNeben dem Schritt findet **Rettungsanker** eine gespeicherte Antwort auf eine gestellte Frage und, wo für die Produkte der Demo Dokumentation kopiert wurde, die passenden Textstellen. Das ist eine Wortsuche ohne KI. Ist der KI-Assistent eingeschaltet, schreibt **KI fragen** daraus eine kurze Antwort: eine KI-Anfrage pro Klick, nur für Sie sichtbar.\n\n#### Bildschirm verbergen\nLandet das falsche Fenster auf dem geteilten Bildschirm, drücken Sie **H** (oder **Esc**, das auch beim Tippen einer Notiz funktioniert) oder klicken Sie auf das durchgestrichene Auge. Präsentationsansicht und schwebendes Fenster werden sofort leer abgedeckt, die Uhr läuft weiter, und keine Taste ändert die Demo, bis Sie es erneut drücken. Es deckt nur die Fenster von ImpactIQ ab, nicht den Rest Ihres Bildschirms.\n\n#### Die Werkzeuge beim Präsentieren\nÜber dem Schritt zeigt **Ablauf**, wie weit die Demo ist, mit einem Punkt für jeden Schrittwechsel und jede Pause; geöffnet vergleicht er den Plan mit dem tatsächlichen Verlauf. **Im Termin** listet die Personen des Kunden und die Partner: Entfernen Sie das Häkchen bei allen, die nicht teilnehmen, und öffnen Sie die Karte für Ziele, Kontext und Frustrationen jeder Persona. Am rechten Rand öffnet die Symbolleiste Rettungsanker, Einwände, Wettbewerber, Discovery, Nutzen, Storys und Fragen. Ein Bereich öffnet sich über dem Schritt und schließt mit seinem X oder **Esc**; **Anheften** hält ihn in einer Spalte neben dem Schritt, die es nur gibt, solange etwas angeheftet ist. Rettungsanker und Discovery sind anfangs angeheftet, und Ihre Auswahl bleibt in diesem Browser gespeichert. Bei noch 10 und dann 5 Minuten (gezählt bis zur geplanten Länge plus Pausen oder bis zum Ende des Termins, falls früher) wird der Rahmen gelb, dann rot, und eine Zeile nennt, was noch zu zeigen ist.\n\nIn **Discovery** und **Storys** ist jede Frage und jede Story eine nummerierte Zeile, die sich aufklappen lässt; eine zugeklappte Frage zeigt die in der Schnell-Discovery geplante Antwort, und die Fragen und Stories zum aktuellen Schritt öffnen sich von selbst. Zwei Symbole in der Kopfzeile des Panels schalten auf eine Zeile nach der anderen um (große Schrift, zurück und weiter) und klappen alle Zeilen auf oder zu. Haken Sie bei einer Frage **Gefragt** und bei einer Story **Erzählt** ab: Die Zeile wird gedimmt und ihre Nummer zu einem Häkchen. Diese Haken bleiben nur für diesen Durchlauf in Ihrem Browser.",
     "demo_after_title": "Nach der Demo",
-    "demo_after_body": "#### Prüfung\nEine Demo zeigt **Überprüfung nötig**, sobald ihr Termin vorbei ist. Halten Sie im Reiter **Prüfung** zuerst fest, ob sie stattfand: **Abgeschlossen**, **Nicht erschienen** oder **Abgesagt**. Eine abgeschlossene Demo bekommt außerdem eine **Technische Einschätzung** (wie gut sie passt) und eine **Technische Stimmung** (wie das technische Publikum sie aufnahm). Wählen Sie dann optional einen **nächsten Schritt**, schreiben Sie eine Zusammenfassung und listen Sie die Folgeaufgaben auf. Die Listen stammen aus **Playbooks → After The Demo**; mit **Eigener** schreiben Sie einen Namen aus 1 bis 3 Wörtern, der in die Liste kommt und von Ihren Leadern freigegeben wird. Nach der Prüfung zeigt die Demo statt **Geprüft** das Symbol und den Namen ihrer Einschätzung und das Symbol ihrer Stimmung. **Der Durchlauf** zeigt die präsentierte Zeit und die gezeigten oder übersprungenen Schritte. Ist eine Demo vorbei, wird ihre Schaltfläche **Demo starten** grau (**Demo präsentiert** nach einem Durchlauf, **Demo abgeschlossen** nach der Prüfung); zeigen Sie darauf, um den Grund zu sehen. Um eine Demo zu präsentieren, deren Termin vorbei ist, ändern Sie die Terminzeit.\n\n#### Folgeaufgaben\nDie Karte **Nachverfolgung** rechts zeigt, wie viele erledigt sind, und darunter die **überfälligen**, **anstehenden** und **erledigten**. Haken Sie eine ab oder fügen Sie eine aus der Liste oder in eigenen Worten hinzu, ohne den Reiter Prüfung zu öffnen.\n\n#### Die Demo zur Aktivität hinzufügen\nSobald der Durchlauf beendet ist oder die Prüfung einen Status hat, fügt **Zur Aktivität hinzufügen** im Reiter Prüfung eine Zusammenfassung in die Notizen der Aktivität ein, aus der die Demo geplant wurde.\n- **Manuell**: Haken Sie einen Teil an, und sein Feld öffnet sich, gefüllt aus Ihrer Prüfung und dem Durchlauf; bearbeiten Sie es, und der Text darunter folgt.\n- **Aus Transkript**: Haken Sie die gewünschten Teile an, fügen Sie das Transkript ein oder laden Sie es hoch oder nutzen Sie die mit der Aktivität verknüpften Aufzeichnungen, und klicken Sie einmal. Die KI entwirft diese Felder in einer einzigen Anfrage, und Sie prüfen und bearbeiten sie. Das Transkript wird nicht gespeichert.\n\nIhre Schritt-Notizen bleiben draußen, außer Sie haken sie an. Sie können auch die Stunden der Aktivität auf die präsentierte Zeit setzen. Nichts wird hinzugefügt, bevor Sie klicken, und ein erneutes Hinzufügen ersetzt den früheren Text.\n\n#### Coaching\nIm Reiter **Coaching** starten Sie eine KI-Bewertung des Gesprächstranskripts. Sie bekommen Coaching; die Stufen und Punkte gehen nur an Ihre Leader, und ein Leader kann eine eigene Gesamtbewertung ergänzen. Sie läuft nur auf Ihren Klick.\n\n#### Verlauf und Projekte\n**Verlauf** listet die Aktivitäten zur selben Opportunity. **Projekte** listet die Projekte, die andere Aktivitäten zur selben Opportunity verknüpfen, und zugeklappt die früheren zum Account. Eine Demo verknüpft selbst nie ein Projekt; eine Demo, die nicht aus einer Aktivität geplant wurde, zeigt also keine. Ist die Aktivität der Demo mit einer Opportunity mit ACV verknüpft, zeigen die Demo-Details sie als **Beeinflusste Pipeline**, solange der Deal offen ist, als **Erzielter ACV**, sobald er gewonnen ist, und als **Erzielter ACV (verloren)**, sobald er verloren ist; ein abgebrochener oder doppelter Deal zeigt keinen ACV (Admin → Aktivitäten und Regeln → Vertriebsphasen legt fest, welche Phase was ist).\n\n#### Wer was sieht\n- Teamkollegen können die Demos der anderen lesen; ändern kann eine Demo nur ihr Owner.\n- Ihre Schritt-Notizen, privaten Notizen und Ihr Briefing gehören nur Ihnen.\n- Leader bekommen zusätzlich das Team-Board, die Bewertungsergebnisse und die Demo-Dashboards. Die Bewertung Ihrer eigenen Demos wird Ihnen nie gezeigt.\n\n#### Demo-Dashboards (Leader)\n**Dashboard → Demos** zeigt die Demos des Teams im Zeitraum: wie viele stattfanden, wie viele noch geprüft werden müssen, wie sie ausgingen (Abgeschlossen, Nicht erschienen, Abgesagt), wie die abgeschlossenen bei technischer Einschätzung und Stimmung zählten, und die Aufteilung nach Woche, Produkt und Subtyp, mit einer Tabelle nach Person für die Leader des Teams. **Verwaiste Demos** listet Demos, deren Aktivität oder deren {{crm}}-Datensatz gelöscht wurde, damit sie neu verknüpft werden können. Beide lesen nur gespeicherte Demos und stellen keine KI-Anfrage.",
+    "demo_after_body": "#### Prüfung\nEine Demo zeigt **Überprüfung nötig**, sobald ihr Termin vorbei ist. Halten Sie im Reiter **Prüfung** zuerst fest, ob sie stattfand: **Abgeschlossen**, **Nicht erschienen** oder **Abgesagt**. Eine abgeschlossene Demo bekommt außerdem eine **Technische Einschätzung** (wie gut sie passt) und eine **Technische Stimmung** (wie das technische Publikum sie aufnahm). Wählen Sie dann optional einen **nächsten Schritt**, schreiben Sie eine Zusammenfassung und listen Sie die Folgeaufgaben auf. Die Listen stammen aus **Playbooks → After The Demo**; mit **Eigener** schreiben Sie einen Namen aus 1 bis 3 Wörtern, der in die Liste kommt und von Ihren Leadern freigegeben wird. Nach der Prüfung zeigt die Demo statt **Geprüft** das Symbol und den Namen ihrer Einschätzung und das Symbol ihrer Stimmung. **Der Durchlauf** zeigt die präsentierte Zeit und die gezeigten oder übersprungenen Schritte. Ist eine Demo vorbei, wird ihre Schaltfläche **Demo starten** grau (**Demo präsentiert** nach einem Durchlauf, **Demo abgeschlossen** nach der Prüfung); zeigen Sie darauf, um den Grund zu sehen. Um eine Demo zu präsentieren, deren Termin vorbei ist, ändern Sie die Terminzeit.\n\n#### Folgeaufgaben\nDie Karte **Nachverfolgung** rechts zeigt, wie viele erledigt sind, und darunter die **überfälligen**, **anstehenden** und **erledigten**. Haken Sie eine ab oder fügen Sie eine aus der Liste oder in eigenen Worten hinzu, ohne den Reiter Prüfung zu öffnen.\n\n#### Gesprächstranskript\nSobald eine Demo vorbei ist, fragt die Karte **Gesprächstranskript** rechts nach ihrem Transkript. **Aus {{transcriptProvider}} anhängen** verknüpft einen Ihrer Anrufe mit der Aktivität der Demo; das Transkript bleibt bei {{transcriptProvider}} und wird jedes Mal von dort gelesen. **Datei hochladen** oder **Text einfügen** bewahrt das Transkript ohne Zeitlimit bei der Demo auf, bis Sie es entfernen. Coaching und „Aus Transkript“ im Abschluss lesen, was angehängt ist. **Ersetzen** tauscht es aus, **Entfernen** löscht ein aufbewahrtes oder löst die Anrufe. Nur Sie sehen die Karte.\n\n#### Die Demo zur Aktivität hinzufügen\nSobald der Durchlauf beendet ist oder die Prüfung einen Status hat, fügt **Zur Aktivität hinzufügen** im Reiter Prüfung eine Zusammenfassung in die Notizen der Aktivität ein, aus der die Demo geplant wurde.\n- **Manuell**: Haken Sie einen Teil an, und sein Feld öffnet sich, gefüllt aus Ihrer Prüfung und dem Durchlauf; bearbeiten Sie es, und der Text darunter folgt.\n- **Aus Transkript**: Wählen Sie die gewünschten Teile und klicken Sie einmal. Die KI liest das an die Demo angehängte Gesprächstranskript und entwirft diese Felder in einer einzigen Anfrage; Sie prüfen und bearbeiten sie.\n\nIhre Schritt-Notizen bleiben draußen, außer Sie haken sie an. Sie können auch die Stunden der Aktivität auf die präsentierte Zeit setzen. Nichts wird hinzugefügt, bevor Sie klicken, und ein erneutes Hinzufügen ersetzt den früheren Text.\n\n#### Coaching\nFühren Sie auf dem Tab **Coaching** eine KI-Bewertung des an die Demo angehängten Gesprächstranskripts aus. Sie erhalten Coaching; Stufen und Punktzahlen gehen nur an Ihre Leader, und ein Leader kann eine eigene Gesamtbewertung hinzufügen. Sie läuft nur, wenn Sie klicken.\n\n#### Verlauf und Projekte\n**Verlauf** listet die Aktivitäten zur selben Opportunity. **Projekte** listet die Projekte, die andere Aktivitäten zur selben Opportunity verknüpfen, und zugeklappt die früheren zum Account. Eine Demo verknüpft selbst nie ein Projekt; eine Demo, die nicht aus einer Aktivität geplant wurde, zeigt also keine. Ist die Aktivität der Demo mit einer Opportunity mit ACV verknüpft, zeigen die Demo-Details sie als **Beeinflusste Pipeline**, solange der Deal offen ist, als **Erzielter ACV**, sobald er gewonnen ist, und als **Erzielter ACV (verloren)**, sobald er verloren ist; ein abgebrochener oder doppelter Deal zeigt keinen ACV (Admin → Aktivitäten und Regeln → Vertriebsphasen legt fest, welche Phase was ist).\n\n#### Wer was sieht\n- Teamkollegen können die Demos der anderen lesen; ändern kann eine Demo nur ihr Owner.\n- Ihre Schritt-Notizen, privaten Notizen und Ihr Briefing gehören nur Ihnen.\n- Leader bekommen zusätzlich das Team-Board, die Bewertungsergebnisse und die Demo-Dashboards. Die Bewertung Ihrer eigenen Demos wird Ihnen nie gezeigt.\n\n#### Demo-Dashboards (Leader)\n**Dashboard → Demos** zeigt die Demos des Teams im Zeitraum: wie viele stattfanden, wie viele noch geprüft werden müssen, wie sie ausgingen (Abgeschlossen, Nicht erschienen, Abgesagt), wie die abgeschlossenen bei technischer Einschätzung und Stimmung zählten, und die Aufteilung nach Woche, Produkt und Subtyp, mit einer Tabelle nach Person für die Leader des Teams. **Verwaiste Demos** listet Demos, deren Aktivität oder deren {{crm}}-Datensatz gelöscht wurde, damit sie neu verknüpft werden können. Beide lesen nur gespeicherte Demos und stellen keine KI-Anfrage.",
     "demo_library_title": "Demo-Bibliothek",
     "demo_library_body": "Die **Demo-Bibliothek** (Seitenleiste, unter Lernen) zeigt die vollständige Demo jedes veröffentlichten Produkts: zuerst die Anwendungsfälle, dann die Schritte, Fragen, Einwände, Wettbewerberkarten, Nutzenaussagen, Storys und Rettungsanker-Antworten. Nutzen Sie sie zur Vorbereitung, bevor es einen Termin zu planen gibt. Sie ist schreibgeschützt; die Inhalte entstehen in den Playbooks.\n\n- **Suchen** filtert beim Tippen alles auf der Seite. Wo für ein Produkt Dokumentation kopiert wurde, trägt Enter oder **Dokumentation durchsuchen** die Suche dorthin weiter (eine Wortsuche, keine KI).\n- **Die linke Spalte** hat drei Kategorien: **System** (die Produkte mit den Systemvorlagen), **Meine Vorlagen** und **Teamvorlagen**. Die Symbole oben blenden eine Kategorie ein oder aus, die Pfeil-Schaltfläche klappt alle auf oder zu.\n- **Eine Vorlage** zeigt, was sie festlegt, und die vollständige Demo ihrer Produkte; mit **Demo mit dieser Vorlage planen** starten Sie von ihr aus. Vorlagen werden im Formular Demo planen gespeichert und geändert.",
     "playbooks_title": "Playbooks",
@@ -7357,21 +7367,16 @@
     "coaching": {
       "run_title": "Coaching für diese Demo erhalten",
       "rerun_title": "Mit neuem Transkript erneut starten",
-      "run_hint": "Fügen Sie das Transkript der Demo ein oder laden Sie es hoch. Die KI liest es einmal und schreibt, was Sie getan haben, was Sie beim nächsten Mal besser machen können und was Ihnen entgangen sein könnte.",
       "assigned": "Bewertet anhand von: {{names}}",
       "none_assigned": "Dem Aktivitätstyp dieser Demo ist kein Assessment zugewiesen, daher erhalten Sie nur allgemeines Coaching.",
       "paste_placeholder": "Transkript hier einfügen oder eine .txt-, .vtt- oder .srt-Datei hochladen",
       "paste_label": "Transkript",
       "clear": "Leeren",
       "chars": "{{used}} von {{max}} Zeichen",
-      "not_stored": "Das Transkript wird einmal gelesen und nicht gespeichert",
       "file_too_large": "Diese Datei ist zu groß für ein Transkript.",
-      "upload": "Datei hochladen",
       "run": "Coaching starten",
       "rerun": "Erneut starten",
       "running": "Transkript wird gelesen…",
-      "use_calls": "Verknüpfte Anrufaufzeichnungen verwenden ({{calls}})",
-      "use_calls_hint": "Liest die Transkripte der Anrufaufzeichnungen, die mit der Aktivität dieser Demo verknüpft sind.",
       "blocked": {
         "demo_data": "Beispiel-Demos enthalten Beispiel-Coaching. Coaching läuft für Ihre eigenen Demos.",
         "team_off": "KI ist für dieses Team ausgeschaltet. Ein Team-Admin kann sie unter Admin → Aktivitäten & Regeln → KI-Bewertungen → Einstellungen einschalten.",
@@ -7421,7 +7426,9 @@
       "leader_note": "Notiz des Leiters",
       "leader_note_placeholder": "Was aufgefallen ist und was Sie beim nächsten Mal sehen möchten",
       "leader_save": "Bewertung speichern",
-      "leader_by": "Bewertet von {{name}}, {{when}}"
+      "leader_by": "Bewertet von {{name}}, {{when}}",
+      "run_hint_attached": "Die KI liest das angehängte Transkript einmal, bei diesem Klick, und schreibt, was Sie getan haben, was Sie beim nächsten Mal besser machen können und was Sie vielleicht verpasst haben.",
+      "run_hint_attach_first": "Hängen Sie zuerst das Gesprächstranskript an."
     },
     "library": {
       "subtitle": "Die Demo jedes veröffentlichten Produkts: Schritte, Discovery-Fragen, Einwände, Wettbewerberkarten und Rettungsanker-Antworten. Daneben stehen deine eigenen Demo-Vorlagen und die deines Teams.",
@@ -7717,7 +7724,7 @@
       },
       "mode_hint": {
         "manual": "Haken Sie einen Teil an, und sein Feld öffnet sich, vorausgefüllt aus Ihrer Überprüfung und dem Durchlauf. Bearbeiten Sie es, der Text unten folgt.",
-        "transcript": "Haken Sie die gewünschten Teile an, geben Sie ein Transkript an und klicken Sie einmal. Die KI entwirft diese Felder in einem Lesedurchgang; Sie prüfen und bearbeiten sie, bevor etwas hinzugefügt wird."
+        "transcript": "Wählen Sie die gewünschten Teile und klicken Sie einmal. Die KI liest das an die Demo angehängte Gesprächstranskript und entwirft diese Felder; Sie prüfen und bearbeiten sie, bevor etwas hinzugefügt wird."
       },
       "blocked": {
         "demo_data": "Beispiel-Demos werden von Hand ausgefüllt. Das Ausfüllen aus einem Transkript läuft bei Ihren eigenen Demos.",
@@ -7727,8 +7734,6 @@
         "team_over_budget": "Ihr Team hat sein KI-Limit für diesen Monat erreicht. Manuell funktioniert weiter."
       },
       "fill": "Aus Transkript ausfüllen",
-      "fill_calls": "Verknüpfte Anrufaufzeichnungen verwenden ({{calls}})",
-      "fill_calls_hint": "Liest die Transkripte der Anrufaufzeichnungen, die mit der Aktivität dieser Demo verknüpft sind.",
       "fill_hint": "Ein KI-Lesedurchgang füllt jedes angehakte Feld mit dem Funken. Präsentationszeit und Schrittnotizen kommen immer aus Ihrem Durchlauf.",
       "fill_none_ticked": "Haken Sie mindestens eines an: Ergebnis, Zusammenfassung, Nächster Schritt, Folgeaufgaben oder Erwähnte Wettbewerber.",
       "fillable": "Kann aus dem Transkript ausgefüllt werden",
@@ -7743,7 +7748,9 @@
         "competitors": "Namen, durch Kommas getrennt",
         "stepNotes": "Eine Notiz pro Zeile",
         "outcome": "Abgeschlossen · Passt gut · Champion engagiert"
-      }
+      },
+      "needs_transcript": "Hängen Sie zuerst das Gesprächstranskript an.",
+      "reads_attached": "Liest das an diese Demo angehängte Gesprächstranskript."
     },
     "people": {
       "internal": "Intern",
@@ -8067,6 +8074,46 @@
         "upcoming": "Anstehend",
         "done": "Erledigt"
       }
+    },
+    "transcript": {
+      "title": "Gesprächstranskript",
+      "dialog_title": "Gesprächstranskript anhängen",
+      "tab": {
+        "provider": "{{transcriptProvider}}-Anrufe",
+        "upload": "Hochladen",
+        "paste": "Einfügen"
+      },
+      "untitled_call": "Anruf ohne Titel",
+      "minutes_one": "{{count}} Min.",
+      "minutes_other": "{{count}} Min.",
+      "people_one": "{{count}} Person",
+      "people_other": "{{count}} Personen",
+      "provider_hint": "Anrufe rund um den Termin der Demo, an denen Sie teilgenommen haben, beste Übereinstimmung zuerst.",
+      "provider_none": "Noch keine passenden {{transcriptProvider}}-Anrufe. Laden Sie das Transkript stattdessen hoch oder fügen Sie es ein.",
+      "match": "Treffer {{score}}",
+      "provider_link_note": "Verknüpft den Anruf mit der Aktivität der Demo. Das Transkript bleibt bei {{transcriptProvider}} und wird nicht kopiert.",
+      "upload_hint": "Eine Text- oder Untertiteldatei (.txt, .vtt, .srt, .md). Zeitangaben und Untertitel-Markup werden entfernt.",
+      "choose_file": "Datei auswählen",
+      "paste_hint": "Fügen Sie das Transkript des Anrufs ein, möglichst mit Sprechernamen.",
+      "too_short": "Zu kurz für ein Transkript: mindestens {{min}} Zeichen.",
+      "kept_note": "Wird bei dieser Demo aufbewahrt, bis Sie es entfernen. Nur Sie sehen es; die KI liest es nur, wenn Sie Coaching starten oder den Abschluss ausfüllen.",
+      "attach": "Anhängen",
+      "attach_button": "Transkript anhängen",
+      "pasted_text": "Eingefügtes Transkript",
+      "uploaded_on": "Hochgeladen {{when}} · {{chars}} Zeichen",
+      "pasted_on": "Eingefügt {{when}} · {{chars}} Zeichen",
+      "linked": "Verknüpft",
+      "used_by": "Wird von Coaching und „Aus Transkript“ im Abschluss genutzt.",
+      "replace": "Ersetzen",
+      "remove": "Entfernen",
+      "remove_confirm": "Das aufbewahrte Transkript von dieser Demo entfernen? Es lässt sich nicht wiederherstellen.",
+      "remove_calls_confirm": "Diese Anrufe von der Aktivität der Demo lösen? Die Aufzeichnungen bleiben bei {{transcriptProvider}}.",
+      "reminder_title": "Gesprächstranskript hinzufügen",
+      "reminder_hint": "Coaching und „Aus Transkript ausfüllen“ brauchen es.",
+      "none": "Kein Transkript angehängt.",
+      "from_provider": "Aus {{transcriptProvider}} anhängen",
+      "upload": "Datei hochladen",
+      "paste": "Text einfügen"
     }
   }
 }

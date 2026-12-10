@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertCircle, CheckCircle2, ClipboardPaste, EyeOff, FileText, Info, PencilLine, PhoneCall, RefreshCw, Sparkles, Upload, X } from 'lucide-react'
+import { AlertCircle, CheckCircle2, ClipboardPaste, Info, MessageSquareText, PencilLine, RefreshCw, Sparkles } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
 import { Button } from '../ui/button.js'
@@ -8,22 +8,23 @@ import { Input } from '../ui/input.js'
 import { Spinner } from '../ui/spinner.js'
 import { Textarea } from '../ui/textarea.js'
 import type { DemoDetail, DemoSummary } from '../../../shared/demoRecord.js'
-import { DEMO_TRANSCRIPT_MAX_CHARS, DEMO_TRANSCRIPT_MIN_CHARS, DEMO_TRANSCRIPT_NAME_MAX } from '../../../shared/demoAssessment.js'
+import { demoTranscriptAttached } from '../../../shared/demoTranscript.js'
 import { demoReviewLine, reviewPickText } from '../../../shared/demoReview.js'
 import { formatRunClock, runElapsedSeconds, summarizeRun, type DemoRun, type DemoRunView } from '../../../shared/demoRun.js'
 import {
   DEMO_WRAPUP_PARTS, DEMO_WRAPUP_TEXT_MAX, buildWrapupText, demoCanWrapUp, isWrapupFillPart, wrapupEffortHours,
   type DemoWrapupContent, type DemoWrapupFillPart, type DemoWrapupFillResult, type DemoWrapupPart, type DemoWrapupResult, type DemoWrapupView,
 } from '../../../shared/demoWrapup.js'
-import { CARD, ERROR_BOX, INFO_PILL, MUTED_PILL, OK_PILL, WARN_PILL, formatDemoTime } from './demoUi.js'
+import { CARD, ERROR_BOX, INFO_PILL, OK_PILL, WARN_PILL, formatDemoTime } from './demoUi.js'
+import { AttachTranscriptButton, useDemoTranscript } from './DemoTranscript.js'
 import { BODY, LABEL, SECTION_TITLE } from './DemoTabs.js'
 
 // The wrap-up into the activity, on the Review tab, for the demo's owner once
 // the run ended or the review has its disposition. Two ways to fill it:
 // - Manual: ticking a part opens its field, filled in from the review and the
 //   run, and the owner edits it.
-// - From a transcript: the owner ticks parts, picks a transcript (the calls
-//   linked to the activity, a pasted one or a file) and clicks once. One AI
+// - From a transcript: the owner ticks parts and clicks once; the call
+//   transcript attached to the demo is read (v1.583.0, DemoTranscript.tsx). One AI
 //   call drafts the ticked fields, which they then edit like any other.
 // Either way the text below is built from the fields and nothing reaches the
 // activity until they click Add. The presenter's step notes start unticked,
@@ -42,7 +43,6 @@ const lines = (s: string): string[] => s.split('\n').map((l) => l.trim()).filter
 
 export function DemoWrapupCard({ demo, onSaved }: { demo: DemoDetail; onSaved: (saved: DemoSummary) => void }) {
   const { t, i18n } = useTranslation()
-  const fileInput = useRef<HTMLInputElement>(null)
   const [run, setRun] = useState<DemoRun | null>(null)
   const [view, setView] = useState<DemoWrapupView | null>(null)
   const [mode, setMode] = useState<Mode>('manual')
@@ -51,8 +51,6 @@ export function DemoWrapupCard({ demo, onSaved }: { demo: DemoDetail; onSaved: (
   const [ticks, setTicks] = useState<Partial<Record<DemoWrapupPart, boolean>>>({})
   const [drafted, setDrafted] = useState<DemoWrapupFillPart[]>([])
   const [truncated, setTruncated] = useState(false)
-  const [transcript, setTranscript] = useState('')
-  const [fileName, setFileName] = useState<string | null>(null)
   const [filling, setFilling] = useState(false)
   const [fillError, setFillError] = useState<string | null>(null)
   const [setHours, setSetHours] = useState(false)
@@ -61,6 +59,7 @@ export function DemoWrapupCard({ demo, onSaved }: { demo: DemoDetail; onSaved: (
   const [result, setResult] = useState<DemoWrapupResult | null>(null)
   const started = demo.runStartedAt
   const shown = demo.isOwner && demoCanWrapUp(demo) && !!demo.activityId
+  const { view: transcriptView } = useDemoTranscript(demo.id)
 
   useEffect(() => {
     if (!started) { setRun(null); return }
@@ -129,26 +128,14 @@ export function DemoWrapupCard({ demo, onSaved }: { demo: DemoDetail; onSaved: (
   const edit = (p: DemoWrapupPart, v: string) => { setResult(null); setEdits((m) => ({ ...m, [p]: v })) }
 
   const fillParts = DEMO_WRAPUP_PARTS.filter((p): p is DemoWrapupFillPart => isWrapupFillPart(p) && on(p))
-  const tooLong = transcript.length > DEMO_TRANSCRIPT_MAX_CHARS
-  const tooShort = transcript.trim().length < DEMO_TRANSCRIPT_MIN_CHARS
+  const hasTranscript = transcriptView ? demoTranscriptAttached(transcriptView) : false
   const blocked = view?.blockedReason && view.blockedReason !== 'not_owner' ? view.blockedReason : null
 
-  async function pickFile(file: File | undefined) {
-    if (!file) return
-    setFillError(null)
-    // A transcript is text: refuse anything far beyond the limit before reading it.
-    if (file.size > DEMO_TRANSCRIPT_MAX_CHARS * 4) { setFillError('demos.coaching.file_too_large'); return }
-    setTranscript(await file.text())
-    setFileName(file.name.slice(0, DEMO_TRANSCRIPT_NAME_MAX))
-  }
-
-  async function fill(source: 'upload' | 'calls') {
+  async function fill() {
     if (fillParts.length === 0) return
     setFilling(true)
     setFillError(null)
-    const res = await api.post<DemoWrapupFillResult>(`/api/demos/${encodeURIComponent(demo.id)}/wrapup/fill`, {
-      source, parts: fillParts, ...(source === 'upload' ? { transcript } : {}),
-    })
+    const res = await api.post<DemoWrapupFillResult>(`/api/demos/${encodeURIComponent(demo.id)}/wrapup/fill`, { parts: fillParts })
     setFilling(false)
     if (!res.data) { setFillError(res.error ?? 'errors.network'); return }
     const f = res.data.fields
@@ -162,8 +149,6 @@ export function DemoWrapupCard({ demo, onSaved }: { demo: DemoDetail; onSaved: (
     }))
     setDrafted(fillParts)
     setTruncated(res.data.truncated)
-    setTranscript('')
-    setFileName(null)
   }
 
   async function add() {
@@ -213,38 +198,23 @@ export function DemoWrapupCard({ demo, onSaved }: { demo: DemoDetail; onSaved: (
             <div className="mt-3 rounded-md border border-indigo-200 bg-indigo-50/50 p-3 dark:border-indigo-900 dark:bg-indigo-950/20">
               {blocked ? (
                 <div className={NOTICE}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(`demos.wrapup.blocked.${blocked}`)}</span></div>
-              ) : !view ? (
+              ) : !view || !transcriptView ? (
                 <Spinner className="h-4 w-4" />
+              ) : !hasTranscript ? (
+                <div className="flex flex-col items-start gap-2">
+                  <p className="text-sm text-gray-600 dark:text-gray-300">{t('demos.wrapup.needs_transcript')}</p>
+                  <AttachTranscriptButton demoId={demo.id} view={transcriptView} />
+                </div>
               ) : (
                 <>
-                  <Textarea
-                    rows={4} value={transcript} placeholder={t('demos.coaching.paste_placeholder')} aria-label={t('demos.coaching.paste_label')} disabled={filling}
-                    onChange={(e) => { setTranscript(e.target.value); if (fileName) setFileName(null) }}
-                  />
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-                    {fileName && (
-                      <span className={MUTED_PILL}>
-                        <FileText className="h-3 w-3" />{fileName}
-                        <button type="button" aria-label={t('demos.coaching.clear')} title={t('demos.coaching.clear')} onClick={() => { setTranscript(''); setFileName(null) }}><X className="h-3 w-3" /></button>
-                      </span>
-                    )}
-                    <span className={cn(tooLong && 'font-semibold text-red-600 dark:text-red-400')}>{t('demos.coaching.chars', { used: transcript.length.toLocaleString(i18n.language), max: DEMO_TRANSCRIPT_MAX_CHARS.toLocaleString(i18n.language) })}</span>
-                    <span className="inline-flex items-center gap-1"><EyeOff className="h-3 w-3" />{t('demos.coaching.not_stored')}</span>
-                  </div>
+                  <p className="flex items-start gap-1.5 text-xs text-gray-600 dark:text-gray-300"><MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('demos.wrapup.reads_attached')}</p>
                   {fillParts.length === 0 && <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">{t('demos.wrapup.fill_none_ticked')}</p>}
                   {fillError && <div className={cn(ERROR_BOX, 'mt-2')}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(fillError, { defaultValue: fillError })}</span></div>}
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <input ref={fileInput} type="file" accept=".txt,.vtt,.srt,.md,text/plain,text/vtt" className="hidden" onChange={(e) => { void pickFile(e.target.files?.[0]); e.target.value = '' }} />
-                    <Button type="button" size="sm" variant="outline" disabled={filling} onClick={() => fileInput.current?.click()}><Upload className="h-3.5 w-3.5" />{t('demos.coaching.upload')}</Button>
-                    <Button type="button" size="sm" disabled={filling || tooShort || tooLong || fillParts.length === 0} onClick={() => void fill('upload')}>
+                    <Button type="button" size="sm" disabled={filling || fillParts.length === 0} onClick={() => void fill()}>
                       {filling ? <Spinner className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
                       {filling ? t('demos.coaching.running') : t('demos.wrapup.fill')}
                     </Button>
-                    {view.callCount > 0 && (
-                      <Button type="button" size="sm" variant="outline" disabled={filling || fillParts.length === 0} onClick={() => void fill('calls')} title={t('demos.wrapup.fill_calls_hint')}>
-                        <PhoneCall className="h-3.5 w-3.5" />{t('demos.wrapup.fill_calls', { calls: view.callCount })}
-                      </Button>
-                    )}
                   </div>
                   <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{t('demos.wrapup.fill_hint')}</p>
                 </>

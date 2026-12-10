@@ -63,6 +63,10 @@ export const AUDIT_ACTIONS = [
   // demo_run_auto_end job after a pause of more than 6 hours (no actor).
   'demo.run.ended',
   'demo.run.auto_ended',
+  // v1.583.0: a demo's call transcript kept from a file or pasted text, or removed
+  // (meta: kind and size, never the text).
+  'demo.transcript.attach',
+  'demo.transcript.remove',
   // v1.484.0: Admin → Products → Import from CriteriaIQ; meta counts what was
   // added, linked and updated.
   'product.criteriaiq_import',
@@ -116,6 +120,7 @@ export const AUDIT_ACTIONS = [
   'demo_use_case.create',
   'demo_use_case.update',
   'demo_use_case.delete',
+  'demo.transcript.remove',
   'demo_use_case.reorder',
   // v1.535.0: approving Playbooks content (src/shared/demoApproval.ts).
   'demo_content.approve',

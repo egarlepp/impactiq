@@ -9,10 +9,11 @@ import { demoNeedsReview } from '../../../shared/demoBoard.js'
 import { DeletedActivityCard } from './DeletedActivityCard.js'
 import { DemoReviewedPill, MUTED_PILL, OK_PILL, REVIEW_PILL, ReviewPickLabel, SIDE_CARD_TONE, formatDemoTime, localDay } from './demoUi.js'
 import { DemoFollowUpsCard } from './DemoFollowUps.js'
+import { DemoTranscriptRailCard } from './DemoTranscript.js'
 
 // The right pane of the Demos page: what the demo is for (the Opportunity and
 // Account on its activity), the activity itself, where the review stands and
-// the follow-ups (v1.582.0: their own card).
+// the follow-ups (v1.582.0: their own card) and the call transcript (v1.583.0).
 
 const RAIL_CARD = `rounded-lg border p-3 ${SIDE_CARD_TONE}`
 const RAIL_TITLE = 'mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'
@@ -94,6 +95,7 @@ export function DemoContextRail({ demo, onReview, onSaved, onActivityLinked }: {
       </section>
 
       <DemoFollowUpsCard demo={demo} onSaved={onSaved} />
+      <DemoTranscriptRailCard demo={demo} />
     </div>
   )
 }

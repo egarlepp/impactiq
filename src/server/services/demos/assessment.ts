@@ -7,7 +7,6 @@ import {
   DEMO_TRANSCRIPT_MIN_CHARS,
   EMPTY_DEMO_ANALYSIS,
   HIDDEN_DEMO_ASSESSMENT,
-  cleanTranscriptText,
   presentDemoRubrics,
   type DemoAnalysis,
   type DemoAssessmentBlockedReason,
@@ -17,8 +16,8 @@ import {
 } from '../../../shared/demoAssessment.js'
 import { aiAvailability, runAi, type AiResult } from '../ai/gateway.js'
 import type { AiFeature } from '../../../shared/ai.js'
-import { getAiNotesTeam, linkedCallIds, loadTranscriptCalls, teamOverLimit, type AiNotesTeam, type AskAi } from '../aiNotes/generate.js'
-import { transcriptText } from '../aiNotes/prompt.js'
+import { getAiNotesTeam, teamOverLimit, type AiNotesTeam, type AskAi } from '../aiNotes/generate.js'
+import { demoHasTranscript, demoTranscriptText } from './transcript.js'
 import { leadsAssessmentTeam } from '../aiAssessments/access.js'
 import type { PromptRubric } from '../aiAssessments/prompt.js'
 import { assessmentsForActivity, assessmentsForDemoTypes, loadScoringActivity } from '../aiAssessments/score.js'
@@ -38,7 +37,8 @@ import {
 // presenter and scores for their leaders, from one read of the demo's
 // transcript. It runs only when the presenter clicks Run, through runAi()
 // (provider routing, the app-wide budget and the usage log apply) and under
-// the team's AI switch and monthly limit. The transcript is not stored.
+// the team's AI switch and monthly limit. It reads the transcript attached to
+// the demo (services/demos/transcript.ts, v1.583.0).
 //
 // Who reads it:
 // - the presenter: the coaching, never a level or a score;
@@ -91,8 +91,7 @@ export async function buildDemoAssessmentView(callerId: string, demo: AssessedDe
   const team = await getAiNotesTeam(demo.teamId)
   const blockedReason = await runBlockedReason(isOwner, team)
   const rubrics = await rubricsForDemo(demo)
-  const callActivityId = isOwner ? await pullableActivityId(demo) : null
-  const callCount = callActivityId ? (await linkedCallIds(callActivityId)).length : 0
+  const hasTranscript = isOwner ? await demoHasTranscript(demo) : false
   const [row] = await db.select().from(demoAssessments).where(eq(demoAssessments.demoId, demo.id)).limit(1)
   const names = new Map<string, string>()
   const nameIds = [row?.runBy, seesScores ? row?.leaderScoredBy : null].filter((id): id is string => !!id)
@@ -107,7 +106,7 @@ export async function buildDemoAssessmentView(callerId: string, demo: AssessedDe
     canRun: blockedReason === null,
     blockedReason,
     assigned: rubrics.map((r) => ({ assessmentId: r.id, name: r.name })),
-    callCount,
+    hasTranscript,
     result: row ? {
       runAt: row.runAt.toISOString(),
       runByName: row.runBy ? names.get(row.runBy) ?? null : null,
@@ -125,10 +124,6 @@ export async function buildDemoAssessmentView(callerId: string, demo: AssessedDe
     } : null,
   }
 }
-
-export type DemoAssessmentRunInput =
-  | { source: 'upload'; transcript: string; fileName: string | null }
-  | { source: 'calls' }
 
 export type DemoAssessmentResult =
   | { ok: true }
@@ -169,30 +164,22 @@ async function promptPlan(demo: AssessedDemo): Promise<DemoPromptPlan> {
  * and the rubric results; the leader's own overall score stays.
  * Thrown Gong errors (GongError) are left to the caller, which answers 502.
  */
-export async function runDemoAssessment(callerId: string, demo: AssessedDemo, input: DemoAssessmentRunInput): Promise<DemoAssessmentResult> {
+export async function runDemoAssessment(callerId: string, demo: AssessedDemo): Promise<DemoAssessmentResult> {
   const team = await getAiNotesTeam(demo.teamId)
   const blocked = await runBlockedReason(demo.userId === callerId, team)
   if (blocked) return { ok: false, ...BLOCKED_ERROR[blocked] }
   if (!team) return { ok: false, status: 404, error: 'errors.not_found' }
 
-  let text: string
-  let source: DemoAssessmentSource
-  let sourceName: string | null = null
-  if (input.source === 'upload') {
-    text = cleanTranscriptText(input.transcript)
-    source = 'upload'
-    sourceName = input.fileName
-  } else {
-    const activityId = await pullableActivityId(demo)
-    const calls = activityId ? await loadTranscriptCalls(activityId) : []
-    if (calls.length === 0) return { ok: false, status: 409, error: 'errors.demo_assessment.no_transcript' }
-    text = transcriptText(calls)
-    source = 'calls'
-  }
+  // The transcript attached to the demo (services/demos/transcript.ts): a kept file or paste, else linked calls.
+  const attached = await demoTranscriptText(demo)
+  if (!attached) return { ok: false, status: 409, error: 'errors.demo_assessment.no_transcript' }
+  let text = attached.text
+  const source: DemoAssessmentSource = attached.source
+  const sourceName = attached.sourceName
   if (text.length < DEMO_TRANSCRIPT_MIN_CHARS) return { ok: false, status: 400, error: 'errors.demo_assessment.too_short' }
   let truncated = false
   if (text.length > DEMO_TRANSCRIPT_MAX_CHARS) {
-    // Only linked calls can be this long (an upload is refused by the route).
+    // Only linked calls can be this long (a kept transcript is refused past the limit).
     text = text.slice(0, DEMO_TRANSCRIPT_MAX_CHARS)
     truncated = true
   }

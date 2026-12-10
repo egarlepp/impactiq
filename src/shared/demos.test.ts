@@ -4,9 +4,16 @@ import { DEFAULT_DEMOS_SETTINGS, cleanResonatedOptions, isDemoReviewStale, isPro
 describe('normalizeDemosSettings', () => {
   it('is off until an admin turns it on', () => {
     expect(DEFAULT_DEMOS_SETTINGS.enabled).toBe(false)
-    expect(normalizeDemosSettings(null)).toEqual({ enabled: false })
-    expect(normalizeDemosSettings({ enabled: 'yes' })).toEqual({ enabled: false })
-    expect(normalizeDemosSettings({ enabled: true, other: 1 })).toEqual({ enabled: true })
+    expect(normalizeDemosSettings(null)).toEqual({ enabled: false, transcriptWarnMb: 1024 })
+    expect(normalizeDemosSettings({ enabled: 'yes' })).toEqual({ enabled: false, transcriptWarnMb: 1024 })
+    expect(normalizeDemosSettings({ enabled: true, other: 1 })).toEqual({ enabled: true, transcriptWarnMb: 1024 })
+  })
+
+  it('keeps a whole, positive transcript warning size and drops anything else', () => {
+    expect(normalizeDemosSettings({ enabled: true, transcriptWarnMb: 50 }).transcriptWarnMb).toBe(50)
+    expect(normalizeDemosSettings({ transcriptWarnMb: 0 }).transcriptWarnMb).toBe(1024)
+    expect(normalizeDemosSettings({ transcriptWarnMb: 2.5 }).transcriptWarnMb).toBe(1024)
+    expect(normalizeDemosSettings({ transcriptWarnMb: '20' }).transcriptWarnMb).toBe(1024)
   })
 })
 

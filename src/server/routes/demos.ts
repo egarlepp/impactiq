@@ -42,6 +42,7 @@ import { demoTemplatesRouter, readableDemoTemplate } from './demoTemplates.js'
 import { demoLibraryRouter } from './demoLibrary.js'
 import { demoRunRouter } from './demoRun.js'
 import { demoWrapupRouter } from './demoWrapup.js'
+import { demoTranscriptRouter } from './demoTranscript.js'
 import { demoBriefRouter } from './demoBrief.js'
 import { demoProjectsRouter } from './demoProjects.js'
 import { demoContentAddRouter } from './demoContentAdd.js'
@@ -58,7 +59,7 @@ import { getStageOutcomeMap } from '../services/crm/stageOutcomes.js'
 import { isExcludedOutcome, stageOutcomeOf, type StageOutcomeMap } from '../../shared/stageOutcomes.js'
 import { buildDemoAssessmentView, runDemoAssessment, setDemoLeaderScore } from '../services/demos/assessment.js'
 import {
-  DEMO_ASSESSMENT_SOURCES, DEMO_LEADER_NOTE_MAX, DEMO_LEADER_SCORES, DEMO_TRANSCRIPT_MAX_CHARS, DEMO_TRANSCRIPT_NAME_MAX,
+  DEMO_LEADER_NOTE_MAX, DEMO_LEADER_SCORES,
 } from '../../shared/demoAssessment.js'
 
 // The Demos page (docs/demos.md, phase 3): plan a demo and open its run sheet.
@@ -86,6 +87,7 @@ demosRouter.use('/content', demoContentAddRouter)
 // Running a demo (phase 4): /:id/run and what is under it.
 demosRouter.use('/:id/run', demoRunRouter)
 demosRouter.use('/:id/wrapup', demoWrapupRouter)
+demosRouter.use('/:id/transcript', demoTranscriptRouter)
 demosRouter.use('/:id/brief', demoBriefRouter)
 demosRouter.use('/:id/projects', demoProjectsRouter)
 
@@ -1021,14 +1023,6 @@ demosRouter.patch('/:id/review', async (req, res) => {
 // The demo AI assessment (the Coaching tab, services/demos/assessment.ts).
 // The presenter reads the coaching; leaders also read the levels and scores
 // and give their own overall score; a teammate gets visible: false.
-const assessmentRunSchema = z.discriminatedUnion('source', [
-  z.object({
-    source: z.literal(DEMO_ASSESSMENT_SOURCES[0]),
-    transcript: z.string().min(1).max(DEMO_TRANSCRIPT_MAX_CHARS),
-    fileName: z.string().trim().max(DEMO_TRANSCRIPT_NAME_MAX).nullable().default(null),
-  }),
-  z.object({ source: z.literal(DEMO_ASSESSMENT_SOURCES[1]) }),
-])
 const leaderScoreSchema = z.object({
   score: z.number().int().min(DEMO_LEADER_SCORES[0]).max(DEMO_LEADER_SCORES[DEMO_LEADER_SCORES.length - 1]!).nullable().optional(),
   note: z.string().trim().max(DEMO_LEADER_NOTE_MAX).optional(),
@@ -1043,18 +1037,15 @@ demosRouter.get('/:id/assessment', async (req, res) => {
   res.json({ data: await buildDemoAssessmentView(req.user!.id, row), error: null, meta: {} })
 })
 
-// POST /api/demos/:id/assessment/run — the presenter runs it on an uploaded
-// or pasted transcript, or on the call recordings linked to the demo's
-// activity. The transcript is read and not stored.
+// POST /api/demos/:id/assessment/run — the presenter runs it on the call
+// transcript attached to the demo (routes/demoTranscript.ts, v1.583.0).
 demosRouter.post('/:id/assessment/run', assessmentRunLimit, async (req, res) => {
   const row = await readableDemo(req, res)
   if (!row) return
   if (row.userId !== req.user!.id) { res.status(403).json(forbidden); return }
-  const parsed = assessmentRunSchema.safeParse(req.body)
-  if (!parsed.success) { res.status(400).json(invalid); return }
   let result
   try {
-    result = await runDemoAssessment(req.user!.id, row, parsed.data)
+    result = await runDemoAssessment(req.user!.id, row)
   } catch (err) {
     if (err instanceof GongError) { res.status(502).json({ data: null, error: err.code, meta: {} }); return }
     throw err

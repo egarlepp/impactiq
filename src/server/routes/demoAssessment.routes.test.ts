@@ -95,26 +95,32 @@ async function seed(opts: { aiOn?: boolean; assign?: boolean } = {}) {
   return { team: team!, owner, peer, leader, demo: demo! }
 }
 
+/** The presenter attaches the call transcript to the demo (v1.583.0) before running Coaching. */
+async function keep(ownerId: string, demoId: string, text: string, fileName: string | null = null) {
+  return call(ownerId, 'PUT', `/${demoId}/transcript`, fileName ? { kind: 'upload', fileName, text } : { kind: 'paste', text })
+}
+
 describe('the demo AI assessment', () => {
   it('is read by the presenter and their leaders, never by a teammate', async () => {
     const { owner, peer, leader, demo } = await seed()
     expect((await call(owner.id, 'GET', `/${demo.id}/assessment`)).json.data).toMatchObject({
-      visible: true, isOwner: true, seesScores: false, canRun: true, blockedReason: null, assigned: [{ name: 'Demo Effectiveness' }], callCount: 0, result: null, leader: null,
+      visible: true, isOwner: true, seesScores: false, canRun: true, blockedReason: null, assigned: [{ name: 'Demo Effectiveness' }], hasTranscript: false, result: null, leader: null,
     })
     expect((await call(leader.id, 'GET', `/${demo.id}/assessment`)).json.data).toMatchObject({ visible: true, isOwner: false, seesScores: true, canRun: false, blockedReason: 'not_owner' })
     expect((await call(peer.id, 'GET', `/${demo.id}/assessment`)).json.data).toMatchObject({ visible: false, result: null, assigned: [] })
     // Only the presenter runs it.
-    expect((await call(leader.id, 'POST', `/${demo.id}/assessment/run`, { source: 'upload', transcript: TRANSCRIPT })).status).toBe(403)
-    expect((await call(peer.id, 'POST', `/${demo.id}/assessment/run`, { source: 'upload', transcript: TRANSCRIPT })).status).toBe(403)
-    // No call recording is linked, so there is nothing to pull in.
-    expect((await call(owner.id, 'POST', `/${demo.id}/assessment/run`, { source: 'calls' })).json.error).toBe('errors.demo_assessment.no_transcript')
+    expect((await call(leader.id, 'POST', `/${demo.id}/assessment/run`, {})).status).toBe(403)
+    expect((await call(peer.id, 'POST', `/${demo.id}/assessment/run`, {})).status).toBe(403)
+    // Nothing is attached yet, so there is nothing to read.
+    expect((await call(owner.id, 'POST', `/${demo.id}/assessment/run`, {})).json.error).toBe('errors.demo_assessment.no_transcript')
     expect(callProvider).not.toHaveBeenCalled()
   })
 
   it('gives the presenter coaching without levels or scores, and leaders both', async () => {
     const { owner, peer, leader, demo } = await seed()
     callProvider.mockResolvedValueOnce(answer(4, null))
-    const run = await call(owner.id, 'POST', `/${demo.id}/assessment/run`, { source: 'upload', transcript: TRANSCRIPT, fileName: 'hooli.vtt' })
+    await keep(owner.id, demo.id, TRANSCRIPT, 'hooli.vtt')
+    const run = await call(owner.id, 'POST', `/${demo.id}/assessment/run`, {})
     expect(run.status).toBe(200)
     expect(callProvider).toHaveBeenCalledTimes(1)
     const prompt = callProvider.mock.calls[0]![1]
@@ -143,7 +149,7 @@ describe('the demo AI assessment', () => {
     expect(theirs.leader).toEqual({ score: null, note: '', byName: null, at: null })
     expect((await call(peer.id, 'GET', `/${demo.id}/assessment`)).json.data.result).toBeNull()
 
-    // The transcript itself is nowhere in the stored row.
+    // The transcript is kept apart (demo_transcripts), never in the assessment row.
     const [row] = await testDb.select().from(schema.demoAssessments).where(eq(schema.demoAssessments.demoId, demo.id))
     expect(JSON.stringify(row)).not.toContain('Thanks for joining')
     expect(row!.sourceChars).toBeGreaterThan(200)
@@ -154,7 +160,8 @@ describe('the demo AI assessment', () => {
     // Nothing to score before a run.
     expect((await call(leader.id, 'PATCH', `/${demo.id}/assessment/leader`, { score: 4 })).status).toBe(409)
     callProvider.mockResolvedValueOnce(answer(4, 3))
-    await call(owner.id, 'POST', `/${demo.id}/assessment/run`, { source: 'upload', transcript: TRANSCRIPT })
+    await keep(owner.id, demo.id, TRANSCRIPT)
+    await call(owner.id, 'POST', `/${demo.id}/assessment/run`, {})
     expect((await call(owner.id, 'PATCH', `/${demo.id}/assessment/leader`, { score: 5 })).status).toBe(403)
     expect((await call(leader.id, 'PATCH', `/${demo.id}/assessment/leader`, { score: 6 })).status).toBe(400)
     expect((await call(leader.id, 'PATCH', `/${demo.id}/assessment/leader`, {})).status).toBe(400)
@@ -163,7 +170,7 @@ describe('the demo AI assessment', () => {
     expect((await call(owner.id, 'GET', `/${demo.id}/assessment`)).json.data.leader).toBeNull()
 
     callProvider.mockResolvedValueOnce(answer(2, 2))
-    await call(owner.id, 'POST', `/${demo.id}/assessment/run`, { source: 'upload', transcript: TRANSCRIPT })
+    await call(owner.id, 'POST', `/${demo.id}/assessment/run`, {})
     const after = (await call(leader.id, 'GET', `/${demo.id}/assessment`)).json.data
     expect(after.result!.rubrics[0]!.scores!.zeroed).toBe(40)
     expect(after.leader).toMatchObject({ score: 4, note: 'Strong opening.' })
@@ -171,13 +178,14 @@ describe('the demo AI assessment', () => {
 
   it('coaches without an assessment assigned, and refuses what it cannot read', async () => {
     const { owner, demo } = await seed({ assign: false })
-    expect((await call(owner.id, 'POST', `/${demo.id}/assessment/run`, { source: 'upload', transcript: 'Too short.' })).json.error).toBe('errors.demo_assessment.too_short')
-    expect((await call(owner.id, 'POST', `/${demo.id}/assessment/run`, { source: 'upload', transcript: 'x'.repeat(200_001) })).status).toBe(400)
+    expect((await keep(owner.id, demo.id, 'Too short.')).json.error).toBe('errors.demo_assessment.too_short')
+    expect((await keep(owner.id, demo.id, 'x'.repeat(200_001))).status).toBe(400)
+    await keep(owner.id, demo.id, TRANSCRIPT)
     expect(callProvider).not.toHaveBeenCalled()
     callProvider.mockResolvedValueOnce(ok({ nonsense: true }))
-    expect((await call(owner.id, 'POST', `/${demo.id}/assessment/run`, { source: 'upload', transcript: TRANSCRIPT })).json.error).toBe('errors.demo_assessment.failed')
+    expect((await call(owner.id, 'POST', `/${demo.id}/assessment/run`, {})).json.error).toBe('errors.demo_assessment.failed')
     callProvider.mockResolvedValueOnce(answer(5, 5))
-    const run = await call(owner.id, 'POST', `/${demo.id}/assessment/run`, { source: 'upload', transcript: TRANSCRIPT })
+    const run = await call(owner.id, 'POST', `/${demo.id}/assessment/run`, {})
     expect(run.json.data.assigned).toEqual([])
     expect(run.json.data.result!.rubrics).toEqual([])
     expect(run.json.data.result!.analysis.summary).toContain('restore')
@@ -192,7 +200,8 @@ describe('the demo AI assessment', () => {
       .mockResolvedValueOnce({ status: 'ok', text: '- part two', inputTokens: 1, outputTokens: 1 })
       .mockResolvedValueOnce({ status: 'ok', text: '- part three', inputTokens: 1, outputTokens: 1 })
       .mockResolvedValueOnce(answer(3, 3))
-    const run = await call(owner.id, 'POST', `/${demo.id}/assessment/run`, { source: 'upload', transcript: long })
+    await keep(owner.id, demo.id, long)
+    const run = await call(owner.id, 'POST', `/${demo.id}/assessment/run`, {})
     expect(run.status).toBe(200)
     expect(callProvider).toHaveBeenCalledTimes(4)
     expect(callProvider.mock.calls[3]![1].user).toContain('# Transcript, condensed in parts\n- part one\n- part two\n- part three')
@@ -200,8 +209,9 @@ describe('the demo AI assessment', () => {
 
   it('does not run while AI is off for the team', async () => {
     const { owner, demo } = await seed({ aiOn: false })
+    await keep(owner.id, demo.id, TRANSCRIPT)
     expect((await call(owner.id, 'GET', `/${demo.id}/assessment`)).json.data).toMatchObject({ canRun: false, blockedReason: 'team_off' })
-    const run = await call(owner.id, 'POST', `/${demo.id}/assessment/run`, { source: 'upload', transcript: TRANSCRIPT })
+    const run = await call(owner.id, 'POST', `/${demo.id}/assessment/run`, {})
     expect([run.status, run.json.error]).toEqual([409, 'errors.demo_assessment.team_off'])
     expect(callProvider).not.toHaveBeenCalled()
   })

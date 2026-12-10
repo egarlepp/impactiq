@@ -94,8 +94,8 @@ export interface DemoWrapupResult {
   resynced: boolean
 }
 
-// Filling the fields from a call transcript. The owner ticks fields, picks a
-// transcript (the calls linked to the activity, a file or pasted text) and
+// Filling the fields from the demo's call transcript (attached once on the
+// demo, src/shared/demoTranscript.ts, v1.583.0). The owner ticks fields and
 // clicks once: one AI call fills the ticked fields as a draft they then edit.
 // The time presented and the step notes come from the run, and the outcome
 // line from the review (v1.582.0), never from the AI.
@@ -122,8 +122,8 @@ export const DEMO_WRAPUP_FILL_ITEMS_MAX = 8
 export interface DemoWrapupView {
   canFill: boolean
   blockedReason: DemoAssessmentBlockedReason | null
-  /** Linked call recordings with a transcript the owner can pull from. */
-  callCount: number
+  /** A call transcript is attached to the demo. */
+  hasTranscript: boolean
 }
 
 /** What `POST /api/demos/:id/wrapup/fill` answers: only the fields asked for. */

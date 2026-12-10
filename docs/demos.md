@@ -397,11 +397,10 @@ plus levels, scores and a place for their own overall score.
   type-wide assignments on the team's demo types (`assessmentsForDemoTypes()`). With none assigned the run still writes
   general coaching, with no criteria and no scores. The demo's plan (products, pain, roles, expected outcomes) goes into
   the prompt so the AI can say what was planned and never covered.
-- **Transcript**: pasted text or a `.txt` / `.vtt` / `.srt` file read in the browser (caption numbering and timing are
-  stripped), or the Gong calls linked to the demo's activity while that activity is still the presenter's own. From
-  `DEMO_TRANSCRIPT_MIN_CHARS` (200) to `DEMO_TRANSCRIPT_MAX_CHARS` (200,000, which fits the 256 KB JSON limit). Over
-  120,000 characters it is condensed in at most four parts first. **The transcript is never stored**: only the coaching,
-  short quotes, the file name and the character count are. A rerun needs the transcript again.
+- **Transcript** *(v1.583+)*: the demo's attached transcript (see "The call transcript" below): a kept upload or paste,
+  else the provider calls linked to the demo's activity while that activity is still the presenter's own. Run is off
+  until one is attached and the run request carries no text. Over 120,000 characters it is condensed in at most four
+  parts first. The coaching keeps short quotes, never the transcript itself.
 - **Stored** in `demo_assessments` (migration 0198, one row per demo, goes with the demo): `analysis` (summary,
   strengths, improvements, missed), `rubrics` (a snapshot per assessment: criteria with level, rationale, coaching,
   quotes, and both scores from `computeAssessmentScores()`), and the leader's `leader_score` (1-5) and `leader_note`. A
@@ -638,13 +637,13 @@ to the demo's owner once the run ended or the review has a disposition (`demoCan
   the ended run; the owner edits it and the preview follows. A part starts ticked when it has something to say, except
   step notes: today only the presenter reads them, while activity notes are read by the team and go to the CRM with the
   activity. Keep that default. Edits change only the text added to the activity, never the review.
-- **From Transcript.** The owner ticks parts, gives a transcript (pasted, a file, or the call recordings linked to the
-  demo's activity) and clicks **Fill from Transcript**. `POST /api/demos/:id/wrapup/fill`
+- **From Transcript.** The owner ticks parts and clicks **Fill from Transcript**, which reads the demo's attached
+  transcript (v1.583+; with none attached the mode shows Attach instead). `POST /api/demos/:id/wrapup/fill`
   (`services/demos/wrapupFill.ts`) makes **exactly one** `runAi()` call for all ticked fillable fields (summary,
   next step, follow-ups, competitors; `DEMO_WRAPUP_FILL_PARTS`), never one per checkbox and never a chunked
   read: a transcript over one pass (`DEMO_SINGLE_PASS_MAX_CHARS`) is cut and the card says so. The answer
   (`parseWrapupFill()`, bounded) lands in the fields as a draft marked "AI draft" that the owner edits; nothing is
-  saved and the transcript is not stored. Time presented and step notes always come from the run. AI feature
+  saved. Time presented and step notes always come from the run. AI feature
   `demo_wrapup` (own switch and routing on the AI Assistant page), under the team's AI switch and monthly limit, and
   refused for the Demo Data team, the same checks as demo coaching (`runBlockedReason()`). `GET /api/demos/:id/wrapup`
   answers whether a fill can run and the linked call count without calling the provider; when it can't, the mode shows
@@ -896,6 +895,36 @@ and what the demo has to achieve, what to focus on, what to watch for and questi
 ImpactIQ only reads CriteriaIQ, with the connection's one Read only key. The CriteriaIQ project request from a demo's
 Review tab (v1.514.0) was removed in v1.518.0, with its second key, its routes and its two `demos` columns (migration
 0208). Don't add a write to CriteriaIQ without the owner's decision.
+
+
+## The call transcript (v1.583.0)
+
+One transcript per demo, attached once and read by Coaching and wrap-up's From Transcript.
+
+- **Files**: `src/shared/demoTranscript.ts` (kinds, `demoTranscriptCardShown()`, `demoTranscriptReminder()`,
+  `storableTranscript()`), `services/demos/transcript.ts` (`buildDemoTranscriptView()`, `demoTranscriptText()`,
+  `keepDemoTranscript()`, `removeDemoTranscript()`), `routes/demoTranscript.ts` (`/api/demos/:id/transcript`),
+  `demos/DemoTranscript.tsx` (rail card, attach drawer, card on Coaching).
+- **Three ways in.** From the active provider (the calls linked to the demo's activity, offered through the existing
+  `/api/gong/activities/:id/suggestions` and link routes, only while the activity is the owner's own and the provider
+  is ready), an uploaded `.txt` / `.vtt` / `.srt` file (read in the browser, caption numbers and timings stripped) or
+  pasted text. 200 to 200,000 characters (`storableTranscript()`; the server cleans again and never trusts the
+  browser's count).
+- **Kept vs linked.** An upload or paste is kept in `demo_transcripts` (migration 0234, one row per demo, goes with the
+  demo, `kind` upload | paste, file name, `chars`, who and when) with **no time limit**. A provider call is a link
+  only: its text is never copied in and is read through the provider's cache whenever a feature needs it. A kept
+  transcript wins over linked calls (`demoTranscriptText()`); attaching a call removes a kept one; Remove on linked
+  calls unlinks them from the activity.
+- **Who sees it.** Owner only (`buildDemoTranscriptView()` answers hidden to anyone else). The text itself is never
+  sent back to the browser, only kind, name, size and date. PUT audits `demo.transcript.attach` (kind, chars), DELETE
+  `demo.transcript.remove` (destructive).
+- **When the card shows.** On the context rail once the run ended or the demo has a disposition; for No-Show or
+  Cancelled only while something is attached. With nothing attached after a Completed demo it turns into a reminder.
+  Coaching shows the attached card only once something is attached.
+- **App Health.** Data & Backups has a `demo_transcripts` line (count, total size, last 30 days, largest, demos with
+  linked calls) while Demos is on; it turns into a warning past Demo Settings → **Demo transcripts warning size**
+  (`demos_settings.transcriptWarnMb`, default 1024 MB). Backup copies the table like every other one.
+- **Demo Data** keeps a fictional uploaded transcript on every second held demo (`sampleTranscriptText()`).
 
 ## Call Transcripts (v1.517.0)
 

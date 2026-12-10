@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 import { db } from '../../db/index.js'
-import { activities, activityNotes, demoCompetitorCards, demoReviewChoices, demoNotes, demoPains, demoProducts, demos, demoSteps, demoTemplateProducts, demoTemplates, demoUseCases, products, teamActivityTypes, teamActivityTypeSubtypes } from '../../../../drizzle/schema.js'
+import { activities, activityNotes, demoCompetitorCards, demoTranscripts, demoReviewChoices, demoNotes, demoPains, demoProducts, demos, demoSteps, demoTemplateProducts, demoTemplates, demoUseCases, products, teamActivityTypes, teamActivityTypeSubtypes } from '../../../../drizzle/schema.js'
 import { buildDemoPlan, MAX_MEETING_MINUTES, MIN_MEETING_MINUTES } from '../../../shared/demoPlan.js'
 import type { DemoScriptItem } from '../../../shared/demoScript.js'
 import { formatRunClock, summarizeRun, type DemoRunEvent, type DemoRunState } from '../../../shared/demoRun.js'
@@ -351,6 +351,27 @@ export function sampleWrapupText(args: {
  * show Review demo; the newest still needs its review, the older has its review), and upcoming ones owned by the generating admin (one
  * inside the hour, two later, one with no time yet). Returns how many it made.
  */
+/**
+ * A short sample call transcript for a held demo: the presenter walks through the products and
+ * the customer side asks and answers, by the names the demo lists (or "Customer" when it names none).
+ */
+export function sampleTranscriptText(title: string, productNames: readonly string[], customer: readonly (readonly [string, string])[]): string {
+  const them = customer.length > 0 ? customer.map(([name]) => name) : ['Customer']
+  const who = (i: number) => them[i % them.length]!
+  const products = productNames.length > 0 ? productNames.join(' and ') : 'the platform'
+  return [
+    `Presenter: Thanks for making the time today. The plan is to show ${products} against what you told us in discovery for ${title}.`,
+    `${who(0)}: Sounds good. Our main worry is how long it takes us to find who changed what, and to prove it afterwards.`,
+    `Presenter: Then let me start there. This is the activity view; every change is listed with who made it and when, and you can filter it down in a couple of clicks.`,
+    `${who(1)}: Can we export that for the auditors, or does someone have to take screenshots?`,
+    'Presenter: You can schedule it as a report, and it goes out on its own. I will show you the settings after this part.',
+    `${who(0)}: That would save us most of a week every quarter. What does the rollout look like for a team our size?`,
+    'Presenter: Most teams start with one site for two weeks, then widen it. We can put a hands-on trial together so your team tries it on its own data.',
+    `${who(1)}: Let us talk to security first. Can you send the architecture overview and the pricing options?`,
+    'Presenter: I will send both today and set up the security review for next week.',
+  ].join('\n')
+}
+
 export async function seedDemoRecords(opts: {
   teamId: string
   adminUserId: string
@@ -413,6 +434,7 @@ export async function seedDemoRecords(opts: {
       useCaseRows.filter((u) => u.productId === productId && shown.has(u.id)).slice(0, 2).map((u) => ({ useCaseId: u.id, skipStepIds: [] })))
   }
   let scriptTurn = 0
+  let transcriptTurn = 0
 
   async function plan(args: { userId: string; title: (audience: string) => string; start: Date | null; minutes: number | null; activityId: string | null; reviewed?: boolean; brief?: boolean; deal?: DemoRecordDeal | null; run?: SampleRunKind; wrapup?: boolean }): Promise<void> {
     const fixture = DEMO_RECORD_FIXTURES[turn % DEMO_RECORD_FIXTURES.length]!
@@ -477,6 +499,17 @@ export async function seedDemoRecords(opts: {
         const at = new Date(Math.min(now.getTime(), (review.columns.reviewedAt as Date).getTime() + HOUR))
         await db.update(demos).set({ wrapupAt: at, wrapupText: text }).where(eq(demos.id, row.id))
       }
+    }
+    // v1.583.0: every second held, reviewed demo has its call transcript uploaded, so the
+    // Call transcript card and Coaching show one (Demo Data never makes an AI request).
+    if (review?.fixture.disposition === 'completed' && args.start && transcriptTurn++ % 2 === 0) {
+      const named = await db.select({ name: products.name }).from(products).where(inArray(products.id, productIds))
+      const body = sampleTranscriptText(title, named.map((n) => n.name), fixture.customer ?? [])
+      await db.insert(demoTranscripts).values({
+        demoId: row.id, kind: 'upload', fileName: `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-call.vtt`,
+        body, chars: body.length, attachedBy: args.userId,
+        attachedAt: new Date(Math.min(now.getTime(), args.start.getTime() + (args.minutes ?? 60) * 60_000 + HOUR)),
+      })
     }
   }
 
