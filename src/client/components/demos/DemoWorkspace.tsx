@@ -296,6 +296,9 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
               {middle}
             </div>
           ) : list
+        ) : (listed ?? demos).length === 0 && !selectedId ? (
+          // Nothing to list: the list and its empty card take the full width, like other pages' empty states.
+          <div className="md:min-h-0 md:flex-1 md:overflow-y-auto">{list}</div>
         ) : (
           <div className="grid gap-3 md:min-h-0 md:flex-1 md:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_280px] print:block!">
             <aside className="pr-1 md:min-h-0 md:overflow-y-auto print:hidden">{list}</aside>
