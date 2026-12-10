@@ -1165,7 +1165,7 @@ default, not a crash, and not fixed as part of this pass.
 
 ## 13. Leader Dashboards (Team-Scoped)
 
-Read-only. All data from submitted activities only. Grouped by section (Capacity, Activity, Accounts, Health, Products, Revenue, Manager, Infrastructure, Coverage, History) in the dashboard selector.
+Read-only. All data from submitted activities only. Grouped by section (Capacity, Activity, Accounts, Health, Products, Revenue, Manager, Projects, Coverage, History) in the dashboard selector.
 
 *(v1.526+)* Every dashboard is built from `components/leader/dashboardUi.tsx`: a `KpiGrid` of `KpiCard`s on top (auto-fit, fills the row; don't pass a fixed column count), content in `DashCard` (title icon in the theme color, `THEME_ICON_CLASS`), tables with `DASH_THEAD` (grey, Title Case, never CSS `uppercase`) and `SortTh` + `useSort` / `useTreeSort` on every column but action columns. A new dashboard uses these, not a local copy. Saved Presets are per dashboard (`filters.tab`).
 
@@ -1258,7 +1258,7 @@ Read-only. All data from submitted activities only. Grouped by section (Capacity
   scope (§7); don't conflate "which Opps show up in the queue today" with "how much moves
   when Relink is clicked on one." Gated `dashboard.closedLostReview` in Role Management.
 
-### Infrastructure
+### Projects *(Infrastructure before v1.594; also holds Won w/o POC)*
 - **Project-Specific Costing** — cost, hours, and ACV of Project (Evaluation)-linked activity,
   grouped by Project, Opportunity, Account, or Team/Subteam
 

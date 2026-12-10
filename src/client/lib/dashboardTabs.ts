@@ -1,4 +1,4 @@
-import { Gauge, Activity, Briefcase, HeartPulse, MonitorPlay, Package, DollarSign, Building2, Server, ShieldCheck, History, type LucideIcon } from 'lucide-react'
+import { Gauge, Activity, Briefcase, HeartPulse, MonitorPlay, Package, DollarSign, Building2, FlaskConical, ShieldCheck, History, type LucideIcon } from 'lucide-react'
 import { hasPermission, type CurrentUser } from '../hooks/useCurrentUser.js'
 
 // The leader dashboards and their groups, shared by the Dashboard page's
@@ -119,16 +119,16 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
       { key: 'sales_team_breakdown', labelKey: 'leader.sales_team_breakdown.title' },
       { key: 'userLeaderboard', labelKey: 'leader.user_leaderboard.title' },
       { key: 'teamActivityDeepDive', labelKey: 'leader.team_activity_deep_dive.title' },
-      { key: 'wonWithoutPoc', labelKey: 'leader.won_without_poc.title' },
       { key: 'closedLostReview', labelKey: 'leader.closed_lost_review.title' },
     ],
   },
   {
-    groupKey: 'leader.group.infrastructure',
-    glyph: '🏗',
-    icon: Server,
+    groupKey: 'leader.group.projects',
+    glyph: '🧪',
+    icon: FlaskConical,
     tabs: [
       { key: 'projectCosting', labelKey: 'leader.project_costing.title' },
+      { key: 'wonWithoutPoc', labelKey: 'leader.won_without_poc.title' },
     ],
   },
   {
