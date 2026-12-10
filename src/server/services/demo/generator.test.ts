@@ -439,11 +439,15 @@ describe('demo data', () => {
       expect(mine.some((s) => s.optional)).toBe(true)
     }
     const publishedIds = new Set(published.map((p) => p.id))
-    expect(steps.every((s) => publishedIds.has(s.productId))).toBe(true)
+    // v1.585.0: the sample use case kept for All products has its own steps, with no product.
+    const sharedSteps = steps.filter((s) => s.productId === null)
+    expect(sharedSteps.map((s) => s.title)).toEqual(useCaseFixtures.DEMO_SHARED_USE_CASE.steps.map((s) => s.title))
+    expect(steps.every((s) => s.productId === null || publishedIds.has(s.productId))).toBe(true)
     // Use Cases (v1.547.0): every sample step sits in a use case, the steps still run opening to closing,
     // and every value statement, story and question a fixture names was found.
     const useCases = await testDb.select().from(schema.demoUseCases)
-    expect(useCases.filter((u) => u.approvedAt !== null)).toHaveLength(useCaseFixtures.DEMO_USE_CASE_FIXTURES.length)
+    expect(useCases.filter((u) => u.approvedAt !== null)).toHaveLength(useCaseFixtures.DEMO_USE_CASE_FIXTURES.length + 1)
+    expect(useCases.filter((u) => u.productId === null).map((u) => [u.position, u.title])).toEqual([[0, useCaseFixtures.DEMO_SHARED_USE_CASE.title]])
     expect(useCases.filter((u) => u.approvedAt === null).map((u) => u.title)).toEqual([useCaseFixtures.DEMO_USER_CREATED_USE_CASE.title])
     expect(steps.every((s) => useCases.some((u) => u.id === s.useCaseId && u.productId === s.productId && u.approvedAt !== null))).toBe(true)
     for (const p of published) {
@@ -452,7 +456,7 @@ describe('demo data', () => {
       expect(mine.map((s) => order.indexOf(s.useCaseId!))).toEqual(mine.map((s) => order.indexOf(s.useCaseId!)).sort((a, b) => a - b))
     }
     const useCaseLinks = await testDb.select().from(schema.demoUseCaseLinks)
-    expect(useCaseLinks).toHaveLength(useCaseFixtures.DEMO_USE_CASE_FIXTURES.reduce((n, f) => n + f.outcomes.length + f.values.length + f.stories.length + f.questions.length, 0))
+    expect(useCaseLinks).toHaveLength(useCaseFixtures.DEMO_USE_CASE_FIXTURES.reduce((n, f) => n + f.outcomes.length + f.values.length + f.stories.length + f.questions.length, 0) + useCaseFixtures.DEMO_SHARED_USE_CASE.questions.length)
     for (const f of useCaseFixtures.DEMO_USE_CASE_FIXTURES) {
       const c = content.DEMO_PRODUCT_CONTENT.find((x) => x.product === f.product)!
       expect(f.steps.every((title) => c.steps.some((s) => s.title === title))).toBe(true)

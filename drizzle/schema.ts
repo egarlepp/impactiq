@@ -1854,7 +1854,8 @@ export const products = pgTable('products', {
 // fit a meeting. Checks and the (product_id, position) index are in migration 0190.
 export const demoSteps = pgTable('demo_steps', {
   id: uuid('id').primaryKey().defaultRandom(),
-  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  // v1.585.0: null = a step of a use case kept for All products.
+  productId: uuid('product_id').references(() => products.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),
   title: text('title').notNull(),
   durationMinutes: integer('duration_minutes').notNull(),
@@ -2839,7 +2840,8 @@ export const announcementDismissals = pgTable('announcement_dismissals', {
 // (demo_steps.use_case_id), a story and the questions to engage with. Ordered per product.
 export const demoUseCases = pgTable('demo_use_cases', {
   id: uuid('id').primaryKey().defaultRandom(),
-  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  // v1.585.0: null = kept for All products (its own list, told in every demo).
+  productId: uuid('product_id').references(() => products.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),
   title: text('title').notNull(),
   goal: text('goal').notNull().default(''),

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { DEMO_BRIEF_LINES_MAX, DEMO_BRIEF_LINE_MAX, DEMO_BRIEF_SUMMARY_MAX, cleanDemoBrief, demoBriefLanguage, demoBriefOpen, parseDemoBrief } from './demoBrief.js'
+import { DEMO_BRIEF_LINES_MAX, DEMO_BRIEF_LINE_MAX, DEMO_BRIEF_SUMMARY_MAX, briefPlanStepIds, cleanDemoBrief, demoBriefLanguage, demoBriefOpen, parseDemoBrief, samePlanSteps } from './demoBrief.js'
 
 describe('the prep brief', () => {
   it('reads the AI answer and bounds every part', () => {
@@ -40,5 +40,21 @@ describe('the prep brief', () => {
     expect(demoBriefOpen({ status: 'in_progress', runEndedAt: new Date() })).toBe(false)
     expect(demoBriefOpen({ status: 'completed', runEndedAt: null })).toBe(false)
     expect(demoBriefOpen({ status: 'abandoned', runEndedAt: null })).toBe(false)
+  })
+})
+
+describe('the plan a brief was written from (v1.585.0)', () => {
+  it('reads the step ids kept with a brief, and none from a brief that kept none', () => {
+    expect(briefPlanStepIds({ summary: 'x', planStepIds: ['a', 'b'] })).toEqual(['a', 'b'])
+    expect(briefPlanStepIds({ summary: 'x' })).toBeNull()
+    expect(briefPlanStepIds({ planStepIds: ['a', 3] })).toBeNull()
+    expect(briefPlanStepIds(null)).toBeNull()
+  })
+
+  it('counts a plan as the same only with the same steps in the same order', () => {
+    expect(samePlanSteps(['a', 'b'], ['a', 'b'])).toBe(true)
+    expect(samePlanSteps(['a', 'b'], ['b', 'a'])).toBe(false)
+    expect(samePlanSteps(['a'], ['a', 'b'])).toBe(false)
+    expect(samePlanSteps([], [])).toBe(true)
   })
 })

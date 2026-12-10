@@ -75,7 +75,7 @@ export type StepQuestionMatch = 'linked' | 'matched'
  * open question has no answers to match, so it is marked only when tied.
  */
 export function discoveryQuestionsForStep(
-  step: { id: string; productId: string; title: string; useCaseId?: string | null } | null,
+  step: { id: string; productId: string | null; title: string; useCaseId?: string | null } | null,
   questions: readonly { id: string; productId: string | null; kind: string; question: string; options: readonly { impactText: string }[]; askDuring?: readonly QuestionAsk[] }[],
 ): Map<string, StepQuestionMatch> {
   const ids = new Map<string, StepQuestionMatch>()

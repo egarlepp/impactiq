@@ -41,7 +41,7 @@ export interface AskTargetProduct {
   useCases: { id: string; title: string; steps: { id: string; title: string }[] }[]
 }
 
-/** The products a question's own scope lets it be tied in: every product, or the ones it names. */
+/** The products a question's own scope lets it be tied in: every product (the use cases kept for All products too, listed under ALL_PRODUCTS_ID), or the ones it names. */
 export function askTargetsInScope(targets: readonly AskTargetProduct[], scope: { allProducts: boolean; productIds: readonly string[] }): AskTargetProduct[] {
   return targets.filter((p) => p.useCases.length > 0 && (scope.allProducts || scope.productIds.includes(p.productId)))
 }

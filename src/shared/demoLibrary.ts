@@ -195,14 +195,14 @@ export function libraryTemplateContent(template: Pick<DemoLibraryTemplate, 'prod
   const seen = new Set<string>()
   // Content kept for All products is listed under every product, so it is taken once here.
   const once = <T extends { id: string }>(rows: T[]): T[] => { const had = new Set<string>(); return rows.filter((r) => (had.has(r.id) ? false : (had.add(r.id), true))) }
-  const allSteps = products.flatMap((p) => p.steps)
+  const allSteps = once(products.flatMap((p) => p.steps))
   // A template with a script lists the steps a demo planned from it would run; no meeting length, so nothing else is cut.
   const plan = buildDemoPlan(products.map((p) => p.id), allSteps, null, template.script ?? [])
   return {
     scripted: plan.scripted,
     products,
     missing: template.products.filter((ref) => !products.some((p) => p.id === ref.id)).map((ref) => ref.name),
-    useCases: products.flatMap((p) => p.useCases),
+    useCases: once(products.flatMap((p) => p.useCases)),
     steps: plan.scripted ? plan.steps : allSteps,
     discovery: once(products.flatMap((p) => p.discovery)),
     closingQuestions: products.filter((p) => p.closingQuestion.trim()).map((p) => ({ productId: p.id, productName: p.name, question: p.closingQuestion })),

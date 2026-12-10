@@ -291,7 +291,7 @@ export function DemoSheetSections({ content, stepsHead, stepsFoot, emptySteps }:
                     <span className="min-w-0 break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{g.start + j + 1}. {s.title}</span>
                     <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('demos.minutes', { count: s.durationMinutes })}</span>
                     {s.optional && <span className={MUTED_PILL}><HelpCircle className="h-3 w-3" />{t('admin.demo_steps.optional')}</span>}
-                    {several && <span className="text-xs text-gray-500 dark:text-gray-400">{productName.get(s.productId)}</span>}
+                    {several && <span className="text-xs text-gray-500 dark:text-gray-400">{s.productId === null ? t('demos.all_products') : productName.get(s.productId)}</span>}
                   </button>
                   <div className={cn(foldedSteps.has(s.id) && FOLDED)}>
                   {s.why && <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{s.why}</p>}

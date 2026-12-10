@@ -26,6 +26,9 @@ const PRODUCT_TONES = [
   'bg-sky-100 dark:bg-sky-500/20',
 ] as const
 export const PRODUCT_SWATCHES = ['bg-indigo-400', 'bg-emerald-400', 'bg-amber-400', 'bg-sky-400'] as const
+// The steps of a use case kept for All products (v1.585.0) belong to no product, so they get a tone of their own.
+const SHARED_TONE = 'bg-violet-100 dark:bg-violet-500/20'
+export const SHARED_SWATCH = 'bg-violet-400'
 const STRIPES = 'bg-[repeating-linear-gradient(45deg,rgba(156,163,175,0.3)_0_6px,transparent_6px_12px)]'
 
 /** Someone presenting a product, as the timeline marks them. */
@@ -79,7 +82,7 @@ export function PlanTimeline({ plan, productIds, productNames, focus, flags, pre
   scripted?: boolean
 }) {
   const { t } = useTranslation()
-  const tone = (productId: string) => PRODUCT_TONES[Math.max(0, productIds.indexOf(productId)) % PRODUCT_TONES.length]!
+  const tone = (productId: string | null) => productId === null ? SHARED_TONE : PRODUCT_TONES[Math.max(0, productIds.indexOf(productId)) % PRODUCT_TONES.length]!
   const segments: Segment[] = [
     ...(plan.reserveMinutes > 0 ? [{ key: 'reserve', label: t('demos.plan_page.timeline_discovery'), minutes: plan.reserveMinutes, part: 'discovery' as const, tone: 'bg-gray-100 dark:bg-gray-700/60', flag: null, productId: null, useCaseId: null }] : []),
     ...plan.steps.map((s) => ({ key: s.id, label: s.title, minutes: s.durationMinutes, part: s.role, tone: tone(s.productId), flag: flags.get(s.id) ?? null, productId: s.productId, useCaseId: s.useCaseId ?? null })),
@@ -162,6 +165,7 @@ export function PlanTimeline({ plan, productIds, productNames, focus, flags, pre
         )}
       {productIds.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-gray-500 dark:text-gray-400">
+          {plan.steps.some((s) => s.productId === null) && <span className="flex items-center gap-1"><span className={cn('h-2 w-2 rounded-sm', SHARED_SWATCH)} />{t('demos.all_products')}</span>}
           {productIds.map((id, i) => (
             <span key={id} className="flex items-center gap-1"><span className={cn('h-2 w-2 rounded-sm', PRODUCT_SWATCHES[i % PRODUCT_SWATCHES.length])} />{productNames.get(id) ?? ''}<Initials people={presenters.get(id) ?? []} /></span>
           ))}

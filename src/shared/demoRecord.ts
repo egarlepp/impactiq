@@ -375,6 +375,8 @@ export interface DemoPlanningOptions {
    * included with `approval.approved` false: the form lists them under Add a Question, never in a demo by default.
    */
   discovery: DemoDiscoveryQuestion[]
+  /** The approved steps of the use cases kept for All products (v1.585.0): in every plan, ahead of the products' own. */
+  sharedSteps: PlanStepInput[]
   /** The approved use cases of the products' steps (v1.567.0), for the Run Timeline's groups. */
   useCases: DemoPlanUseCase[]
   /** The same use cases with what they serve and their script (v1.570.0), for the script builder. */

@@ -16,7 +16,8 @@ export interface DemoDoStep {
 
 export interface DemoStep {
   id: string
-  productId: string
+  /** Null for a step of a use case kept for All products (v1.585.0). */
+  productId: string | null
   /** The use case the step shows (src/shared/demoUseCases.ts); null when it is in none. */
   useCaseId: string | null
   position: number

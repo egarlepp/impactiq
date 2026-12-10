@@ -105,7 +105,7 @@ function LinesEditor({ lines, onChange, maxLength, multiline, addLabel, removeLa
   )
 }
 
-export function DemoStepDialog({ open, step, productId, productName, useCases, defaultUseCaseId, onClose, onSaved }: {
+export function DemoStepDialog({ open, step, productId, productName, useCases, useCaseRequired = false, defaultUseCaseId, onClose, onSaved }: {
   open: boolean
   /** The step being edited; null adds one. */
   step: DemoStep | null
@@ -113,6 +113,8 @@ export function DemoStepDialog({ open, step, productId, productName, useCases, d
   productName: string
   /** The product's use cases, to put the step in. */
   useCases: readonly Pick<DemoUseCase, 'id' | 'title'>[]
+  /** True for the All products list (v1.585.0): its steps are always in one of its use cases. */
+  useCaseRequired?: boolean
   /** The use case a new step starts in. */
   defaultUseCaseId: string | null
   onClose: () => void
@@ -206,7 +208,7 @@ export function DemoStepDialog({ open, step, productId, productName, useCases, d
             <div className="flex flex-col gap-1">
               <FieldLabel htmlFor="demo-step-use-case">{t('admin.demo_use_cases.step_use_case')}</FieldLabel>
               <Select id="demo-step-use-case" value={form.useCaseId} onChange={(e) => setForm({ ...form, useCaseId: e.target.value })}>
-                <option value="">{t('admin.demo_use_cases.step_use_case_none')}</option>
+                {!useCaseRequired && <option value="">{t('admin.demo_use_cases.step_use_case_none')}</option>}
                 {useCases.map((u) => <option key={u.id} value={u.id}>{u.title}</option>)}
               </Select>
               <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.demo_use_cases.step_use_case_hint')}</p>

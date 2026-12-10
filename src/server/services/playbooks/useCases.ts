@@ -1,9 +1,9 @@
-import { asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { demoOutcomes, demoSteps, demoUseCaseLinks, demoUseCases } from '../../../../drizzle/schema.js'
 import { EXPECTED_OUTCOME_KEYS } from '../../../shared/demoRecord.js'
 import { pickForUseCase, scriptHasContent, stepsInUseCaseOrder, type DemoPlanUseCase, type DemoUseCase, type DemoUseCaseScript } from '../../../shared/demoUseCases.js'
-import type { DemoScriptUseCase } from '../../../shared/demoScript.js'
+import { scriptedUseCaseIds, type DemoScriptItem, type DemoScriptUseCase } from '../../../shared/demoScript.js'
 import { approvedScriptLibrary } from './scriptLibrary.js'
 import { stepQuestionsFor } from './questionLinks.js'
 
@@ -41,12 +41,31 @@ export async function shapeUseCases(rows: UseCaseRow[]): Promise<DemoUseCase[]> 
   })
 }
 
-/** Approved use cases of the given products, each product's in order, for readers outside Playbooks. */
+/** A product's id, or null for the list kept for All products (v1.585.0). */
+export type UseCaseScope = string | null
+
+export const inUseCaseScope = (column: typeof demoUseCases.productId | typeof demoSteps.productId, productId: UseCaseScope) =>
+  (productId === null ? isNull(column) : eq(column, productId))
+
+/** The use cases told in a demo of these products: theirs, and the ones kept for All products. */
+const offeredFor = (productIds: readonly string[]) => or(inArray(demoUseCases.productId, [...productIds]), isNull(demoUseCases.productId))
+/** The All products list before any product's. */
+const sharedFirst = sql`(${demoUseCases.productId} is not null)`
+
+/** The approved steps a demo of these products draws on: the products' own and the ones kept for All products. */
+export function stepsOfferedFor(productIds: readonly string[]) {
+  return and(or(inArray(demoSteps.productId, [...productIds]), isNull(demoSteps.productId)), isNotNull(demoSteps.approvedAt))
+}
+
+/**
+ * Approved use cases told in a demo of the given products, for readers outside Playbooks: the ones kept for All
+ * products first, then each product's, in order.
+ */
 export async function approvedUseCases(productIds: readonly string[]): Promise<DemoUseCase[]> {
   if (productIds.length === 0) return []
   const rows = await db.select().from(demoUseCases)
-    .where(sql`${inArray(demoUseCases.productId, [...productIds])} and ${isNotNull(demoUseCases.approvedAt)}`)
-    .orderBy(asc(demoUseCases.productId), asc(demoUseCases.position), asc(demoUseCases.createdAt))
+    .where(and(offeredFor(productIds), isNotNull(demoUseCases.approvedAt)))
+    .orderBy(sharedFirst, asc(demoUseCases.productId), asc(demoUseCases.position), asc(demoUseCases.createdAt))
   return shapeUseCases(rows)
 }
 
@@ -60,16 +79,22 @@ export async function planUseCases(productIds: readonly string[]): Promise<DemoP
   return db.select({
     id: demoUseCases.id, productId: demoUseCases.productId, title: demoUseCases.title, goal: demoUseCases.goal, successSignal: demoUseCases.successSignal,
   }).from(demoUseCases)
-    .where(sql`${inArray(demoUseCases.productId, [...productIds])} and ${isNotNull(demoUseCases.approvedAt)}`)
-    .orderBy(asc(demoUseCases.productId), asc(demoUseCases.position), asc(demoUseCases.createdAt))
+    .where(and(offeredFor(productIds), isNotNull(demoUseCases.approvedAt)))
+    .orderBy(sharedFirst, asc(demoUseCases.productId), asc(demoUseCases.position), asc(demoUseCases.createdAt))
 }
 
 /**
  * The script behind each approved use case of the given products (v1.568.0), for the presenter view: what the use
- * case picked from the approved libraries. A use case that picked nothing still on offer is left out.
+ * case picked from the approved libraries. A use case that picked nothing still on offer is left out. For a demo
+ * that follows a script (v1.585.0) only the use cases the script picked are sent, in its order: the use case an
+ * opening or closing step comes from is not part of the demo unless it was picked.
  */
-export async function useCaseScripts(productIds: readonly string[]): Promise<DemoUseCaseScript[]> {
-  const useCases = await approvedUseCases(productIds)
+export async function useCaseScripts(productIds: readonly string[], script: readonly DemoScriptItem[] = []): Promise<DemoUseCaseScript[]> {
+  const offered = await approvedUseCases(productIds)
+  if (offered.length === 0) return []
+  const picked = script.length === 0 ? null : scriptedUseCaseIds(script,
+    await db.select({ useCaseId: demoSteps.useCaseId, role: demoSteps.role }).from(demoSteps).where(stepsOfferedFor(productIds)))
+  const useCases = picked === null ? offered : picked.flatMap((id) => offered.filter((u) => u.id === id))
   if (useCases.length === 0) return []
   const library = await approvedScriptLibrary()
   // Open-ended questions tied to single steps (Ask During, v1.584.0), beside the ones each use case picked.
@@ -120,12 +145,12 @@ export async function scriptUseCasesFor(productIds: readonly string[]): Promise<
  * adds, deletes, moves or reorders a step or a use case, so the plan builder
  * and every other reader can keep ordering steps by `position` alone.
  */
-export async function regroupSteps(tx: Tx, productId: string): Promise<void> {
+export async function regroupSteps(tx: Tx, productId: UseCaseScope): Promise<void> {
   const useCases = await tx.select({ id: demoUseCases.id }).from(demoUseCases)
-    .where(eq(demoUseCases.productId, productId))
+    .where(inUseCaseScope(demoUseCases.productId, productId))
     .orderBy(asc(demoUseCases.position), asc(demoUseCases.createdAt))
   const steps = await tx.select({ id: demoSteps.id, useCaseId: demoSteps.useCaseId, position: demoSteps.position }).from(demoSteps)
-    .where(eq(demoSteps.productId, productId))
+    .where(inUseCaseScope(demoSteps.productId, productId))
     .orderBy(asc(demoSteps.position), asc(demoSteps.createdAt))
   const ordered = stepsInUseCaseOrder(steps, useCases.map((u) => u.id))
   for (const [index, step] of ordered.entries()) {
@@ -134,9 +159,9 @@ export async function regroupSteps(tx: Tx, productId: string): Promise<void> {
 }
 
 /** Renumbers a product's use cases 0..n-1 after one was deleted. */
-export async function closeUseCaseGaps(tx: Tx, productId: string): Promise<void> {
+export async function closeUseCaseGaps(tx: Tx, productId: UseCaseScope): Promise<void> {
   const rows = await tx.select({ id: demoUseCases.id, position: demoUseCases.position }).from(demoUseCases)
-    .where(eq(demoUseCases.productId, productId))
+    .where(inUseCaseScope(demoUseCases.productId, productId))
     .orderBy(asc(demoUseCases.position), asc(demoUseCases.createdAt))
   for (const [index, row] of rows.entries()) {
     if (row.position !== index) await tx.update(demoUseCases).set({ position: index }).where(eq(demoUseCases.id, row.id))

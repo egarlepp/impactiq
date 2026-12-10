@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
+import { ALL_PRODUCTS_ID } from '../../../shared/demoContent.js'
 import { db } from '../../db/index.js'
 import { demoQuestionLinks, demoSteps, demoUseCaseLinks, demoUseCases, products } from '../../../../drizzle/schema.js'
 import { cleanQuestionAsks, type AskTargetProduct, type QuestionAsk } from '../../../shared/demoQuestionLinks.js'
@@ -68,17 +69,18 @@ export async function askTargets(): Promise<AskTargetProduct[]> {
     db.select({ id: demoSteps.id, useCaseId: demoSteps.useCaseId, title: demoSteps.title }).from(demoSteps)
       .where(isNotNull(demoSteps.useCaseId)).orderBy(asc(demoSteps.position), asc(demoSteps.createdAt)),
   ])
-  return productRows.map((p) => ({
-    productId: p.id,
-    productName: p.name,
-    useCases: useCaseRows.filter((u) => u.productId === p.id).map((u) => ({
-      id: u.id, title: u.title, steps: stepRows.filter((s) => s.useCaseId === u.id).map((s) => ({ id: s.id, title: s.title })),
-    })),
-  })).filter((p) => p.useCases.length > 0)
+  const useCasesOf = (productId: string | null) => useCaseRows.filter((u) => u.productId === productId).map((u) => ({
+    id: u.id, title: u.title, steps: stepRows.filter((s) => s.useCaseId === u.id).map((s) => ({ id: s.id, title: s.title })),
+  }))
+  // The use cases kept for All products (v1.585.0) come first, under ALL_PRODUCTS_ID with no name: the picker words it.
+  return [
+    { productId: ALL_PRODUCTS_ID, productName: '', useCases: useCasesOf(null) },
+    ...productRows.map((p) => ({ productId: p.id, productName: p.name, useCases: useCasesOf(p.id) })),
+  ].filter((p) => p.useCases.length > 0)
 }
 
 /**
- * The places a save asks for, checked: each use case exists and is one of the scope's products,
+ * The places a save asks for, checked: each use case exists and is one of the scope's products (a use case kept for All products takes only a question for every product),
  * and each step is in the use case named with it. Null when any is not, so the save is refused
  * rather than keeping part of it. Read before the save's transaction opens.
  */
@@ -95,7 +97,8 @@ export async function checkedAsks(wanted: readonly QuestionAsk[], scope: AskScop
   const useCaseOf = new Map(stepRows.map((s) => [s.id, s.useCaseId]))
   for (const a of asks) {
     const productId = productOf.get(a.useCaseId)
-    if (productId === undefined || (scope !== null && !scope.includes(productId))) return null
+    // A use case kept for All products (null) is told in every demo, so only a question for every product is tied to it.
+    if (productId === undefined || (scope !== null && (productId === null || !scope.includes(productId)))) return null
     if (a.stepId !== null && useCaseOf.get(a.stepId) !== a.useCaseId) return null
   }
   return asks
@@ -151,7 +154,7 @@ export async function writeOpenAsks(tx: Tx, questionId: string, asks: readonly Q
  * for the presenter view. `offered` says whether a question is one the use case's product may use.
  */
 export async function stepQuestionsFor(
-  useCases: readonly { id: string; productId: string }[],
+  useCases: readonly { id: string; productId: string | null }[],
   questions: readonly { id: string; question: string; allProducts: boolean; productIds: readonly string[] }[],
 ): Promise<Map<string, { id: string; question: string; stepId: string }[]>> {
   const out = new Map<string, { id: string; question: string; stepId: string }[]>()
@@ -166,7 +169,7 @@ export async function stepQuestionsFor(
     const q = r.questionId === null ? undefined : byId.get(r.questionId)
     const productId = r.useCaseId === null ? undefined : productOf.get(r.useCaseId)
     if (!q || r.useCaseId === null || productId === undefined) continue
-    if (!q.allProducts && !q.productIds.includes(productId)) continue
+    if (!q.allProducts && (productId === null || !q.productIds.includes(productId))) continue
     out.set(r.useCaseId, [...(out.get(r.useCaseId) ?? []), { id: q.id, question: q.question, stepId: r.stepId }])
   }
   return out

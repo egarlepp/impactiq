@@ -5,6 +5,7 @@ import { api } from '../../../lib/api.js'
 import { cn } from '../../../lib/utils.js'
 import { Spinner } from '../../ui/spinner.js'
 import { FieldLabel } from '../FormSection.js'
+import { ALL_PRODUCTS_ID } from '../../../../shared/demoContent.js'
 import {
   askLabels, asksInTargets, toggleStepAsk, toggleUseCaseAsk, type AskTargetProduct, type QuestionAsk,
 } from '../../../../shared/demoQuestionLinks.js'
@@ -94,7 +95,7 @@ export function AskDuringField({ id, targets, value, onChange }: {
               {shown.map((p) => (
                 <div key={p.productId}>
                   {(targets.length > 1) && (
-                    <p className="flex items-center gap-1.5 border-b border-gray-100 px-2.5 py-1 text-[11px] font-semibold text-gray-500 dark:border-gray-800 dark:text-gray-400"><Package className="h-3 w-3" />{p.productName}</p>
+                    <p className="flex items-center gap-1.5 border-b border-gray-100 px-2.5 py-1 text-[11px] font-semibold text-gray-500 dark:border-gray-800 dark:text-gray-400"><Package className="h-3 w-3" />{p.productId === ALL_PRODUCTS_ID ? t('demos.all_products') : p.productName}</p>
                   )}
                   {p.useCases.map((u) => (
                     <div key={u.id} className="border-b border-gray-100 last:border-0 dark:border-gray-800">

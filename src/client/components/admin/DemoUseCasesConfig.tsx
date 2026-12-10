@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { PLAYBOOK_PRODUCTS_PATH } from '../../lib/playbookSections.js'
-import {
+import { Boxes,
   AlertCircle, AlertTriangle, ArrowDown, ArrowUp, BookOpenText, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, CircleDashed, Clock, Flag, Gem, Goal,
   Layers, ListChecks, ListOrdered, MessageSquareText, MessagesSquare, MousePointerClick, Package, Pencil, Play, Plus, Target, Trash2,
 } from 'lucide-react'
@@ -15,6 +15,7 @@ import { MUTED_PILL, PILL } from './demoContent/ProductContentShell.js'
 import { Button } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
 import { SingleSelect } from '../ui/single-select.js'
+import { ALL_PRODUCTS_ID } from '../../../shared/demoContent.js'
 import { DynamicIcon } from '../ui/icon-picker.js'
 import type { ContentApproval } from '../../../shared/demoApproval.js'
 import type { StepRole } from '../../../shared/demoPlan.js'
@@ -90,7 +91,7 @@ export function DemoUseCasesConfig() {
       setCounts(byId)
       setLibraries({ values: values.data ?? [], stories: stories.data ?? [], questions: questions.data ?? [], outcomes: outcomes.data ?? [] })
       // Open on a product that already has a demo, else the first one.
-      setProductId((sorted.find((p) => (byId[p.id] ?? 0) > 0 || withSteps.has(p.id)) ?? sorted[0])?.id ?? '')
+      setProductId((sorted.find((p) => (byId[p.id] ?? 0) > 0 || withSteps.has(p.id)) ?? sorted[0])?.id ?? ALL_PRODUCTS_ID)
     })
     return () => { cancelled = true }
   }, [])
@@ -115,19 +116,22 @@ export function DemoUseCasesConfig() {
   }, [productId])
 
   const product = products?.find((p) => p.id === productId) ?? null
+  /** The list kept for All products (v1.585.0): told in every demo, and drawing only on content for every product. */
+  const allProducts = productId === ALL_PRODUCTS_ID
+  const listName = allProducts ? t('demos.all_products') : product?.name ?? ''
   // Totals and warnings count approved steps only: the others are not in any demo yet.
   const summary = useMemo(() => summarizeDemoSteps(steps.filter(isApproved)), [steps])
 
   // What this product's use cases can pick: approved, for this product or for every product.
   const pickable = useMemo((): UseCaseLibraries => {
-    const mine = <T extends { id: string; approval?: ContentApproval; allProducts: boolean; productIds: string[] }>(items: T[]) => libraryItemsForProducts(items.filter(isApproved), productId ? [productId] : [])
+    const mine = <T extends { id: string; approval?: ContentApproval; allProducts: boolean; productIds: string[] }>(items: T[]) => libraryItemsForProducts(items.filter(isApproved), productId && !allProducts ? [productId] : [])
     return {
       values: mine(libraries.values).map((v) => ({ id: v.id, label: v.statement, hint: t(`demos.value_kind.${v.kind}`) })),
       stories: mine(libraries.stories).map((x) => ({ id: x.id, label: x.title, ...(x.customerProfile ? { hint: x.customerProfile } : {}) })),
       questions: mine(libraries.questions).map((q) => ({ id: q.id, label: q.question, ...(q.groupLabel ? { hint: q.groupLabel } : {}) })),
       outcomes: libraries.outcomes.filter(isApproved).map((o) => ({ id: o.id, label: o.label })),
     }
-  }, [libraries, productId, t])
+  }, [libraries, productId, allProducts, t])
 
   function applyUseCases(next: DemoUseCase[]) {
     setUseCases(next)
@@ -453,11 +457,20 @@ export function DemoUseCasesConfig() {
               labelIcon={Package}
               value={productId}
               onChange={setProductId}
-              options={products.map((p) => ({
-                value: p.id,
-                label: t('admin.demo_use_cases.product_option', { name: p.name, count: counts[p.id] ?? 0 }),
-              }))}
+              options={[
+                // The use cases told in every demo, listed first (v1.585.0).
+                { value: ALL_PRODUCTS_ID, label: t('admin.demo_use_cases.product_option', { name: t('demos.all_products'), count: counts[ALL_PRODUCTS_ID] ?? 0 }) },
+                ...products.map((p) => ({
+                  value: p.id,
+                  label: t('admin.demo_use_cases.product_option', { name: p.name, count: counts[p.id] ?? 0 }),
+                })),
+              ]}
             />
+            {allProducts && (
+              <span className={MUTED_PILL}>
+                <Boxes className="h-3 w-3" />{t('admin.demo_use_cases.all_products_hint')}
+              </span>
+            )}
             {product && (
               <span className={MUTED_PILL}>
                 <CircleDashed className="h-3 w-3" />
@@ -484,7 +497,7 @@ export function DemoUseCasesConfig() {
           ) : useCases.length === 0 && steps.length === 0 ? (
             <div className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center dark:border-gray-700 dark:bg-gray-900">
               <Goal className="mx-auto mb-2 h-6 w-6 text-gray-400 dark:text-gray-500" />
-              <p className="text-sm text-gray-600 dark:text-gray-300">{t('admin.demo_use_cases.empty', { name: product?.name ?? '' })}</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">{t('admin.demo_use_cases.empty', { name: listName })}</p>
               <p className="mx-auto mt-1 max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.demo_use_cases.empty_hint')}</p>
             </div>
           ) : (
@@ -495,7 +508,8 @@ export function DemoUseCasesConfig() {
                 <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('admin.demo_steps.summary_total', { minutes: summary.totalMinutes })}</span>
                 <span className={MUTED_PILL}><ListChecks className="h-3 w-3" />{t('admin.demo_steps.summary_required', { minutes: summary.requiredMinutes })}</span>
               </div>
-              {summary.count > 0 && (summary.openings !== 1 || summary.closings !== 1) && (
+              {/* A demo opens and closes with a product's own steps unless the All products list has them, so that list is not warned. */}
+              {!allProducts && summary.count > 0 && (summary.openings !== 1 || summary.closings !== 1) && (
                 <div className="mb-2 flex flex-col gap-1 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
                   {summary.openings === 0 && <span className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.demo_steps.warn_no_opening')}</span>}
                   {summary.openings > 1 && <span className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.demo_steps.warn_many_openings')}</span>}
@@ -528,7 +542,7 @@ export function DemoUseCasesConfig() {
         open={editingUseCase !== null}
         useCase={editingUseCase === 'new' ? null : editingUseCase}
         productId={productId}
-        productName={product?.name ?? ''}
+        productName={listName}
         libraries={pickable}
         onClose={() => setEditingUseCase(null)}
         onSaved={(saved, isNew) => {
@@ -540,7 +554,8 @@ export function DemoUseCasesConfig() {
         open={editingStep !== null}
         step={editingStep?.step ?? null}
         productId={productId}
-        productName={product?.name ?? ''}
+        productName={listName}
+        useCaseRequired={allProducts}
         useCases={useCases ?? []}
         defaultUseCaseId={editingStep?.useCaseId ?? null}
         onClose={() => setEditingStep(null)}

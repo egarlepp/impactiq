@@ -79,6 +79,11 @@ export function DemoBriefCard({ demo }: { demo: DemoDetail }) {
 
       {brief ? (
         <div className="flex flex-col gap-3">
+          {brief.planChanged && (
+            <p className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>{t('demos.brief.plan_changed')}</span>
+            </p>
+          )}
           <p className={`${BODY} whitespace-pre-line break-words`}>{brief.summary}</p>
           <Lines icon={Crosshair} tone="text-indigo-600 dark:text-indigo-400" title={t('demos.brief.focus')} lines={brief.focus} />
           <Lines icon={AlertTriangle} tone="text-amber-600 dark:text-amber-400" title={t('demos.brief.watch')} lines={brief.watch} />

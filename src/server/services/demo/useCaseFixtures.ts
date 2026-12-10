@@ -1,10 +1,11 @@
-import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import {
   demoDiscoveryQuestions, demoOpenQuestions, demoQuestionLinks, demoSteps, demoStories, demoUseCaseLinks, demoUseCases, demoValueStatements,
 } from '../../../../drizzle/schema.js'
 import type { ExpectedOutcomeKey } from '../../../shared/demoRecord.js'
 import { stepsInUseCaseOrder } from '../../../shared/demoUseCases.js'
+import { closeUseCaseGaps, regroupSteps } from '../playbooks/useCases.js'
 
 // Sample Use Cases for the Demo Data products (v1.547.0). Each one names, by
 // their text, the sample steps it shows and the sample value statements, story
@@ -121,9 +122,41 @@ export const DEMO_USER_CREATED_USE_CASE = {
 }
 
 /**
+ * A sample use case kept for All products (v1.585.0): told in every demo, ahead of the products' own. It has no
+ * product to go with, so the seed record keeps its id (demoContentFixtures.ts) and removeDemoSharedUseCases()
+ * deletes exactly that.
+ */
+export const DEMO_SHARED_USE_CASE = {
+  title: 'Agree what a good outcome looks like',
+  goal: 'Before any screen is shown, the room agrees what they want to walk away with today.',
+  successSignal: 'Someone on their side restates the goal in their own words.',
+  questions: ['What problem would this solve for you?'],
+  steps: [{
+    title: 'Confirm the goal for today', minutes: 3, icon: 'Target',
+    talk: ['Before I show anything: here is what I heard you want to get out of today.', 'Did I get that right, and has anything changed since we last spoke?'],
+    doSteps: [['Show the agenda slide with their goals in their words', 'Agenda', 'Leave it up until someone answers.']] as [string, string, string][],
+    keyPoints: ['The demo is measured against their goal, not our feature list.'],
+    why: 'A demo that starts from the buyer\'s goal gets judged on that goal.',
+    checkIn: 'Is that still the right goal for today?',
+  }],
+}
+
+/** Removes the sample All products use cases by the ids the seed kept, with their steps; what is left is renumbered. */
+export async function removeDemoSharedUseCases(useCaseIds: readonly string[]): Promise<void> {
+  if (useCaseIds.length === 0) return
+  await db.transaction(async (tx) => {
+    await tx.delete(demoSteps).where(inArray(demoSteps.useCaseId, [...useCaseIds]))
+    await tx.delete(demoUseCases).where(inArray(demoUseCases.id, [...useCaseIds]))
+    await closeUseCaseGaps(tx, null)
+    await regroupSteps(tx, null)
+  })
+}
+
+/**
  * Adds the sample use cases and puts each product's sample steps in them.
  * Runs after the script libraries are seeded; a library item that is not
- * there (or not approved) is simply not tied in. Returns how many were added.
+ * there (or not approved) is simply not tied in. Returns how many were added, and the ids of the ones kept for
+ * All products.
  */
 export async function seedDemoUseCases(opts: {
   adminUserId: string
@@ -131,7 +164,7 @@ export async function seedDemoUseCases(opts: {
   /** A sample contributor for the unapproved use case; null adds none. */
   contributorId: string | null
   now?: Date
-}): Promise<number> {
+}): Promise<{ added: number; sharedUseCaseIds: string[] }> {
   const { adminUserId, productIdByName, contributorId } = opts
   const now = opts.now ?? new Date()
   const key = (s: string) => s.trim().toLowerCase()
@@ -193,6 +226,29 @@ export async function seedDemoUseCases(opts: {
     if (ties.length > 0) await db.insert(demoQuestionLinks).values(ties)
   }
 
+  // The use case kept for All products, after any an admin already keeps there. Counts are read before the inserts.
+  const sharedUseCaseIds: string[] = []
+  const [[useCaseCount], [stepCount]] = await Promise.all([
+    db.select({ count: sql<string>`count(*)` }).from(demoUseCases).where(isNull(demoUseCases.productId)),
+    db.select({ count: sql<string>`count(*)` }).from(demoSteps).where(isNull(demoSteps.productId)),
+  ])
+  const [shared] = await db.insert(demoUseCases).values({
+    productId: null, position: Number(useCaseCount?.count ?? 0), title: DEMO_SHARED_USE_CASE.title, goal: DEMO_SHARED_USE_CASE.goal,
+    successSignal: DEMO_SHARED_USE_CASE.successSignal, createdBy: adminUserId, approvedAt: now, approvedBy: adminUserId, updatedBy: adminUserId,
+  }).returning({ id: demoUseCases.id })
+  if (shared) {
+    added += 1
+    sharedUseCaseIds.push(shared.id)
+    const asked = found(questions, DEMO_SHARED_USE_CASE.questions)
+    if (asked.length > 0) await db.insert(demoUseCaseLinks).values(asked.map((questionId, i) => ({ useCaseId: shared.id, position: i, questionId })))
+    await db.insert(demoSteps).values(DEMO_SHARED_USE_CASE.steps.map((st, i) => ({
+      productId: null, useCaseId: shared.id, position: Number(stepCount?.count ?? 0) + i, title: st.title, durationMinutes: st.minutes,
+      role: 'core' as const, icon: st.icon, talkTrack: st.talk, doSteps: st.doSteps.map(([action, nav, tip]) => ({ action, nav, tip })),
+      keyPoints: st.keyPoints, why: st.why, checkIn: st.checkIn,
+      createdBy: adminUserId, approvedAt: now, approvedBy: adminUserId, updatedBy: adminUserId,
+    })))
+  }
+
   const ownProduct = productIdByName.get(DEMO_USER_CREATED_USE_CASE.product)
   if (contributorId && ownProduct) {
     const position = DEMO_USE_CASE_FIXTURES.filter((f) => f.product === DEMO_USER_CREATED_USE_CASE.product).length
@@ -201,5 +257,5 @@ export async function seedDemoUseCases(opts: {
       successSignal: DEMO_USER_CREATED_USE_CASE.successSignal, createdBy: contributorId, updatedBy: contributorId, approvedAt: null, approvedBy: null,
     })
   }
-  return added
+  return { added, sharedUseCaseIds }
 }

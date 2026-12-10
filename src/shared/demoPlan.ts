@@ -18,6 +18,10 @@
  * Nothing is cut for time then: a script longer than the meeting shows as over, for the presenter to trim.
  * The main steps the script leaves out are listed as cut with the reason "script" (v1.571.0).
  * The opening and closing are chosen as before. A script naming no use case of these steps counts as none.
+ *
+ * Steps with no product (v1.585.0) belong to use cases kept for All products. They count as a list of their own
+ * that comes before the first product: its opening or closing step is the demo's when it has one, and with no
+ * script its main steps are told first and take the first turn when fitting the meeting.
  */
 
 import type { DemoScriptItem } from './demoScript.js'
@@ -61,8 +65,9 @@ export function reserveMinutesFor(meetingMinutes: number): number {
 
 export interface PlanStepInput {
   id: string
-  productId: string
-  /** The use case the step shows (src/shared/demoUseCases.ts); the plan builder does not read it. */
+  /** Null for a step of a use case kept for All products. */
+  productId: string | null
+  /** The use case the step shows (src/shared/demoUseCases.ts); read only to follow a script. */
   useCaseId?: string | null
   position: number
   title: string
@@ -97,7 +102,8 @@ export function buildDemoPlan<S extends PlanStepInput>(
   meetingMinutes: number | null,
   script: readonly DemoScriptItem[] = [],
 ): DemoPlan<S> {
-  const order = [...new Set(productIds)]
+  // The steps kept for All products are a list of their own, ahead of the first product's.
+  const order: (string | null)[] = [...(allSteps.some((s) => s.productId === null) ? [null] : []), ...new Set(productIds)]
   const byProduct = order.map((id) =>
     allSteps.filter((s) => s.productId === id).sort((a, b) => a.position - b.position),
   )

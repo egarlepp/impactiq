@@ -242,7 +242,7 @@ export function flagWords(text: string): Set<string> {
 }
 
 export function discoveryStepFlags(
-  steps: readonly { id: string; productId: string; title: string; useCaseId?: string | null }[],
+  steps: readonly { id: string; productId: string | null; title: string; useCaseId?: string | null }[],
   questions: readonly { id: string; productId: string | null; options: readonly { label: string; impactText: string }[]; askDuring?: readonly QuestionAsk[] }[],
   answers: Readonly<Record<string, string>>,
 ): Map<string, DiscoveryStepFlag> {

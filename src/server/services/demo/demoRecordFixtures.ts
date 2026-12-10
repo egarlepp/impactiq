@@ -10,6 +10,7 @@ import type { DemoBriefContent } from '../../../shared/demoBrief.js'
 import type { DemoDisposition, DemoFollowUp, DemoReviewPick } from '../../../shared/demoReview.js'
 import { BASE_REVIEW_CHOICES, type ReviewChoiceKind } from '../../../shared/demoReviewChoices.js'
 import { toPick } from '../demos/reviewChoices.js'
+import { stepsOfferedFor } from '../playbooks/useCases.js'
 
 // The activities table under another name: seedDemoRecords takes the sample activities as `activities`.
 const activityRows = activities
@@ -410,7 +411,7 @@ export async function seedDemoRecords(opts: {
     const rows = await db.select({
       id: demoSteps.id, productId: demoSteps.productId, title: demoSteps.title, durationMinutes: demoSteps.durationMinutes,
       optional: demoSteps.optional, role: demoSteps.role, position: demoSteps.position,
-    }).from(demoSteps).where(and(inArray(demoSteps.productId, productIds), isNotNull(demoSteps.approvedAt)))
+    }).from(demoSteps).where(stepsOfferedFor(productIds))
     const [card] = await db.select({ id: demoCompetitorCards.id, name: demoCompetitorCards.competitor }).from(demoCompetitorCards)
       .where(and(or(inArray(demoCompetitorCards.productId, productIds), isNull(demoCompetitorCards.productId)), isNotNull(demoCompetitorCards.approvedAt)))
       .orderBy(asc(demoCompetitorCards.position)).limit(1)

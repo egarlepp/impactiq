@@ -422,7 +422,7 @@ export function RunPanelBody({ panel, demo, rescue, docs, ask, scripts, currentU
   /** The use case of the step on screen, listed first in the script panels. */
   currentUseCaseId: string | null
   /** The step on screen, whose discovery questions are marked and opened. */
-  currentStep: { id: string; productId: string; title: string; useCaseId?: string | null } | null
+  currentStep: { id: string; productId: string | null; title: string; useCaseId?: string | null } | null
   mentioned: readonly string[]
   onToggleMentioned: (id: string) => void
   rescueInput: React.RefObject<HTMLInputElement | null>

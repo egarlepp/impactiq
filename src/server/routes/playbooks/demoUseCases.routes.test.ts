@@ -227,6 +227,50 @@ describe('use cases', () => {
     expect((await approvedUseCases([vaultId, shieldId])).map((u) => u.title).sort()).toEqual(['Every request has an owner', 'Shield use case'])
   })
 
+  it('keeps the use cases for All products as a list of their own, told in every demo (v1.585.0)', async () => {
+    const shared = await call<DemoUseCase>('POST', '/demo-use-cases', { productId: 'all', title: 'Agree the goal' })
+    expect(shared.status).toBe(201)
+    expect(shared.json.data).toMatchObject({ productId: null, position: 0 })
+    const second = await call<DemoUseCase>('POST', '/demo-use-cases', { productId: 'all', title: 'Agree the next step' })
+    expect(second.json.data.position).toBe(1)
+
+    // Its steps carry no product, and are always in one of the list's own use cases.
+    const step = await call<StepRow & { productId: string | null }>('POST', '/demo-steps', { productId: 'all', title: 'Confirm the goal', durationMinutes: 3, useCaseId: second.json.data.id })
+    expect(step.status).toBe(201)
+    expect(step.json.data.productId).toBeNull()
+    await addStep('Restate it', shared.json.data.id, 'all')
+    expect(await stepOrder('all')).toEqual(['0:Restate it', '1:Confirm the goal'])
+    expect((await call('POST', '/demo-steps', { productId: 'all', title: 'Loose', durationMinutes: 3, useCaseId: null })).status).toBe(400)
+    expect((await call('PATCH', `/demo-steps/${step.json.data.id}`, { useCaseId: null })).status).toBe(400)
+    expect((await call('PATCH', `/demo-steps/${step.json.data.id}`, { useCaseId: ownerId })).status).toBe(404)
+    expect((await call('POST', '/demo-steps', { productId: vaultId, title: 'Wrong home', durationMinutes: 3, useCaseId: shared.json.data.id })).status).toBe(404)
+
+    // The product pickers count the list under 'all', and a product's own list does not hold it.
+    const summary = (await call<{ productId: string; count: number }[]>('GET', '/demo-use-cases/summary')).json.data
+    expect(summary.find((r) => r.productId === 'all')?.count).toBe(2)
+    expect((await call<{ productId: string; count: number }[]>('GET', '/demo-steps/summary')).json.data.find((r) => r.productId === 'all')?.count).toBe(2)
+    expect((await call<DemoUseCase[]>('GET', `/demo-use-cases?productId=${shieldId}`)).json.data.map((u) => u.title)).toEqual(['Shield use case'])
+    expect((await call<DemoUseCase[]>('GET', '/demo-use-cases?productId=all')).json.data.map((u) => u.title)).toEqual(['Agree the goal', 'Agree the next step'])
+
+    // Reordering the list moves its steps with it, and leaves every product's steps alone.
+    const vaultBefore = await stepOrder(vaultId)
+    const reordered = await call<DemoUseCase[]>('POST', '/demo-use-cases/reorder', { productId: 'all', ids: [second.json.data.id, shared.json.data.id] })
+    expect(reordered.json.data.map((u) => u.title)).toEqual(['Agree the next step', 'Agree the goal'])
+    expect(await stepOrder('all')).toEqual(['0:Confirm the goal', '1:Restate it'])
+    expect(await stepOrder(vaultId)).toEqual(vaultBefore)
+
+    // A demo of any product is told them first, then the product's own.
+    const { approvedUseCases, planUseCases } = await import('../../services/playbooks/useCases.js')
+    expect((await approvedUseCases([shieldId])).map((u) => u.title)).toEqual(['Agree the next step', 'Agree the goal', 'Shield use case'])
+    expect((await planUseCases([shieldId])).map((u) => u.productId)).toEqual([null, null, shieldId])
+    expect(await approvedUseCases([])).toEqual([])
+
+    for (const s of (await call<StepRow[]>('GET', '/demo-steps?productId=all')).json.data) expect((await call('DELETE', `/demo-steps/${s.id}`)).status).toBe(200)
+    expect((await call('DELETE', `/demo-use-cases/${second.json.data.id}`)).status).toBe(200)
+    expect((await call<DemoUseCase[]>('GET', '/demo-use-cases?productId=all')).json.data.map((u) => `${u.position}:${u.title}`)).toEqual(['0:Agree the goal'])
+    expect((await call('DELETE', `/demo-use-cases/${shared.json.data.id}`)).status).toBe(200)
+  })
+
   it('audits each change, lets a deleted library item drop out, and goes with its product', async () => {
     const actions = (await testDb.select({ action: schema.auditEvents.action }).from(schema.auditEvents)).map((a) => a.action)
     for (const action of ['demo_use_case.create', 'demo_use_case.update', 'demo_use_case.delete', 'demo_use_case.reorder']) expect(actions).toContain(action)

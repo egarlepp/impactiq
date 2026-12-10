@@ -1,5 +1,5 @@
 import type { ExpectedOutcomeKey } from './demoRecord.js'
-import type { DemoPlanUseCase, DemoUseCaseScript } from './demoUseCases.js'
+import { useCaseOffered, type DemoPlanUseCase, type DemoUseCaseScript } from './demoUseCases.js'
 
 // A demo's script (v1.570.0, Plan a Demo → Deliver The Demo, docs/demos.md):
 // the use cases picked for this demo, in the order they are shown, each with
@@ -65,11 +65,20 @@ export function scriptForProducts(
   productIds: readonly string[],
   steps?: readonly Pick<StepFacts, 'id' | 'useCaseId'>[],
 ): DemoScriptItem[] {
-  const offered = new Set(useCases.filter((u) => productIds.includes(u.productId)).map((u) => u.id))
+  const offered = new Set(useCases.filter((u) => useCaseOffered(u, productIds)).map((u) => u.id))
   return script.filter((i) => offered.has(i.useCaseId)).map((i) => ({
     useCaseId: i.useCaseId,
     skipStepIds: steps ? i.skipStepIds.filter((id) => steps.some((s) => s.id === id && s.useCaseId === i.useCaseId)) : [...i.skipStepIds],
   }))
+}
+
+/**
+ * The use cases a demo's script tells, in its order: the ones with a main step among the demo's steps. Null when
+ * the script names none, which is when the plan is fitted to the meeting instead (buildDemoPlan).
+ */
+export function scriptedUseCaseIds(script: readonly DemoScriptItem[], steps: readonly Pick<StepFacts, 'useCaseId' | 'role'>[]): string[] | null {
+  const ids = script.map((i) => i.useCaseId).filter((id) => steps.some((s) => s.useCaseId === id && s.role === 'core'))
+  return ids.length > 0 ? ids : null
 }
 
 export interface ScriptItemTime {

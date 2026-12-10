@@ -311,4 +311,30 @@ describe('the script on a step (v1.568.0)', () => {
       await testDb.delete(schema.demoOpenQuestions).where(eq(schema.demoOpenQuestions.id, question!.id))
     }
   })
+
+  it('sends only the use cases the demo\'s script picked, in its order (v1.585.0)', async () => {
+    const view = () => call<DemoRunView>(ids.rep, 'GET', `/${ids.demo}/run`)
+    const [first] = await testDb.insert(schema.demoUseCases).values({ productId: ids.vault, position: 0, title: 'Opens the demo' }).returning()
+    const [second] = await testDb.insert(schema.demoUseCases).values({ productId: ids.vault, position: 1, title: 'Picked' }).returning()
+    const [shared] = await testDb.insert(schema.demoUseCases).values({ productId: null, position: 0, title: 'For every product' }).returning()
+    const [question] = await testDb.insert(schema.demoOpenQuestions).values({ question: 'What would you change?' }).returning()
+    for (const u of [first, second, shared]) await testDb.insert(schema.demoUseCaseLinks).values({ useCaseId: u!.id, position: 0, questionId: question!.id })
+    const steps = await testDb.insert(schema.demoSteps).values([
+      { productId: ids.vault, useCaseId: first!.id, position: 90, title: 'Hello', durationMinutes: 2, role: 'opening' as const },
+      { productId: ids.vault, useCaseId: second!.id, position: 91, title: 'Show it', durationMinutes: 5 },
+      { productId: null, useCaseId: shared!.id, position: 0, title: 'Agree the goal', durationMinutes: 3 },
+    ]).returning()
+    try {
+      // With no script every approved use case told in the demo is sent, the All products ones first.
+      expect((await view()).json.data.scripts.map((x) => x.useCaseId)).toEqual([shared!.id, first!.id, second!.id])
+      // The opening step's use case is not picked, so its script is not part of the demo.
+      await testDb.update(schema.demos).set({ script: [{ useCaseId: second!.id, skipStepIds: [] }, { useCaseId: shared!.id, skipStepIds: [] }, { useCaseId: first!.id, skipStepIds: [] }] }).where(eq(schema.demos.id, ids.demo))
+      expect((await view()).json.data.scripts.map((x) => x.useCaseId)).toEqual([second!.id, shared!.id])
+    } finally {
+      await testDb.update(schema.demos).set({ script: [] }).where(eq(schema.demos.id, ids.demo))
+      for (const st of steps) await testDb.delete(schema.demoSteps).where(eq(schema.demoSteps.id, st.id))
+      for (const u of [first, second, shared]) await testDb.delete(schema.demoUseCases).where(eq(schema.demoUseCases.id, u!.id))
+      await testDb.delete(schema.demoOpenQuestions).where(eq(schema.demoOpenQuestions.id, question!.id))
+    }
+  })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DEMO_SCRIPT_MAX, cleanDemoScript, isRecommendedUseCase, scriptForProducts, scriptItemTime, scriptMoved, scriptWith, scriptWithStep, scriptWithout,
+  DEMO_SCRIPT_MAX, cleanDemoScript, isRecommendedUseCase, scriptForProducts, scriptItemTime, scriptedUseCaseIds, scriptMoved, scriptWith, scriptWithStep, scriptWithout,
   type DemoScriptItem,
 } from './demoScript.js'
 
@@ -34,6 +34,25 @@ describe('scriptForProducts', () => {
     expect(scriptForProducts([item(1, [5, 6])], useCases, ['a'])).toEqual([item(1, [5, 6])])
     const steps = [{ id: id(5), useCaseId: id(1) }, { id: id(6), useCaseId: id(2) }]
     expect(scriptForProducts([item(1, [5, 6, 7])], useCases, ['a'], steps)).toEqual([item(1, [5])])
+  })
+
+  it('keeps a use case kept for All products whatever products are picked (v1.585.0)', () => {
+    expect(order(scriptForProducts([item(3), item(2), item(1)], [...useCases, { id: id(3), productId: null }], ['a']))).toEqual([3, 1])
+  })
+})
+
+describe('scriptedUseCaseIds', () => {
+  const steps = [
+    { useCaseId: id(1), role: 'opening' }, { useCaseId: id(1), role: 'core' }, { useCaseId: id(2), role: 'core' }, { useCaseId: id(3), role: 'closing' },
+  ]
+
+  it('names the picked use cases that have a main step, in the script\'s order', () => {
+    expect(scriptedUseCaseIds([item(2), item(3), item(9), item(1)], steps)).toEqual([id(2), id(1)])
+  })
+
+  it('is null when the script picks nothing the demo can show, as the plan is then fitted to the meeting', () => {
+    expect(scriptedUseCaseIds([], steps)).toBeNull()
+    expect(scriptedUseCaseIds([item(3), item(9)], steps)).toBeNull()
   })
 })
 
