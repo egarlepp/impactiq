@@ -2865,3 +2865,20 @@ export const demoUseCaseLinks = pgTable('demo_use_case_links', {
   storyId: uuid('story_id').references(() => demoStories.id, { onDelete: 'cascade' }),
   questionId: uuid('question_id').references(() => demoOpenQuestions.id, { onDelete: 'cascade' }),
 }, (t) => [index('demo_use_case_links_use_case_idx').on(t.useCaseId)])
+
+// v1.584.0: Ask During (src/shared/demoQuestionLinks.ts). Where a question is asked: a Discovery
+// Question or an Open-Ended Question tied to a whole Use Case or to a single step. Exactly one
+// question and one target per row (checks in migration 0235). An Open-Ended Question's tie to a
+// whole Use Case stays in demo_use_case_links, so its rows here always name a step.
+export const demoQuestionLinks = pgTable('demo_question_links', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  discoveryQuestionId: uuid('discovery_question_id').references(() => demoDiscoveryQuestions.id, { onDelete: 'cascade' }),
+  openQuestionId: uuid('open_question_id').references(() => demoOpenQuestions.id, { onDelete: 'cascade' }),
+  useCaseId: uuid('use_case_id').references(() => demoUseCases.id, { onDelete: 'cascade' }),
+  stepId: uuid('step_id').references(() => demoSteps.id, { onDelete: 'cascade' }),
+}, (t) => [
+  index('demo_question_links_discovery_idx').on(t.discoveryQuestionId),
+  index('demo_question_links_open_idx').on(t.openQuestionId),
+  index('demo_question_links_use_case_idx').on(t.useCaseId),
+  index('demo_question_links_step_idx').on(t.stepId),
+])

@@ -134,11 +134,22 @@ export interface DemoUseCaseScript {
   values: Pick<DemoValueStatement, 'id' | 'statement' | 'kind'>[]
   stories: Pick<DemoStory, 'id' | 'title' | 'customerProfile' | 'situation' | 'approach' | 'result'>[]
   questions: Pick<DemoOpenQuestion, 'id' | 'question'>[]
+  /** Open-ended questions tied to single steps of this use case (Ask During, v1.584.0), each asked at its step only. */
+  stepQuestions?: { id: string; question: string; stepId: string }[]
 }
 
 /** Whether a script has anything to show. */
-export function scriptHasContent(script: Pick<DemoUseCaseScript, 'values' | 'stories' | 'questions'>): boolean {
-  return script.values.length + script.stories.length + script.questions.length > 0
+export function scriptHasContent(script: Pick<DemoUseCaseScript, 'values' | 'stories' | 'questions' | 'stepQuestions'>): boolean {
+  return script.values.length + script.stories.length + script.questions.length + (script.stepQuestions?.length ?? 0) > 0
+}
+
+/** The open-ended questions to ask at one step: the use case's own, then the ones tied to that step alone. */
+export function scriptQuestionsAtStep(script: Pick<DemoUseCaseScript, 'questions' | 'stepQuestions'>, stepId: string): { id: string; question: string; stepOnly: boolean }[] {
+  const own = new Set(script.questions.map((q) => q.id))
+  return [
+    ...script.questions.map((q) => ({ id: q.id, question: q.question, stepOnly: false })),
+    ...(script.stepQuestions ?? []).filter((q) => q.stepId === stepId && !own.has(q.id)).map((q) => ({ id: q.id, question: q.question, stepOnly: true })),
+  ]
 }
 
 type Scoped = { id: string; allProducts: boolean; productIds: string[] }

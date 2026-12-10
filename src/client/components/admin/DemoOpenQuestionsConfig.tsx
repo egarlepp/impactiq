@@ -8,6 +8,8 @@ import { Input } from '../ui/input.js'
 import { Spinner } from '../ui/spinner.js'
 import { Textarea } from '../ui/textarea.js'
 import { FieldLabel } from './FormSection.js'
+import { AskDuringField, AskDuringPills, useAskTargets } from './demoContent/AskDuringField.js'
+import { askTargetsInScope, asksInTargets, type QuestionAsk } from '../../../shared/demoQuestionLinks.js'
 import { ScopedLibraryPage, type ScopedLibraryConfig } from './demoContent/ScopedLibraryPage.js'
 import {
   OPEN_QUESTION_GROUP_MAX, OPEN_QUESTION_MAX, SCRIPT_LIBRARY_MAX, groupByHeading, type DemoOpenQuestion,
@@ -17,7 +19,7 @@ import {
 // questions asked aloud while showing something, to get the buyer talking.
 // Listed under optional headings; Add Starter Questions adds a short set.
 
-interface Form { question: string; groupLabel: string }
+interface Form { question: string; groupLabel: string; askDuring: QuestionAsk[] }
 
 export function DemoOpenQuestionsConfig() {
   const { t } = useTranslation()
@@ -25,6 +27,7 @@ export function DemoOpenQuestionsConfig() {
   // What the last Add Starter Questions click did: how many were added (0 = all there already).
   const [starterAdded, setStarterAdded] = useState<number | null>(null)
   const [starterError, setStarterError] = useState<string | null>(null)
+  const targets = useAskTargets()
 
   const config = useMemo((): ScopedLibraryConfig<DemoOpenQuestion, Form> => {
     async function addStarter(before: number, replace: (next: DemoOpenQuestion[]) => void) {
@@ -43,12 +46,20 @@ export function DemoOpenQuestionsConfig() {
       icon: MessagesSquare,
       i18n: 'admin.demo_open_questions',
       max: SCRIPT_LIBRARY_MAX,
-      blank: { question: '', groupLabel: '' },
-      toForm: (item) => ({ question: item.question, groupLabel: item.groupLabel }),
+      blank: { question: '', groupLabel: '', askDuring: [] },
+      toForm: (item) => ({ question: item.question, groupLabel: item.groupLabel, askDuring: item.askDuring ?? [] }),
       missing: (form) => (form.question.trim() ? [] : [t('admin.demo_open_questions.field_question')]),
-      body: (form) => ({ question: form.question.trim(), groupLabel: form.groupLabel.trim() }),
+      body: (form, scope) => ({
+        question: form.question.trim(), groupLabel: form.groupLabel.trim(),
+        // Left out while the use cases are still loading, so a quick save never clears the ties.
+        ...(targets === null ? {} : { askDuring: asksInTargets(form.askDuring, askTargetsInScope(targets, scope)) }),
+      }),
       label: (item) => item.question,
       groups: groupByHeading,
+      renderPills: (item) => <AskDuringPills asks={item.askDuring} targets={targets === null ? null : askTargetsInScope(targets, item)} />,
+      renderAfterScope: (form, set, scope) => (
+        <AskDuringField id="demo-open-question-ask" targets={targets === null ? null : askTargetsInScope(targets, scope)} value={form.askDuring} onChange={(askDuring) => set({ askDuring })} />
+      ),
       renderRow: (item) => <p className="text-sm font-medium italic text-gray-900 dark:text-gray-100">{item.question}</p>,
       renderFields: (form, set, items) => (
         <>
@@ -80,7 +91,7 @@ export function DemoOpenQuestionsConfig() {
         </div>
       ) : undefined,
     }
-  }, [t, starterBusy, starterAdded, starterError])
+  }, [t, starterBusy, starterAdded, starterError, targets])
 
   return <ScopedLibraryPage config={config} />
 }

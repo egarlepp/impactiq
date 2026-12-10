@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState, type ComponentType, type FormEv
 import { useTranslation } from 'react-i18next'
 import {
   AlertCircle, AlertTriangle, BookOpen, BookOpenText, CheckCircle2, ChevronDown, ExternalLink, Flag, Gem, Goal, Info, LibraryBig, LifeBuoy, MessageCircleQuestion, MessagesSquare, Pin, PinOff, Search,
-  ShieldQuestion, Sparkles, Swords, X,
+  ShieldQuestion, Sparkles, Swords, X, Link2,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
@@ -152,13 +152,31 @@ export function ScriptStories({ stories, wide = false }: { stories: DemoUseCaseS
   )
 }
 
-/** A use case's questions to ask. */
-export function ScriptQuestions({ questions }: { questions: DemoUseCaseScript['questions'] }) {
+/** Questions to ask. One tied in Playbooks to a single step (Ask During, v1.584.0) carries the link mark. */
+export function ScriptQuestions({ questions }: { questions: readonly { id: string; question: string; linked?: boolean }[] }) {
+  const { t } = useTranslation()
   return (
     <ul className="flex flex-col gap-1">
-      {questions.map((q) => <li key={q.id} className="break-words text-sm italic text-gray-800 dark:text-gray-200">{q.question}</li>)}
+      {questions.map((q) => (
+        <li key={q.id} className="flex items-start gap-1.5 text-sm text-gray-800 dark:text-gray-200">
+          {q.linked && <Link2 className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', THEME_TEXT)} role="img" aria-label={t('demos.run.ask_linked')} />}
+          <span className="min-w-0 break-words italic">{q.question}</span>
+        </li>
+      ))}
     </ul>
   )
+}
+
+/** Every question of a use case's script: the use case's own, then the ones tied to one of its steps, each once. */
+function allScriptQuestions(script: DemoUseCaseScript): { id: string; question: string; linked?: boolean }[] {
+  const seen = new Set(script.questions.map((q) => q.id))
+  const out: { id: string; question: string; linked?: boolean }[] = [...script.questions]
+  for (const q of script.stepQuestions ?? []) {
+    if (seen.has(q.id)) continue
+    seen.add(q.id)
+    out.push({ id: q.id, question: q.question, linked: true })
+  }
+  return out
 }
 
 const SCRIPT_PART: Record<'value' | 'stories' | 'questions', keyof Pick<DemoUseCaseScript, 'values' | 'stories' | 'questions'>> = { value: 'values', stories: 'stories', questions: 'questions' }
@@ -177,7 +195,7 @@ function ScriptPanel({ panel, scripts, useCases, currentUseCaseId }: {
   const part = SCRIPT_PART[panel]
   const rows = useCases
     .map((u) => ({ useCase: u, script: scripts.find((s) => s.useCaseId === u.id) }))
-    .filter((r): r is { useCase: DemoPlanUseCase; script: DemoUseCaseScript } => !!r.script && scriptHasContent(r.script) && r.script[part].length > 0)
+    .filter((r): r is { useCase: DemoPlanUseCase; script: DemoUseCaseScript } => !!r.script && scriptHasContent(r.script) && (r.script[part].length > 0 || (panel === 'questions' && (r.script.stepQuestions ?? []).length > 0)))
     .sort((a, b) => Number(b.useCase.id === currentUseCaseId) - Number(a.useCase.id === currentUseCaseId))
   if (rows.length === 0) return <p className="text-sm text-gray-500 dark:text-gray-400">{t(`demos.run.script_empty_${panel}`)}</p>
   return (
@@ -189,7 +207,7 @@ function ScriptPanel({ panel, scripts, useCases, currentUseCaseId }: {
             {useCase.id === currentUseCaseId && <span className={cn('rounded px-1.5 text-[11px]', THEME_SOFT, THEME_TEXT)}>{t('demos.run.script_this_step')}</span>}
           </p>
           {panel === 'value' && <ScriptValues values={script.values} />}
-          {panel === 'questions' && <ScriptQuestions questions={script.questions} />}
+          {panel === 'questions' && <ScriptQuestions questions={allScriptQuestions(script)} />}
         </div>
       ))}
     </div>
@@ -404,7 +422,7 @@ export function RunPanelBody({ panel, demo, rescue, docs, ask, scripts, currentU
   /** The use case of the step on screen, listed first in the script panels. */
   currentUseCaseId: string | null
   /** The step on screen, whose discovery questions are marked and opened. */
-  currentStep: { productId: string; title: string } | null
+  currentStep: { id: string; productId: string; title: string; useCaseId?: string | null } | null
   mentioned: readonly string[]
   onToggleMentioned: (id: string) => void
   rescueInput: React.RefObject<HTMLInputElement | null>

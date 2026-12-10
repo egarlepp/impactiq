@@ -1,4 +1,5 @@
 import type { ContentApproval } from './demoApproval.js'
+import type { QuestionAsk } from './demoQuestionLinks.js'
 // Demo content written under Playbooks → Demo Content: discovery questions,
 // objections and competitor cards (each a product's ordered list) and Rescue Me
 // answers (for one, several or every product). Demo steps are in demoSteps.ts.
@@ -45,6 +46,8 @@ export interface DemoDiscoveryQuestion {
   hint: string
   /** Empty for an open question. */
   options: DiscoveryOption[]
+  /** Ask During (src/shared/demoQuestionLinks.ts): the use cases and steps it is tied to. Left out where the reader has no use for it. */
+  askDuring?: QuestionAsk[]
   /** Sent by the Playbooks routes only (src/shared/demoApproval.ts). */
   approval?: ContentApproval
   updatedAt: string

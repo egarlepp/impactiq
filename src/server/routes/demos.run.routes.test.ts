@@ -299,6 +299,7 @@ describe('the script on a step (v1.568.0)', () => {
         values: [{ id: tech!.id, statement: 'Restores run from any snapshot', kind: 'technology' }, { id: biz!.id, statement: 'Nobody waits a day for a file', kind: 'business' }],
         stories: [{ id: story!.id, title: 'A regional bank', customerProfile: '', situation: 'Restores took a day', approach: '', result: 'Now ten minutes' }],
         questions: [{ id: question!.id, question: 'What would make this a clear win?' }],
+        stepQuestions: [],
       }])
       // A teammate who can read the demo reads the same script; an outsider reads nothing.
       expect((await call<DemoRunView>(ids.peer, 'GET', `/${ids.demo}/run`)).json.data.scripts).toHaveLength(1)

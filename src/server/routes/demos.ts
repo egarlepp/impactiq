@@ -12,6 +12,7 @@ import { buildDemoPlan, MAX_DEMO_PRODUCTS, MAX_MEETING_MINUTES, MIN_MEETING_MINU
 import { cleanCustomOutcomes, DEMO_CUSTOM_OUTCOMES_PER_DEMO_MAX, type DemoCompetitorCard, type DemoDiscoveryQuestion, type DemoObjection, type DemoOutcome, type DemoPain, type DemoRole, personasForLabels } from '../../shared/demoContent.js'
 import { shapeDemoRole } from '../services/demos/personas.js'
 import { planUseCases, scriptUseCasesFor } from '../services/playbooks/useCases.js'
+import { asksForDiscovery } from '../services/playbooks/questionLinks.js'
 import { cleanDemoScript, DEMO_SCRIPT_MAX, DEMO_SCRIPT_SKIPS_MAX } from '../../shared/demoScript.js'
 import { customOutcomesFor } from '../services/demos/customOutcomes.js'
 import { isDemoCrmConnected } from '../services/demos/crmConnected.js'
@@ -490,6 +491,7 @@ demosRouter.get('/options', async (req, res) => {
     demoInternalDomains(req.user!.email),
     scriptUseCasesFor(ids),
   ])
+  const discoveryAsks = await asksForDiscovery(discoveryRows.map((q) => q.id))
   const linked = new Map<string, string[]>()
   for (const l of painLinks) linked.set(l.painId, [...(linked.get(l.painId) ?? []), l.productId])
   const outcomeProducts = new Map<string, string[]>()
@@ -510,6 +512,8 @@ demosRouter.get('/options', async (req, res) => {
     subtypes,
     discovery: await stampShaped(req, discoveryRows, discoveryRows.map((q): DemoDiscoveryQuestion => ({
       id: q.id, productId: q.productId, position: q.position, kind: q.kind, groupLabel: q.groupLabel, question: q.question, hint: q.hint, options: q.options, updatedAt: q.updatedAt.toISOString(),
+      // Where the question is asked (Ask During, v1.584.0), for the Run Timeline's marks.
+      askDuring: discoveryAsks.get(q.id) ?? [],
     }))),
     internalDomains,
     you: { name: req.user!.displayName, email: req.user!.email || null },
@@ -1095,6 +1099,8 @@ demosRouter.get('/:id', async (req, res) => {
   const attachedNotes = attached.filter((n) => !n.isPrivate || n.createdBy === req.user!.id || seesPrivate).map((n) => noteRef(n))
   const iso = <T extends { updatedAt: Date }>(r: T): Omit<T, 'updatedAt'> & { updatedAt: string } => ({ ...r, updatedAt: r.updatedAt.toISOString() })
   const { activity, project } = await linkedActivity(row, req.user!.id)
+  // Where each question is asked (Ask During, v1.584.0): the presenter view marks it on those steps.
+  const discoveryAsks = await asksForDiscovery(discovery.map((q) => q.id))
   // The presenter's script decides the middle of the plan (v1.571.0); with none picked the plan is fitted to the meeting.
   const plan = buildDemoPlan<DemoStep>(ids, steps.map((s) => iso(s)), row.meetingMinutes, summary!.script)
   const shownUseCaseIds = [...new Set(plan.steps.flatMap((st) => (st.useCaseId ? [st.useCaseId] : [])))]
@@ -1109,7 +1115,7 @@ demosRouter.get('/:id', async (req, res) => {
     activity,
     project,
     attachedNotes,
-    discovery: byProduct(discovery).map((r) => iso(r)) satisfies DemoDiscoveryQuestion[],
+    discovery: byProduct(discovery).map((r) => ({ ...iso(r), askDuring: discoveryAsks.get(r.id) ?? [] })) satisfies DemoDiscoveryQuestion[],
     objections: byProduct(objections).map((r) => iso(r)) satisfies DemoObjection[],
     competitors: byProduct(competitors).map((r) => iso(r)) satisfies DemoCompetitorCard[],
     // The profiles of the approved personas this demo lists (v1.540.0), in its order.

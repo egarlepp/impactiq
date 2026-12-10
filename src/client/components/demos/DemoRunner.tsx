@@ -16,7 +16,8 @@ import { Select } from '../ui/select.js'
 import { Spinner } from '../ui/spinner.js'
 import { Textarea } from '../ui/textarea.js'
 import { ScriptPlanPills } from './DemoScriptMarks.js'
-import { groupStepsByUseCase, hasNamedGroup, scriptHasContent, type DemoUseCaseScript } from '../../../shared/demoUseCases.js'
+import { groupStepsByUseCase, hasNamedGroup, scriptHasContent, scriptQuestionsAtStep, type DemoUseCaseScript } from '../../../shared/demoUseCases.js'
+import { askedAtStep } from '../../../shared/demoQuestionLinks.js'
 import { UseCaseGroupHead } from './UseCaseGroupHead.js'
 import type { DemoDetail } from '../../../shared/demoRecord.js'
 import type { DemoStep } from '../../../shared/demoSteps.js'
@@ -360,26 +361,35 @@ function ScriptFold({ part, icon: Icon, title, summary, open, onToggle, children
 }
 
 /** What the step's use case picked to say (v1.568.0): value statements, stories and questions to ask. */
-function StepScript({ script, open, onToggle }: { script: DemoUseCaseScript; open: Record<ScriptPart, boolean>; onToggle: (part: ScriptPart) => void }) {
+function StepScript({ script, questions, open, onToggle }: {
+  script: DemoUseCaseScript | null
+  /** What to ask at this step: the use case's questions, then the ones tied to the step itself (Ask During, v1.584.0). */
+  questions: readonly { id: string; question: string; linked?: boolean }[]
+  open: Record<ScriptPart, boolean>
+  onToggle: (part: ScriptPart) => void
+}) {
   const { t } = useTranslation()
+  const values = script?.values ?? []
+  const stories = script?.stories ?? []
+  if (values.length === 0 && stories.length === 0 && questions.length === 0) return null
   return (
     <section aria-label={t('demos.run.script_label')} className="mt-4 flex flex-col gap-2">
-      {script.values.length > 0 && (
-        <ScriptFold part="value" icon={Gem} title={t('demos.use_case.value')} summary={String(script.values.length)} open={open.value} onToggle={() => onToggle('value')}>
-          <ScriptValues values={script.values} />
+      {values.length > 0 && (
+        <ScriptFold part="value" icon={Gem} title={t('demos.use_case.value')} summary={String(values.length)} open={open.value} onToggle={() => onToggle('value')}>
+          <ScriptValues values={values} />
         </ScriptFold>
       )}
-      {script.stories.length > 0 && (
+      {stories.length > 0 && (
         <ScriptFold
           part="story" icon={BookOpenText} title={t('demos.use_case.story')} open={open.story} onToggle={() => onToggle('story')}
-          summary={script.stories.length > 1 ? `${script.stories[0]!.title} +${script.stories.length - 1}` : script.stories[0]!.title}
+          summary={stories.length > 1 ? `${stories[0]!.title} +${stories.length - 1}` : stories[0]!.title}
         >
-          <ScriptStories stories={script.stories} wide />
+          <ScriptStories stories={stories} wide />
         </ScriptFold>
       )}
-      {script.questions.length > 0 && (
-        <ScriptFold part="ask" icon={MessagesSquare} title={t('demos.run.script_ask')} summary={String(script.questions.length)} open={open.ask} onToggle={() => onToggle('ask')}>
-          <ScriptQuestions questions={script.questions} />
+      {questions.length > 0 && (
+        <ScriptFold part="ask" icon={MessagesSquare} title={t('demos.run.script_ask')} summary={String(questions.length)} open={open.ask} onToggle={() => onToggle('ask')}>
+          <ScriptQuestions questions={questions} />
         </ScriptFold>
       )}
     </section>
@@ -670,6 +680,11 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
   const closing = isLast ? demo.closingQuestions : []
   const useCase = stepUseCase(step.useCaseId)
   const script = scripts.find((sc) => sc.useCaseId === step.useCaseId && scriptHasContent(sc)) ?? null
+  // The step's Ask fold: the use case's questions, the library questions tied to this step, then the discovery questions tied here.
+  const stepAsks = [
+    ...(script ? scriptQuestionsAtStep(script, step.id).map((q) => ({ id: q.id, question: q.question, linked: q.stepOnly })) : []),
+    ...demo.discovery.filter((q) => askedAtStep(q.askDuring, step)).map((q) => ({ id: `d:${q.id}`, question: q.question, linked: true })),
+  ]
   const leftSeconds = targetMinutes * 60 - elapsed
   const note = (notes[step.id] ?? '').trim()
   // The time signals count down to when the demo should be over: the plan plus the pauses, or the meeting's end if sooner.
@@ -822,7 +837,7 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
 
           <StepBody step={step} />
 
-          {script && <StepScript script={script} open={scriptOpen} onToggle={(part) => setScriptOpen((o) => ({ ...o, [part]: !o[part] }))} />}
+          <StepScript script={script} questions={stepAsks} open={scriptOpen} onToggle={(part) => setScriptOpen((o) => ({ ...o, [part]: !o[part] }))} />
 
           {closing.length > 0 && (
             <div className="mt-4 rounded-lg border-2 border-indigo-300 bg-indigo-50 p-4 dark:border-indigo-700 dark:bg-indigo-950/40">
