@@ -5,6 +5,7 @@ import { EXPECTED_OUTCOME_KEYS } from '../../../shared/demoRecord.js'
 import { pickForUseCase, scriptHasContent, stepsInUseCaseOrder, type DemoPlanUseCase, type DemoUseCase, type DemoUseCaseScript } from '../../../shared/demoUseCases.js'
 import type { DemoScriptUseCase } from '../../../shared/demoScript.js'
 import { approvedScriptLibrary } from './scriptLibrary.js'
+import { stepQuestionsFor } from './questionLinks.js'
 
 // Use Cases (src/shared/demoUseCases.ts): rows shaped the way the Playbooks
 // page and the Demo Library read them, and the one rule that keeps a product's
@@ -69,8 +70,10 @@ export async function planUseCases(productIds: readonly string[]): Promise<DemoP
  */
 export async function useCaseScripts(productIds: readonly string[]): Promise<DemoUseCaseScript[]> {
   const useCases = await approvedUseCases(productIds)
-  if (useCases.every((u) => u.valueIds.length + u.storyIds.length + u.questionIds.length === 0)) return []
+  if (useCases.length === 0) return []
   const library = await approvedScriptLibrary()
+  // Open-ended questions tied to single steps (Ask During, v1.584.0), beside the ones each use case picked.
+  const stepQuestions = await stepQuestionsFor(useCases, library.openQuestions)
   return useCases.map((u): DemoUseCaseScript => ({
     useCaseId: u.id,
     values: pickForUseCase(u.valueIds, library.valueStatements, u.productId).map((v) => ({ id: v.id, statement: v.statement, kind: v.kind })),
@@ -78,6 +81,7 @@ export async function useCaseScripts(productIds: readonly string[]): Promise<Dem
       id: s.id, title: s.title, customerProfile: s.customerProfile, situation: s.situation, approach: s.approach, result: s.result,
     })),
     questions: pickForUseCase(u.questionIds, library.openQuestions, u.productId).map((q) => ({ id: q.id, question: q.question })),
+    stepQuestions: stepQuestions.get(u.id) ?? [],
   })).filter(scriptHasContent)
 }
 

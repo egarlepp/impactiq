@@ -12,6 +12,7 @@
 // Each item is for every product (`allProducts`) or the products it names,
 // like a pain, and follows the approval rule (src/shared/demoApproval.ts).
 import type { ContentApproval } from './demoApproval.js'
+import type { QuestionAsk } from './demoQuestionLinks.js'
 
 export interface ScriptLibraryItem {
   id: string
@@ -26,6 +27,8 @@ export interface DemoOpenQuestion extends ScriptLibraryItem {
   question: string
   /** Optional heading the question is listed under. */
   groupLabel: string
+  /** Ask During (src/shared/demoQuestionLinks.ts): the use cases and steps it is tied to. Sent by the Playbooks routes only. */
+  askDuring?: QuestionAsk[]
 }
 
 export const VALUE_KINDS = ['business', 'technology'] as const

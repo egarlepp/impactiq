@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, AlertTriangle, CheckCircle2, Heading, Info, ListChecks, ListPlus, MessageCircleQuestion, MessagesSquare, Plus, Save, X } from 'lucide-react'
 import { Button } from '../ui/button.js'
@@ -15,6 +15,8 @@ import {
 import { FieldLabel, FormSaveBar } from './FormSection.js'
 import { MUTED_PILL, PILL, ProductContentShell } from './demoContent/ProductContentShell.js'
 import { useProductContent } from './demoContent/useProductContent.js'
+import { AskDuringField, AskDuringPills, useAskTargets } from './demoContent/AskDuringField.js'
+import { askTargetsInScope, asksInTargets, type QuestionAsk } from '../../../shared/demoQuestionLinks.js'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
 import { discoveryStarterItems } from '../../lib/discoveryStarter.js'
@@ -41,6 +43,7 @@ interface QuestionForm {
   question: string
   hint: string
   options: DiscoveryOption[]
+  askDuring: QuestionAsk[]
 }
 
 export function DemoDiscoveryConfig() {
@@ -48,7 +51,7 @@ export function DemoDiscoveryConfig() {
   const state = useProductContent<DemoDiscoveryQuestion>('/api/playbooks/demo-discovery-questions', 'discovery')
   // null = closed, 'new' = adding, otherwise the question being edited.
   const [editing, setEditing] = useState<'new' | DemoDiscoveryQuestion | null>(null)
-  const [form, setForm] = useState<QuestionForm>({ kind: 'choice', groupLabel: '', question: '', hint: '', options: [] })
+  const [form, setForm] = useState<QuestionForm>({ kind: 'choice', groupLabel: '', question: '', hint: '', options: [], askDuring: [] })
   const [starterBusy, setStarterBusy] = useState(false)
   // What the last Add Starter Questions click did: how many were added (0 = all there already).
   const [starterAdded, setStarterAdded] = useState<number | null>(null)
@@ -58,11 +61,15 @@ export function DemoDiscoveryConfig() {
 
   function open(item: 'new' | DemoDiscoveryQuestion) {
     setForm(item === 'new'
-      ? { kind: 'choice', groupLabel: '', question: '', hint: '', options: [blankOption(), blankOption()] }
-      : { kind: item.kind, groupLabel: item.groupLabel, question: item.question, hint: item.hint, options: item.options.length > 0 ? item.options : [blankOption(), blankOption()] })
+      ? { kind: 'choice', groupLabel: '', question: '', hint: '', options: [blankOption(), blankOption()], askDuring: [] }
+      : { kind: item.kind, groupLabel: item.groupLabel, question: item.question, hint: item.hint, options: item.options.length > 0 ? item.options : [blankOption(), blankOption()], askDuring: item.askDuring ?? [] })
     setFormError(null)
     setEditing(item)
   }
+
+  // Ask During offers the use cases of the list's own product, or every product's for the All products list.
+  const allTargets = useAskTargets()
+  const targets = useMemo(() => (allTargets === null ? null : askTargetsInScope(allTargets, { allProducts: state.allProducts, productIds: state.allProducts ? [] : [state.productId] })), [allTargets, state.allProducts, state.productId])
 
   const isOpen = form.kind === 'open'
   // An open question has no answers to pick from, so nothing to check.
@@ -83,6 +90,8 @@ export function DemoDiscoveryConfig() {
       // The type is set when a question is added and does not change afterwards.
       ...(editing === 'new' ? { kind: form.kind } : {}),
       groupLabel: form.groupLabel.trim(), question: form.question.trim(), hint: form.hint.trim(), options: cleaned,
+      // Left out while the use cases are still loading, so a quick save never clears the ties.
+      ...(targets === null ? {} : { askDuring: asksInTargets(form.askDuring, targets) }),
     })
     setSaving(false)
     if (failed) { setFormError(failed); return }
@@ -135,6 +144,7 @@ export function DemoDiscoveryConfig() {
               )
             })}
             {item.kind !== 'open' && item.options.length === 0 && <span className={MUTED_PILL}><ListChecks className="h-3 w-3" />{t('admin.demo_discovery.no_options')}</span>}
+            <AskDuringPills asks={item.askDuring} targets={targets} />
           </div>
         </>
       )}
@@ -176,6 +186,8 @@ export function DemoDiscoveryConfig() {
             <Input id="demo-discovery-group" value={form.groupLabel} maxLength={DISCOVERY_GROUP_LABEL_MAX} onChange={(e) => setForm({ ...form, groupLabel: e.target.value })} placeholder={t('admin.demo_discovery.field_group_placeholder')} />
             <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.demo_discovery.field_group_hint')}</p>
           </div>
+
+          <AskDuringField id="demo-discovery-ask" targets={targets} value={form.askDuring} onChange={(askDuring) => setForm({ ...form, askDuring })} />
 
           {!isOpen && (
           <div className="flex flex-col gap-2">

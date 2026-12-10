@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  AlertTriangle, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Flag, GalleryHorizontalEnd, Goal, Info, ListOrdered, Route, Trophy,
+  AlertTriangle, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Flag, GalleryHorizontalEnd, Goal, Info, Link2, ListOrdered, MapPin, Route, TextSearch, Trophy,
 } from 'lucide-react'
 import { cn } from '../../lib/utils.js'
 import { groupOpenQuestions, type DiscoveryImpactType } from '../../../shared/demoContent.js'
 import {
   discoveryQuestionsForStep, readFoldViews, readRunTicks, RUN_FOLD_VIEW_STORAGE_KEY, RUN_TICKS_STORAGE_PREFIX, toggleTick, writeRunTicks,
-  type RunFoldPanel, type RunFoldView,
+  type RunFoldPanel, type RunFoldView, type StepQuestionMatch,
 } from '../../../shared/demoRunFolds.js'
 import { scriptHasContent, type DemoPlanUseCase, type DemoUseCaseScript } from '../../../shared/demoUseCases.js'
 import type { DemoDetail } from '../../../shared/demoRecord.js'
@@ -124,9 +124,16 @@ const IMPACT: Record<DiscoveryImpactType, { icon: typeof Info; text: string; pil
   info: { icon: Info, text: 'text-sky-600 dark:text-sky-400', pill: 'bg-sky-50 text-sky-800 ring-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:ring-sky-800' },
 }
 
-function StepTag() {
+function StepTag({ match }: { match?: StepQuestionMatch }) {
   const { t } = useTranslation()
-  return <span className={cn('rounded px-1.5 text-[11px] font-medium', THEME_SOFT, THEME_TEXT)}>{t('demos.run.script_this_step')}</span>
+  // A question says why it is here: tied to the step in Playbooks, or picked by its wording (v1.584.0).
+  const Mark = match === 'linked' ? Link2 : match === 'matched' ? TextSearch : null
+  const why = match === 'linked' ? t('demos.run.ask_linked') : match === 'matched' ? t('demos.run.ask_matched') : undefined
+  return (
+    <span className={cn('inline-flex items-center gap-1 rounded px-1.5 text-[11px] font-medium', THEME_SOFT, THEME_TEXT)} title={why}>
+      {Mark && <Mark className="h-3 w-3" role="img" aria-label={why} />}{t('demos.run.script_this_step')}
+    </span>
+  )
 }
 
 /** The row's number, a check once it is ticked. */
@@ -233,12 +240,12 @@ export function StoryParts({ story, wide = false, large = false }: { story: Stor
 
 // ── Discovery ─────────────────────────────────────────────────────────────────────────────────────
 
-export function DiscoveryFoldPanel({ demo, currentStep }: { demo: DemoDetail; currentStep: { productId: string; title: string } | null }) {
+export function DiscoveryFoldPanel({ demo, currentStep }: { demo: DemoDetail; currentStep: { id: string; productId: string; title: string; useCaseId?: string | null } | null }) {
   const { t } = useTranslation()
   const ticks = useRunTicks(demo.id, demo.runStartedAt)
   const choice = useMemo(() => demo.discovery.filter((q) => q.kind !== 'open'), [demo.discovery])
   const openGroups = useMemo(() => groupOpenQuestions(demo.discovery), [demo.discovery])
-  const forStep = useMemo(() => discoveryQuestionsForStep(currentStep, choice), [currentStep, choice])
+  const forStep = useMemo(() => discoveryQuestionsForStep(currentStep, demo.discovery), [currentStep, demo.discovery])
   const keys = useMemo(() => choice.map((q) => q.id), [choice])
   const openNow = useMemo(() => choice.filter((q) => forStep.has(q.id)).map((q) => q.id), [choice, forStep])
   const rows = useFoldRows('discovery', keys, openNow)
@@ -279,8 +286,8 @@ export function DiscoveryFoldPanel({ demo, currentStep }: { demo: DemoDetail; cu
 
   if (rows.view === 'one') {
     const items = [
-      ...choice.map((q) => ({ key: q.id, title: q.question, ticked: ticks.ticked(`q:${q.id}`), tick: tickFor(q.id, q.question), tag: forStep.has(q.id) ? <StepTag /> : undefined })),
-      ...openItems.map(({ q }) => ({ key: q.id, title: q.question, ticked: ticks.ticked(`q:${q.id}`), tick: tickFor(q.id, q.question) })),
+      ...choice.map((q) => ({ key: q.id, title: q.question, ticked: ticks.ticked(`q:${q.id}`), tick: tickFor(q.id, q.question), tag: forStep.has(q.id) ? <StepTag match={forStep.get(q.id)} /> : undefined })),
+      ...openItems.map(({ q }) => ({ key: q.id, title: q.question, ticked: ticks.ticked(`q:${q.id}`), tick: tickFor(q.id, q.question), tag: forStep.has(q.id) ? <StepTag match={forStep.get(q.id)} /> : undefined })),
     ]
     return (
       <Pager
@@ -295,32 +302,53 @@ export function DiscoveryFoldPanel({ demo, currentStep }: { demo: DemoDetail; cu
     )
   }
 
-  let n = choice.length
+  // Every question keeps the number of its place in the whole list, wherever it is drawn.
+  const numberOf = new Map<string, number>([...choice.map((q) => q.id), ...openItems.map((o) => o.q.id)].map((id, i) => [id, i + 1]))
+  const choiceRow = (q: (typeof choice)[number]) => (
+    <FoldRow
+      key={q.id} n={numberOf.get(q.id) ?? 0} title={q.question} open={rows.isOpen(q.id)} onToggle={() => rows.toggle(q.id)} highlight={forStep.has(q.id)}
+      meta={<>{forStep.has(q.id) && <StepTag match={forStep.get(q.id)} />}{plannedTag(q)}</>}
+      ticked={ticks.ticked(`q:${q.id}`)} tick={tickFor(q.id, q.question)}
+    >
+      {answers(q, false)}
+    </FoldRow>
+  )
+  const openRow = (q: (typeof openItems)[number]['q']) => {
+    const ticked = ticks.ticked(`q:${q.id}`)
+    return (
+      <div key={q.id} className={cn('flex items-start gap-2 rounded-md px-1.5 py-1.5 transition-opacity', ticked && 'opacity-60')}>
+        <RowNumber n={numberOf.get(q.id) ?? 0} ticked={ticked} />
+        <span className="min-w-0 flex-1 text-sm leading-snug text-gray-800 dark:text-gray-200">
+          <span className="break-words italic">{q.question}</span>
+          {forStep.has(q.id) && <span className="ml-1.5 align-middle"><StepTag match={forStep.get(q.id)} /></span>}
+          {q.hint && <span className="block text-xs text-gray-500 dark:text-gray-400">{q.hint}</span>}
+        </span>
+        {tickFor(q.id, q.question)}
+      </div>
+    )
+  }
+  const HEAD = 'px-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'
+  const RULE = 'mt-2 border-t border-gray-200 pt-2 dark:border-gray-700'
+  // The step's questions come first: the ones tied to it in Playbooks, then the ones its wording picked.
+  const nowChoice = choice.filter((q) => forStep.has(q.id))
+  const nowOpen = openItems.filter((o) => forStep.has(o.q.id)).map((o) => o.q)
+  const hasNow = nowChoice.length + nowOpen.length > 0
+  const restChoice = choice.filter((q) => !forStep.has(q.id))
+  const restGroups = openGroups.map((g) => ({ label: g.label, items: g.items.filter((q) => !forStep.has(q.id)) })).filter((g) => g.items.length > 0)
   return (
     <div className="flex flex-col">
-      {choice.map((q, i) => (
-        <FoldRow
-          key={q.id} n={i + 1} title={q.question} open={rows.isOpen(q.id)} onToggle={() => rows.toggle(q.id)} highlight={forStep.has(q.id)}
-          meta={<>{forStep.has(q.id) && <StepTag />}{plannedTag(q)}</>}
-          ticked={ticks.ticked(`q:${q.id}`)} tick={tickFor(q.id, q.question)}
-        >
-          {answers(q, false)}
-        </FoldRow>
-      ))}
-      {openGroups.map((g) => (
-        <div key={g.label} className={cn(choice.length > 0 && 'mt-2 border-t border-gray-200 pt-2 dark:border-gray-700')}>
-          <p className="px-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{openHeading(g.label)}</p>
-          {g.items.map((q) => {
-            n += 1
-            const ticked = ticks.ticked(`q:${q.id}`)
-            return (
-              <div key={q.id} className={cn('flex items-start gap-2 rounded-md px-1.5 py-1.5 transition-opacity', ticked && 'opacity-60')}>
-                <RowNumber n={n} ticked={ticked} />
-                <span className="min-w-0 flex-1 text-sm leading-snug text-gray-800 dark:text-gray-200"><span className="break-words italic">{q.question}</span>{q.hint && <span className="block text-xs text-gray-500 dark:text-gray-400">{q.hint}</span>}</span>
-                {tickFor(q.id, q.question)}
-              </div>
-            )
-          })}
+      {hasNow && (
+        <div>
+          <p className={cn(HEAD, 'flex items-center gap-1', THEME_TEXT)}><MapPin className="h-3 w-3" aria-hidden />{t('demos.run.ask_this_step', { count: nowChoice.length + nowOpen.length })}</p>
+          {[...nowChoice.filter((q) => forStep.get(q.id) === 'linked').map(choiceRow), ...nowOpen.map(openRow), ...nowChoice.filter((q) => forStep.get(q.id) !== 'linked').map(choiceRow)]}
+        </div>
+      )}
+      {hasNow && restChoice.length > 0 && <p className={cn(HEAD, RULE)}>{t('demos.run.ask_other', { count: restChoice.length })}</p>}
+      {restChoice.map(choiceRow)}
+      {restGroups.map((g) => (
+        <div key={g.label} className={cn((hasNow || restChoice.length > 0) && RULE)}>
+          <p className={HEAD}>{openHeading(g.label)}</p>
+          {g.items.map(openRow)}
         </div>
       ))}
     </div>

@@ -1,3 +1,4 @@
+import { askedAtStep, type QuestionAsk } from './demoQuestionLinks.js'
 // Plan a Demo (v1.531.0): what the form needs beyond the demo itself.
 // - The CRM record a demo not planned from an activity is for, picked with the
 //   same search as Log Activity, kept as a snapshot on the demo.
@@ -241,20 +242,28 @@ export function flagWords(text: string): Set<string> {
 }
 
 export function discoveryStepFlags(
-  steps: readonly { id: string; productId: string; title: string }[],
-  questions: readonly { id: string; productId: string | null; options: readonly { label: string; impactText: string }[] }[],
+  steps: readonly { id: string; productId: string; title: string; useCaseId?: string | null }[],
+  questions: readonly { id: string; productId: string | null; options: readonly { label: string; impactText: string }[]; askDuring?: readonly QuestionAsk[] }[],
   answers: Readonly<Record<string, string>>,
 ): Map<string, DiscoveryStepFlag> {
   const flags = new Map<string, DiscoveryStepFlag>()
   for (const step of steps) {
     const words = flagWords(step.title)
-    if (words.size === 0) continue
     const names = (text: string) => [...flagWords(text)].some((w) => words.has(w))
     let flag: DiscoveryStepFlag | null = null
     for (const q of questions) {
+      const answer = answers[q.id]
+      // A question tied in Playbooks (Ask During, v1.584.0) marks the steps it is tied to and no other:
+      // its answer is one to stress there, and with no answer yet it is one to decide.
+      if (q.askDuring && q.askDuring.length > 0) {
+        if (!askedAtStep(q.askDuring, step)) continue
+        if (answer && q.options.some((o) => o.label === answer)) { flag = 'stress'; break }
+        if (!answer) flag = 'decide'
+        continue
+      }
+      if (words.size === 0) continue
       // A question kept for All products (no product) speaks to every product's steps.
       if (q.productId !== null && q.productId !== step.productId) continue
-      const answer = answers[q.id]
       const picked = answer ? q.options.find((o) => o.label === answer) : undefined
       if (picked) {
         if (names(picked.impactText)) { flag = 'stress'; break }

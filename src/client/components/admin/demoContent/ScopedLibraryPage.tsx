@@ -38,7 +38,7 @@ export interface ScopedLibraryConfig<T extends ScriptLibraryItem, F> {
   /** Names of the required fields still empty. */
   missing: (form: F) => string[]
   /** What to send for the item's own fields. */
-  body: (form: F) => Record<string, unknown>
+  body: (form: F, scope: ProductScope) => Record<string, unknown>
   /** The item's name in the delete question. */
   label: (item: T) => string
   /** Order of the list after a save; left as the server sent it when absent. */
@@ -50,6 +50,8 @@ export interface ScopedLibraryConfig<T extends ScriptLibraryItem, F> {
   renderPills?: (item: T) => ReactNode
   /** `items` is the whole list, for a field that offers what is already there. */
   renderFields: (form: F, set: (patch: Partial<F>) => void, items: T[]) => ReactNode
+  /** Fields under the product choice, for one that depends on it. */
+  renderAfterScope?: (form: F, set: (patch: Partial<F>) => void, scope: ProductScope) => ReactNode
   /** Buttons beside Add; `replace` swaps the whole list. */
   actions?: (ctx: { items: T[]; replace: (next: T[]) => void; busy: boolean }) => ReactNode
   /** A note under the toolbar. */
@@ -108,8 +110,8 @@ export function ScopedLibraryPage<T extends ScriptLibraryItem, F>({ config }: { 
     setFormError(null)
     const clean = { allProducts: scope.allProducts, productIds: scope.allProducts ? [] : scope.productIds }
     const res = editing === 'new'
-      ? await api.post<T>(endpoint, { ...config.body(form), ...clean })
-      : await api.patch<T>(`${endpoint}/${editing.id}`, { ...config.body(form), scope: clean })
+      ? await api.post<T>(endpoint, { ...config.body(form, clean), ...clean })
+      : await api.patch<T>(`${endpoint}/${editing.id}`, { ...config.body(form, clean), scope: clean })
     setSaving(false)
     if (!res.data) { setFormError(res.error ?? 'errors.network'); return }
     const saved = res.data
@@ -254,6 +256,7 @@ export function ScopedLibraryPage<T extends ScriptLibraryItem, F>({ config }: { 
         <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void save() }}>
           {config.renderFields(form, (patch) => setForm((prev) => ({ ...prev, ...patch })), items)}
           <ProductScopeField name={`${config.kind}-scope`} value={scope} products={products} onChange={setScope} />
+          {config.renderAfterScope?.(form, (patch) => setForm((prev) => ({ ...prev, ...patch })), scope)}
 
           {formError && (
             <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">

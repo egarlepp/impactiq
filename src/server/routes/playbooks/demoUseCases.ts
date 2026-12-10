@@ -10,6 +10,7 @@ import { requireDemosEnabled } from '../../middleware/demos.js'
 import { contentWriteGuard } from '../../middleware/playbookContent.js'
 import { newContentFor, stampShaped } from '../../services/playbooks/approval.js'
 import { closeUseCaseGaps, regroupSteps, shapeUseCases } from '../../services/playbooks/useCases.js'
+import { askTargets } from '../../services/playbooks/questionLinks.js'
 import { logAudit } from '../../services/audit/log.js'
 import { definedEntries } from '../../lib/records.js'
 import { EXPECTED_OUTCOME_KEYS, isExpectedOutcomeKey } from '../../../shared/demoRecord.js'
@@ -99,6 +100,12 @@ async function listFor(req: Request, productId: string) {
 demoUseCasesRoutes.get('/demo-use-cases/summary', ...gate, async (_req, res) => {
   const rows = await db.select({ productId: demoUseCases.productId, count: sql<string>`count(*)` }).from(demoUseCases).groupBy(demoUseCases.productId)
   res.json({ data: rows.map((r) => ({ productId: r.productId, count: Number(r.count) })), error: null, meta: {} })
+})
+
+// Every product's use cases with their steps, for the Ask During picker on the question pages
+// (src/shared/demoQuestionLinks.ts).
+demoUseCasesRoutes.get('/demo-use-cases/ask-targets', ...gate, async (_req, res) => {
+  res.json({ data: await askTargets(), error: null, meta: {} })
 })
 
 demoUseCasesRoutes.get('/demo-use-cases', ...gate, async (req, res) => {

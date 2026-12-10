@@ -157,6 +157,10 @@ the `playbooks` page key instead of App Admin. Every route uses `requireDemosEna
   live in the browser for that run only. A story always shows Situation, Approach and Result together. Since v1.573.0
   Notes is step 8, after Script, in Deliver The Demo. Since v1.574.0 the Available Use Cases cards start folded: the
   name (two lines) and a row with time, steps, (i) and an icon-only Add; clicking the name shows the goal.
+  Since v1.584.0 a Discovery Question or an Open-Ended Question can be tied in Playbooks to whole Use Cases or single
+  steps (**Ask During**, optional, `src/shared/demoQuestionLinks.ts`, table `demo_question_links`): a tied question
+  comes first under This step with a link icon, is listed in the step's Ask fold, marks only its own steps on the Run
+  Timeline, and is never also matched by its wording; an untied one is word-matched as before.
 - **Routes** (`routes/playbooks/demoDiscovery.ts`, `routes/playbooks/demoObjections.ts`): the same six as Demo Steps under
   `/api/playbooks/demo-discovery-questions` and `/api/playbooks/demo-objections`. Audited `demo_discovery.*` and
   `demo_objection.*` (deletes are destructive). At most 100 of each per product (`errors.demos.content_limit`).

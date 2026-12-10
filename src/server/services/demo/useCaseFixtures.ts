@@ -1,7 +1,7 @@
-import { and, eq, inArray, isNotNull } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import {
-  demoOpenQuestions, demoSteps, demoStories, demoUseCaseLinks, demoUseCases, demoValueStatements,
+  demoDiscoveryQuestions, demoOpenQuestions, demoQuestionLinks, demoSteps, demoStories, demoUseCaseLinks, demoUseCases, demoValueStatements,
 } from '../../../../drizzle/schema.js'
 import type { ExpectedOutcomeKey } from '../../../shared/demoRecord.js'
 import { stepsInUseCaseOrder } from '../../../shared/demoUseCases.js'
@@ -141,6 +141,11 @@ export async function seedDemoUseCases(opts: {
   const values = byText(await db.select({ id: demoValueStatements.id, text: demoValueStatements.statement }).from(demoValueStatements).where(isNotNull(demoValueStatements.approvedAt)), (r) => r.text)
   const stories = byText(await db.select({ id: demoStories.id, text: demoStories.title }).from(demoStories).where(isNotNull(demoStories.approvedAt)), (r) => r.text)
   const questions = byText(await db.select({ id: demoOpenQuestions.id, text: demoOpenQuestions.question }).from(demoOpenQuestions).where(isNotNull(demoOpenQuestions.approvedAt)), (r) => r.text)
+  // Open-ended questions for every product that no sample use case picks: one is tied to a single step below.
+  const picked = new Set(DEMO_USE_CASE_FIXTURES.flatMap((f) => f.questions.map(key)))
+  const spareQuestions = (await db.select({ id: demoOpenQuestions.id, text: demoOpenQuestions.question }).from(demoOpenQuestions)
+    .where(and(isNotNull(demoOpenQuestions.approvedAt), eq(demoOpenQuestions.allProducts, true))).orderBy(asc(demoOpenQuestions.createdAt), asc(demoOpenQuestions.id)))
+    .filter((q) => !picked.has(key(q.text))).map((q) => q.id)
   const found = (map: Map<string, string>, texts: string[]) => texts.flatMap((x) => { const id = map.get(key(x)); return id ? [id] : [] })
 
   let added = 0
@@ -174,6 +179,18 @@ export async function seedDemoUseCases(opts: {
     for (const [index, step] of ordered.entries()) {
       if (step.position !== index) await db.update(demoSteps).set({ position: index }).where(eq(demoSteps.id, step.id))
     }
+    // Ask During samples (v1.584.0): the product's first discovery question is tied to the first step,
+    // its second to the whole second use case, and a spare open-ended question to the first use case's last step.
+    const own = await db.select({ id: demoDiscoveryQuestions.id }).from(demoDiscoveryQuestions)
+      .where(and(eq(demoDiscoveryQuestions.productId, productId), isNotNull(demoDiscoveryQuestions.approvedAt))).orderBy(asc(demoDiscoveryQuestions.position))
+    const firstSteps = ordered.filter((st) => st.useCaseId === useCaseIds[0])
+    const ties: (typeof demoQuestionLinks.$inferInsert)[] = []
+    if (own[0] && firstSteps[0]) ties.push({ discoveryQuestionId: own[0].id, stepId: firstSteps[0].id })
+    if (own[1] && useCaseIds[1]) ties.push({ discoveryQuestionId: own[1].id, useCaseId: useCaseIds[1] })
+    const spare = spareQuestions[added % Math.max(1, spareQuestions.length)]
+    const lastStep = firstSteps[firstSteps.length - 1]
+    if (spare && lastStep) ties.push({ openQuestionId: spare, stepId: lastStep.id })
+    if (ties.length > 0) await db.insert(demoQuestionLinks).values(ties)
   }
 
   const ownProduct = productIdByName.get(DEMO_USER_CREATED_USE_CASE.product)

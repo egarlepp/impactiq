@@ -1,4 +1,5 @@
 import { flagWords } from './demoPlanPage.js'
+import { askedAtStep, type QuestionAsk } from './demoQuestionLinks.js'
 
 // How the presenter's Discovery and Stories panels lay out their items (v1.572.0): numbered rows
 // that fold open (the default) or one item at a time. The view is the presenter's own choice per
@@ -62,24 +63,33 @@ export function toggleTick(keys: readonly string[], key: string): string[] {
   return keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]
 }
 
+/** Why a question is marked for the step on screen: tied to it in Playbooks, or matched by its wording. */
+export type StepQuestionMatch = 'linked' | 'matched'
+
 /**
- * The discovery questions that speak to a step: same product (or All products) and a word of the
- * step's title in the question or in what one of its answers means. The same word matching as the
- * Run Timeline's marks (discoveryStepFlags), never an AI call. Open-ended questions are never matched.
+ * The discovery questions that speak to a step. A question tied in Playbooks (Ask During,
+ * src/shared/demoQuestionLinks.ts) is marked only where it is tied: on that step, or on every step
+ * of that use case. A question with no tie is matched by its wording: same product (or All
+ * products) and a word of the step's title in the question or in what one of its answers means,
+ * the same word matching as the Run Timeline's marks (discoveryStepFlags), never an AI call. An
+ * open question has no answers to match, so it is marked only when tied.
  */
 export function discoveryQuestionsForStep(
-  step: { productId: string; title: string } | null,
-  questions: readonly { id: string; productId: string | null; kind: string; question: string; options: readonly { impactText: string }[] }[],
-): Set<string> {
-  const ids = new Set<string>()
+  step: { id: string; productId: string; title: string; useCaseId?: string | null } | null,
+  questions: readonly { id: string; productId: string | null; kind: string; question: string; options: readonly { impactText: string }[]; askDuring?: readonly QuestionAsk[] }[],
+): Map<string, StepQuestionMatch> {
+  const ids = new Map<string, StepQuestionMatch>()
   if (!step) return ids
   const words = flagWords(step.title)
-  if (words.size === 0) return ids
   const names = (text: string) => [...flagWords(text)].some((w) => words.has(w))
   for (const q of questions) {
-    if (q.kind === 'open') continue
+    if (q.askDuring && q.askDuring.length > 0) {
+      if (askedAtStep(q.askDuring, step)) ids.set(q.id, 'linked')
+      continue
+    }
+    if (q.kind === 'open' || words.size === 0) continue
     if (q.productId !== null && q.productId !== step.productId) continue
-    if (names(q.question) || q.options.some((o) => names(o.impactText))) ids.add(q.id)
+    if (names(q.question) || q.options.some((o) => names(o.impactText))) ids.set(q.id, 'matched')
   }
   return ids
 }
