@@ -2,8 +2,7 @@ import { useState, type ComponentType } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  AlertTriangle, BookOpen, Check, ChevronDown, ChevronRight, ExternalLink, Flag, ListChecks, Lock, Package, Sparkles, Sprout, ThumbsUp,
-  type LucideIcon,
+  AlertTriangle, BookOpen, Check, ChevronDown, ChevronRight, ExternalLink, ListChecks, Lock, Package,
 } from 'lucide-react'
 import { useCurrentUser } from '../../hooks/useCurrentUser.js'
 import { Spinner } from '../ui/spinner.js'
@@ -15,6 +14,7 @@ import { howToUseHref } from '../../lib/howToUse.js'
 import { isPlaybookSection, PLAYBOOK_SECTION_ICONS } from '../../lib/playbookSections.js'
 import { THEME_BORDER, THEME_FILL, THEME_SOFT, THEME_TEXT } from '../demos/plan/planUi.js'
 import { usePlaybookSetup } from './demoContent/usePlaybookSetup.js'
+import { TIER_ICONS } from './demoContent/setupTierIcons.js'
 import {
   currentSetupTier, setupPercent, setupProgress, setupSteps, walkthroughProductId,
   type PlaybookSetupStatus, type SetupProduct, type SetupStep, type SetupTier,
@@ -32,8 +32,6 @@ const PILL_WAIT = 'border-amber-200 bg-amber-50 font-medium text-amber-700 dark:
 const PILL_NONE = 'border-gray-200 bg-white text-gray-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300'
 const INSTALL = 'all'
 
-/** Each section's icon, drawn in the theme color. */
-const TIER_ICONS: Record<SetupTier, LucideIcon> = { admin: Lock, required: Flag, recommended: ThumbsUp, optional: Sparkles, starter: Sprout }
 
 /** A product's own icon in its own color (the theme color when it has none), or a box when it has no icon. */
 function ProductMark({ product, className }: { product: SetupProduct; className?: string }) {

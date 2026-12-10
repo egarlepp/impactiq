@@ -24,6 +24,7 @@ import { DemoReviewChoicesConfig } from '../components/admin/DemoReviewChoicesCo
 import { DocSourcesConfig } from '../components/admin/DocSourcesConfig.js'
 import { ProductsConfig } from '../components/admin/ProductsConfig.js'
 import { PlaybookSetupGuide } from '../components/admin/PlaybookSetupGuide.js'
+import { PlaybookUsedIn } from '../components/admin/demoContent/PlaybookUsedIn.js'
 
 // Playbooks (v1.504.0): the demo content pages, moved out of Admin → Demo
 // Content into their own sidebar entry so they can be granted to people who are
@@ -120,6 +121,8 @@ export default function Playbooks() {
               }}
             />
             <div className="relative">
+              {/* v1.594.0: where this page's content is used in a demo. Demo talk only, so not with Demos off. */}
+              {enabled && <PlaybookUsedIn section={section} />}
               {section === 'setup_guide' && <PlaybookSetupGuide />}
               {section === 'demo_steps' && <DemoUseCasesConfig />}
               {section === 'demo_discovery' && <DemoDiscoveryConfig />}

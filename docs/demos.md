@@ -701,6 +701,10 @@ From Eric's review: demo content should not need Admin, so the people who write 
   next step starts open (`currentSetupTier()`), the bar shows `setupPercent()`, and a product still holding up a
   required step is listed with its own icon, linking to its walkthrough. Playbooks → Products shows the same counts
   per product in the Demo Readiness table (`demoContent/DemoReadinessTable.tsx`).
+  Since v1.595.0 the Products group comes right after Start Here, and every other Playbooks page opens with a
+  "Used in" strip (`demoContent/PlaybookUsedIn.tsx`): the guide's own "used" text and tier for that page's step
+  (`PLAYBOOK_SECTION_STEP` in `lib/playbookSections.ts`, `SETUP_STEP_TIER` in `src/shared/playbookSetup.ts`), no fetch,
+  hidden with Demos off.
 - **Products for the pickers.** `GET /api/playbooks/products` answers every product's id, name, demo status and active
   flag (demo content is app-wide, not per team).
 - **Products** (v1.562.0, moved from Admin → Workplace): `pages/Playbooks.tsx` renders `ProductsConfig` as the
