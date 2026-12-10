@@ -4987,7 +4987,6 @@
       "turn_on": "Turn on",
       "turn_off": "Turn off",
       "turn_off_confirm": "Turn Demos off? Every Demos screen and the demo fields on Products are hidden for everyone. Nothing is deleted, and turning it back on brings it all back.",
-      "building_note": "Demos is still being built. Today, turning it on shows the demo fields on Playbooks → Products. The Demos page, the Demo Library and the rest of Demo Content arrive in later releases.",
       "transcript_warn_label": "Demo transcripts warning size",
       "transcript_warn_hint": "Transcripts uploaded or pasted on demos are kept with no time limit. App Health warns once they take more than this.",
       "transcript_warn_unit": "MB",
