@@ -61,11 +61,13 @@ beforeAll(async () => {
 
 describe('Demos on/off switch', () => {
   it('is off until an App Admin turns it on, and the change is audited', async () => {
-    expect((await call<{ enabled: boolean }>('GET', '/demos/settings')).json.data).toEqual({ enabled: false })
+    expect((await call<{ enabled: boolean }>('GET', '/demos/settings')).json.data).toEqual({ enabled: false, transcriptWarnMb: 1024 })
     const on = await call<{ enabled: boolean }>('PUT', '/demos/settings', { enabled: true })
     expect(on.status).toBe(200)
-    expect(on.json.data).toEqual({ enabled: true })
-    expect((await call<{ enabled: boolean }>('GET', '/demos/settings')).json.data).toEqual({ enabled: true })
+    expect(on.json.data).toEqual({ enabled: true, transcriptWarnMb: 1024 })
+    const warn = await call<{ enabled: boolean }>('PUT', '/demos/settings', { transcriptWarnMb: 2048 })
+    expect(warn.json.data).toEqual({ enabled: true, transcriptWarnMb: 2048 })
+    expect((await call<{ enabled: boolean }>('GET', '/demos/settings')).json.data).toEqual({ enabled: true, transcriptWarnMb: 2048 })
     expect(await auditActions()).toContain('demos.settings.update')
   })
 
@@ -73,6 +75,8 @@ describe('Demos on/off switch', () => {
     const res = await call('PUT', '/demos/settings', { enabled: 'yes' })
     expect(res.status).toBe(400)
     expect(res.json.error).toBe('errors.demos.settings_invalid')
+    expect((await call('PUT', '/demos/settings', {})).status).toBe(400)
+    expect((await call('PUT', '/demos/settings', { transcriptWarnMb: 0 })).status).toBe(400)
   })
 })
 

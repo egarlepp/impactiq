@@ -1,4 +1,4 @@
-// Filling the wrap-up from a transcript (v1.507.0) against pglite, with the
+// Filling the wrap-up from the demo's attached transcript (v1.507.0, v1.583.0) against pglite, with the
 // AI provider mocked: owner only, one AI call per click whatever is ticked,
 // only the ticked fields come back, and the team's AI switch is respected.
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
@@ -70,12 +70,19 @@ async function seed(aiOn = true) {
   return { owner, peer, demo: demo! }
 }
 
+/** The owner attaches the call transcript to the demo (v1.583.0), as the Call transcript card does. */
+async function attach(ownerId: string, demoId: string, text = TRANSCRIPT) {
+  return call(ownerId, 'PUT', `/${demoId}/transcript`, { kind: 'paste', text })
+}
+
 describe('filling the wrap-up from a transcript', () => {
   it('tells the owner whether a fill can run, and nobody else', async () => {
     const { owner, peer, demo } = await seed()
-    expect((await call<DemoWrapupView>(owner.id, 'GET', `/${demo.id}/wrapup`)).json.data).toEqual({ canFill: true, blockedReason: null, callCount: 0 })
+    expect((await call<DemoWrapupView>(owner.id, 'GET', `/${demo.id}/wrapup`)).json.data).toEqual({ canFill: true, blockedReason: null, hasTranscript: false })
     expect((await call(peer.id, 'GET', `/${demo.id}/wrapup`)).status).toBe(403)
-    expect((await call(peer.id, 'POST', `/${demo.id}/wrapup/fill`, { source: 'upload', transcript: TRANSCRIPT, parts: ['summary'] })).status).toBe(403)
+    expect((await call(peer.id, 'POST', `/${demo.id}/wrapup/fill`, { parts: ['summary'] })).status).toBe(403)
+    expect((await attach(owner.id, demo.id)).status).toBe(200)
+    expect((await call<DemoWrapupView>(owner.id, 'GET', `/${demo.id}/wrapup`)).json.data.hasTranscript).toBe(true)
     expect(callProvider).not.toHaveBeenCalled()
   })
 
@@ -85,7 +92,8 @@ describe('filling the wrap-up from a transcript', () => {
       summary: '  Showed one restore end to end.  ', nextStep: 'Send pricing by Friday.',
       followUps: ['Send pricing', ''], competitors: ['Globex Backup'], extra: 'ignored',
     }))
-    const res = await call<DemoWrapupFillResult>(owner.id, 'POST', `/${demo.id}/wrapup/fill`, { source: 'upload', transcript: TRANSCRIPT, parts: ['competitors', 'summary'] })
+    await attach(owner.id, demo.id)
+    const res = await call<DemoWrapupFillResult>(owner.id, 'POST', `/${demo.id}/wrapup/fill`, { parts: ['competitors', 'summary'] })
     expect(res.status).toBe(200)
     expect(callProvider).toHaveBeenCalledTimes(1)
     expect(res.json.data).toEqual({ fields: { summary: 'Showed one restore end to end.', competitors: ['Globex Backup'] }, truncated: false })
@@ -95,29 +103,30 @@ describe('filling the wrap-up from a transcript', () => {
     expect(prompt.user).toContain('"summary"')
     expect(prompt.user).not.toContain('"nextStep"')
     expect(prompt.user).toContain('Globex Backup')
-    // The transcript is read and not kept: the demo row is as it was.
+    // The draft is not saved: the demo row is as it was.
     const [row] = await testDb.select().from(schema.demos)
     expect(JSON.stringify(row)).not.toContain('Globex')
   })
 
-  it('refuses a bad request, a short transcript and a missing call without calling the AI', async () => {
+  it('refuses a bad request and a demo with no transcript attached without calling the AI', async () => {
     const { owner, demo } = await seed()
     const fill = (body: unknown) => call<DemoWrapupFillResult>(owner.id, 'POST', `/${demo.id}/wrapup/fill`, body)
-    expect((await fill({ source: 'upload', transcript: TRANSCRIPT, parts: [] })).status).toBe(400)
-    expect((await fill({ source: 'upload', transcript: TRANSCRIPT, parts: ['run'] })).status).toBe(400)
-    expect((await fill({ source: 'upload', transcript: 'too short', parts: ['summary'] })).json.error).toBe('errors.demo_assessment.too_short')
-    expect((await fill({ source: 'calls', parts: ['summary'] })).json.error).toBe('errors.demo_assessment.no_transcript')
+    expect((await fill({ parts: [] })).status).toBe(400)
+    expect((await fill({ parts: ['run'] })).status).toBe(400)
+    expect((await fill({ parts: ['summary'] })).json.error).toBe('errors.demo_assessment.no_transcript')
     expect(callProvider).not.toHaveBeenCalled()
   })
 
   it('answers a failed read as an error and stays off when the team has AI off', async () => {
     const on = await seed()
+    await attach(on.owner.id, on.demo.id)
     callProvider.mockResolvedValueOnce({ status: 'ok', text: 'not json', inputTokens: 1, outputTokens: 1 })
-    expect((await call(on.owner.id, 'POST', `/${on.demo.id}/wrapup/fill`, { source: 'upload', transcript: TRANSCRIPT, parts: ['summary'] })).json.error).toBe('errors.demo_assessment.failed')
+    expect((await call(on.owner.id, 'POST', `/${on.demo.id}/wrapup/fill`, { parts: ['summary'] })).json.error).toBe('errors.demo_assessment.failed')
     callProvider.mockReset()
     const off = await seed(false)
+    await attach(off.owner.id, off.demo.id)
     expect((await call<DemoWrapupView>(off.owner.id, 'GET', `/${off.demo.id}/wrapup`)).json.data).toMatchObject({ canFill: false, blockedReason: 'team_off' })
-    expect((await call(off.owner.id, 'POST', `/${off.demo.id}/wrapup/fill`, { source: 'upload', transcript: TRANSCRIPT, parts: ['summary'] })).json.error).toBe('errors.demo_assessment.team_off')
+    expect((await call(off.owner.id, 'POST', `/${off.demo.id}/wrapup/fill`, { parts: ['summary'] })).json.error).toBe('errors.demo_assessment.team_off')
     expect(callProvider).not.toHaveBeenCalled()
   })
 })

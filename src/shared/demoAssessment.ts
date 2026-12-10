@@ -138,8 +138,8 @@ export interface DemoAssessmentView {
   blockedReason: DemoAssessmentBlockedReason | null
   /** The AI Assessments that run on this demo now. */
   assigned: { assessmentId: string; name: string }[]
-  /** Linked call recordings the presenter can pull a transcript from. */
-  callCount: number
+  /** The presenter has a call transcript attached to the demo (src/shared/demoTranscript.ts). */
+  hasTranscript: boolean
   result: {
     runAt: string
     runByName: string | null
@@ -155,7 +155,7 @@ export interface DemoAssessmentView {
 }
 
 export const HIDDEN_DEMO_ASSESSMENT: DemoAssessmentView = {
-  visible: false, isOwner: false, seesScores: false, canRun: false, blockedReason: null, assigned: [], callCount: 0, result: null, leader: null,
+  visible: false, isOwner: false, seesScores: false, canRun: false, blockedReason: null, assigned: [], hasTranscript: false, result: null, leader: null,
 }
 
 /**

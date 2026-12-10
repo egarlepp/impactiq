@@ -4,13 +4,20 @@
 // It ships off while the Demos pages are still being built.
 export interface DemosSettings {
   enabled: boolean
+  /** v1.583.0: App Health warns once kept demo transcripts take more than this many MB. */
+  transcriptWarnMb: number
 }
 
-export const DEFAULT_DEMOS_SETTINGS: DemosSettings = { enabled: false }
+export const DEFAULT_DEMOS_SETTINGS: DemosSettings = { enabled: false, transcriptWarnMb: 1024 }
+export const DEMOS_TRANSCRIPT_WARN_MB_MAX = 1_048_576
 
 export function normalizeDemosSettings(raw: unknown): DemosSettings {
   const v = (raw && typeof raw === 'object') ? raw as Record<string, unknown> : {}
-  return { enabled: typeof v['enabled'] === 'boolean' ? v['enabled'] : DEFAULT_DEMOS_SETTINGS.enabled }
+  const mb = v['transcriptWarnMb']
+  return {
+    enabled: typeof v['enabled'] === 'boolean' ? v['enabled'] : DEFAULT_DEMOS_SETTINGS.enabled,
+    transcriptWarnMb: typeof mb === 'number' && Number.isInteger(mb) && mb >= 1 && mb <= DEMOS_TRANSCRIPT_WARN_MB_MAX ? mb : DEFAULT_DEMOS_SETTINGS.transcriptWarnMb,
+  }
 }
 
 // Whether a product can be used in a demo. Separate from products.is_active,

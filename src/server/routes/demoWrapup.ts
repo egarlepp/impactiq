@@ -8,7 +8,6 @@ import { loadDemo } from './demoRun.js'
 import { rateLimit } from '../middleware/rate-limit.js'
 import { GongError } from '../services/gong/client.js'
 import { buildWrapupView, fillWrapup } from '../services/demos/wrapupFill.js'
-import { DEMO_ASSESSMENT_SOURCES, DEMO_TRANSCRIPT_MAX_CHARS } from '../../shared/demoAssessment.js'
 import {
   ACTIVITY_EFFORT_HOURS_MAX, DEMO_WRAPUP_FILL_PARTS, DEMO_WRAPUP_TEXT_MAX, applyWrapupToNotes, demoCanWrapUp, type DemoWrapupResult,
 } from '../../shared/demoWrapup.js'
@@ -34,10 +33,7 @@ const fail = (error: string) => ({ data: null, error, meta: {} })
 
 const fillParts = z.array(z.enum(DEMO_WRAPUP_FILL_PARTS)).min(1).max(DEMO_WRAPUP_FILL_PARTS.length)
   .transform((list) => DEMO_WRAPUP_FILL_PARTS.filter((p) => list.includes(p)))
-const fillSchema = z.discriminatedUnion('source', [
-  z.object({ source: z.literal(DEMO_ASSESSMENT_SOURCES[0]), transcript: z.string().min(1).max(DEMO_TRANSCRIPT_MAX_CHARS), parts: fillParts }),
-  z.object({ source: z.literal(DEMO_ASSESSMENT_SOURCES[1]), parts: fillParts }),
-])
+const fillSchema = z.object({ parts: fillParts })
 // Each fill is one AI call: a few a minute per person is plenty.
 const fillLimit = rateLimit({ windowMs: 60_000, max: 4, keyFn: (req) => req.user!.id })
 
@@ -49,9 +45,9 @@ demoWrapupRouter.get('/', async (req, res) => {
   res.json({ data: await buildWrapupView(req.user!.id, row), error: null, meta: {} })
 })
 
-// POST /api/demos/:id/wrapup/fill — one AI read of a transcript (pasted,
-// uploaded, or the calls linked to the demo's activity) for the ticked fields.
-// The answer is a draft: nothing is saved and the transcript is not stored.
+// POST /api/demos/:id/wrapup/fill { parts } — one AI read of the transcript
+// attached to the demo (routes/demoTranscript.ts) for the ticked fields.
+// The answer is a draft: nothing is saved.
 demoWrapupRouter.post('/fill', fillLimit, async (req, res) => {
   const row = await loadDemo(req, res, true)
   if (!row) return

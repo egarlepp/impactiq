@@ -98,6 +98,9 @@ function useLineText() {
     if (typeof p['at'] === 'string') p['at'] = new Date(p['at']).toLocaleString()
     if (typeof p['bytes'] === 'number') p['size'] = fmtBytes(p['bytes'])
     if (typeof p['heapBytes'] === 'number') p['heap'] = fmtBytes(p['heapBytes'])
+    if (typeof p['newBytes'] === 'number') p['newSize'] = fmtBytes(p['newBytes'])
+    if (typeof p['limitBytes'] === 'number') p['limit'] = fmtBytes(p['limitBytes'])
+    if (typeof p['largestBytes'] === 'number') p['largest'] = fmtBytes(p['largestBytes'])
     return t(`admin.health.line.${l.key}`, p)
   }
 }

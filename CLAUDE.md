@@ -1574,7 +1574,7 @@ All team-scoped screens require an active team; global sections live under Globa
   *(v1.505+)* The list shows only `recentDemos()` (from the previous fiscal quarter on, plus any demo still needing its
   review); side column cards use `SIDE_CARD_TONE` so the white middle pane stands out.
 - *(v1.497+)* **Demo AI assessment, the Coaching tab** (`services/demos/assessment.ts`, `src/shared/demoAssessment.ts`,
-  table `demo_assessments`, AI feature `demo_assessment`): the presenter runs it on a transcript, which is never stored.
+  table `demo_assessments`, AI feature `demo_assessment`): the presenter runs it on the demo's attached transcript (v1.583+, below).
   The presenter gets coaching only; levels, scores and the leader's overall score go only to leaders
   (`presentDemoRubrics()`, `leadsAssessmentTeam()`), and teammates get nothing. Keep that split in any change.
 - *(v1.503+)* **Running a demo** (`routes/demoRun.ts`, `src/shared/demoRun.ts`, `demos/DemoRunner.tsx`, page `/demos/:id/run`):
@@ -1590,7 +1590,7 @@ All team-scoped screens require an active team; global sections live under Globa
   only on the owner's click, on their own linked activity, under its 90-day edit rule. The text is built on the client
   from fields the owner edits; step notes go in only when ticked. Add through `applyWrapupToNotes()` and re-queue a
   submitted, CRM-linked activity. From Transcript (`services/demos/wrapupFill.ts`, AI feature `demo_wrapup`) is ONE
-  `runAi()` call per click for all ticked fields, a draft only, transcript never stored; keep it one call.
+  `runAi()` call per click for all ticked fields, a draft only, reading the demo's attached transcript (v1.583+); keep it one call.
 - *(v1.504+)* **Playbooks** (`pages/Playbooks.tsx`, `lib/playbookSections.ts`, `/api/playbooks` in `routes/playbooks/`):
   the demo content pages are a sidebar entry after Demos, not Admin sections. One page key, `playbooks`
   (`hasPlaybooksAccess()`, `middleware/playbooks.ts`), covers them and system Demo Templates; Leaders and Team Admins hold it by default (v1.535+), removable in Role Management.
@@ -1637,6 +1637,7 @@ All team-scoped screens require an active team; global sections live under Globa
   reads approved rows only (`isNotNull(approvedAt)`), except Plan a Demo's questions, pains and outcomes (v1.536+). Leaders and Team Admins hold the `playbooks` key by default.
 - *(v1.580+)* **After The Demo lists** (`src/shared/demoReviewChoices.ts`, `routes/playbooks/demoReviewChoices.ts`, `admin/DemoReviewChoicesConfig.tsx`): Playbooks pages What Came of It (Technical Assessment, Technical Sentiment, Next Steps) and Follow-Ups, one table `demo_review_choices` by `kind`, scoped and approved like pains (kind `review_choices`), with icon, color, `position` and, on Assessment and Sentiment, a `category` checked by `categoryFits()`. Base items (`BASE_REVIEW_CHOICES`, migration 0232) have a `key` and no label: show them through `reviewChoiceText()`; change the list, the migration and the locales together (`demoReviewChoices.test.ts`).
 - *(v1.582+)* **The review** (`src/shared/demoReview.ts`, `PATCH /api/demos/:id/review`, `services/demos/reviewChoices.ts`, `demos/ReviewChoicePicker.tsx`, `demos/DemoFollowUps.tsx`): `demos.disposition` (Completed / No-Show / Cancelled) plus `review_assessment` / `review_sentiment` / `review_next_step`, each a `DemoReviewPick` snapshot (read with `cleanReviewPick()`, show with `reviewPickText()`). The server requires Assessment and Sentiment for Completed and refuses them otherwise; a write-in becomes a User Created item through `resolveReviewPick()`. "Held" means Completed (`demoWasHeld()`); the dashboard, webhooks and MCP use the picks' `category`, never their labels. The Reviewed pill is `DemoReviewedPill`.
+- *(v1.583+)* **The call transcript** (`src/shared/demoTranscript.ts`, `services/demos/transcript.ts`, `routes/demoTranscript.ts`, `demos/DemoTranscript.tsx`): attached once per demo, from the provider (a link to the activity's calls, never copied in), an upload or a paste (kept in `demo_transcripts`, no time limit). Coaching and wrap-up's From Transcript read it through `demoTranscriptText()` (kept text wins over linked calls) and take no transcript in their requests. Owner only; the text is never sent back to the browser. App Health warns past Demo Settings' `transcriptWarnMb`.
 - *(v1.509+)* **Documentation Sources** (Playbooks, `routes/playbooks/docSources.ts`, `services/docSources/`,
   `src/shared/docSources.ts`): a GitHub repository's Markdown pages copied on a schedule (`doc_source_sync`) and searched
   with Postgres full-text search (`searchDocs()`). No AI call in the copy or the search; keep it that way. GitHub hosts

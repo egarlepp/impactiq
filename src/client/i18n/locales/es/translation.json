@@ -3838,7 +3838,9 @@
         "apikey.create": "Clave de API creada",
         "apikey.revoke": "Clave de API revocada",
         "demo.run.ended": "Demo finalizada",
-        "demo.run.auto_ended": "Demo finalizada automáticamente (más de 6 horas en pausa, o en vivo 2 horas después del final de la reunión)"
+        "demo.run.auto_ended": "Demo finalizada automáticamente (más de 6 horas en pausa, o en vivo 2 horas después del final de la reunión)",
+        "demo.transcript.attach": "Transcripción de la llamada de la demo adjuntada",
+        "demo.transcript.remove": "Transcripción de la llamada de la demo quitada"
       },
       "diff": {
         "col_field": "Campo",
@@ -4478,7 +4480,9 @@
         "backup_last": "Última copia {{at}} (recordatorio a los {{days}} días)",
         "backup_last_off": "Última copia {{at}} (recordatorio desactivado)",
         "integration_gong_not_ready": "Gong: la última comprobación de acceso detectó accesos que faltan ({{at}})",
-        "doc_sources_failed": "Fuentes de documentación: la última copia falló en {{count}} fuente(s) ({{names}}). Consulta Playbooks → Fuentes de documentación."
+        "doc_sources_failed": "Fuentes de documentación: la última copia falló en {{count}} fuente(s) ({{names}}). Consulta Playbooks → Fuentes de documentación.",
+        "demo_transcripts": "Transcripciones de demos: {{count}} guardadas ({{size}}, +{{newCount}} / {{newSize}} en 30 días, la mayor {{largest}}), llamadas vinculadas: {{links}}",
+        "demo_transcripts_over": "Las transcripciones de demos ocupan {{size}}, por encima del aviso de {{limit}} ({{count}} guardadas, +{{newCount}} en 30 días)"
       },
       "retention_table": {
         "audit_events": "Registro de auditoría",
@@ -4963,7 +4967,11 @@
       "turn_on": "Activar",
       "turn_off": "Desactivar",
       "turn_off_confirm": "¿Desactivar Demos? Todas las pantallas de Demos y los campos de demo de Productos se ocultan para todos. No se elimina nada, y al volver a activarlo todo reaparece.",
-      "building_note": "Demos todavía se está desarrollando. Por ahora, activarlo muestra los campos de demo en Playbooks → Productos. La página Demos, la Biblioteca de demos y el resto del Contenido de demos llegarán en próximas versiones."
+      "building_note": "Demos todavía se está desarrollando. Por ahora, activarlo muestra los campos de demo en Playbooks → Productos. La página Demos, la Biblioteca de demos y el resto del Contenido de demos llegarán en próximas versiones.",
+      "transcript_warn_label": "Tamaño de aviso de transcripciones de demos",
+      "transcript_warn_hint": "Las transcripciones subidas o pegadas en las demos se guardan sin límite de tiempo. App Health avisa cuando ocupan más que esto.",
+      "transcript_warn_unit": "MB",
+      "saved": "Guardado"
     },
     "demo_steps": {
       "title": "Pasos de demo",
@@ -6216,7 +6224,9 @@
       "review_choice_invalid": "Dale a la opción un nombre, un color de icono válido y al menos un producto.",
       "review_choice_duplicate": "Esa lista ya tiene una opción con este nombre.",
       "review_invalid": "No se puede guardar esta revisión: la evaluación y el sentimiento técnicos solo van con una demo completada, y un próximo paso necesita una disposición.",
-      "review_needs_assessment": "Una demo completada necesita una evaluación técnica y un sentimiento técnico."
+      "review_needs_assessment": "Una demo completada necesita una evaluación técnica y un sentimiento técnico.",
+      "transcript_invalid": "No se pudo guardar esa transcripción. Revisa el texto e inténtalo de nuevo.",
+      "transcript_too_long": "Esa transcripción es más larga de lo que una demo puede guardar."
     },
     "products": {
       "import_invalid": "Elige al menos un elemento para importar."
@@ -6670,7 +6680,7 @@
     "demo_run_title": "Presentar una demo",
     "demo_run_body": "#### La hoja de ruta\nAbra una demo y elija **Hoja de ruta**: las personas de la llamada, los casos de uso, los pasos (qué decir, qué hacer, qué dejar claro), las declaraciones de valor, las historias, las preguntas de descubrimiento y abiertas, la pregunta de cierre, las objeciones probables, las fichas de competidores y las respuestas Rescate. Los iconos de arriba saltan a una sección, y el último pliega o despliega todas. **Imprimir** le da una página para llevar.\n\n#### Llevar a cabo la demo\nHaga clic en **Iniciar una demo** en la demo, o en su actividad en la hora anterior a la reunión. La vista de presentador muestra un paso cada vez (qué decir, qué hacer, qué dejar claro) con el reloj junto al tiempo previsto. Avance con **Siguiente**, **Atrás** y **Omitir**, o con el teclado (pulse **?** para ver los atajos), y escriba una nota en cualquier paso; solo usted ve esas notas.\n- **Ventana propia** lleva la vista de presentador a su propia ventana, para un segundo monitor.\n- **Ventana flotante** mantiene el paso actual y el reloj en una pequeña ventana sobre lo que está mostrando, para un solo monitor (Chrome y Edge).\n- Las objeciones, las fichas de competidores y las preguntas de descubrimiento están a un clic; marque un competidor que haya salido.\n\nTodo se guarda sobre la marcha, así que puede cerrar la página y **Reanudar demo** más tarde. **Terminar demo** detiene el reloj y lleva a la revisión. **Restablecer ejecución** descarta un ensayo.\n\n#### En vivo y en pausa\nMientras presenta, la demo muestra **En vivo** con el tiempo presentado, sin contar las pausas. **Pausar** detiene el reloj y la demo muestra **En pausa** y desde cuándo. Una demo que queda en pausa más de 6 horas termina sola, y las horas de más cuentan como pausa. Una demo que sigue **En vivo** 2 horas después del final previsto de su reunión también termina sola (una demo sin hora de reunión, o iniciada tarde, cuenta la reunión desde que hizo clic en **Iniciar una demo**). Cuando ImpactIQ finaliza una demo, el tiempo presentado cuenta como máximo la duración de la reunión, y aparece un icono **Finalizada automáticamente** junto a su título, en la lista de demos y en el tablero del equipo. Revísela como siempre.\n\n#### Rescate\nJunto al paso, **Rescate** encuentra una respuesta guardada a una pregunta que le hicieron y, si se ha copiado documentación para los productos de la demo, los pasajes que la responden. Es una búsqueda por palabras, sin IA. Si el Asistente de IA está activado, **Preguntar a la IA** escribe después una respuesta breve a partir de esas respuestas y pasajes: una solicitud de IA por clic, visible solo para usted.\n\n#### Ocultar la pantalla\nSi la ventana equivocada acaba en la pantalla compartida, pulse **H** (o **Esc**, que también funciona mientras escribe una nota) o haga clic en el ojo tachado. La vista de presentador y la ventana flotante quedan cubiertas al instante por una pantalla en blanco, el reloj sigue corriendo y ninguna tecla cambia la demo hasta que vuelva a pulsarlo. Solo cubre las ventanas de ImpactIQ, no el resto de su pantalla.\n\n#### Las herramientas del presentador\nSobre el paso, **Cronología** muestra por dónde va la demo, con un punto por cada cambio de paso y cada pausa; ábrela para comparar el plan con lo ocurrido. **En la llamada** lista a las personas del cliente y a los socios: desmarca a quien no se haya unido y abre la tarjeta para ver los objetivos, el contexto y las frustraciones de cada persona. En el borde derecho, la barra de iconos abre Rescate, Objeciones, Competidores, Descubrimiento, Valor, Historias y Preguntas. Un panel se abre sobre el paso y se cierra con su X o con **Esc**; **Fijar** lo mantiene en una columna junto al paso, que solo existe mientras haya algo fijado. Rescate y Descubrimiento empiezan fijados, y tu selección se recuerda en este navegador. Cuando quedan 10 y luego 5 minutos (contados hasta la duración planificada más las pausas, o hasta el final de la reunión si llega antes), el marco se vuelve ámbar y luego rojo, y una línea indica lo que falta por mostrar.\n\nEn **Descubrimiento** e **Historias**, cada pregunta e historia es una fila numerada que se despliega; una pregunta plegada muestra la respuesta prevista en el descubrimiento rápido, y las preguntas e historias del paso en pantalla se abren solas. Dos iconos en la cabecera del panel cambian a una a la vez (letra grande, atrás y siguiente) y despliegan o pliegan todas las filas. Marca **Preguntada** en una pregunta y **Contada** en una historia: la fila se atenúa y su número se convierte en una marca. Estas marcas se guardan en tu navegador solo para esta presentación.",
     "demo_after_title": "Después de la demo",
-    "demo_after_body": "#### Revisión\nUna demo muestra **Pendientes de revisión** cuando termina su reunión. En la pestaña **Revisión**, indique primero si tuvo lugar: **Completada**, **No se presentó** o **Cancelada**. Una demo completada también lleva una **Evaluación técnica** (cuánto encaja) y un **Sentimiento técnico** (cómo la recibió el público técnico). Después elija un **próximo paso** opcional, escriba un resumen y anote los seguimientos. Las listas vienen de **Playbooks → After The Demo**; **El suyo** permite escribir un nombre de 1 a 3 palabras, que se suma a la lista para que lo aprueben sus líderes. Una vez revisada, la demo muestra el icono y el nombre de su evaluación y el icono de su sentimiento en lugar de **Revisada**. **La ejecución** muestra el tiempo presentado y los pasos mostrados u omitidos. Cuando una demo termina, su botón **Iniciar demo** se vuelve gris (**Demo presentada** tras una ejecución, **Demo completada** una vez revisada); pase el cursor por encima para ver por qué. Para presentar una demo cuya reunión ya pasó, cambie la hora de la reunión.\n\n#### Seguimientos\nLa tarjeta **Seguimientos** de la derecha muestra cuántos están hechos y después los **Vencidos**, **Próximos** y **Hechos**. Marque uno como hecho, o añada uno de la lista o con sus palabras, sin abrir la pestaña Revisión.\n\n#### Añadir la demo a su actividad\nCuando la ejecución ha terminado o la revisión tiene una disposición, **Añadir a la actividad** en la pestaña Revisión pone un resumen en las notas de la actividad desde la que se planificó la demo.\n- **Manual**: marque una parte y se abre su campo, rellenado con su revisión y la ejecución; edítelo y el texto de abajo lo sigue.\n- **Desde la transcripción**: marque las partes que quiera, pegue o suba la transcripción de la llamada, o use las grabaciones vinculadas a la actividad, y haga clic una vez. La IA redacta esos campos en una sola solicitud, y usted los revisa y edita. La transcripción no se guarda.\n\nSus notas de los pasos quedan fuera salvo que las marque. También puede poner como horas de la actividad el tiempo presentado. No se añade nada hasta que hace clic, y añadirlo de nuevo sustituye el texto anterior.\n\n#### Coaching\nEn la pestaña **Coaching**, ejecute una evaluación de IA de la transcripción de la llamada. Usted recibe coaching; los niveles y las puntuaciones van solo a sus Leaders, y un Leader puede añadir su propia puntuación global. Solo se ejecuta cuando hace clic.\n\n#### Historial y proyectos\n**Historial** lista las actividades de la misma oportunidad. **Proyectos** lista los proyectos que otras actividades vinculan a la misma oportunidad y, plegados, los anteriores de su cuenta. Una demo nunca vincula un proyecto por sí misma, así que una demo que no se planificó desde una actividad no muestra ninguno. Si la actividad de la demo está vinculada a una oportunidad con ACV, los detalles de la demo lo muestran como **Pipeline influenciado** mientras el negocio está abierto, **ACV impactado** cuando se gana y **ACV impactado (perdido)** cuando se pierde; un negocio cancelado o duplicado no muestra ACV (Admin → Actividades y reglas → Etapas de venta decide qué etapa es cuál).\n\n#### Quién ve qué\n- Los compañeros pueden leer las demos de los demás; solo el propietario puede cambiar una.\n- Sus notas de los pasos, sus notas privadas y su resumen de preparación son solo suyos.\n- Los Leaders tienen además el tablero del equipo, las puntuaciones de evaluación y los paneles de demos. La puntuación de sus propias demos nunca se le muestra.\n\n#### Paneles de demos (Leaders)\n**Panel → Demos** muestra las demos del equipo en el periodo: cuántas se hicieron, cuántas siguen pendientes de revisión, cómo fueron (Completada, No se presentó, Cancelada), cómo contaron las completadas en evaluación y sentimiento técnicos, y el reparto por semana, producto y subtipo, con una tabla por persona para los líderes del equipo. **Demos huérfanas** lista las demos cuya actividad, o cuyo registro de {{crm}}, se eliminó, para poder vincularlas de nuevo. Ambos leen solo demos guardadas y no hacen ninguna solicitud de IA.",
+    "demo_after_body": "#### Revisión\nUna demo muestra **Pendientes de revisión** cuando termina su reunión. En la pestaña **Revisión**, indique primero si tuvo lugar: **Completada**, **No se presentó** o **Cancelada**. Una demo completada también lleva una **Evaluación técnica** (cuánto encaja) y un **Sentimiento técnico** (cómo la recibió el público técnico). Después elija un **próximo paso** opcional, escriba un resumen y anote los seguimientos. Las listas vienen de **Playbooks → After The Demo**; **El suyo** permite escribir un nombre de 1 a 3 palabras, que se suma a la lista para que lo aprueben sus líderes. Una vez revisada, la demo muestra el icono y el nombre de su evaluación y el icono de su sentimiento en lugar de **Revisada**. **La ejecución** muestra el tiempo presentado y los pasos mostrados u omitidos. Cuando una demo termina, su botón **Iniciar demo** se vuelve gris (**Demo presentada** tras una ejecución, **Demo completada** una vez revisada); pase el cursor por encima para ver por qué. Para presentar una demo cuya reunión ya pasó, cambie la hora de la reunión.\n\n#### Seguimientos\nLa tarjeta **Seguimientos** de la derecha muestra cuántos están hechos y después los **Vencidos**, **Próximos** y **Hechos**. Marque uno como hecho, o añada uno de la lista o con sus palabras, sin abrir la pestaña Revisión.\n\n#### Transcripción de la llamada\nCuando una demo termina, la tarjeta **Transcripción de la llamada** de la derecha pide su transcripción. **Adjuntar desde {{transcriptProvider}}** vincula una de las llamadas en las que estuviste a la actividad de la demo; la transcripción se queda en {{transcriptProvider}} y se lee desde allí cada vez. **Subir un archivo** o **Pegar texto** guarda la transcripción con la demo, sin límite de tiempo, hasta que la quites. Coaching y «Desde la transcripción» del cierre leen lo que esté adjunto. **Reemplazar** la cambia y **Quitar** borra una guardada o desvincula las llamadas. Solo tú ves la tarjeta.\n\n#### Añadir la demo a su actividad\nCuando la ejecución ha terminado o la revisión tiene una disposición, **Añadir a la actividad** en la pestaña Revisión pone un resumen en las notas de la actividad desde la que se planificó la demo.\n- **Manual**: marque una parte y se abre su campo, rellenado con su revisión y la ejecución; edítelo y el texto de abajo lo sigue.\n- **Desde la transcripción**: marca las partes que quieras y haz clic una vez. La IA lee la transcripción de la llamada adjunta a la demo y redacta esos campos en una sola solicitud; tú los revisas y editas.\n\nSus notas de los pasos quedan fuera salvo que las marque. También puede poner como horas de la actividad el tiempo presentado. No se añade nada hasta que hace clic, y añadirlo de nuevo sustituye el texto anterior.\n\n#### Coaching\nEn la pestaña **Coaching**, ejecuta una evaluación con IA de la transcripción de la llamada adjunta a la demo. Tú recibes el coaching; los niveles y las puntuaciones van solo a tus líderes, y un líder puede añadir su propia puntuación general. Solo se ejecuta cuando haces clic.\n\n#### Historial y proyectos\n**Historial** lista las actividades de la misma oportunidad. **Proyectos** lista los proyectos que otras actividades vinculan a la misma oportunidad y, plegados, los anteriores de su cuenta. Una demo nunca vincula un proyecto por sí misma, así que una demo que no se planificó desde una actividad no muestra ninguno. Si la actividad de la demo está vinculada a una oportunidad con ACV, los detalles de la demo lo muestran como **Pipeline influenciado** mientras el negocio está abierto, **ACV impactado** cuando se gana y **ACV impactado (perdido)** cuando se pierde; un negocio cancelado o duplicado no muestra ACV (Admin → Actividades y reglas → Etapas de venta decide qué etapa es cuál).\n\n#### Quién ve qué\n- Los compañeros pueden leer las demos de los demás; solo el propietario puede cambiar una.\n- Sus notas de los pasos, sus notas privadas y su resumen de preparación son solo suyos.\n- Los Leaders tienen además el tablero del equipo, las puntuaciones de evaluación y los paneles de demos. La puntuación de sus propias demos nunca se le muestra.\n\n#### Paneles de demos (Leaders)\n**Panel → Demos** muestra las demos del equipo en el periodo: cuántas se hicieron, cuántas siguen pendientes de revisión, cómo fueron (Completada, No se presentó, Cancelada), cómo contaron las completadas en evaluación y sentimiento técnicos, y el reparto por semana, producto y subtipo, con una tabla por persona para los líderes del equipo. **Demos huérfanas** lista las demos cuya actividad, o cuyo registro de {{crm}}, se eliminó, para poder vincularlas de nuevo. Ambos leen solo demos guardadas y no hacen ninguna solicitud de IA.",
     "demo_library_title": "Biblioteca de demos",
     "demo_library_body": "La **Biblioteca de demos** (barra lateral, en Aprender) muestra la demo completa de cada producto publicado: primero sus casos de uso, luego los pasos, las preguntas, las objeciones, las fichas de competidores, las declaraciones de valor, las historias y las respuestas Rescate. Úsela para prepararse antes de tener una reunión que planificar. Es de solo lectura; el contenido se escribe en los Playbooks.\n\n- **Buscar** filtra toda la página mientras escribe. Si se ha copiado documentación para un producto, pulse Intro o haga clic en **Buscar en la documentación** para llevar la búsqueda allí (una búsqueda por palabras, sin IA).\n- **La columna izquierda** tiene tres categorías: **Sistema** (los productos, con las plantillas del sistema), **Mis plantillas** y **Plantillas del equipo**. Los iconos de arriba muestran u ocultan una categoría, y el botón de flechas las pliega o despliega todas.\n- **Una plantilla** muestra lo que define y la demo completa de sus productos; haga clic en **Planificar una demo con esta plantilla** para partir de ella. Las plantillas se guardan y modifican en el formulario Planificar una demo.",
     "playbooks_title": "Playbooks",
@@ -7357,21 +7367,16 @@
     "coaching": {
       "run_title": "Obtener coaching sobre esta demo",
       "rerun_title": "Ejecutar de nuevo con otra transcripción",
-      "run_hint": "Pegue o suba la transcripción de la demo. La IA la lee una vez y escribe lo que hizo, qué hacer mejor la próxima vez y lo que pudo pasar por alto.",
       "assigned": "Evaluado según: {{names}}",
       "none_assigned": "No hay ninguna evaluación asignada al tipo de actividad de esta demo, así que solo recibe coaching general.",
       "paste_placeholder": "Pegue aquí la transcripción o suba un archivo .txt, .vtt o .srt",
       "paste_label": "Transcripción",
       "clear": "Borrar",
       "chars": "{{used}} de {{max}} caracteres",
-      "not_stored": "La transcripción se lee una vez y no se guarda",
       "file_too_large": "Ese archivo es demasiado grande para ser una transcripción.",
-      "upload": "Subir archivo",
       "run": "Ejecutar coaching",
       "rerun": "Ejecutar de nuevo",
       "running": "Leyendo la transcripción…",
-      "use_calls": "Usar grabaciones de llamada vinculadas ({{calls}})",
-      "use_calls_hint": "Lee las transcripciones de las grabaciones de llamada vinculadas a la actividad de esta demo.",
       "blocked": {
         "demo_data": "Las demos de ejemplo incluyen coaching de ejemplo. El coaching se ejecuta en sus propias demos.",
         "team_off": "La IA está desactivada para este equipo. Un administrador del equipo puede activarla en Admin → Actividades y reglas → Evaluaciones de IA → Configuración.",
@@ -7421,7 +7426,9 @@
       "leader_note": "Nota del líder",
       "leader_note_placeholder": "Qué destacó y qué quiere ver la próxima vez",
       "leader_save": "Guardar puntuación",
-      "leader_by": "Puntuado por {{name}}, {{when}}"
+      "leader_by": "Puntuado por {{name}}, {{when}}",
+      "run_hint_attached": "La IA lee la transcripción adjunta una vez, con este clic, y escribe lo que hiciste, qué mejorar la próxima vez y qué puedes haber pasado por alto.",
+      "run_hint_attach_first": "Primero adjunta la transcripción de la llamada."
     },
     "library": {
       "subtitle": "La demo de cada producto publicado: pasos, preguntas de descubrimiento, objeciones, fichas de competidores y respuestas de Rescate. Al lado aparecen tus plantillas de demo y las de tu equipo.",
@@ -7717,7 +7724,7 @@
       },
       "mode_hint": {
         "manual": "Marca una parte y se abre su campo, rellenado con tu revisión y la ejecución. Edítalo y el texto de abajo lo sigue.",
-        "transcript": "Marca las partes que quieras, aporta una transcripción y haz clic una vez. La IA redacta esos campos en una sola lectura; tú los revisas y editas antes de añadir nada."
+        "transcript": "Marca las partes que quieras y haz clic una vez. La IA lee la transcripción de la llamada adjunta a la demo y redacta esos campos; los revisas y editas antes de añadir nada."
       },
       "blocked": {
         "demo_data": "Las demos de ejemplo se rellenan a mano. El relleno desde una transcripción funciona en tus propias demos.",
@@ -7727,8 +7734,6 @@
         "team_over_budget": "Tu equipo alcanzó su límite de IA de este mes. Manual sigue funcionando."
       },
       "fill": "Rellenar desde la transcripción",
-      "fill_calls": "Usar grabaciones de llamada vinculadas ({{calls}})",
-      "fill_calls_hint": "Lee las transcripciones de las grabaciones de llamada vinculadas a la actividad de esta demo.",
       "fill_hint": "Una sola lectura de la IA rellena cada campo marcado que lleva la chispa. El tiempo presentado y las notas de paso siempre vienen de tu ejecución.",
       "fill_none_ticked": "Marca al menos uno: Resultado, Resumen, Siguiente paso, Seguimientos o Competidores mencionados.",
       "fillable": "Se puede rellenar desde la transcripción",
@@ -7743,7 +7748,9 @@
         "competitors": "Nombres, separados por comas",
         "stepNotes": "Una nota por línea",
         "outcome": "Completada · Encaje sólido · Champion comprometido"
-      }
+      },
+      "needs_transcript": "Primero adjunta la transcripción de la llamada.",
+      "reads_attached": "Lee la transcripción de la llamada adjunta a esta demo."
     },
     "people": {
       "internal": "Interno",
@@ -8067,6 +8074,46 @@
         "upcoming": "Próximos",
         "done": "Hechos"
       }
+    },
+    "transcript": {
+      "title": "Transcripción de la llamada",
+      "dialog_title": "Adjuntar la transcripción de la llamada",
+      "tab": {
+        "provider": "Llamadas de {{transcriptProvider}}",
+        "upload": "Subir",
+        "paste": "Pegar"
+      },
+      "untitled_call": "Llamada sin título",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "people_one": "{{count}} persona",
+      "people_other": "{{count}} personas",
+      "provider_hint": "Llamadas cercanas a la reunión de la demo en las que participaste, la mejor coincidencia primero.",
+      "provider_none": "Aún no hay llamadas de {{transcriptProvider}} que coincidan. Sube o pega la transcripción.",
+      "match": "Coincidencia {{score}}",
+      "provider_link_note": "Vincula la llamada a la actividad de la demo. La transcripción se queda en {{transcriptProvider}} y no se copia.",
+      "upload_hint": "Un archivo de texto o de subtítulos (.txt, .vtt, .srt, .md). Se quitan los tiempos y las marcas de subtítulos.",
+      "choose_file": "Elegir un archivo",
+      "paste_hint": "Pega la transcripción de la llamada, con los nombres de quienes hablan si los tienes.",
+      "too_short": "Demasiado corta para una transcripción: al menos {{min}} caracteres.",
+      "kept_note": "Se guarda con esta demo hasta que la quites. Solo tú la ves; la IA la lee solo cuando ejecutas el coaching o rellenas el cierre.",
+      "attach": "Adjuntar",
+      "attach_button": "Adjuntar transcripción",
+      "pasted_text": "Transcripción pegada",
+      "uploaded_on": "Subida {{when}} · {{chars}} caracteres",
+      "pasted_on": "Pegada {{when}} · {{chars}} caracteres",
+      "linked": "Vinculada",
+      "used_by": "La usan Coaching y «Desde la transcripción» del cierre.",
+      "replace": "Reemplazar",
+      "remove": "Quitar",
+      "remove_confirm": "¿Quitar la transcripción guardada de esta demo? No se puede recuperar.",
+      "remove_calls_confirm": "¿Desvincular estas llamadas de la actividad de la demo? Las grabaciones se quedan en {{transcriptProvider}}.",
+      "reminder_title": "Añade la transcripción de la llamada",
+      "reminder_hint": "Coaching y «Rellenar desde la transcripción» la necesitan.",
+      "none": "No hay ninguna transcripción adjunta.",
+      "from_provider": "Adjuntar desde {{transcriptProvider}}",
+      "upload": "Subir un archivo",
+      "paste": "Pegar texto"
     }
   }
 }

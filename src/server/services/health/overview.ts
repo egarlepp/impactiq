@@ -578,7 +578,51 @@ async function dataTile(now: number): Promise<HealthTile> {
   const status = backupStatus(last, backup.reminderDays, now)
   if (last === null) lines.push(line(backup.reminderDays === 0 ? 'backup_never_off' : 'backup_never', status))
   else lines.push(line(backup.reminderDays === 0 ? 'backup_last_off' : 'backup_last', status, { at: new Date(last).toISOString(), days: backup.reminderDays }))
+  lines.push(...await demoTranscriptLines(now))
   return tileOf('data', lines)
+}
+
+// v1.583.0: demo call transcripts kept from a file or pasted text have no time
+// limit, so the table's size is watched here (only while Demos is on). A linked
+// provider call is a link only and is counted apart.
+export interface DemoTranscriptFacts {
+  count: number
+  bytes: number
+  newCount: number
+  newBytes: number
+  largestBytes: number
+  links: number
+}
+
+export function demoTranscriptHealth(f: DemoTranscriptFacts, warnMb: number): HealthLine[] {
+  const limitBytes = warnMb * 1024 * 1024
+  const over = f.bytes > limitBytes
+  return [
+    line(over ? 'demo_transcripts_over' : 'demo_transcripts', over ? 'warning' : 'ok', {
+      count: f.count, bytes: f.bytes, newCount: f.newCount, newBytes: f.newBytes, largestBytes: f.largestBytes, limitBytes, links: f.links,
+    }),
+  ]
+}
+
+async function demoTranscriptLines(now: number): Promise<HealthLine[]> {
+  const { getDemosSettings } = await import('../demos/settings.js')
+  const settings = await getDemosSettings()
+  if (!settings.enabled) return []
+  const since = new Date(now - 30 * 24 * HOUR).toISOString()
+  const [kept] = rowsOf<{ count: string; bytes: string | null; new_count: string; new_bytes: string | null; largest: string | null }>(await db.execute(sql`
+    SELECT count(*) AS count,
+           sum(octet_length(body)) AS bytes,
+           count(*) FILTER (WHERE attached_at >= ${since}::timestamptz) AS new_count,
+           sum(octet_length(body)) FILTER (WHERE attached_at >= ${since}::timestamptz) AS new_bytes,
+           max(octet_length(body)) AS largest
+      FROM demo_transcripts`))
+  const [links] = rowsOf<{ links: string }>(await db.execute(sql`
+    SELECT count(*) AS links FROM activity_gong_calls
+     WHERE activity_id IN (SELECT activity_id FROM demos WHERE activity_id IS NOT NULL)`))
+  return demoTranscriptHealth({
+    count: num(kept?.count), bytes: num(kept?.bytes), newCount: num(kept?.new_count), newBytes: num(kept?.new_bytes),
+    largestBytes: num(kept?.largest), links: num(links?.links),
+  }, settings.transcriptWarnMb)
 }
 
 async function appTile(): Promise<HealthTile> {

@@ -2345,6 +2345,21 @@ export const demoAssessments = pgTable('demo_assessments', {
   leaderScoredAt: timestamp('leader_scored_at', { withTimezone: true }),
 })
 
+// v1.583.0: a demo's call transcript, uploaded or pasted by the owner (src/shared/demoTranscript.ts).
+// One per demo, kept with no time limit (App Health watches the table). A call from the
+// transcript provider is never copied here: it is linked to the demo's activity instead.
+export const demoTranscripts = pgTable('demo_transcripts', {
+  demoId: uuid('demo_id').primaryKey().references(() => demos.id, { onDelete: 'cascade' }),
+  kind: text('kind').$type<'upload' | 'paste'>().notNull(),
+  // The uploaded file's name, when there was one.
+  fileName: text('file_name'),
+  // Plain text, cleaned of caption markup (cleanTranscriptText()).
+  body: text('body').notNull(),
+  chars: integer('chars').notNull(),
+  attachedBy: uuid('attached_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  attachedAt: timestamp('attached_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
 // v1.494.0: Demo Templates (src/shared/demoTemplate.ts). What Plan a Demo
 // chooses, kept to start a demo from. scope 'personal' has an owner, 'team' a
 // team, 'system' neither (the check is in migration 0196).

@@ -1,29 +1,28 @@
 import { asc, eq } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { demoProducts, demos, products } from '../../../../drizzle/schema.js'
-import { DEMO_TRANSCRIPT_MAX_CHARS, DEMO_TRANSCRIPT_MIN_CHARS, cleanTranscriptText } from '../../../shared/demoAssessment.js'
+import { DEMO_TRANSCRIPT_MAX_CHARS, DEMO_TRANSCRIPT_MIN_CHARS } from '../../../shared/demoAssessment.js'
 import {
   DEMO_WRAPUP_FILL_ITEMS_MAX, DEMO_WRAPUP_FILL_LINE_MAX, DEMO_WRAPUP_FILL_SUMMARY_MAX, parseWrapupFill,
   type DemoWrapupFillPart, type DemoWrapupFillResult, type DemoWrapupView,
 } from '../../../shared/demoWrapup.js'
 import { runAi } from '../ai/gateway.js'
-import { getAiNotesTeam, linkedCallIds, loadTranscriptCalls, teamOverLimit } from '../aiNotes/generate.js'
-import { transcriptText } from '../aiNotes/prompt.js'
-import { BLOCKED_ERROR, aiError, pullableActivityId, runBlockedReason } from './assessment.js'
+import { getAiNotesTeam, teamOverLimit } from '../aiNotes/generate.js'
+import { BLOCKED_ERROR, aiError, runBlockedReason } from './assessment.js'
+import { demoHasTranscript, demoTranscriptText } from './transcript.js'
 import { DEMO_SINGLE_PASS_MAX_CHARS } from './assessmentPrompt.js'
 
 // Filling the wrap-up's fields from a call transcript (v1.507.0,
 // docs/demos.md). Owner only, only on their click, and exactly one AI call
 // per click whatever number of fields is ticked: it goes through runAi()
 // (provider routing, the app-wide budget, the usage log) under the team's AI
-// switch and monthly limit. The transcript is read and not stored, and the
+// switch and monthly limit. It reads the transcript attached to the demo
+// (services/demos/transcript.ts, v1.583.0), and the
 // answer is a draft the owner edits before anything reaches the activity.
 
 export type WrapupDemo = Pick<typeof demos.$inferSelect, 'id' | 'userId' | 'teamId' | 'activityId' | 'title' | 'painLabel'>
 
-export type WrapupFillInput =
-  | { source: 'upload'; transcript: string; parts: DemoWrapupFillPart[] }
-  | { source: 'calls'; parts: DemoWrapupFillPart[] }
+export type WrapupFillInput = { parts: DemoWrapupFillPart[] }
 
 export type WrapupFillOutcome =
   | { ok: true; data: DemoWrapupFillResult }
@@ -33,11 +32,10 @@ export type WrapupFillOutcome =
 export async function buildWrapupView(callerId: string, demo: WrapupDemo): Promise<DemoWrapupView> {
   const isOwner = demo.userId === callerId
   const blockedReason = await runBlockedReason(isOwner, await getAiNotesTeam(demo.teamId), 'demo_wrapup')
-  const activityId = isOwner ? await pullableActivityId(demo) : null
   return {
     canFill: blockedReason === null,
     blockedReason,
-    callCount: activityId ? (await linkedCallIds(activityId)).length : 0,
+    hasTranscript: isOwner ? await demoHasTranscript(demo) : false,
   }
 }
 
@@ -93,15 +91,9 @@ export async function fillWrapup(callerId: string, demo: WrapupDemo, input: Wrap
   if (blocked) return { ok: false, ...BLOCKED_ERROR[blocked] }
   if (!team) return { ok: false, status: 404, error: 'errors.not_found' }
 
-  let text: string
-  if (input.source === 'upload') {
-    text = cleanTranscriptText(input.transcript)
-  } else {
-    const activityId = await pullableActivityId(demo)
-    const calls = activityId ? await loadTranscriptCalls(activityId) : []
-    if (calls.length === 0) return { ok: false, status: 409, error: 'errors.demo_assessment.no_transcript' }
-    text = transcriptText(calls)
-  }
+  const attached = await demoTranscriptText(demo)
+  if (!attached) return { ok: false, status: 409, error: 'errors.demo_assessment.no_transcript' }
+  let text = attached.text
   if (text.length < DEMO_TRANSCRIPT_MIN_CHARS) return { ok: false, status: 400, error: 'errors.demo_assessment.too_short' }
   // One read only: a longer transcript is cut and the owner is told, never split over several calls.
   const limit = Math.min(DEMO_SINGLE_PASS_MAX_CHARS, DEMO_TRANSCRIPT_MAX_CHARS)

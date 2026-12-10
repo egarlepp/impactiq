@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { useEffect, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  AlertCircle, CheckCircle2, CircleSlash, ClipboardCheck, EyeOff, FileText, GraduationCap, Lightbulb, Lock, PhoneCall, Quote, RefreshCw, Save, Sparkles,
-  Star, ThumbsUp, TrendingUp, Upload, X,
+  AlertCircle, CheckCircle2, CircleSlash, ClipboardCheck, FileText, GraduationCap, Lightbulb, Lock, PhoneCall, Quote, RefreshCw, Save, Sparkles,
+  Star, ThumbsUp, TrendingUp,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Button } from '../ui/button.js'
@@ -11,15 +11,17 @@ import { Textarea } from '../ui/textarea.js'
 import { cn } from '../../lib/utils.js'
 import type { DemoDetail } from '../../../shared/demoRecord.js'
 import {
-  DEMO_LEADER_NOTE_MAX, DEMO_LEADER_SCORES, DEMO_TRANSCRIPT_MAX_CHARS, DEMO_TRANSCRIPT_MIN_CHARS, DEMO_TRANSCRIPT_NAME_MAX,
+  DEMO_LEADER_NOTE_MAX, DEMO_LEADER_SCORES,
   type DemoAssessmentView, type DemoCoachingPoint, type DemoCriterionView, type DemoRubricView,
 } from '../../../shared/demoAssessment.js'
 import { CARD, ERROR_BOX, INFO_PILL, MUTED_PILL, OK_PILL, WARN_PILL, formatDemoTime } from './demoUi.js'
 import { BODY, LABEL, SECTION_TITLE } from './DemoTabs.js'
+import { AttachTranscriptButton, DemoTranscriptCard, useDemoTranscript } from './DemoTranscript.js'
+import { demoTranscriptAttached } from '../../../shared/demoTranscript.js'
 
-// The Coaching tab: the demo AI assessment. The presenter gives it a
-// transcript (a file, pasted text, or the call recordings linked to the
-// demo's activity) and reads what they did, what to do better and what they
+// The Coaching tab: the demo AI assessment. The presenter attaches the call
+// transcript to the demo (a file, pasted text, or a provider call linked to
+// the demo's activity; DemoTranscript.tsx, v1.583.0), runs it and reads what they did, what to do better and what they
 // missed. Leaders also see the level per criterion and the scores, and give
 // their own overall score. A teammate sees neither.
 
@@ -168,80 +170,53 @@ function LeaderScore({ demoId, view, onChange }: { demoId: string; view: DemoAss
 }
 
 function RunPanel({ demoId, view, onChange }: { demoId: string; view: DemoAssessmentView; onChange: (next: DemoAssessmentView) => void }) {
-  const { t, i18n } = useTranslation()
-  const fileInput = useRef<HTMLInputElement>(null)
-  const [text, setText] = useState('')
-  const [fileName, setFileName] = useState<string | null>(null)
+  const { t } = useTranslation()
+  const { view: transcript } = useDemoTranscript(demoId)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const tooLong = text.length > DEMO_TRANSCRIPT_MAX_CHARS
-  const tooShort = text.trim().length < DEMO_TRANSCRIPT_MIN_CHARS
   const blocked = view.blockedReason
+  const attached = transcript ? demoTranscriptAttached(transcript) : false
 
-  async function pickFile(file: File | undefined) {
-    if (!file) return
-    setError(null)
-    // A transcript is text: refuse anything far beyond the limit before reading it.
-    if (file.size > DEMO_TRANSCRIPT_MAX_CHARS * 4) { setError('demos.coaching.file_too_large'); return }
-    const body = await file.text()
-    setText(body)
-    setFileName(file.name.slice(0, DEMO_TRANSCRIPT_NAME_MAX))
-  }
-
-  async function run(source: 'upload' | 'calls') {
+  async function run() {
     setBusy(true)
     setError(null)
-    const res = await api.post<DemoAssessmentView>(`/api/demos/${demoId}/assessment/run`, source === 'upload' ? { source, transcript: text, fileName } : { source })
+    const res = await api.post<DemoAssessmentView>(`/api/demos/${demoId}/assessment/run`, {})
     setBusy(false)
     if (!res.data) { setError(res.error ?? 'errors.network'); return }
-    setText('')
-    setFileName(null)
     onChange(res.data)
   }
 
   return (
-    <section className={CARD}>
-      <h3 className={SECTION_TITLE}><Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{view.result ? t('demos.coaching.rerun_title') : t('demos.coaching.run_title')}</h3>
-      <p className={cn(MUTED, 'mb-3')}>{t('demos.coaching.run_hint')}</p>
-      <p className={cn(MUTED, 'mb-3 flex items-start gap-1.5')}>
-        <ClipboardCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        {view.assigned.length > 0 ? t('demos.coaching.assigned', { names: view.assigned.map((a) => a.name).join(', ') }) : t('demos.coaching.none_assigned')}
-      </p>
-      {blocked && blocked !== 'not_owner'
-        ? <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(`demos.coaching.blocked.${blocked}`)}</span></div>
-        : (
-          <>
-            <Textarea
-              rows={6} value={text} placeholder={t('demos.coaching.paste_placeholder')} aria-label={t('demos.coaching.paste_label')} disabled={busy}
-              onChange={(e) => { setText(e.target.value); if (fileName) setFileName(null) }}
-            />
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-              {fileName && (
-                <span className={MUTED_PILL}>
-                  <FileText className="h-3 w-3" />{fileName}
-                  <button type="button" aria-label={t('demos.coaching.clear')} title={t('demos.coaching.clear')} onClick={() => { setText(''); setFileName(null) }}><X className="h-3 w-3" /></button>
-                </span>
-              )}
-              <span className={cn(tooLong && 'font-semibold text-red-600 dark:text-red-400')}>{t('demos.coaching.chars', { used: text.length.toLocaleString(i18n.language), max: DEMO_TRANSCRIPT_MAX_CHARS.toLocaleString(i18n.language) })}</span>
-              <span className="inline-flex items-center gap-1"><EyeOff className="h-3 w-3" />{t('demos.coaching.not_stored')}</span>
-            </div>
-            {error && <div className={cn(ERROR_BOX, 'mt-2')}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(error, { defaultValue: error })}</span></div>}
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <input ref={fileInput} type="file" accept=".txt,.vtt,.srt,.md,text/plain,text/vtt" className="hidden" onChange={(e) => { void pickFile(e.target.files?.[0]); e.target.value = '' }} />
-              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => fileInput.current?.click()}><Upload className="h-3.5 w-3.5" />{t('demos.coaching.upload')}</Button>
-              <Button type="button" size="sm" disabled={busy || tooShort || tooLong} onClick={() => void run('upload')}>
-                {busy ? <Spinner className="h-3.5 w-3.5" /> : view.result ? <RefreshCw className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
-                {busy ? t('demos.coaching.running') : view.result ? t('demos.coaching.rerun') : t('demos.coaching.run')}
-              </Button>
-              {view.callCount > 0 && (
-                <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void run('calls')} title={t('demos.coaching.use_calls_hint')}>
-                  <PhoneCall className="h-3.5 w-3.5" />{t('demos.coaching.use_calls', { calls: view.callCount })}
+    <>
+      {transcript && attached && <DemoTranscriptCard demoId={demoId} view={transcript} className={CARD} />}
+      <section className={CARD}>
+        <h3 className={SECTION_TITLE}><Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{view.result ? t('demos.coaching.rerun_title') : t('demos.coaching.run_title')}</h3>
+        <p className={cn(MUTED, 'mb-3')}>{attached ? t('demos.coaching.run_hint_attached') : t('demos.coaching.run_hint_attach_first')}</p>
+        <p className={cn(MUTED, 'mb-3 flex items-start gap-1.5')}>
+          <ClipboardCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          {view.assigned.length > 0 ? t('demos.coaching.assigned', { names: view.assigned.map((a) => a.name).join(', ') }) : t('demos.coaching.none_assigned')}
+        </p>
+        {blocked && blocked !== 'not_owner'
+          ? (
+            <>
+              <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(`demos.coaching.blocked.${blocked}`)}</span></div>
+              {transcript && !attached && <div className="mt-3"><AttachTranscriptButton demoId={demoId} view={transcript} /></div>}
+            </>
+          )
+          : (
+            <>
+              {error && <div className={cn(ERROR_BOX, 'mb-2')}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(error, { defaultValue: error })}</span></div>}
+              <div className="flex flex-wrap items-center gap-2">
+                {transcript && !attached && <AttachTranscriptButton demoId={demoId} view={transcript} />}
+                <Button type="button" size="sm" variant={attached ? 'default' : 'outline'} disabled={busy || !attached} onClick={() => void run()}>
+                  {busy ? <Spinner className="h-3.5 w-3.5" /> : view.result ? <RefreshCw className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
+                  {busy ? t('demos.coaching.running') : view.result ? t('demos.coaching.rerun') : t('demos.coaching.run')}
                 </Button>
-              )}
-            </div>
-          </>
-        )}
-    </section>
+              </div>
+            </>
+          )}
+      </section>
+    </>
   )
 }
 
