@@ -13,6 +13,7 @@ import { EvaluationSourceCard } from './EvaluationSourceCard.js'
 import { HubspotConnectionCard } from './HubspotConnectionCard.js'
 import { CallTranscriptsCard } from './CallTranscriptsCard.js'
 import { IntegrationGroup } from './IntegrationGroup.js'
+import { useIntegrationGroupEdge } from './IntegrationGroupEdge.js'
 import { RateLimitConfig } from './RateLimitConfig.js'
 import { useCrmProvider } from '../../store/crmProvider.js'
 
@@ -1106,17 +1107,23 @@ function IntegrationCard({
   // The Salesforce card can't be set up while the install is locked to another CRM.
   const lockedOut = useCrmLockedOut(def.key === 'salesforce' ? 'salesforce' : null)
   const Icon = def.icon
+  const edge = useIntegrationGroupEdge()
 
   return (
-    <div className="flex flex-col rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+    <div className={`flex flex-col rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 ${edge}`}>
       <div className="flex items-start justify-between gap-3 p-5">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <div className={`rounded-md p-2 ${configured ? 'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'}`}>
             <Icon className="h-4 w-4" />
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="font-medium text-gray-900 dark:text-gray-100">{t(def.nameKey)}</p>
-            <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{t(def.descKey)}</p>
+            <p
+              className={`mt-0.5 text-xs text-gray-500 dark:text-gray-400 ${open ? '' : 'line-clamp-2'}`}
+              title={open ? undefined : t(def.descKey)}
+            >
+              {t(def.descKey)}
+            </p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">

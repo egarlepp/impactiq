@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronRight, CheckCircle2, CircleSlash, type LucideIcon } from 'lucide-react'
+import { GROUP_EDGE, IntegrationGroupContext } from './IntegrationGroupEdge.js'
 
 export type IntegrationGroupKind = 'active' | 'inactive'
 
@@ -46,7 +47,7 @@ export function IntegrationGroup({
         aria-expanded={open}
         aria-controls={bodyId}
         title={open ? t('admin.integrations.groups.collapse') : t('admin.integrations.groups.expand')}
-        className="flex w-full items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-left transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800/60 dark:hover:bg-gray-800"
+        className={`flex w-full items-center gap-3 rounded-lg border border-gray-200 ${GROUP_EDGE[kind]} bg-gray-50 px-4 py-3 text-left transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800/60 dark:hover:bg-gray-800`}
       >
         <Chevron className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" />
         <span className={`rounded-md p-1.5 ${style.iconClass}`}>
@@ -64,7 +65,7 @@ export function IntegrationGroup({
         <div id={bodyId} className="flex flex-col gap-4">
           {count === 0
             ? <p className="px-1 text-xs text-gray-500 dark:text-gray-400">{t(`admin.integrations.groups.${kind}_empty`)}</p>
-            : children}
+            : <IntegrationGroupContext.Provider value={kind}>{children}</IntegrationGroupContext.Provider>}
         </div>
       )}
     </section>
