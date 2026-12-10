@@ -741,14 +741,16 @@ export async function seedDemoRecords(opts: {
   for (const userId of owners) {
     // The newest is left waiting for its review; the older ones have theirs.
     for (const [i, a] of byPerson.get(userId)!.slice(0, LINKED_PER_PERSON).entries()) {
-      const leftPaused = !autoEnded && i === 0 && userId !== adminUserId && a.start.getTime() + (DEMO_AUTO_END_PAUSE_HOURS + 1) * HOUR <= now.getTime()
+      // The newest one old enough for the pause limit to have run out (not always the newest: a demo from this
+      // morning hasn't reached it yet, which made this depend on the time of day). It waits for its review.
+      const leftPaused = !autoEnded && userId !== adminUserId && a.start.getTime() + (DEMO_AUTO_END_PAUSE_HOURS + 1) * HOUR <= now.getTime()
       if (leftPaused) autoEnded = true
       await plan({
-        reviewed: i > 0,
+        reviewed: i > 0 && !leftPaused,
         // Every past demo was run to the end (one left paused); the reviewed ones also have their wrap-up in the activity.
         // A No-Show or Cancelled one was never presented (plan() leaves out its run).
         run: leftPaused ? 'auto_ended' : 'finished',
-        wrapup: i > 0,
+        wrapup: i > 0 && !leftPaused,
         userId,
         title: (audience) => `${a.accountName ?? a.title}, ${audience}`,
         start: a.start,
