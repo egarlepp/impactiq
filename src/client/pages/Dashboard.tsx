@@ -142,7 +142,7 @@ const SUBTYPE_FILTER_TABS = new Set<Tab>(['breakdown', 'subtypeBreakdown', 'mix'
 const COST_TABS = new Set<Tab>([
   'costPerAcv', 'oppRoi', 'mostExpensive', 'managerRollup',
   'userLeaderboard', 'projectCosting', 'teamActivityDeepDive', 'wonWithoutPoc',
-  'closedLostReview',
+  'closedLostReview', 'demoOutcomes',
 ])
 
 // Build FY/FQ quick-pick options (previous / current / next fiscal year plus
