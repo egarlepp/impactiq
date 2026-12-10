@@ -300,9 +300,8 @@ export function AppNav() {
   const settingsActive = location.pathname === '/settings' || location.pathname.startsWith('/settings/')
   const canSeeSettings = hasPermission(user, 'settings')
 
-  // Top stop of the sidebar gradient, used as the collapsed toggle badge's
-  // fill (matches VectorIQ: the badge hangs half outside the sidebar over the
-  // page, so it carries the sidebar's own background and border with it).
+  // Top stop of the sidebar gradient: the collapse badge's fill, since half of
+  // it hangs outside the sidebar over the page.
   const sidebarTopBg =
     theme === 'dark'
       ? 'var(--color-sidebar-bg-dark-from, var(--color-sidebar-bg-dark, var(--color-sidebar-bg, #111827)))'
@@ -339,8 +338,9 @@ export function AppNav() {
             : 'var(--color-border-light, #e5e7eb)',
       }}
     >
-      {/* Header: logo + wordmark */}
-      <div className={cn('mb-6 flex items-center', collapsed ? 'justify-center px-0' : 'justify-between gap-2 px-2')}>
+      {/* Header: logo + wordmark. h-10 in both states, so the collapse badge
+          (top 22px = py-4 + half of h-10 - half its 28px) is centered on it either way. */}
+      <div className={cn('mb-6 flex h-10 items-center', collapsed ? 'justify-center px-0' : 'px-2')}>
         {collapsed ? (
           <img
             src="/logo-9-iq-spark-arcs.svg"
@@ -360,26 +360,26 @@ export function AppNav() {
             </div>
           </div>
         )}
-        {/* Collapse toggle, matching VectorIQ: inline panel icon next to the
-            wordmark when expanded; a small round badge overlapping the logo's
-            corner (half outside the sidebar) when collapsed. */}
+        {/* Collapse toggle: a small round badge hanging half outside the
+            sidebar's right edge, centered on the logo row, in the same place
+            open or collapsed; the icon shows which way it will go. It carries
+            the sidebar's own top color and border, since half of it sits over
+            the page. On the phone drawer it is an X inside the corner. */}
         <button
           type="button"
           onClick={() => { if (isMobile) closeMobileNav(); else setCollapsed((c) => !c) }}
           aria-label={collapseLabel}
           title={collapseLabel}
+          aria-expanded={isMobile ? undefined : !collapsed}
           className={cn(
-            'shrink-0 rounded-md p-1.5 transition-colors',
-            collapsed && 'absolute -right-3 top-6 z-10 rounded-full border shadow-sm',
+            'absolute top-[22px] z-10 rounded-full border p-1.5 shadow-sm transition-colors',
+            isMobile ? 'right-2' : '-right-3',
           )}
-          style={{
-            color: inactiveTextColor,
-            ...(collapsed ? { backgroundColor: sidebarTopBg, borderColor: sidebarBorderColor } : {}),
-          }}
+          style={{ color: inactiveTextColor, backgroundColor: sidebarTopBg, borderColor: sidebarBorderColor }}
           onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = navHoverBg }}
-          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = collapsed ? sidebarTopBg : '' }}
+          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = sidebarTopBg }}
         >
-          {isMobile ? <X className="h-5 w-5" /> : collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-5 w-5" />}
+          {isMobile ? <X className="h-4 w-4" /> : collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
         </button>
       </div>
 
