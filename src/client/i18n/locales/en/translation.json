@@ -5844,6 +5844,18 @@
     "category_reminders": "Reminders"
   },
   "login": {
+    "welcome": {
+      "badge": "Capacity planning, not performance review",
+      "headline": "Presales impact, logged in minutes",
+      "tagline": "Capture your technical validation work with AI doing the busywork, link it to your CRM, and show leaders where the team's time really goes.",
+      "log_title": "Log presales work in minutes",
+      "log_body": "AI suggests an activity type for each calendar meeting and drafts notes from the call. Link it to the right Opportunity or Account and it syncs to your CRM.",
+      "capacity_title": "See capacity and coverage",
+      "capacity_body": "Leaders see time by activity type, capacity against target and pipeline coverage, team by team.",
+      "demos_title": "Run demos end to end",
+      "demos_body": "Plan, present and review demos with playbooks, an AI prep brief, Ask AI while you present and AI coaching from the call.",
+      "need_access": "Need access? Ask your admin"
+    },
     "title": "Sign in to ImpactIQ",
     "subtitle": "Use your assigned credentials",
     "email": "Email",

@@ -5824,6 +5824,18 @@
     "category_reminders": "Recordatorios"
   },
   "login": {
+    "welcome": {
+      "badge": "Planificación de capacidad, no evaluación del desempeño",
+      "headline": "El impacto de preventa, registrado en minutos",
+      "tagline": "Registra tu trabajo de validación técnica mientras la IA se encarga de las tareas repetitivas, vincúlalo a tu CRM y muestra a los líderes en qué se va realmente el tiempo del equipo.",
+      "log_title": "Registra el trabajo de preventa en minutos",
+      "log_body": "La IA sugiere un tipo de actividad para cada reunión del calendario y redacta notas de la llamada. Vincúlalo a la oportunidad o cuenta correcta y se sincroniza con tu CRM.",
+      "capacity_title": "Ve la capacidad y la cobertura",
+      "capacity_body": "Los líderes ven el tiempo por tipo de actividad, la capacidad frente al objetivo y la cobertura del pipeline, equipo por equipo.",
+      "demos_title": "Demos de principio a fin",
+      "demos_body": "Planifica, presenta y revisa demos con playbooks, un resumen de preparación con IA, Ask AI mientras presentas y coaching con IA a partir de la llamada.",
+      "need_access": "¿Necesitas acceso? Pídeselo a tu administrador"
+    },
     "title": "Inicie sesión en ImpactIQ",
     "subtitle": "Use sus credenciales asignadas",
     "email": "Correo electrónico",
