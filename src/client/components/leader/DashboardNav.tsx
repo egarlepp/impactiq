@@ -374,28 +374,33 @@ export function DashboardHome({ groups, nav, labelOf, onOpen, recent }: CommonPr
         {filtered.map((g) => {
           const Icon = g.icon
           return (
-            <section key={g.groupKey} className="relative flex min-h-[8rem] flex-col gap-0.5 overflow-hidden rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
-              {/* A large, faint category icon behind the card, like App Health's tiles. */}
-              <Icon className="pointer-events-none absolute -bottom-3 -right-3 h-24 w-24 text-gray-400/20 dark:text-gray-500/20" aria-hidden="true" />
-              <h3 className="relative mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-                <Icon className={cn('h-4 w-4', THEME_ICON_CLASS)} aria-hidden="true" />
-                {t(g.groupKey)}
-                <span className="ml-auto text-xs font-medium text-gray-500 dark:text-gray-400">{g.tabs.length}</span>
-              </h3>
-              {g.tabs.map((tt) => (
-                <div key={tt.key} className="group relative flex items-center gap-1 rounded-md px-1 hover:bg-gray-50/80 dark:hover:bg-gray-800/80">
-                  <button type="button" onClick={() => onOpen(tt.key)} className="min-w-0 flex-1 truncate py-1 text-left text-sm text-gray-700 dark:text-gray-300">
-                    {labelOf(tt.key)}
-                  </button>
-                  <DashboardNavActions
-                    tabKey={tt.key}
-                    nav={nav}
-                    size="sm"
-                    className={cn(!nav.favorites.includes(tt.key) && !nav.pinned.includes(tt.key) && 'opacity-0 focus-within:opacity-100 group-hover:opacity-100')}
-                  />
-                </div>
-              ))}
-            </section>
+            // v1.606.0: the hover is caught on this wrapper, which never moves;
+            // only the card inside lifts (index.css, .dash-home-slot).
+            <div key={g.groupKey} className="dash-home-slot flex rounded-lg" data-dash-motion={g.groupKey.split('.').pop()}>
+              <section className="dash-home-card relative flex min-h-[8rem] flex-1 flex-col gap-0.5 overflow-hidden rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
+                {/* A large, faint category icon behind the card, like App Health's
+                    tiles; on hover it takes the theme color and moves. */}
+                <Icon className="dash-home-wm pointer-events-none absolute -bottom-3 -right-3 h-24 w-24" aria-hidden="true" />
+                <h3 className="relative mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
+                  <Icon className={cn('h-4 w-4', THEME_ICON_CLASS)} aria-hidden="true" />
+                  {t(g.groupKey)}
+                  <span className="ml-auto text-xs font-medium text-gray-500 dark:text-gray-400">{g.tabs.length}</span>
+                </h3>
+                {g.tabs.map((tt) => (
+                  <div key={tt.key} className="group relative flex items-center gap-1 rounded-md px-1 hover:bg-gray-50/80 dark:hover:bg-gray-800/80">
+                    <button type="button" onClick={() => onOpen(tt.key)} className="min-w-0 flex-1 truncate py-1 text-left text-sm text-gray-700 dark:text-gray-300">
+                      {labelOf(tt.key)}
+                    </button>
+                    <DashboardNavActions
+                      tabKey={tt.key}
+                      nav={nav}
+                      size="sm"
+                      className={cn(!nav.favorites.includes(tt.key) && !nav.pinned.includes(tt.key) && 'opacity-0 focus-within:opacity-100 group-hover:opacity-100')}
+                    />
+                  </div>
+                ))}
+              </section>
+            </div>
           )
         })}
       </div>
