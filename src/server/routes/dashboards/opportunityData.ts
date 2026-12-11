@@ -113,6 +113,7 @@ opportunityDataDashRoutes.get('/anomalies', requireRole('leader', 'admin'), asyn
     const data = await detectAnomalies({
       teamIds,
       productCond: productFilterCond(productIds),
+      productIds,
       weekShift,
     })
     res.json({ data, error: null, meta: {} })

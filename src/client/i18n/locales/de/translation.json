@@ -1911,14 +1911,20 @@
         "activity_type_surge": "{{name}} ist auf {{hours}} Std. gestiegen – das {{ratio}}-Fache der üblichen {{average}} Std.",
         "activity_type_collapse": "{{name}} ist um {{pct}} % auf {{hours}} Std. gefallen, üblich sind {{average}} Std.",
         "unlinked_spike": "{{count}} von {{total}} Aktivitäten ({{pct}} %) haben keine {{crm}}-Verknüpfung, zuvor {{baselinePct}} %.",
-        "sync_failures": "Bei {{count}} Aktivitäten ist die Synchronisierung mit {{crm}} diese Woche fehlgeschlagen."
+        "sync_failures": "Bei {{count}} Aktivitäten ist die Synchronisierung mit {{crm}} diese Woche fehlgeschlagen.",
+        "deal_gone_quiet": "{{name}}: diese Woche nichts erfasst nach {{weeks}} Wochen Arbeit, etwa {{average}} h pro Woche.",
+        "drafts_piling_up": "{{name}} hat {{count}} Aktivitäten dieser Woche noch als Entwurf, üblich sind {{usual}}.",
+        "contributor_under_capacity": "{{name}} hat {{hours}} h bei einem Ziel von {{target}} h erfasst ({{pct}} %).",
+        "demo_no_shows": "{{count}} von {{total}} Demos dieser Woche waren No-Shows oder wurden abgesagt.",
+        "demo_reviews_overdue": "{{count}} Demos warten seit mehr als {{days}} Tagen auf ihre Nachbesprechung.",
+        "logging_lag": "Diese Woche erfasste Aktivitäten kamen im Schnitt {{days}} Tage nach ihrem Ende, üblich sind {{usual}} Tage."
       },
       "help": {
         "title": "So funktioniert „Was sich geändert hat“",
-        "intro": "Sechs automatische Prüfungen laufen über die Daten Ihres Teams und melden alles außerhalb des üblichen Bereichs – so müssen Sie nicht jeden Dashboard-Tab durchsehen.",
+        "intro": "Automatische Prüfungen laufen über die Daten Ihres Teams und melden alles außerhalb des üblichen Bereichs – so müssen Sie nicht jeden Dashboard-Tab durchsehen. Höchstens sechs laufen gleichzeitig.",
         "window_heading": "Was verglichen wird",
         "window_body": "Die letzte abgeschlossene Woche im Vergleich zu den {{weeks}} Wochen davor. Der Datumsbereich des Dashboards ändert daran nichts: „normal“ ist eine Eigenschaft Ihres Teams, nicht des gerade gewählten Zeitraums, daher ändert ein Wechsel zu „Gesamter Zeitraum“ nichts daran, was als ungewöhnlich gilt. Teamauswahl und Produktfilter gelten dagegen.",
-        "checks_heading": "Die sechs Prüfungen",
+        "checks_heading": "Die Prüfungen",
         "severity_heading": "Schweregrad",
         "severity_high": "Rot – deutlich außerhalb des Normalbereichs; sollte heute angesehen werden.",
         "severity_medium": "Gelb – außerhalb des Normalbereichs; einen Blick wert.",
@@ -1949,12 +1955,34 @@
           "sync_failures": {
             "name": "{{crm}}-Synchronisierungsfehler",
             "body": "Aktivitäten, deren Rückschreiben nach {{crm}} diese Woche fehlgeschlagen ist. Die Details stehen unter Administration → CRM-Sync, erscheinen aber hier, weil die Arbeit Ihres Teams das CRM nicht erreicht."
+          },
+          "deal_gone_quiet": {
+            "name": "Deal ist still geworden",
+            "body": "Eine offene Opportunity, an der das Team stetig gearbeitet hat, auch in der Vorwoche, hatte letzte Woche keine Erfassung. Wird einmal gemeldet, in der Woche, in der es still wird."
+          },
+          "drafts_piling_up": {
+            "name": "Entwürfe stapeln sich",
+            "body": "Jemand hat weit mehr Aktivitäten der letzten Woche noch als Entwurf als üblich, diese Arbeit fehlt also noch in den Dashboards. Gezeigt wird nur die Anzahl, nie der Inhalt der Entwürfe."
+          },
+          "contributor_under_capacity": {
+            "name": "Mitarbeitende unter Kapazität",
+            "body": "Jemand hat deutlich unter dem Kapazitätsziel der Woche erfasst (Urlaub und Feiertage senken das Ziel bereits). Wer gar nichts erfasst hat, meldet die Prüfung „Erfassung gestoppt“. Kein Leistungsmaß: Oft wird Arbeit nur nicht erfasst."
+          },
+          "demo_trouble": {
+            "name": "Demo-No-Shows und überfällige Nachbesprechungen",
+            "body": "Mehrere Demos der letzten Woche waren No-Shows oder wurden abgesagt, oder mehrere Demos warten zu lange auf ihre Nachbesprechung. Nur Team-Zahlen. Läuft nur, solange Demos aktiv ist."
+          },
+          "logging_lag": {
+            "name": "Erfassungsverzug",
+            "body": "Letzte Woche erfasste Aktivitäten kamen deutlich später nach ihrem Ende als üblich, die Dashboards hinken also hinterher."
           }
         },
         "check_off": "Aus",
         "settings_team": "Dieses Team verwendet eigene Einstellungen (Admin → Was sich geändert hat).",
         "settings_app": "Dies sind die app-weiten Einstellungen (Admin → Was sich geändert hat).",
-        "checks_off": "Ausgeschaltete Prüfungen: {{count}}."
+        "checks_off": "Ausgeschaltete Prüfungen: {{count}}.",
+        "demos_off": "Demos ist aus, daher läuft diese Prüfung nicht.",
+        "ignores": "Ignoriert: {{types}}"
       }
     },
     "meeting_load": {
@@ -6024,7 +6052,18 @@
         "unlinkedMinSharePct": "Anteil ohne Verknüpfung mindestens (%)",
         "unlinkedMinJumpPct": "Anstieg gegenüber dem Zeitraum mindestens (Punkte)",
         "unlinkedMinCount": "Mindestanzahl Aktivitäten ohne Verknüpfung",
-        "syncFailureMin": "Mindestanzahl fehlgeschlagener Synchronisierungen"
+        "syncFailureMin": "Mindestanzahl fehlgeschlagener Synchronisierungen",
+        "quietMinActiveWeeks": "Mindestens bearbeitete Wochen des Deals",
+        "quietMinHours": "Mindeststunden pro bearbeiteter Woche",
+        "draftsMinCount": "Mindestanzahl Entwürfe der letzten Woche",
+        "draftsRatio": "Vielfaches der üblichen Entwürfe",
+        "capacityUnderPct": "Unter Kapazität ab (% des Ziels)",
+        "demoNoShowMin": "Mindestanzahl No-Shows oder Absagen",
+        "demoReviewMin": "Mindestanzahl überfälliger Nachbesprechungen",
+        "demoReviewDays": "Nachbesprechung überfällig nach (Tagen)",
+        "lagMinDays": "Mindestverzug im Schnitt (Tage)",
+        "lagRatio": "Vielfaches des üblichen Verzugs",
+        "lagMinCount": "Mindestanzahl erfasster Aktivitäten"
       },
       "short": {
         "baselineWeeks": "{{v}}-Wochen-Zeitraum",
@@ -6041,13 +6080,23 @@
         "unlinkedMinSharePct": "{{v}} % ohne Verknüpfung",
         "unlinkedMinJumpPct": "+{{v}} Punkte",
         "unlinkedMinCount": "mind. {{v}} Aktivitäten",
-        "syncFailureMin": "mind. {{v}} Fehler"
+        "syncFailureMin": "mind. {{v}} Fehler",
+        "quietMinActiveWeeks": "{{v}} Wochen bearbeitet",
+        "quietMinHours": "mindestens {{v}} h pro Woche",
+        "draftsMinCount": "mindestens {{v}} Entwürfe",
+        "draftsRatio": "{{v}}× üblich",
+        "capacityUnderPct": "bei höchstens {{v}} % des Ziels",
+        "demoNoShowMin": "{{v}} No-Shows",
+        "demoReviewMin": "{{v}} überfällige Nachbesprechungen",
+        "demoReviewDays": "nach {{v}} Tagen",
+        "lagMinDays": "mindestens {{v}} Tage",
+        "lagRatio": "{{v}}× üblich",
+        "lagMinCount": "mindestens {{v}} Aktivitäten"
       },
       "check_on": "An",
       "check_off": "Aus",
       "check_running": "Prüfung ist an",
       "check_stopped": "Prüfung ist aus",
-      "default_hint": "Standard: {{value}}",
       "range": "Wert von {{min}} bis {{max}}, in Schritten von {{step}}.",
       "week_cap": "Darf nicht länger sein als der Vergleichszeitraum ({{weeks}} Wochen).",
       "severity_fixed": "Der Schweregrad (rot, gelb, grau) wird von jeder Prüfung festgelegt und lässt sich nicht ändern.",
@@ -6056,7 +6105,19 @@
       "save": "Speichern",
       "saved": "Gespeichert. Der Bereich verwendet diese Einstellungen beim nächsten Laden.",
       "save_failed": "Die Einstellungen konnten nicht gespeichert werden.",
-      "load_failed": "Die Einstellungen konnten nicht geladen werden."
+      "load_failed": "Die Einstellungen konnten nicht geladen werden.",
+      "limits_hint": "Erlaubt {{min}} bis {{max}} · Standard: {{value}}",
+      "storage_note": "Dafür wird nichts zusätzlich gespeichert: Bei jedem Laden liest das Panel die Aktivitäten des Teams im Zeitraum. Ein längerer Zeitraum liest jedes Mal mehr Aktivitäten.",
+      "archive_warning": "Aktivitäten werden in dieser Installation nach {{days}} Tagen archiviert (ACTIVITIES_ARCHIVE_DAYS), und archivierte Aktivitäten werden nicht gelesen. Ein Zeitraum von {{weeks}} Wochen reicht weiter zurück, daher wirken seine ältesten Wochen leer.",
+      "on_count": "Aktiv: {{n}} von {{max}}",
+      "cap_warning": "{{max}} Prüfungen sind aktiv, mehr sind nicht erlaubt. Schalten Sie eine aus, um eine andere einzuschalten. Mit höchstens {{max}} bleibt das Panel lesbar und wird nicht zum Rauschen.",
+      "cap_blocked": "Es sind bereits {{max}} Prüfungen aktiv. Schalten Sie zuerst eine aus.",
+      "demos_only": "Läuft nur, solange Demos aktiv ist.",
+      "ignore_label": "Diese Aktivitätstypen ignorieren",
+      "ignore_chip": "Ignorieren",
+      "ignore_none": "Keine",
+      "ignore_hint": "Aktivitäten dieser Typen werden nur bei dieser Prüfung ausgelassen. Namen gelten teamübergreifend, ohne Groß-/Kleinschreibung.",
+      "short_ignored": "ignorierte Typen: {{n}}"
     }
   },
   "nudge": {
@@ -6773,7 +6834,8 @@
     },
     "what_changed": {
       "invalid": "Die Einstellungen für „Was sich geändert hat“ sind unvollständig.",
-      "out_of_range": "Einige Werte für „Was sich geändert hat“ liegen außerhalb des erlaubten Bereichs."
+      "out_of_range": "Einige Werte für „Was sich geändert hat“ liegen außerhalb des erlaubten Bereichs.",
+      "too_many_checks": "Höchstens 6 Prüfungen können gleichzeitig aktiv sein."
     }
   },
   "updates": {
@@ -7174,7 +7236,7 @@
     "leader_title": "Leiter-Dashboards",
     "leader_body": "Als Team Leader, Team Admin oder App Admin bietet Ihnen die Seite **Dashboard** schreibgeschützte Auswertungen über Ihre Teams, immer nur aus **eingereichten** Aktivitäten, nie aus Entwürfen. Die Dashboards sind in Gruppen geordnet:\n\n- **Kapazität**: Team-Heatmap, Auslastung dieser Woche, Kapazitätstrend\n- **Aktivität**: Aufschlüsselung nach Aktivitätstyp und Subtyp, Aktivitätsmix, Plan vs. Ist sowie die Aktivitäten, deren {{crm}}-Datensatz oder Outlook-Termin gelöscht wurde\n- **Accounts**: Verbrauch und Konzentration nach Account/Opportunity, teuerste Datensätze\n- **Status & Trend**: Erfassungsquote, Erfassungsverzug, Veränderung zur Vorwoche, KI-Bewertungsergebnisse\n- **Demos**: die Demos des Teams, Demo-Ergebnisse (was nach einer Demo aus den Deals wurde), Demo-Nachverfolgung (noch offene Folgeaufgaben, Überprüfungen und Transkripte), Playbook-Nutzung (gezeigte, übersprungene oder zu lange Anwendungsfälle und Schritte) und Verwaiste Demos (sichtbar, solange Demos eingeschaltet ist)\n- **Produkte**: Aufwandsstunden nach Produkt sowie Produkt-Fit und Umsatz (Stunden, Demo-Ergebnisse und Deals pro Produkt)\n- **Umsatz**: Opportunity-ROI (ACV vs. Stunden), Kosten je $ ACV und SE-Einsatz und Gewinnquote (abgeschlossene Deals mit und ohne SE-Aktivität)\n- **Manager**: teamübergreifende Zusammenfassungen, die Benutzer-Rangliste, Detailanalysen eines Teams und verlorene Deals zur Prüfung\n- **Projekte**: Kosten/Stunden/ACV nach Projekt und gewonnene Deals ohne Projekt\n- **Abdeckung**: Attach Rate, also wie viel der Pipeline eines Vertriebsmitarbeiters tatsächlich SE-Begleitung hat, und Lücken in der Pipeline-Abdeckung, die offenen Deals ohne SE-Aktivität oder seit 30 Tagen ohne\n- **Verlauf**: schreibgeschützte {{crm}}-Aktivitäten aus der Zeit vor ImpactIQ, nur mit geschätzten Stunden\n\nWelche Dashboards Sie sehen, legt die Rollenverwaltung fest. Die meisten teilen eine Filterzeile (Zeitraum, Subteam, Teammitglied, Produkte und in den Gruppen Manager/Umsatz/Accounts zusätzlich Vertriebsphase und Forecast-Kategorie) und die Schaltfläche **Aus {{crm}} aktualisieren**. Speichern Sie häufig genutzte Filter als **Voreinstellung**; Voreinstellungen gelten je Dashboard.\n\n#### Ein Dashboard finden\nDie Seite **Dashboard** öffnet mit einer Startseite: Suchfeld, Ihre **Favoriten**, Ihre **Zuletzt geöffnet**en Dashboards und eine Karte je Gruppe. Ein geöffnetes Dashboard zeigt seitlich eine Leiste mit allen Gruppen, zugeklappt; klicken Sie eine Gruppe an, um sie zu öffnen, oder nutzen Sie die Schaltfläche zum Auf- und Zuklappen neben dem Suchfeld. **Alle Dashboards** oben in der Leiste führt zur Startseite zurück. Mit dem Stern kommt ein Dashboard zu den Favoriten, mit der Stecknadel bleibt es als kleiner Reiter oben auf der Seite (bis zu 5). Angeheftete Reiter gelten bis zur Abmeldung; Favoriten und Zuletzt geöffnet bleiben. Ist nichts angeheftet, ist die Reiterzeile ausgeblendet.\n\n#### Was sich geändert hat\nDie Karte **Was sich geändert hat** auf der Dashboard-Startseite und das Radar-Symbol oben in der Dashboard-Liste zeigen Ungewöhnliches aus der letzten Woche Ihres Teams. Wie es funktioniert und wie Sie es einstellen, steht unten unter **Was sich geändert hat**.",
     "what_changed_title": "Was sich geändert hat",
-    "what_changed_body": "**Was sich geändert hat** ist eine kurze, automatische Liste von Auffälligkeiten aus der letzten abgeschlossenen Woche Ihres Teams, damit Sie nicht jedes Dashboard danach durchsuchen müssen.\n\n#### Wo Sie es finden\n- Auf der **Dashboard**-Startseite steht die Karte **Was sich geändert hat** über den Dashboard-Gruppen.\n- In einem Dashboard klicken Sie auf das Radar-Symbol rechts neben **Alle Dashboards** oben in der Dashboard-Liste. Der Bereich öffnet sich unter der Kopfzeile und bleibt geschlossen, bis Sie ihn öffnen. Ein Punkt am Symbol zeigt den schwersten Fund.\n\nEs gehört zum gewählten Team, nicht zum geöffneten Dashboard.\n\n#### Was verglichen wird\nDie letzte abgeschlossene Woche (Montag bis Sonntag) mit den Wochen davor: standardmäßig 8. Der Datumsbereich und die übrigen Filter des Dashboards ändern daran nichts; die Teamauswahl und der Filter **Produkte** schon. Der Bereich zeigt die verwendeten Daten, und das **?** neben dem Titel erklärt jede Prüfung mit den aktuellen Einstellungen.\n\n#### Die sechs Prüfungen\n- **Aufwandsspitze bei Account oder Opportunity**: Ein Datensatz hat weit mehr Stunden gebraucht als in den Wochen, in denen sonst daran gearbeitet wurde.\n- **Mitarbeitende über Kapazität**: Jemand hat deutlich über seinem Kapazitätsziel erfasst (standardmäßig 125 %). Braucht keine Historie.\n- **Mitarbeitende erfassen nicht mehr**: Jemand, der fast jede Woche erfasst hat, hat nichts erfasst.\n- **Anstieg oder Einbruch eines Aktivitätstyps**: Die Stunden eines Aktivitätstyps sind gegenüber seiner üblichen Woche stark gestiegen oder gefallen.\n- **Anstieg nicht verknüpfter Aktivitäten**: Mehr eingereichte Aktivitäten als sonst haben keine {{crm}}-Verknüpfung.\n- **{{crm}}-Synchronisierungsfehler**: Aktivitäten, die letzte Woche nicht in {{crm}} angekommen sind.\n\n#### Schweregrad\nRot liegt weit außerhalb des Üblichen, Gelb außerhalb, und Grau ist eine Verschiebung, die man kennen sollte.\n\n#### Warum Sie wenige sehen\nJede Prüfung braucht genug Arbeit, nicht nur ein großes Verhältnis. Nur die wichtigsten Funde werden gezeigt (standardmäßig 6), der Rest wird gezählt. Bei zu wenig Historie (standardmäßig unter 4 Wochen) werden die Vergleiche abgeschaltet, und der Bereich sagt es; Kapazitäts- und {{crm}}-Prüfungen laufen weiter.\n\n#### Einstellungen ändern\nÖffnen Sie **Admin → Aktivitäten & Regeln → Was sich geändert hat**.\n- Ein **App-Admin** legt die app-weiten Einstellungen fest: Vergleichszeitraum, nötige Historie, Anzahl angezeigter Funde, jede Prüfung an oder aus und ihre Schwellenwerte.\n- Ein **Team-Admin** kann seinem Team eigene Einstellungen geben oder die app-weiten behalten.\n- **Alle Teams** im Dashboard verwendet immer die app-weiten Einstellungen. Der wöchentliche Event-Webhook **anomaly.found** verwendet die Einstellungen des jeweiligen Teams.",
+    "what_changed_body": "**Was sich geändert hat** ist eine kurze, automatische Liste von Auffälligkeiten aus der letzten abgeschlossenen Woche Ihres Teams, damit Sie nicht jedes Dashboard danach durchsuchen müssen.\n\n#### Wo Sie es finden\n- Auf der **Dashboard**-Startseite steht die Karte **Was sich geändert hat** über den Dashboard-Gruppen.\n- In einem Dashboard klicken Sie auf das Radar-Symbol rechts neben **Alle Dashboards** oben in der Dashboard-Liste. Der Bereich öffnet sich unter der Kopfzeile und bleibt geschlossen, bis Sie ihn öffnen. Ein Punkt am Symbol zeigt den schwersten Fund.\n\nEs gehört zum gewählten Team, nicht zum geöffneten Dashboard.\n\n#### Was verglichen wird\nDie letzte abgeschlossene Woche (Montag bis Sonntag) mit den Wochen davor: standardmäßig 8. Der Datumsbereich und die übrigen Filter des Dashboards ändern daran nichts; die Teamauswahl und der Filter **Produkte** schon. Der Bereich zeigt die verwendeten Daten, und das **?** neben dem Titel erklärt jede Prüfung mit den aktuellen Einstellungen.\n\n#### Die Prüfungen\n- **Aufwandsspitze bei Account oder Opportunity**: Ein Datensatz hat weit mehr Stunden gebraucht als in den Wochen, in denen sonst daran gearbeitet wurde.\n- **Mitarbeitende über Kapazität**: Jemand hat deutlich über seinem Kapazitätsziel erfasst (standardmäßig 125 %). Braucht keine Historie.\n- **Mitarbeitende erfassen nicht mehr**: Jemand, der fast jede Woche erfasst hat, hat nichts erfasst.\n- **Anstieg oder Einbruch eines Aktivitätstyps**: Die Stunden eines Aktivitätstyps sind gegenüber seiner üblichen Woche stark gestiegen oder gefallen.\n- **Anstieg nicht verknüpfter Aktivitäten**: Mehr eingereichte Aktivitäten als sonst haben keine {{crm}}-Verknüpfung.\n- **{{crm}}-Synchronisierungsfehler**: Aktivitäten, die letzte Woche nicht in {{crm}} angekommen sind.\n\nFünf weitere sind zu Beginn aus. Höchstens sechs Prüfungen können gleichzeitig aktiv sein, damit das Panel kurz genug zum Lesen bleibt:\n- **Deal ist still geworden**: Eine offene Opportunity, an der stetig gearbeitet wurde, auch in der Vorwoche, hatte letzte Woche keine Erfassung.\n- **Entwürfe stapeln sich**: Jemand hat weit mehr Aktivitäten der letzten Woche als Entwurf als üblich. Gezeigt wird nur die Anzahl.\n- **Mitarbeitende unter Kapazität**: Jemand hat deutlich unter dem Kapazitätsziel erfasst.\n- **Demo-No-Shows und überfällige Nachbesprechungen**: Mehrere Demos waren No-Shows oder abgesagt, oder Nachbesprechungen sind überfällig. Nur bei aktivem Demos.\n- **Erfassungsverzug**: Aktivitäten wurden deutlich später nach ihrem Ende erfasst als üblich.\n\n#### Schweregrad\nRot liegt weit außerhalb des Üblichen, Gelb außerhalb, und Grau ist eine Verschiebung, die man kennen sollte.\n\n#### Warum Sie wenige sehen\nJede Prüfung braucht genug Arbeit, nicht nur ein großes Verhältnis. Nur die wichtigsten Funde werden gezeigt (standardmäßig 6), der Rest wird gezählt. Bei zu wenig Historie (standardmäßig unter 4 Wochen) werden die Vergleiche abgeschaltet, und der Bereich sagt es; Kapazitäts- und {{crm}}-Prüfungen laufen weiter.\n\n#### Einstellungen ändern\nÖffnen Sie **Admin → Aktivitäten & Regeln → Was sich geändert hat**.\n- Ein **App-Admin** legt die app-weiten Einstellungen fest: Vergleichszeitraum, nötige Historie, Anzahl angezeigter Funde, jede Prüfung an oder aus und ihre Schwellenwerte.\n- Ein **Team-Admin** kann seinem Team eigene Einstellungen geben oder die app-weiten behalten.\n- **Alle Teams** im Dashboard verwendet immer die app-weiten Einstellungen. Der wöchentliche Event-Webhook **anomaly.found** verwendet die Einstellungen des jeweiligen Teams.\n- Jede Prüfung kann ausgewählte Aktivitätstypen ignorieren, zum Beispiel Meeting bei der Anstiegsprüfung.",
     "scheduling_title": "Team-Terminplanung & Freie Zeit",
     "scheduling_body": "Die Seite **Terminplanung** (Seitenleiste — eine andere Seite als alles ähnlich Benannte unter Admin) ist ein teamweites Wochenraster: Kalender- und erfasste Aktivitätsblöcke aller Teammitglieder nebeneinander für die von Ihnen betrachtete Woche, nicht nur Ihre eigenen.\n\n#### Wofür Sie sie nutzen\nBevor Sie mehreren Kolleg:innen eine Termineinladung schicken, prüfen Sie in der Terminplanung, wer zu einer bestimmten Zeit wirklich frei ist, statt zu raten oder im Chat nachzufragen. Sie ist auch der schnellste Weg zu sehen, wer diese Woche in **Abwesenheit** ist, und wie die gesamte erfasste/Kalenderzeit des Teams im Vergleich zum kombinierten Kapazitätsziel steht.\n\n#### Ansicht, Filter und Datenschutz\n- Wechseln Sie zwischen **Alle**, **Kalender** und **Erfasst**, um zu steuern, was als \"beschäftigt\" zählt.\n- Filtern Sie auf ein **Subteam** oder bestimmte Personen — standardmäßig sind Ihre eigenen Subteams ausgewählt, damit Sie nicht durch das ganze Team scrollen müssen.\n- Als einfacher Contributor sehen Sie im Raster nur Ihren eigenen echten Namen — Kolleg:innen werden als anonymisiert \"Teammitglied 1\", \"Teammitglied 2\" usw. angezeigt, wobei deren Beschäftigt-/Frei-Blöcke weiterhin vollständig sichtbar sind, damit Sie freie Zeit finden können, ohne zu sehen, wessen Termin es ist. Team Leader und höher sehen die echten Namen aller.\n\n#### Panel \"Freie Zeit\"\nDas rechte Panel hat drei Modi: **Gemeinsam** (Zeitfenster, in denen im aktuellen Filter alle gleichzeitig frei sind), **Pro Benutzer** (die Lücken jeder einzelnen Person) und **Abwesenheit** (wer an einem bestimmten Tag nicht da ist). Eine Leiste **Wochenkapazität** unten zeigt die Gesamtzahl beschäftigter Stunden im Verhältnis zur Gesamtkapazität der gefilterten Gruppe, mit aufklappbarer Aufschlüsselung pro Benutzer — dieselbe Anonymisierungsregel wie im Raster oben.",
     "notes_title": "Meine Notizen",

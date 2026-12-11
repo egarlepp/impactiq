@@ -1341,7 +1341,7 @@ making a leader sweep every tab to find out.
   `system_settings` `what_changed_settings` (App Admins save); a team's own copy in `team_what_changed_settings` (that
   team's admins, page key `admin.what_changed`). One team uses its own copy when it has one; several teams pooled (All
   Teams) always use the app-wide one (`resolveWhatChanged()`), and so does nothing else. Bounds in `WHAT_CHANGED_BOUNDS`
-  are enforced on the server and keep every floor above zero; severity levels are not settings. A new detector adds a
+  are enforced on the server and keep every floor above zero; severity levels are not settings. *(v1.604+)* Eleven checks, at most `MAX_CHECKS_ON` (6) on at once (server refuses more, `errors.what_changed.too_many_checks`); the five added (deal gone quiet, drafts piling up, under capacity, demo trouble, logging lag) start off. `ignoredTypes` (activity type names, any case) leaves types out of one check's queries (`typeCond()`, only `TYPE_FILTER_CHECKS`). Drafts piling up is the one place the panel reads drafts: a count per person only, never a draft's title, hours or record; keep it that way. Demo trouble runs only while Demos is on and reports team counts only. The settings GET answers `meta.archiveDays` (`ACTIVITIES_ARCHIVE_DAYS`) so the page warns when the window reaches past archiving. A new detector adds a
   check to `WHAT_CHANGED_CHECKS`, its fields to `CHECK_FIELDS`, and its help text. The payload's `settings` feeds the
   panel's ? help, so the help never states a number the scan didn't use.
 

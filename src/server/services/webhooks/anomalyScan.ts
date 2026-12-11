@@ -27,6 +27,12 @@ const MESSAGES: Record<string, string> = {
   activity_type_collapse: '{{name}} fell {{pct}}% to {{hours}}h, against a usual {{average}}h.',
   unlinked_spike: '{{count}} of {{total}} activities ({{pct}}%) have no {{crm}} link, up from {{baselinePct}}%.',
   sync_failures: '{{count}} activities failed to sync to {{crm}} this week.',
+  deal_gone_quiet: '{{name}} had nothing logged this week after {{weeks}} weeks of work, about {{average}}h a week.',
+  drafts_piling_up: '{{name}} has {{count}} activities from this week still in draft, against a usual {{usual}}.',
+  contributor_under_capacity: '{{name}} logged {{hours}}h against a {{target}}h target ({{pct}}%).',
+  demo_no_shows: '{{count}} of {{total}} demos this week were no-shows or cancelled.',
+  demo_reviews_overdue: '{{count}} demos have waited more than {{days}} days for their review.',
+  logging_lag: 'Activities logged this week came {{days}} days after they ended on average, against a usual {{usual}} days.',
 }
 
 const CRM_NAMES: Record<CrmProviderId, string> = { salesforce: 'Salesforce', hubspot: 'HubSpot', none: 'CRM' }
