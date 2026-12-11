@@ -1901,6 +1901,9 @@
       "window": "Semaine du {{start}} au {{end}} par rapport aux {{weeks}} semaines précédentes",
       "insufficient_history": "Seulement {{weeks}} semaines d'historique pour l'instant : les comparaisons avec la normale de l'équipe sont désactivées. Les contrôles de capacité et {{crm}} restent actifs.",
       "suppressed": "{{count}} de plus non affichés.",
+      "show": "Afficher « Ce qui a changé »",
+      "hide": "Masquer « Ce qui a changé »",
+      "products_note": "Filtre Produits : {{count}} sélectionné(s)",
       "codes": {
         "account_burn_spike": "{{name}} a consommé {{hours}} h cette semaine — {{ratio}}× ses {{average}} h habituelles.",
         "contributor_over_capacity": "{{name}} a enregistré {{hours}} h pour un objectif de {{target}} h ({{pct}} %).",
@@ -1914,14 +1917,14 @@
         "title": "Comment fonctionne « Ce qui a changé »",
         "intro": "Six contrôles automatiques passent sur les données de votre équipe et signalent tout ce qui sort de son intervalle habituel, pour vous éviter de parcourir chaque onglet du tableau de bord.",
         "window_heading": "Ce qui est comparé",
-        "window_body": "La dernière semaine complète face à une période de référence fixe des 8 semaines précédentes. Cette fenêtre est volontairement indépendante du filtre de dates ci-dessus : la « normale » est une propriété de votre équipe, pas de la plage que vous avez sélectionnée. Les filtres Équipe et Produits s'appliquent toujours.",
+        "window_body": "La dernière semaine terminée comparée aux {{weeks}} semaines précédentes. La période du tableau de bord n'y change rien : « normal » est une propriété de votre équipe, pas de la période que vous avez choisie, donc passer à « Toute la période » ne change pas ce qui est jugé inhabituel. Le choix de l'équipe et le filtre Produits s'appliquent.",
         "checks_heading": "Les six contrôles",
         "severity_heading": "Gravité",
         "severity_high": "Rouge — nettement hors de la normale ; à regarder aujourd'hui.",
         "severity_medium": "Orange — hors de la normale ; mérite un coup d'œil.",
         "severity_low": "Gris — une évolution à connaître, pas forcément un problème.",
         "quiet_heading": "Pourquoi vous en verrez peu",
-        "quiet_body": "Chaque contrôle exige un volume de travail significatif, pas seulement un gros ratio : tripler deux heures n'est pas un signalement. Six éléments au maximum sont affichés, les plus graves d'abord, et le reste est compté en bas. En dessous de quatre semaines d'historique, les comparaisons sont désactivées et le panneau l'indique.",
+        "quiet_body": "Chaque vérification exige un volume de travail significatif, pas seulement un grand rapport : tripler deux heures n'est pas un constat. Au plus {{max}} sont affichés, les plus graves d'abord, et les autres sont comptés en bas. Avec moins de {{minWeeks}} semaines d'historique, les comparaisons à la base sont désactivées et le panneau l'indique.",
         "checks": {
           "account_burn_spike": {
             "name": "Pic de charge sur un compte ou une opportunité",
@@ -1937,7 +1940,7 @@
           },
           "activity_type_shift": {
             "name": "Envolée ou effondrement d'un type d'activité",
-            "body": "Un type d'activité s'est fortement écarté de sa propre moyenne sur 8 semaines — par exemple des heures de Démo divisées par deux, ou d'{{evalWork}} triplées. Souvent le premier signe d'un déplacement de l'effort de l'équipe."
+            "body": "Un type d'activité a fortement varié par rapport à sa propre moyenne sur {{weeks}} semaines, par exemple des heures de démo divisées par deux ou {{evalWork}} multiplié par trois. Souvent le premier signe d'un changement dans la répartition des efforts de l'équipe."
           },
           "unlinked_spike": {
             "name": "Pic d'activités non liées",
@@ -1947,7 +1950,11 @@
             "name": "Échecs de synchronisation {{crm}}",
             "body": "Activités dont l'écriture vers {{crm}} a échoué cette semaine. Le détail se trouve dans Administration → Synchro CRM, mais c'est remonté ici parce que le travail de votre équipe n'atteint pas le CRM."
           }
-        }
+        },
+        "check_off": "Désactivée",
+        "settings_team": "Cette équipe utilise ses propres réglages (Administration → Ce qui a changé).",
+        "settings_app": "Ce sont les réglages de l'application (Administration → Ce qui a changé).",
+        "checks_off": "Vérifications désactivées : {{count}}."
       }
     },
     "meeting_load": {
@@ -2358,6 +2365,7 @@
       "sf_picklist": "Mappage des types {{crm}}",
       "keyword_rules": "Règles de mots-clés",
       "nudge_rules": "Règles de rappel",
+      "what_changed": "Ce qui a changé",
       "capacity_groups": "Groupes de capacité",
       "users": "Gestion des utilisateurs",
       "theming": "Thèmes",
@@ -5984,6 +5992,71 @@
         "walk": "Parcourir",
         "hint": "Un produit est prêt pour la démo lorsqu’il est publié, affecté à une équipe et a des étapes de cas d’usage. +n est le contenu conservé pour tous les produits, présent dans chaque démo. L’orange bloque une démo ; le gris la rend seulement plus pauvre."
       }
+    },
+    "what_changed": {
+      "title": "Ce qui a changé",
+      "description": "Réglages du panneau « Ce qui a changé » des tableaux de bord des responsables : période de comparaison, nombre de constats affichés, et quelles vérifications s'exécutent avec quels seuils.",
+      "scope_label": "Réglages pour",
+      "scope_team": "{{team}}",
+      "scope_app": "Valeurs par défaut de l'application",
+      "app_note": "Utilisés par chaque équipe sans réglages propres, et par « Toutes les équipes » dans le tableau de bord.",
+      "app_note_readonly": "Seuls les App Admins peuvent modifier les réglages de l'application. Ils s'appliquent à chaque équipe sans réglages propres et à « Toutes les équipes » dans le tableau de bord.",
+      "team_mode_label": "Réglages utilisés par cette équipe",
+      "team_mode_inherit": "Utiliser les réglages de l'application",
+      "team_mode_custom": "Réglages propres à cette équipe",
+      "team_inherit_note": "Cette équipe suit les réglages de l'application affichés ci-dessous. Choisissez « Réglages propres » pour les modifier pour cette équipe seulement.",
+      "team_custom_note": "Seuls le panneau de cette équipe et son webhook d'événement hebdomadaire anomaly.found les utilisent. « Toutes les équipes » utilise toujours les réglages de l'application.",
+      "form_title": "Vérifications et seuils",
+      "general": "Général",
+      "general_body": "La dernière semaine terminée est comparée aux semaines précédentes. La période du tableau de bord n'y change rien.",
+      "fields": {
+        "baselineWeeks": "Période de comparaison (semaines)",
+        "minHistoryWeeks": "Historique requis avant de comparer (semaines)",
+        "maxFindings": "Nombre maximal de constats affichés",
+        "accountSpikeRatio": "Pic à partir de (fois la semaine habituelle de l'enregistrement)",
+        "accountMinWeekHours": "Heures minimales sur l'enregistrement la semaine dernière",
+        "accountMinActiveWeeks": "Semaines minimales de travail sur l'enregistrement",
+        "capacityOverPct": "Surcharge à partir de (% de l'objectif)",
+        "stoppedMinActiveWeeks": "Semaines saisies avant qu'une semaine vide compte",
+        "typeSurgeRatio": "Hausse à partir de (fois la semaine habituelle)",
+        "typeCollapsePct": "Chute à partir d'une baisse de (%)",
+        "typeMinBaselineHours": "Heures minimales d'une semaine habituelle",
+        "unlinkedMinSharePct": "Part sans lien d'au moins (%)",
+        "unlinkedMinJumpPct": "Hausse par rapport à la période d'au moins (points)",
+        "unlinkedMinCount": "Nombre minimal d'activités sans lien",
+        "syncFailureMin": "Nombre minimal d'échecs de synchronisation"
+      },
+      "short": {
+        "baselineWeeks": "période de {{v}} semaines",
+        "minHistoryWeeks": "{{v}} semaines d'historique",
+        "maxFindings": "{{v}} affichés",
+        "accountSpikeRatio": "{{v}}× l'habitude",
+        "accountMinWeekHours": "au moins {{v}} h",
+        "accountMinActiveWeeks": "{{v}} semaines travaillées",
+        "capacityOverPct": "dès {{v}} % de l'objectif",
+        "stoppedMinActiveWeeks": "après {{v}} semaines saisies",
+        "typeSurgeRatio": "hausse {{v}}×",
+        "typeCollapsePct": "baisse de {{v}} %",
+        "typeMinBaselineHours": "au moins {{v}} h habituelles",
+        "unlinkedMinSharePct": "{{v}} % sans lien",
+        "unlinkedMinJumpPct": "+{{v}} points",
+        "unlinkedMinCount": "au moins {{v}} activités",
+        "syncFailureMin": "au moins {{v}} échecs"
+      },
+      "check_on": "Activée",
+      "check_off": "Désactivée",
+      "check_running": "Vérification activée",
+      "check_stopped": "Vérification désactivée",
+      "default_hint": "Par défaut : {{value}}",
+      "range": "De {{min}} à {{max}}, par pas de {{step}}.",
+      "week_cap": "Ne peut pas dépasser la période de comparaison ({{weeks}} semaines).",
+      "severity_fixed": "La gravité (rouge, orange, gris) est fixée par chaque vérification et ne peut pas être modifiée.",
+      "fix_values": "Corrigez les valeurs signalées ({{count}}).",
+      "reset_defaults": "Rétablir les valeurs par défaut",
+      "save": "Enregistrer",
+      "saved": "Enregistré. Le panneau utilisera ces réglages au prochain chargement.",
+      "save_failed": "Impossible d'enregistrer les réglages.",
+      "load_failed": "Impossible de charger les réglages."
     }
   },
   "nudge": {
@@ -6697,6 +6770,10 @@
     "sales_stages": {
       "invalid": "Cette liste d'étapes de vente n'est pas valide.",
       "no_crm": "Choisissez un CRM avant de définir ses étapes de vente."
+    },
+    "what_changed": {
+      "invalid": "Les réglages de « Ce qui a changé » sont incomplets.",
+      "out_of_range": "Certaines valeurs de « Ce qui a changé » sont hors de la plage autorisée."
     }
   },
   "updates": {
@@ -7071,6 +7148,7 @@
       "transcripts": "Transcriptions d'appels et notes IA",
       "nudges": "Rappels et notifications",
       "leader": "Tableaux de bord des responsables",
+      "what_changed": "Ce qui a changé",
       "scheduling": "Planification d'équipe et temps libre",
       "notes": "Mes notes",
       "demos": "Planifier une démo",
@@ -7094,7 +7172,9 @@
     "nudges_title": "Rappels et notifications",
     "nudges_body": "Un **rappel** (nudge) est un pense-bête amical configuré par votre Team Admin, par exemple « rien d'enregistré cette semaine » ou « aucun {{evalWork}} enregistré pour cette opportunité depuis 14 jours ». Les rappels apparaissent à trois endroits toujours synchronisés : la **cloche** de notifications, une carte sur votre page Activités et un toast en bas de l'écran.\n\nTrois actions sont possibles :\n- **Marquer comme lu** (coche) : le masque pour aujourd'hui ; il peut revenir demain si la condition est toujours vraie.\n- **Reporter** (icône de cloche) : choisissez 1, 7 ou 30 jours de silence.\n- **Clôturer** (X, cloche uniquement) : arrête définitivement ce rappel précis. Cette option n'existe volontairement que sur la cloche, pas sur la carte ni le toast, pour qu'un rappel ne puisse pas être réduit au silence pour toujours par un clic malheureux.\n\nUn rappel peut aussi arriver par e-mail ou Slack. Sur Slack, il arrive en message direct du bot ImpactIQ, une fois votre compte Slack lié et **M'envoyer des messages directs Slack** activé dans Mes paramètres.\n\nLes **annonces** de vos responsables et administrateurs apparaissent dans une bannière en haut de la page et dans la cloche.",
     "leader_title": "Tableaux de bord des Leaders",
-    "leader_body": "Si vous êtes Team Leader, Team Admin ou App Admin, la page **Tableau de bord** vous donne des rapports en lecture seule sur vos équipes, toujours construits à partir des activités **soumises** uniquement, jamais des brouillons. Les tableaux de bord sont organisés en groupes :\n\n- **Capacité** : heatmap de l'équipe, utilisation de la semaine, tendance de capacité\n- **Activité** : répartition par type et sous-type d'activité, mix d'activités, prévu vs réel, et les activités dont l'enregistrement {{crm}} ou la réunion Outlook a été supprimé\n- **Comptes** : consommation et concentration par compte/opportunité, enregistrements les plus coûteux\n- **Santé et tendance** : taux d'enregistrement, délai d'enregistrement, évolution d'une semaine sur l'autre, scores des évaluations IA\n- **Démos** : les démos de l'équipe, les résultats des démos (ce que les affaires sont devenues après une démo), le suivi des démos (suivis, revues et transcriptions encore ouverts), l'utilisation des Playbooks (cas d'usage et étapes montrés, ignorés ou trop longs) et les démos orphelines (visibles quand Démos est activé)\n- **Produits** : heures d'effort par produit, et adéquation produit et revenu (heures, résultats des démos et affaires par produit)\n- **Revenus** : ROI des opportunités (ACV vs heures), coût par $ d'ACV, et Engagement SE et taux de réussite (affaires clôturées avec et sans activité SE)\n- **Manager** : synthèses multi-équipes, classement des utilisateurs, analyses détaillées d'une équipe et affaires perdues à revoir\n- **Projets** : coût/heures/ACV par projet, et affaires gagnées sans projet\n- **Couverture** : Attach Rate, la part du pipeline d'un commercial qui a réellement un SE engagé, et Lacunes de couverture du pipeline, les affaires ouvertes sans activité SE ou sans activité depuis 30 jours\n- **Historique** : activité {{crm}} d'avant ImpactIQ, en lecture seule, avec des heures estimées uniquement\n\nLes tableaux de bord que vous voyez dépendent de la Gestion des rôles. La plupart partagent une ligne de filtres (période, sous-équipe, membre de l'équipe, produits et, pour les groupes Manager/Revenus/Comptes, étape de vente et catégorie de prévision) et un bouton **Actualiser depuis {{crm}}**. Enregistrez un jeu de filtres fréquent comme **préréglage** ; les préréglages sont propres à chaque tableau de bord.\n\n#### Trouver un tableau de bord\nLa page **Tableau de bord** s'ouvre sur un accueil avec une recherche, vos **Favoris**, vos tableaux de bord **Récents** et une carte par groupe. Un tableau de bord ouvert affiche un rail latéral avec tous les groupes, repliés ; cliquez sur un groupe pour l'ouvrir, ou utilisez le bouton déplier/replier à côté de la recherche. **Tous les tableaux de bord**, en haut du rail, ramène à l'accueil. L'étoile ajoute un tableau de bord aux Favoris et l'épingle le garde comme petit onglet en haut de la page (jusqu'à 5). Les épingles durent jusqu'à la déconnexion ; Favoris et Récents restent. Sans épingle, la ligne d'onglets est masquée.\n\n#### Panneau « Ce qui a changé »\nChaque tableau de bord a au-dessus de son contenu un panneau repliable **Ce qui a changé** : une courte liste automatique de ce qui sort de l'ordinaire dans la dernière semaine terminée, comparée à une référence glissante de 8 semaines, comme un pic de consommation sur un compte, un contributeur qui n'enregistre plus, un bond d'un type d'activité ou des échecs de synchronisation {{crm}}. Il reste volontairement discret (6 constats au plus, et désactivé quand l'historique ne suffit pas pour juger) pour ne pas devenir du papier peint.",
+    "leader_body": "Si vous êtes Team Leader, Team Admin ou App Admin, la page **Tableau de bord** vous donne des rapports en lecture seule sur vos équipes, toujours construits à partir des activités **soumises** uniquement, jamais des brouillons. Les tableaux de bord sont organisés en groupes :\n\n- **Capacité** : heatmap de l'équipe, utilisation de la semaine, tendance de capacité\n- **Activité** : répartition par type et sous-type d'activité, mix d'activités, prévu vs réel, et les activités dont l'enregistrement {{crm}} ou la réunion Outlook a été supprimé\n- **Comptes** : consommation et concentration par compte/opportunité, enregistrements les plus coûteux\n- **Santé et tendance** : taux d'enregistrement, délai d'enregistrement, évolution d'une semaine sur l'autre, scores des évaluations IA\n- **Démos** : les démos de l'équipe, les résultats des démos (ce que les affaires sont devenues après une démo), le suivi des démos (suivis, revues et transcriptions encore ouverts), l'utilisation des Playbooks (cas d'usage et étapes montrés, ignorés ou trop longs) et les démos orphelines (visibles quand Démos est activé)\n- **Produits** : heures d'effort par produit, et adéquation produit et revenu (heures, résultats des démos et affaires par produit)\n- **Revenus** : ROI des opportunités (ACV vs heures), coût par $ d'ACV, et Engagement SE et taux de réussite (affaires clôturées avec et sans activité SE)\n- **Manager** : synthèses multi-équipes, classement des utilisateurs, analyses détaillées d'une équipe et affaires perdues à revoir\n- **Projets** : coût/heures/ACV par projet, et affaires gagnées sans projet\n- **Couverture** : Attach Rate, la part du pipeline d'un commercial qui a réellement un SE engagé, et Lacunes de couverture du pipeline, les affaires ouvertes sans activité SE ou sans activité depuis 30 jours\n- **Historique** : activité {{crm}} d'avant ImpactIQ, en lecture seule, avec des heures estimées uniquement\n\nLes tableaux de bord que vous voyez dépendent de la Gestion des rôles. La plupart partagent une ligne de filtres (période, sous-équipe, membre de l'équipe, produits et, pour les groupes Manager/Revenus/Comptes, étape de vente et catégorie de prévision) et un bouton **Actualiser depuis {{crm}}**. Enregistrez un jeu de filtres fréquent comme **préréglage** ; les préréglages sont propres à chaque tableau de bord.\n\n#### Trouver un tableau de bord\nLa page **Tableau de bord** s'ouvre sur un accueil avec une recherche, vos **Favoris**, vos tableaux de bord **Récents** et une carte par groupe. Un tableau de bord ouvert affiche un rail latéral avec tous les groupes, repliés ; cliquez sur un groupe pour l'ouvrir, ou utilisez le bouton déplier/replier à côté de la recherche. **Tous les tableaux de bord**, en haut du rail, ramène à l'accueil. L'étoile ajoute un tableau de bord aux Favoris et l'épingle le garde comme petit onglet en haut de la page (jusqu'à 5). Les épingles durent jusqu'à la déconnexion ; Favoris et Récents restent. Sans épingle, la ligne d'onglets est masquée.\n\n#### Ce qui a changé\nLa carte **Ce qui a changé** sur l'accueil des tableaux de bord, et l'icône radar en haut de la liste des tableaux de bord, montrent ce qui sort de l'ordinaire dans la dernière semaine de votre équipe. Voir **Ce qui a changé** plus bas pour son fonctionnement et ses réglages.",
+    "what_changed_title": "Ce qui a changé",
+    "what_changed_body": "**Ce qui a changé** est une courte liste automatique de ce qui sort de l'ordinaire dans la dernière semaine terminée de votre équipe, pour vous éviter de parcourir chaque tableau de bord.\n\n#### Où le trouver\n- Sur l'accueil **Tableau de bord**, la carte **Ce qui a changé** se trouve au-dessus des groupes de tableaux de bord.\n- Dans un tableau de bord, cliquez sur l'icône radar à droite de **Tous les tableaux de bord**, en haut de la liste. Le panneau s'ouvre sous l'en-tête de la page et reste fermé tant que vous ne l'ouvrez pas. Un point sur l'icône indique le constat le plus grave.\n\nIl dépend de l'équipe choisie, pas du tableau de bord ouvert.\n\n#### Ce qui est comparé\nLa dernière semaine terminée (du lundi au dimanche) avec les semaines précédentes : 8 par défaut. La période et les autres filtres du tableau de bord n'y changent rien ; le choix de l'équipe et le filtre **Produits**, si. Le panneau affiche les dates utilisées, et le **?** à côté du titre explique chaque vérification avec les réglages en vigueur.\n\n#### Les six vérifications\n- **Pic de charge sur un compte ou une opportunité** : un enregistrement a pris bien plus d'heures que lors des semaines où il était habituellement travaillé.\n- **Contributeur en surcapacité** : quelqu'un a saisi bien au-delà de son objectif de capacité (125 % par défaut). Aucun historique nécessaire.\n- **Contributeur qui a cessé d'enregistrer** : quelqu'un qui saisissait presque chaque semaine n'a rien saisi.\n- **Envolée ou effondrement d'un type d'activité** : les heures d'un type d'activité ont fortement augmenté ou baissé par rapport à sa semaine habituelle.\n- **Pic d'activités non liées** : plus d'activités soumises que d'habitude n'ont aucun lien {{crm}}.\n- **Échecs de synchronisation {{crm}}** : des activités qui n'ont pas atteint {{crm}} la semaine dernière.\n\n#### Gravité\nRouge : très en dehors de la normale ; orange : en dehors ; gris : un changement à connaître.\n\n#### Pourquoi vous en verrez peu\nChaque vérification exige assez de travail, pas seulement un grand rapport. Seuls les principaux constats sont affichés (6 par défaut) et les autres sont comptés. Avec trop peu d'historique (moins de 4 semaines par défaut), les comparaisons sont désactivées et le panneau l'indique ; les vérifications de capacité et {{crm}} continuent.\n\n#### Modifier les réglages\nAllez dans **Administration → Activités et règles → Ce qui a changé**.\n- Un **App Admin** définit les réglages de l'application : période de comparaison, historique requis, nombre de constats affichés, chaque vérification activée ou non, et ses seuils.\n- Un **Team Admin** peut donner à son équipe ses propres réglages ou garder ceux de l'application.\n- **Toutes les équipes** dans le tableau de bord utilise toujours les réglages de l'application. Le webhook d'événement hebdomadaire **anomaly.found** utilise les réglages de chaque équipe.",
     "scheduling_title": "Planification d'équipe et disponibilités",
     "scheduling_body": "La page **Planification** (barre latérale — une page différente de tout ce qui porte un nom similaire sous Admin) est une grille hebdomadaire à l'échelle de l'équipe : les blocs de calendrier et d'activités enregistrées de chaque membre de l'équipe, côte à côte pour la semaine consultée, pas seulement les vôtres.\n\n#### Pourquoi l'utiliser\nAvant d'envoyer une invitation de réunion à plusieurs collègues, utilisez Planification pour voir qui est réellement disponible à un moment donné, plutôt que de deviner ou de demander dans le chat. C'est aussi le moyen le plus rapide de voir qui est en **Congé** cette semaine, et comment le temps total enregistré/calendrier de l'équipe se compare à son objectif de capacité combiné.\n\n#### Vue, filtres et confidentialité\n- Basculez entre **Tout**, **Calendrier** et **Journalisé** pour définir ce qui compte comme \"occupé\".\n- Filtrez sur une **sous-équipe** ou des personnes précises — par défaut, vos propres sous-équipes sont sélectionnées pour éviter de faire défiler toute l'équipe.\n- En tant que simple Contributeur, vous ne voyez votre vrai nom que sur votre propre ligne — vos collègues apparaissent anonymisés en \"Coéquipier 1\", \"Coéquipier 2\", etc., avec leurs blocs occupé/libre toujours pleinement visibles pour trouver du temps libre sans savoir de qui est quelle réunion. Les Team Leaders et au-dessus voient le vrai nom de tout le monde.\n\n#### Panneau Temps libre\nLe panneau de droite a trois modes : **Commun** (créneaux où tout le monde dans le filtre actuel est libre en même temps), **Par utilisateur** (les créneaux libres de chaque personne) et **Congé** (qui est absent un jour donné). Une barre **Capacité hebdomadaire** en bas affiche le total d'heures occupées par rapport à la capacité totale du groupe filtré, avec un détail par utilisateur repliable — même règle d'anonymisation que la grille ci-dessus.",
     "notes_title": "Mes notes",

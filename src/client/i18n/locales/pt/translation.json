@@ -1901,6 +1901,9 @@
       "window": "Semana de {{start}} a {{end}} face às {{weeks}} semanas anteriores",
       "insufficient_history": "Só existem {{weeks}} semanas de histórico, por isso as comparações com o intervalo normal da equipa estão desativadas. As verificações de capacidade e {{crm}} continuam ativas.",
       "suppressed": "Mais {{count}} não apresentadas.",
+      "show": "Mostrar \"O que mudou\"",
+      "hide": "Ocultar \"O que mudou\"",
+      "products_note": "Filtro de produtos: {{count}} selecionado(s)",
       "codes": {
         "account_burn_spike": "{{name}} consumiu {{hours}} h esta semana — {{ratio}}× as habituais {{average}} h.",
         "contributor_over_capacity": "{{name}} registou {{hours}} h face a um objetivo de {{target}} h ({{pct}} %).",
@@ -1914,14 +1917,14 @@
         "title": "Como funciona «O que mudou»",
         "intro": "Seis verificações automáticas percorrem os dados da sua equipa e assinalam tudo o que sai do intervalo habitual, para que não tenha de percorrer todos os separadores do painel.",
         "window_heading": "O que é comparado",
-        "window_body": "A última semana completa face a um período de referência fixo das 8 semanas anteriores. Esta janela é deliberadamente independente do filtro de datas acima — o «normal» é uma propriedade da sua equipa, não do intervalo que tiver selecionado. Os filtros de Equipa e Produtos continuam a aplicar-se.",
+        "window_body": "A última semana completa face às {{weeks}} semanas anteriores. O intervalo de datas do painel não altera isto: o «normal» é uma propriedade da sua equipe, não do intervalo que escolheu, por isso mudar para «Todo o período» não altera o que conta como invulgar. A escolha da equipe e o filtro de produtos aplicam-se.",
         "checks_heading": "As seis verificações",
         "severity_heading": "Gravidade",
         "severity_high": "Vermelho — bastante fora do intervalo normal; vale a pena ver hoje.",
         "severity_medium": "Âmbar — fora do intervalo normal; merece uma vista de olhos.",
         "severity_low": "Cinzento — uma mudança a conhecer, não necessariamente um problema.",
         "quiet_heading": "Porque verá poucos",
-        "quiet_body": "Cada verificação exige um volume de trabalho relevante, e não apenas um rácio elevado — triplicar duas horas não é uma constatação. São mostrados no máximo seis, dos mais graves para os menos, e os restantes são contados no fim. Com menos de quatro semanas de histórico as comparações são desativadas e o painel indica-o.",
+        "quiet_body": "Cada verificação precisa de um volume de trabalho significativo, não só de uma proporção grande: triplicar duas horas não é uma descoberta. São mostradas no máximo {{max}}, as mais graves primeiro, e as restantes são contadas no fim. Com menos de {{minWeeks}} semanas de histórico, as comparações com a base são desativadas e o painel indica-o.",
         "checks": {
           "account_burn_spike": {
             "name": "Pico de esforço numa conta ou oportunidade",
@@ -1937,7 +1940,7 @@
           },
           "activity_type_shift": {
             "name": "Subida ou queda de um tipo de atividade",
-            "body": "Um tipo de atividade afastou-se muito da sua própria média de 8 semanas — por exemplo, horas de Demo para metade ou de {{evalWork}} triplicadas. Muitas vezes o primeiro sinal de mudança no foco do esforço da equipa."
+            "body": "Um tipo de atividade mudou muito face à sua própria média de {{weeks}} semanas, por exemplo horas de demo a cair para metade ou {{evalWork}} a triplicar. Muitas vezes é o primeiro sinal de uma mudança no foco do esforço da equipe."
           },
           "unlinked_spike": {
             "name": "Pico de atividades sem ligação",
@@ -1947,7 +1950,11 @@
             "name": "Falhas de sincronização com o {{crm}}",
             "body": "Atividades cuja escrita para o {{crm}} falhou esta semana. O detalhe está em Administração → Sincronização CRM, mas aparece aqui porque significa que o trabalho da sua equipa não está a chegar ao CRM."
           }
-        }
+        },
+        "check_off": "Desativada",
+        "settings_team": "Esta equipe usa configurações próprias (Admin → O que mudou).",
+        "settings_app": "Estas são as configurações da aplicação (Admin → O que mudou).",
+        "checks_off": "Verificações desativadas: {{count}}."
       }
     },
     "meeting_load": {
@@ -2358,6 +2365,7 @@
       "sf_picklist": "Mapeamento de tipos do {{crm}}",
       "keyword_rules": "Regras de palavras-chave",
       "nudge_rules": "Regras de lembrete",
+      "what_changed": "O que mudou",
       "capacity_groups": "Grupos de capacidade",
       "users": "Gerenciamento de usuários",
       "theming": "Temas",
@@ -5984,6 +5992,71 @@
         "walk": "Percorrer",
         "hint": "Um produto está pronto para demo quando está publicado, atribuído a uma equipe e tem etapas de casos de uso. +n é o conteúdo mantido para todos os produtos, parte de toda demo. Âmbar impede uma demo; cinza só a deixa mais pobre."
       }
+    },
+    "what_changed": {
+      "title": "O que mudou",
+      "description": "Configurações do painel «O que mudou» dos painéis de líderes: o período de comparação, quantas descobertas são mostradas e quais verificações correm com que limites.",
+      "scope_label": "Configurações para",
+      "scope_team": "{{team}}",
+      "scope_app": "Padrões da aplicação",
+      "app_note": "Usadas por todas as equipes sem configurações próprias e por «Todas as equipes» no painel.",
+      "app_note_readonly": "Só os App Admins podem alterar as configurações da aplicação. Aplicam-se a todas as equipes sem configurações próprias e a «Todas as equipes» no painel.",
+      "team_mode_label": "Configurações usadas por esta equipe",
+      "team_mode_inherit": "Usar as configurações da aplicação",
+      "team_mode_custom": "Configurações próprias desta equipe",
+      "team_inherit_note": "Esta equipe segue as configurações da aplicação mostradas abaixo. Escolha «Configurações próprias» para as alterar só para esta equipe.",
+      "team_custom_note": "Só o painel desta equipe e o seu webhook de evento semanal anomaly.found as usam. «Todas as equipes» no painel usa sempre as configurações da aplicação.",
+      "form_title": "Verificações e limites",
+      "general": "Geral",
+      "general_body": "A última semana completa é comparada com as semanas anteriores. O intervalo de datas do painel não altera isto.",
+      "fields": {
+        "baselineWeeks": "Período de comparação (semanas)",
+        "minHistoryWeeks": "Histórico necessário antes de comparar (semanas)",
+        "maxFindings": "Máximo de descobertas mostradas",
+        "accountSpikeRatio": "Pico a partir de (vezes a semana habitual do registo)",
+        "accountMinWeekHours": "Horas mínimas no registo na semana passada",
+        "accountMinActiveWeeks": "Semanas mínimas com trabalho no registo",
+        "capacityOverPct": "Acima da capacidade a partir de (% do objetivo)",
+        "stoppedMinActiveWeeks": "Semanas registadas antes de uma semana vazia contar",
+        "typeSurgeRatio": "Subida a partir de (vezes a semana habitual)",
+        "typeCollapsePct": "Queda a partir de uma descida de (%)",
+        "typeMinBaselineHours": "Horas mínimas numa semana habitual",
+        "unlinkedMinSharePct": "Proporção sem ligação de pelo menos (%)",
+        "unlinkedMinJumpPct": "Aumento face ao período de pelo menos (pontos)",
+        "unlinkedMinCount": "Mínimo de atividades sem ligação",
+        "syncFailureMin": "Mínimo de sincronizações falhadas"
+      },
+      "short": {
+        "baselineWeeks": "período de {{v}} semanas",
+        "minHistoryWeeks": "{{v}} semanas de histórico",
+        "maxFindings": "{{v}} mostradas",
+        "accountSpikeRatio": "{{v}}× o habitual",
+        "accountMinWeekHours": "pelo menos {{v}} h",
+        "accountMinActiveWeeks": "{{v}} semanas trabalhadas",
+        "capacityOverPct": "a partir de {{v}}% do objetivo",
+        "stoppedMinActiveWeeks": "após {{v}} semanas registadas",
+        "typeSurgeRatio": "subida {{v}}×",
+        "typeCollapsePct": "queda de {{v}}%",
+        "typeMinBaselineHours": "pelo menos {{v}} h habituais",
+        "unlinkedMinSharePct": "{{v}}% sem ligação",
+        "unlinkedMinJumpPct": "+{{v}} pontos",
+        "unlinkedMinCount": "pelo menos {{v}} atividades",
+        "syncFailureMin": "pelo menos {{v}} falhas"
+      },
+      "check_on": "Ativada",
+      "check_off": "Desativada",
+      "check_running": "Verificação ativada",
+      "check_stopped": "Verificação desativada",
+      "default_hint": "Padrão: {{value}}",
+      "range": "De {{min}} a {{max}}, em passos de {{step}}.",
+      "week_cap": "Não pode ser maior que o período de comparação ({{weeks}} semanas).",
+      "severity_fixed": "A gravidade (vermelho, âmbar, cinzento) é definida por cada verificação e não pode ser alterada.",
+      "fix_values": "Corrija os valores assinalados ({{count}}).",
+      "reset_defaults": "Repor os padrões",
+      "save": "Guardar",
+      "saved": "Guardado. O painel usa estas configurações na próxima vez que carregar.",
+      "save_failed": "Não foi possível guardar as configurações.",
+      "load_failed": "Não foi possível carregar as configurações."
     }
   },
   "nudge": {
@@ -6697,6 +6770,10 @@
     "sales_stages": {
       "invalid": "Essa lista de etapas de venda não é válida.",
       "no_crm": "Escolha um CRM antes de definir suas etapas de venda."
+    },
+    "what_changed": {
+      "invalid": "As configurações de «O que mudou» estão incompletas.",
+      "out_of_range": "Alguns valores de «O que mudou» estão fora do intervalo permitido."
     }
   },
   "updates": {
@@ -7071,6 +7148,7 @@
       "transcripts": "Transcrições de chamadas e notas de IA",
       "nudges": "Lembretes e notificações",
       "leader": "Painéis para líderes",
+      "what_changed": "O que mudou",
       "scheduling": "Agenda da equipe e tempo livre",
       "notes": "Minhas notas",
       "demos": "Planejar uma demo",
@@ -7094,7 +7172,9 @@
     "nudges_title": "Lembretes e notificações",
     "nudges_body": "Um **lembrete** (nudge) é um aviso amigável configurado pelo seu Team Admin, por exemplo \"nada registrado esta semana\" ou \"nenhum {{evalWork}} registrado para esta oportunidade há 14 dias\". Os lembretes aparecem em três lugares sempre sincronizados: o **sino** de notificações, um cartão na sua página Atividades e um aviso na parte de baixo da tela.\n\nHá três ações:\n- **Marcar como lida** (marca de seleção): oculta por hoje; pode voltar amanhã se a condição ainda valer.\n- **Adiar** (ícone de sino): escolha 1, 7 ou 30 dias de silêncio.\n- **Encerrar** (X, só no sino): para de vez aquele lembrete específico. Essa opção fica de propósito só no sino, não no cartão nem no aviso, para que um clique acidental não silencie um lembrete para sempre.\n\nUm lembrete também pode chegar por e-mail ou Slack. No Slack, chega como mensagem direta do bot do ImpactIQ, depois que sua conta do Slack estiver vinculada e **Enviar-me mensagens diretas no Slack** estiver ativado em Minhas configurações.\n\nOs **anúncios** dos seus líderes e administradores aparecem em uma faixa no topo da página e no sino.",
     "leader_title": "Painéis de Líder",
-    "leader_body": "Se você é Team Leader, Team Admin ou App Admin, a página **Painel** oferece relatórios somente leitura sobre as suas equipes, sempre construídos só com atividade **enviada**, nunca com rascunhos. Os painéis são organizados em grupos:\n\n- **Capacidade**: mapa de calor da equipe, utilização desta semana, tendência de capacidade\n- **Atividade**: detalhamento por tipo e subtipo de atividade, mix de atividades, planejado vs. realizado, e as atividades cujo registro no {{crm}} ou reunião do Outlook foi excluído\n- **Contas**: consumo e concentração por conta/oportunidade, registros mais caros\n- **Saúde e tendência**: conformidade de registro, atraso no registro, variação semanal, pontuações das avaliações de IA\n- **Demos**: as demos da equipe, os resultados das demos (o que aconteceu com os negócios após uma demo), o acompanhamento das demos (acompanhamentos, revisões e transcrições ainda em aberto), o uso dos Playbooks (casos de uso e etapas mostrados, pulados ou que se alongam) e as demos órfãs (visíveis enquanto Demos estiver ativado)\n- **Produtos**: horas de esforço por produto, e aderência do produto e receita (horas, resultados das demos e negócios por produto)\n- **Receita**: ROI de oportunidades (ACV vs. horas), custo por $ de ACV, e Participação de SE e taxa de ganho (negócios fechados com e sem atividade de SE)\n- **Gerente**: visões entre equipes, a classificação de usuários, análises detalhadas de uma equipe e negócios perdidos para revisar\n- **Projetos**: custo/horas/ACV por projeto e negócios ganhos sem projeto\n- **Cobertura**: Attach Rate, quanto do pipeline de um vendedor realmente tem participação de SE, e Lacunas de cobertura do pipeline, os negócios abertos sem atividade de SE ou sem ela há 30 dias\n- **Histórico**: atividade do {{crm}} anterior ao ImpactIQ, somente leitura e só com horas estimadas\n\nOs painéis que você vê dependem do Gerenciamento de perfis. A maioria compartilha uma linha de filtros (período, subequipe, membro da equipe, produtos e, nos grupos Gerente/Receita/Contas, estágio de venda e categoria de previsão) e um botão **Atualizar a partir do {{crm}}**. Salve um conjunto de filtros que você usa muito como **predefinição**; as predefinições valem por painel.\n\n#### Encontrar um painel\nA página **Painel** abre em uma página inicial com uma busca, seus **Favoritos**, seus painéis **Recentes** e um cartão por grupo. Ao abrir um painel, aparece um trilho lateral com todos os grupos, recolhidos; clique em um grupo para abri-lo ou use o botão de expandir/recolher ao lado da busca. **Todos os painéis**, no topo do trilho, volta à página inicial. A estrela adiciona um painel aos Favoritos e o alfinete o mantém como uma pequena aba no topo da página (até 5). Os alfinetes duram até você sair; Favoritos e Recentes permanecem. Sem nada fixado, a linha de abas fica oculta.\n\n#### Painel \"O que mudou\"\nTodo painel tem acima do conteúdo uma área recolhível **O que mudou**: uma lista curta e automática do que fugiu do normal na última semana completa em comparação com uma base móvel de 8 semanas, como um pico de consumo em uma conta, alguém que parou de registrar, um salto de um tipo de atividade ou falhas de sincronização com o {{crm}}. Ela é discreta de propósito (no máximo 6 achados, e desligada quando não há histórico suficiente) para não virar papel de parede.",
+    "leader_body": "Se você é Team Leader, Team Admin ou App Admin, a página **Painel** oferece relatórios somente leitura sobre as suas equipes, sempre construídos só com atividade **enviada**, nunca com rascunhos. Os painéis são organizados em grupos:\n\n- **Capacidade**: mapa de calor da equipe, utilização desta semana, tendência de capacidade\n- **Atividade**: detalhamento por tipo e subtipo de atividade, mix de atividades, planejado vs. realizado, e as atividades cujo registro no {{crm}} ou reunião do Outlook foi excluído\n- **Contas**: consumo e concentração por conta/oportunidade, registros mais caros\n- **Saúde e tendência**: conformidade de registro, atraso no registro, variação semanal, pontuações das avaliações de IA\n- **Demos**: as demos da equipe, os resultados das demos (o que aconteceu com os negócios após uma demo), o acompanhamento das demos (acompanhamentos, revisões e transcrições ainda em aberto), o uso dos Playbooks (casos de uso e etapas mostrados, pulados ou que se alongam) e as demos órfãs (visíveis enquanto Demos estiver ativado)\n- **Produtos**: horas de esforço por produto, e aderência do produto e receita (horas, resultados das demos e negócios por produto)\n- **Receita**: ROI de oportunidades (ACV vs. horas), custo por $ de ACV, e Participação de SE e taxa de ganho (negócios fechados com e sem atividade de SE)\n- **Gerente**: visões entre equipes, a classificação de usuários, análises detalhadas de uma equipe e negócios perdidos para revisar\n- **Projetos**: custo/horas/ACV por projeto e negócios ganhos sem projeto\n- **Cobertura**: Attach Rate, quanto do pipeline de um vendedor realmente tem participação de SE, e Lacunas de cobertura do pipeline, os negócios abertos sem atividade de SE ou sem ela há 30 dias\n- **Histórico**: atividade do {{crm}} anterior ao ImpactIQ, somente leitura e só com horas estimadas\n\nOs painéis que você vê dependem do Gerenciamento de perfis. A maioria compartilha uma linha de filtros (período, subequipe, membro da equipe, produtos e, nos grupos Gerente/Receita/Contas, estágio de venda e categoria de previsão) e um botão **Atualizar a partir do {{crm}}**. Salve um conjunto de filtros que você usa muito como **predefinição**; as predefinições valem por painel.\n\n#### Encontrar um painel\nA página **Painel** abre em uma página inicial com uma busca, seus **Favoritos**, seus painéis **Recentes** e um cartão por grupo. Ao abrir um painel, aparece um trilho lateral com todos os grupos, recolhidos; clique em um grupo para abri-lo ou use o botão de expandir/recolher ao lado da busca. **Todos os painéis**, no topo do trilho, volta à página inicial. A estrela adiciona um painel aos Favoritos e o alfinete o mantém como uma pequena aba no topo da página (até 5). Os alfinetes duram até você sair; Favoritos e Recentes permanecem. Sem nada fixado, a linha de abas fica oculta.\n\n#### O que mudou\nO cartão **O que mudou** no início dos painéis, e o ícone de radar no topo da lista de painéis, mostram o que houve de invulgar na última semana da sua equipe. Veja **O que mudou** abaixo para saber como funciona e como o ajustar.",
+    "what_changed_title": "O que mudou",
+    "what_changed_body": "**O que mudou** é uma lista curta e automática do que houve de invulgar na última semana completa da sua equipe, para que não tenha de percorrer cada painel à procura disso.\n\n#### Onde encontrar\n- No início de **Painel**, o cartão **O que mudou** fica acima dos grupos de painéis.\n- Dentro de um painel, clique no ícone de radar à direita de **Todos os painéis**, no topo da lista. O painel abre-se por baixo do cabeçalho da página e fica fechado até o abrir. Um ponto no ícone indica a descoberta mais grave.\n\nPertence à equipe escolhida, não ao painel aberto.\n\n#### O que compara\nA última semana completa (de segunda a domingo) com as semanas anteriores: 8 por padrão. O intervalo de datas e os outros filtros do painel não o alteram; a escolha da equipe e o filtro **Produtos** sim. O painel mostra as datas usadas, e o **?** ao lado do título explica cada verificação com as configurações em uso.\n\n#### As seis verificações\n- **Pico de esforço numa conta ou oportunidade**: um registo levou muito mais horas do que nas semanas em que costumava ser trabalhado.\n- **Colaborador acima da capacidade**: alguém registou bem acima do seu objetivo de capacidade (125% por padrão). Não precisa de histórico.\n- **Colaborador que deixou de registar**: alguém que registava quase todas as semanas não registou nada.\n- **Subida ou queda de um tipo de atividade**: as horas de um tipo de atividade subiram ou caíram muito face à sua semana habitual.\n- **Pico de atividades sem ligação**: mais atividades submetidas do que o habitual não têm ligação ao {{crm}}.\n- **Falhas de sincronização com o {{crm}}**: atividades que não chegaram ao {{crm}} na semana passada.\n\n#### Gravidade\nVermelho está muito fora do habitual, âmbar está fora do habitual e cinzento é uma mudança que vale a pena conhecer.\n\n#### Porque verá poucas\nCada verificação precisa de trabalho suficiente, não só de uma proporção grande. Só são mostradas as principais descobertas (6 por padrão) e as restantes são contadas. Com pouco histórico (menos de 4 semanas por padrão) as comparações são desativadas e o painel indica-o; as verificações de capacidade e do {{crm}} continuam a correr.\n\n#### Alterar as configurações\nVá a **Admin → Atividades e regras → O que mudou**.\n- Um **App Admin** define as configurações da aplicação: período de comparação, histórico necessário, quantas descobertas mostrar, cada verificação ativada ou não e os seus limites.\n- Um **Team Admin** pode dar à sua equipe configurações próprias ou manter as da aplicação.\n- **Todas as equipes** no painel usa sempre as configurações da aplicação. O webhook de evento semanal **anomaly.found** usa as configurações de cada equipe.",
     "scheduling_title": "Agendamento da equipe e tempo livre",
     "scheduling_body": "A página **Agendamento** (barra lateral — uma página diferente de qualquer coisa com nome parecido em Admin) é uma grade semanal de toda a equipe: os blocos de calendário e de atividade registrada de cada membro da equipe, lado a lado, para a semana que você está vendo, não apenas os seus.\n\n#### Por que usar\nAntes de enviar um convite de reunião para vários colegas, use o Agendamento para ver quem está realmente livre em um determinado horário, em vez de adivinhar ou perguntar no chat. Também é a forma mais rápida de ver quem está de **Ausência** naquela semana, e como o total de horas registradas/de calendário da equipe se compara à sua meta de capacidade combinada.\n\n#### Visualização, filtros e privacidade\n- Alterne entre **Tudo**, **Calendário** e **Registrado** para controlar o que conta como \"ocupado\".\n- Filtre por uma **Subequipe** ou pessoas específicas — o padrão é sua(s) própria(s) subequipe(s), para você não precisar rolar pela equipe inteira.\n- Como um Contribuidor comum, você só vê seu próprio nome real na grade — os colegas aparecem anonimizados como \"Colega 1\", \"Colega 2\" e assim por diante, com seus blocos de ocupado/livre totalmente visíveis para que você encontre horários livres sem saber de quem é cada reunião. Team Leaders e acima veem o nome real de todos.\n\n#### Painel de Tempo livre\nO painel à direita tem três modos: **Comum** (horários em que todos no filtro atual estão livres ao mesmo tempo), **Por usuário** (as lacunas de cada pessoa) e **Ausência** (quem está fora em um determinado dia). Uma barra de **Capacidade semanal** na parte inferior mostra o total de horas ocupadas em relação à capacidade total do grupo filtrado, com um detalhamento por usuário expansível — mesma regra de anonimização da grade acima.",
     "notes_title": "Minhas notas",

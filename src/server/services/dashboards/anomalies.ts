@@ -3,6 +3,8 @@ import { startOfWeek, endOfWeek, subWeeks, format } from 'date-fns'
 import { db } from '../../db/index.js'
 import { activities, teamActivityTypes, teamMembers, users } from '../../../../drizzle/schema.js'
 import { resolveCapacityBatch } from '../capacity/resolver.js'
+import { resolveWhatChanged } from '../config/whatChangedSettings.js'
+import type { WhatChangedSettings, WhatChangedSummary } from '../../../shared/whatChanged.js'
 
 // v1.220.0: anomaly detection for the leader dashboards.
 //
@@ -54,26 +56,15 @@ export interface AnomalyResult {
   suppressed: number
   /** True when there wasn't enough history to run baseline-relative checks. */
   insufficientHistory: boolean
+  /** v1.603.0: the settings this scan ran with, for the panel's help. */
+  settings: WhatChangedSummary
 }
 
-const BASELINE_WEEKS = 8
-const MIN_BASELINE_WEEKS = 4
-const MAX_ANOMALIES = 6
-
-// Per-detector floors. Tuned to stay quiet: each one is "enough work that a
-// leader would care", not "enough rows to compute a ratio".
-const ACCOUNT_MIN_WEEK_HOURS = 8
-const ACCOUNT_MIN_ACTIVE_BASELINE_WEEKS = 3
-const ACCOUNT_SPIKE_RATIO = 2.5
-const CAPACITY_OVER_RATIO = 1.25
-const TYPE_MIN_BASELINE_HOURS = 5
-const TYPE_SURGE_RATIO = 2.5
-const TYPE_COLLAPSE_RATIO = 0.4
-const UNLINKED_MIN_COUNT = 5
-const UNLINKED_MIN_SHARE = 0.25
-const UNLINKED_MIN_SHARE_JUMP = 0.15
-const SYNC_FAILURE_MIN = 3
-const STOPPED_MIN_ACTIVE_BASELINE_WEEKS = 4
+// v1.603.0: the window, the cap and every per-detector floor and ratio are
+// settings (src/shared/whatChanged.ts: Admin → What Changed, app-wide or per
+// team). The defaults are the values this file used to hard-code. Each check
+// keeps a VOLUME FLOOR as well as a ratio, and the bounds stop either being
+// set to something that would make the panel noisy by construction.
 
 const SEVERITY_RANK: Record<Severity, number> = { high: 0, medium: 1, low: 2 }
 
@@ -92,9 +83,17 @@ export async function detectAnomalies(opts: {
    * moves into the past. 0 = the last completed week.
    */
   weekShift?: number
+  /** Settings to run with; resolved for the teams when absent. */
+  settings?: WhatChangedSettings
 }): Promise<AnomalyResult> {
   const { teamIds, productCond } = opts
   const shift = opts.weekShift ?? 0
+  const resolved = opts.settings
+    ? { settings: opts.settings, teamCustom: false }
+    : await resolveWhatChanged(teamIds)
+  const cfg = resolved.settings
+  const on = cfg.checks
+  const BASELINE_WEEKS = cfg.baselineWeeks
 
   // "Last completed week" — the week that ended before the current one.
   // Evaluating the in-progress week would flag every team as under capacity
@@ -131,13 +130,13 @@ export async function detectAnomalies(opts: {
     baselineWeeksWithData = rows.length
   } catch { /* leave at 0 — treated as insufficient history below */ }
 
-  const insufficientHistory = baselineWeeksWithData < MIN_BASELINE_WEEKS
+  const insufficientHistory = baselineWeeksWithData < cfg.minHistoryWeeks
 
   // ── Account / Opportunity burn spike ──────────────────────────────────
   // Baseline is the mean over weeks the account was ACTUALLY touched, not
   // over all 8. SE engagement is lumpy by nature; dividing by 8 would make
   // every normal burst look like a spike.
-  if (!insufficientHistory) {
+  if (!insufficientHistory && on.account_burn_spike) {
     try {
       const cur = await db
         .select({
@@ -155,7 +154,7 @@ export async function detectAnomalies(opts: {
         ))
         .groupBy(activities.crmWhatId, activities.crmWhatName, activities.crmWhatType)
 
-      const candidates = cur.filter((r) => Number(r.hours ?? 0) >= ACCOUNT_MIN_WEEK_HOURS)
+      const candidates = cur.filter((r) => Number(r.hours ?? 0) >= cfg.accountMinWeekHours)
       if (candidates.length > 0) {
         const ids = candidates.map((r) => r.whatId!).filter(Boolean)
         const hist = await db
@@ -183,12 +182,12 @@ export async function detectAnomalies(opts: {
         }
         for (const c of candidates) {
           const weeks = byId.get(c.whatId!) ?? []
-          if (weeks.length < ACCOUNT_MIN_ACTIVE_BASELINE_WEEKS) continue
+          if (weeks.length < cfg.accountMinActiveWeeks) continue
           const mean = weeks.reduce((a, b) => a + b, 0) / weeks.length
           if (mean <= 0) continue
           const hours = Number(c.hours ?? 0)
           const ratio = hours / mean
-          if (ratio < ACCOUNT_SPIKE_RATIO) continue
+          if (ratio < cfg.accountSpikeRatio) continue
           push({
             code: 'account_burn_spike',
             severity: ratio >= 4 ? 'high' : 'medium',
@@ -219,22 +218,24 @@ export async function detectAnomalies(opts: {
       nameById.set(m.userId, m.displayName)
     }
     const userIds = Array.from(primaryTeam.keys())
-    if (userIds.length > 0) {
+    if (userIds.length > 0 && (on.contributor_over_capacity || on.contributor_logging_stopped)) {
       const hoursRows = await db
         .select({ userId: activities.userId, hours: sql<string>`sum(${activities.effortHours})`.as('hours') })
         .from(activities)
         .where(and(base(), gte(activities.startDatetime, weekStart), lte(activities.startDatetime, weekEnd)))
         .groupBy(activities.userId)
       const hoursBy = new Map(hoursRows.map((r) => [r.userId, Number(r.hours ?? 0)]))
-      const resolved = await resolveCapacityBatch(
-        userIds.map((uid) => ({ userId: uid, teamId: primaryTeam.get(uid)!, asOf: weekStart })),
-      )
-      for (const uid of userIds) {
-        const target = resolved.get(`${uid}::${primaryTeam.get(uid)!}`)?.hours ?? 0
+      const capacity = on.contributor_over_capacity
+        ? await resolveCapacityBatch(
+          userIds.map((uid) => ({ userId: uid, teamId: primaryTeam.get(uid)!, asOf: weekStart })),
+        )
+        : null
+      if (capacity) for (const uid of userIds) {
+        const target = capacity.get(`${uid}::${primaryTeam.get(uid)!}`)?.hours ?? 0
         if (target <= 0) continue
         const hours = hoursBy.get(uid) ?? 0
         const ratio = hours / target
-        if (ratio < CAPACITY_OVER_RATIO) continue
+        if (ratio < cfg.capacityOverPct / 100) continue
         push({
           code: 'contributor_over_capacity',
           severity: ratio >= 1.5 ? 'high' : 'medium',
@@ -255,7 +256,7 @@ export async function detectAnomalies(opts: {
       // Only for people who had an established pattern — a contributor who
       // logs sporadically isn't "stopped", they're sporadic, and saying
       // otherwise is how a panel loses credibility.
-      if (!insufficientHistory) {
+      if (!insufficientHistory && on.contributor_logging_stopped) {
         const histRows = await db
           .select({ userId: activities.userId, wk: weekExpr.as('wk') })
           .from(activities)
@@ -266,7 +267,7 @@ export async function detectAnomalies(opts: {
         for (const uid of userIds) {
           if ((hoursBy.get(uid) ?? 0) > 0) continue
           const weeks = activeWeeks.get(uid) ?? 0
-          if (weeks < STOPPED_MIN_ACTIVE_BASELINE_WEEKS) continue
+          if (weeks < cfg.stoppedMinActiveWeeks) continue
           push({
             code: 'contributor_logging_stopped',
             severity: weeks >= BASELINE_WEEKS ? 'medium' : 'low',
@@ -282,7 +283,7 @@ export async function detectAnomalies(opts: {
   } catch { /* skip this detector */ }
 
   // ── Activity-type surge / collapse ────────────────────────────────────
-  if (!insufficientHistory) {
+  if (!insufficientHistory && on.activity_type_shift) {
     try {
       const curRows = await db
         .select({ name: teamActivityTypes.name, hours: sql<string>`sum(${activities.effortHours})`.as('hours') })
@@ -313,10 +314,10 @@ export async function detectAnomalies(opts: {
         // activity type, a zero week IS part of the normal rhythm, and
         // treating it as absent would understate the baseline.
         const mean = weeks.reduce((a, b) => a + b, 0) / BASELINE_WEEKS
-        if (mean < TYPE_MIN_BASELINE_HOURS) continue
+        if (mean < cfg.typeMinBaselineHours) continue
         const hours = curBy.get(name) ?? 0
         const ratio = hours / mean
-        if (ratio >= TYPE_SURGE_RATIO) {
+        if (ratio >= cfg.typeSurgeRatio) {
           push({
             code: 'activity_type_surge',
             severity: 'low',
@@ -326,7 +327,7 @@ export async function detectAnomalies(opts: {
             params: { name, hours: round1(hours), average: round1(mean), ratio: round1(ratio) },
             magnitude: ratio,
           })
-        } else if (ratio <= TYPE_COLLAPSE_RATIO) {
+        } else if (ratio <= 1 - cfg.typeCollapsePct / 100) {
           push({
             code: 'activity_type_collapse',
             severity: ratio === 0 ? 'medium' : 'low',
@@ -345,7 +346,7 @@ export async function detectAnomalies(opts: {
   // Submitted work with no Salesforce What or Who never reaches the CRM, so
   // it's invisible to everyone outside ImpactIQ. A jump here usually means a
   // broken habit or a broken SF connection, and both are worth a nudge.
-  try {
+  if (on.unlinked_spike) try {
     const shareFor = async (start: Date, end: Date) => {
       const [row] = await db
         .select({
@@ -359,9 +360,9 @@ export async function detectAnomalies(opts: {
       return { total, unlinked, share: total > 0 ? unlinked / total : 0 }
     }
     const cur = await shareFor(weekStart, weekEnd)
-    if (cur.unlinked >= UNLINKED_MIN_COUNT && cur.share >= UNLINKED_MIN_SHARE) {
+    if (cur.unlinked >= cfg.unlinkedMinCount && cur.share >= cfg.unlinkedMinSharePct / 100) {
       const prior = insufficientHistory ? { share: 0 } : await shareFor(baseStart, baseEnd)
-      if (cur.share - prior.share >= UNLINKED_MIN_SHARE_JUMP) {
+      if (cur.share - prior.share >= cfg.unlinkedMinJumpPct / 100) {
         push({
           code: 'unlinked_spike',
           severity: cur.share >= 0.5 ? 'medium' : 'low',
@@ -383,7 +384,7 @@ export async function detectAnomalies(opts: {
   // ── Salesforce write-back failures ────────────────────────────────────
   // Visible in Admin → CRM Sync, but a leader never goes there. If their
   // team's work isn't reaching Salesforce, they should hear it here.
-  try {
+  if (on.sync_failures) try {
     const [row] = await db
       .select({ n: sql<string>`count(*)`.as('n') })
       .from(activities)
@@ -395,7 +396,7 @@ export async function detectAnomalies(opts: {
         lte(activities.startDatetime, weekEnd),
       ))
     const n = Number(row?.n ?? 0)
-    if (n >= SYNC_FAILURE_MIN) {
+    if (n >= cfg.syncFailureMin) {
       push({
         code: 'sync_failures',
         severity: n >= 10 ? 'high' : 'medium',
@@ -411,7 +412,7 @@ export async function detectAnomalies(opts: {
   anomalies.sort((a, b) =>
     SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || b.magnitude - a.magnitude,
   )
-  const shown = anomalies.slice(0, MAX_ANOMALIES)
+  const shown = anomalies.slice(0, cfg.maxFindings)
 
   return {
     // v1.226.0: plain calendar-date strings, not toISOString() instants —
@@ -428,5 +429,12 @@ export async function detectAnomalies(opts: {
     anomalies: shown,
     suppressed: Math.max(0, anomalies.length - shown.length),
     insufficientHistory,
+    settings: {
+      baselineWeeks: cfg.baselineWeeks,
+      minHistoryWeeks: cfg.minHistoryWeeks,
+      maxFindings: cfg.maxFindings,
+      checks: { ...cfg.checks },
+      teamCustom: resolved.teamCustom,
+    },
   }
 }

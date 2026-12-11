@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import {
-  Building2, ListChecks, ArrowLeftRight, BellRing, Users, Tags, BarChart3, Palette, Plug, ShieldCheck, Sparkles, CalendarClock, FileClock, Monitor, Upload, DollarSign, Handshake, History, Bookmark, Mail, Clock, Bot, Activity as ActivityIcon, Link2, Gauge, RefreshCw, PlaneTakeoff, HeartPulse, Megaphone, DatabaseBackup, Webhook, SpellCheck, ClipboardCheck, Presentation, Milestone,
+  Building2, ListChecks, ArrowLeftRight, BellRing, Users, Tags, BarChart3, Palette, Plug, ShieldCheck, Sparkles, CalendarClock, FileClock, Monitor, Upload, DollarSign, Handshake, History, Bookmark, Mail, Clock, Bot, Activity as ActivityIcon, Link2, Gauge, RefreshCw, PlaneTakeoff, HeartPulse, Megaphone, DatabaseBackup, Webhook, SpellCheck, ClipboardCheck, Presentation, Milestone, Radar,
 } from 'lucide-react'
 import { hasPermission, type CurrentUser } from '../hooks/useCurrentUser.js'
 
@@ -15,6 +15,7 @@ export type Section =
   | 'attach_rate_fields'
   | 'keyword_rules'
   | 'nudge_rules'
+  | 'what_changed'
   | 'capacity_groups'
   | 'cost_groups'
   | 'users'
@@ -68,6 +69,7 @@ export const SECTION_ICONS: Record<Section, ComponentType<{ className?: string }
   sf_mappings: ArrowLeftRight,
   attach_rate_fields: Link2,
   nudge_rules: BellRing,
+  what_changed: Radar,
   users: Users,
   keyword_rules: Tags,
   capacity_groups: BarChart3,
@@ -119,7 +121,7 @@ export const ADMIN_CATEGORIES: { key: string; labelKey: string; items: Section[]
   {
     key: 'activities',
     labelKey: 'admin.categories.activities',
-    items: ['activity_types', 'keyword_rules', 'nudge_rules', 'ai_assessments', 'sf_mappings', 'sales_stages', 'attach_rate_fields', 'activities_import', 'activity_templates'],
+    items: ['activity_types', 'keyword_rules', 'nudge_rules', 'what_changed', 'ai_assessments', 'sf_mappings', 'sales_stages', 'attach_rate_fields', 'activities_import', 'activity_templates'],
   },
   {
     key: 'people',
@@ -164,6 +166,8 @@ export const SECTION_TO_PAGE_KEY: Record<Section, string> = {
   activity_types: 'admin.activity_types',
   keyword_rules: 'admin.keyword_rules',
   nudge_rules: 'admin.nudge_rules',
+  // v1.603.0: the dashboards' What Changed panel; Team Admins by default (migration 0244).
+  what_changed: 'admin.what_changed',
   sf_mappings: 'admin.sf_mappings',
   attach_rate_fields: 'admin.sf_mappings',
   activities_import: 'admin.activities_import',

@@ -356,3 +356,55 @@ describe('detectAnomalies — Salesforce sync failures', () => {
     expect(result.anomalies.some((a) => a.code === 'sync_failures')).toBe(false)
   })
 })
+
+describe('detectAnomalies — What Changed settings (v1.603.0)', () => {
+  async function stoppedFixture() {
+    const team = await makeTeam()
+    const user = await makeMember(team.id)
+    const type = await makeActivityType(team.id)
+    for (const w of [1, 2, 3, 4]) {
+      await logActivity({ userId: user.id, teamId: team.id, activityTypeId: type.id, date: baselineWeekDate(w), hours: 5 })
+    }
+    return { team, user }
+  }
+
+  it('reports the default settings when the team has none of its own', async () => {
+    const { team } = await stoppedFixture()
+    const result = await detectAnomalies({ teamIds: [team.id], productCond: null })
+    expect(result.settings).toMatchObject({ baselineWeeks: 8, minHistoryWeeks: 4, maxFindings: 6, teamCustom: false })
+  })
+
+  it("uses a team's own settings: a check turned off finds nothing", async () => {
+    const { team, user } = await stoppedFixture()
+    const { DEFAULT_WHAT_CHANGED } = await import('../../../shared/whatChanged.js')
+    const { saveTeamWhatChanged } = await import('../config/whatChangedSettings.js')
+    await saveTeamWhatChanged(team.id, {
+      ...DEFAULT_WHAT_CHANGED,
+      checks: { ...DEFAULT_WHAT_CHANGED.checks, contributor_logging_stopped: false },
+    }, null)
+    const result = await detectAnomalies({ teamIds: [team.id], productCond: null })
+    expect(result.settings.teamCustom).toBe(true)
+    expect(result.settings.checks.contributor_logging_stopped).toBe(false)
+    expect(result.anomalies.some((a) => a.code === 'contributor_logging_stopped' && a.subjectId === user.id)).toBe(false)
+  })
+
+  it("pools several teams under the app-wide settings, never one team's own", async () => {
+    const { team } = await stoppedFixture()
+    const other = await makeTeam()
+    const { DEFAULT_WHAT_CHANGED } = await import('../../../shared/whatChanged.js')
+    const { saveTeamWhatChanged } = await import('../config/whatChangedSettings.js')
+    await saveTeamWhatChanged(team.id, { ...DEFAULT_WHAT_CHANGED, maxFindings: 2 }, null)
+    const result = await detectAnomalies({ teamIds: [team.id, other.id], productCond: null })
+    expect(result.settings).toMatchObject({ maxFindings: 6, teamCustom: false })
+  })
+
+  it('a higher floor stops a finding the default would show', async () => {
+    const { team, user } = await stoppedFixture()
+    const { DEFAULT_WHAT_CHANGED } = await import('../../../shared/whatChanged.js')
+    const result = await detectAnomalies({
+      teamIds: [team.id], productCond: null,
+      settings: { ...DEFAULT_WHAT_CHANGED, stoppedMinActiveWeeks: 5 },
+    })
+    expect(result.anomalies.some((a) => a.code === 'contributor_logging_stopped' && a.subjectId === user.id)).toBe(false)
+  })
+})

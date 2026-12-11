@@ -29,7 +29,7 @@ export const ROLE_PERMISSION_DEFAULTS: Record<DefaultRole, readonly string[]> = 
     'activities', 'activities.ai_assessments', 'activities.ai_notes', 'activities.transcripts', 'admin',
     'admin.activities_import', 'admin.activity_templates', 'admin.activity_types', 'admin.ai_notes',
     'admin.announcements', 'admin.capacity', 'admin.cost_groups', 'admin.flight_deck', 'admin.keyword_rules',
-    'admin.nudge_history', 'admin.nudge_rules', 'admin.teams', 'admin.users', 'dashboard',
+    'admin.nudge_history', 'admin.nudge_rules', 'admin.teams', 'admin.users', 'admin.what_changed', 'dashboard',
     'dashboard.aiAssessments', 'dashboard.attachRate', 'dashboard.breakdown', 'dashboard.burn',
     'dashboard.capacityTrend', 'dashboard.compliance', 'dashboard.concentration', 'dashboard.costPerAcv', 'dashboard.coverageGaps',
     'dashboard.demoFollowThrough', 'dashboard.demoOutcomes', 'dashboard.demos', 'dashboard.demosOrphaned', 'dashboard.heatmap', 'dashboard.historyOverview', 'dashboard.lag',

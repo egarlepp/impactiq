@@ -1310,14 +1310,15 @@ the full audit closed it out.
 
 ### Anomaly callouts *(v1.220+)*
 
-A collapsible **What changed** panel above the dashboard tab content, on every tab.
+A collapsible **What changed** card on the Dashboard home; inside a dashboard it opens under the page header from the
+rail's icon toggle (`AnomalyToggle` / `AnomalyHeaderPanel`, closed by default, v1.603+), never among a dashboard's filters.
 `GET /api/dashboards/anomalies`, `requireRole('leader','admin')`.
 
 Answers the question the thirteen dashboards can't: "is anything off this week?" — without
 making a leader sweep every tab to find out.
 
-- **Fixed comparison window.** The last *completed* week against a fixed 8-week trailing
-  baseline. Deliberately NOT the dashboard's date filter: "normal" is a property of the team,
+- **Fixed comparison window.** The last *completed* week against a trailing baseline (8 weeks
+  by default, a setting since v1.603). Deliberately NOT the dashboard's date filter: "normal" is a property of the team,
   not of whatever range the leader happens to have selected, and switching to "All time"
   must not change what counts as unusual. Team scope and the Products filter still apply,
   since those define *whose* data. The panel states the window it used.
@@ -1334,6 +1335,15 @@ making a leader sweep every tab to find out.
   would read as "all clear".
 - Each detector is independently try/caught: one failing check yields no findings for that
   check, never a blank panel.
+- *(v1.603+)* **Settings** (Admin → Activities & Rules → What Changed, `src/shared/whatChanged.ts`,
+  `services/config/whatChangedSettings.ts`, `routes/admin/whatChanged.ts`, `admin/WhatChangedConfig.tsx`): the window
+  (default 8), history needed (4), findings shown (6), each check on/off and its floors and ratios. App-wide in
+  `system_settings` `what_changed_settings` (App Admins save); a team's own copy in `team_what_changed_settings` (that
+  team's admins, page key `admin.what_changed`). One team uses its own copy when it has one; several teams pooled (All
+  Teams) always use the app-wide one (`resolveWhatChanged()`), and so does nothing else. Bounds in `WHAT_CHANGED_BOUNDS`
+  are enforced on the server and keep every floor above zero; severity levels are not settings. A new detector adds a
+  check to `WHAT_CHANGED_CHECKS`, its fields to `CHECK_FIELDS`, and its help text. The payload's `settings` feeds the
+  panel's ? help, so the help never states a number the scan didn't use.
 
 ### Global filters (Manager / Revenue / Accounts groups only)
 - **Sales Stage** + **Forecast Category** — multi-select chips, filter every dashboard in those groups. Values come from `activities.sales_stage` / `forecast_category` snapshot columns kept fresh by the nightly `refresh_opp_snapshots` job (v1.137+)

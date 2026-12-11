@@ -11,7 +11,7 @@ import { TeamHeatmap } from '../components/leader/TeamHeatmap.js'
 import { ActivityBreakdown } from '../components/leader/ActivityBreakdown.js'
 import { ActivitySubtypeBreakdown } from '../components/leader/ActivitySubtypeBreakdown.js'
 import { AccountBurn } from '../components/leader/AccountBurn.js'
-import { AnomalyCallouts } from '../components/leader/AnomalyCallouts.js'
+import { AnomalyCallouts, AnomalyHeaderPanel, AnomalyToggle, useAnomalies } from '../components/leader/AnomalyCallouts.js'
 import { CapacityTrend } from '../components/leader/CapacityTrend.js'
 import { ThisWeekCapacity } from '../components/leader/ThisWeekCapacity.js'
 import { PlanVsActual } from '../components/leader/PlanVsActual.js'
@@ -229,6 +229,11 @@ export default function Dashboard() {
   // active — the Products endpoint is team-scoped, and "All Teams" mode
   // would need a union we don't build yet.
   const [productIds, setProductIds] = useState<string[]>([])
+  // "What changed" follows only the team picker and the Products filter, so
+  // one fetch serves the home card and the in-dashboard header panel. Inside a
+  // dashboard the panel is closed until the rail's toggle opens it.
+  const anomalies = useAnomalies(active?.isAll === true ? 'all' : activeTeam?.id ?? null, productIds)
+  const [whatChangedOpen, setWhatChangedOpen] = useState(false)
   // v1.137.0: SF Sales Stage + Forecast Category filters. Only rendered
   // on Manager / Revenue / Accounts groups (STAGE_FILTER_GROUPS).
   const [stageFilter, setStageFilter] = useState<string[]>([])
@@ -470,25 +475,41 @@ export default function Dashboard() {
         title={t('leader.dashboard')}
         subtitle={isAll ? t('nav.all_teams') : activeTeam?.name ?? null}
       />
+      {/* v1.603.0: inside a dashboard, What Changed opens under the header
+          from the rail's toggle, pushing the page down. It ignores the open
+          dashboard and its date range, so it never sits among the filters. */}
+      {!homeView && whatChangedOpen && (
+        <AnomalyHeaderPanel state={anomalies} onClose={() => setWhatChangedOpen(false)} />
+      )}
       <PinnedDashboardTabs groups={visibleGroups} nav={nav} labelOf={labelOf} onOpen={(k) => openDashboard(k)} current={homeView ? null : tab} />
       {homeView ? (
         <div className="flex-1 overflow-y-auto p-6">
           {/* The anomaly panel stays on the home too: it answers "is anything
               off this week?" before anyone picks a dashboard. */}
           <div className="mb-4">
-            <AnomalyCallouts teamId={scopeTeamId ?? null} productIds={productIds} />
+            <AnomalyCallouts state={anomalies} />
           </div>
           <DashboardHome groups={visibleGroups} nav={nav} labelOf={labelOf} onOpen={(k) => openDashboard(k)} recent={nav.recent} />
         </div>
       ) : (
       <div className="flex min-h-0 flex-1">
-        <DashboardRail groups={visibleGroups} nav={nav} labelOf={labelOf} onOpen={(k) => openDashboard(k)} onHome={openHome} current={tab} />
+        <DashboardRail
+          groups={visibleGroups}
+          nav={nav}
+          labelOf={labelOf}
+          onOpen={(k) => openDashboard(k)}
+          onHome={openHome}
+          current={tab}
+          headerAction={<AnomalyToggle state={anomalies} open={whatChangedOpen} onToggle={() => setWhatChangedOpen((o) => !o)} />}
+        />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           {/* Timezone note + Dashboard picker share one tight row. Picker sits
               on the left, timezone note trails it. */}
           <div className="flex items-center gap-3 border-b border-gray-200 bg-white px-6 py-1 dark:border-gray-700 dark:bg-gray-900">
             {/* v1.527.0: the side rail picks the dashboard on wider screens; the
                 compact picker stays for phones, where the rail is hidden. */}
+            {/* Phones have no side rail, so the What Changed toggle sits here. */}
+            <AnomalyToggle state={anomalies} open={whatChangedOpen} onToggle={() => setWhatChangedOpen((o) => !o)} className="md:hidden" />
             <div className="md:hidden">
               {(() => {
                 // Show the CURRENT tab's category (glyph + name) as the chip
@@ -853,15 +874,6 @@ export default function Dashboard() {
               <span>{t('leader.filter_acv_note', 'Non-opportunity activities are excluded while an ACV range is applied.')}</span>
             </div>
           )}
-
-          {/* v1.220.0: anomaly callouts. Sits above the tab content rather than
-              inside a tab, because the whole point is that the leader shouldn't
-              have to know which dashboard the problem lives on. Fixed window
-              (last completed week vs an 8-week baseline), so it deliberately
-              ignores the date filter — see the service comment. */}
-          <div className="mx-6 mt-3">
-            <AnomalyCallouts teamId={scopeTeamId ?? null} productIds={productIds} />
-          </div>
 
           {/* Content. The `key` forces a remount when the date basis or custom
               window changes — those flow through the module-level dashDateParams

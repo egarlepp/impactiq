@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ChevronDown, ChevronRight, ChevronLeft, ChevronsUpDown, ChevronsDownUp, Clock, Home, Pin, Search, Star, X,
@@ -160,7 +160,12 @@ function SearchBox({ value, onChange, placeholder, onEnter, className }: {
 
 // The second-tier side rail shown while a dashboard is open. Categories start
 // collapsed; a dot marks the one holding the open dashboard.
-export function DashboardRail({ groups, nav, labelOf, onOpen, onHome, current }: CommonProps & { current: string; onHome: () => void }) {
+export function DashboardRail({ groups, nav, labelOf, onOpen, onHome, current, headerAction }: CommonProps & {
+  current: string
+  onHome: () => void
+  /** Icon-only control at the far right of the All Dashboards row (What Changed). */
+  headerAction?: ReactNode
+}) {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<Set<string>>(() => new Set())
@@ -208,14 +213,17 @@ export function DashboardRail({ groups, nav, labelOf, onOpen, onHome, current }:
       aria-label={t('leader.nav.rail')}
       className="hidden w-64 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900 md:flex print:hidden"
     >
-      <button
-        type="button"
-        onClick={onHome}
-        className="flex items-center gap-1 self-start rounded px-1 py-0.5 text-xs text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100"
-      >
-        <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-        {t('leader.nav.all_dashboards')}
-      </button>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onHome}
+          className="flex items-center gap-1 rounded px-1 py-0.5 text-xs text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          {t('leader.nav.all_dashboards')}
+        </button>
+        {headerAction && <div className="ml-auto flex">{headerAction}</div>}
+      </div>
       <div className="mb-2 mt-1.5 flex items-center gap-1.5">
         <SearchBox
           value={query}
