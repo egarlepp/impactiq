@@ -1294,6 +1294,16 @@ export const systemSettings = pgTable('system_settings', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
+// v1.603.0: a team's own What Changed settings (src/shared/whatChanged.ts).
+// No row = the team uses the app-wide settings in system_settings
+// ('what_changed_settings').
+export const teamWhatChangedSettings = pgTable('team_what_changed_settings', {
+  teamId: uuid('team_id').primaryKey().references(() => teams.id, { onDelete: 'cascade' }),
+  settings: jsonb('settings').notNull(),
+  updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
 // v1.450.0: accepted CriteriaIQ live-refresh webhooks, keyed by signature,
 // so a replay inside the signature's five-minute window is refused on every
 // replica (routes/criteriaiqWebhook.ts).

@@ -44,6 +44,7 @@ import { SalesTeamAlignmentConfig } from '../components/admin/SalesTeamAlignment
 import { ActivityTemplatesAdmin } from '../components/admin/ActivityTemplatesAdmin.js'
 import { FlightDeckConfig } from '../components/admin/FlightDeckConfig.js'
 import { TerminologyConfig } from '../components/admin/TerminologyConfig.js'
+import { WhatChangedConfig } from '../components/admin/WhatChangedConfig.js'
 import { SalesStagesConfig } from '../components/admin/SalesStagesConfig.js'
 import { AiAssessmentsConfig, type AiAssessmentsTab } from '../components/admin/AiAssessmentsConfig.js'
 import { AnnouncementsConfig } from '../components/admin/AnnouncementsConfig.js'
@@ -346,6 +347,8 @@ export default function Admin() {
                   {t('admin.teams.select_specific_team')}
                 </p>
               )}
+              {/* v1.603.0: All Teams edits the app-wide What Changed settings. */}
+              {isAllTeamsSelected && section === 'what_changed' && <WhatChangedConfig teamId={null} teamName={null} />}
               {isAllTeamsSelected && section === 'users' && <UserManagement teamId="" globalView />}
               {isAllTeamsSelected && section === 'sales_team_alignment' && <SalesTeamAlignmentConfig teamId="" globalView />}
               {!isAllTeamsSelected && activeTeam && (
@@ -354,6 +357,7 @@ export default function Admin() {
                   {section === 'attach_rate_fields' && <AttachRateFieldsConfig teamId={activeTeam.id} />}
                   {section === 'keyword_rules' && <KeywordRulesConfig teamId={activeTeam.id} />}
                   {section === 'nudge_rules' && <NudgeRulesConfig teamId={activeTeam.id} />}
+                  {section === 'what_changed' && <WhatChangedConfig teamId={activeTeam.id} teamName={activeTeam.name} />}
                   {section === 'users' && <UserManagement teamId={activeTeam.id} />}
                   {section === 'flight_deck' && <FlightDeckConfig teamId={activeTeam.id} />}
                   {section === 'announcements' && <AnnouncementsConfig teamId={activeTeam.id} />}

@@ -3,13 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { format, parseISO } from 'date-fns'
 import {
   AlertTriangle, Building2, Briefcase, CheckCircle2, ChevronDown, ChevronRight,
-  Info, Package, Radar, Tag, UserRound, Users, X, XCircle,
+  Info, Package, PowerOff, Radar, SlidersHorizontal, Tag, UserRound, Users, X, XCircle,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { THEME_ICON_CLASS } from './dashboardUi.js'
 import { cn } from '../../lib/utils.js'
 import { InfoPopover } from '../ui/info-popover.js'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
+import { DEFAULT_WHAT_CHANGED, type WhatChangedCheck, type WhatChangedSummary } from '../../../shared/whatChanged.js'
 
 // v1.220.0: anomaly callouts on the leader dashboards. v1.603.0: a card on
 // the Dashboard home; inside a dashboard, a panel under the page header opened
@@ -46,6 +47,7 @@ interface AnomalyPayload {
   anomalies: Anomaly[]
   suppressed: number
   insufficientHistory: boolean
+  settings: WhatChangedSummary
 }
 
 const STORAGE_KEY = 'leader.anomalies.collapsed'
@@ -211,7 +213,7 @@ export function AnomalyCallouts({ state }: { state: AnomalyState }) {
             {t('leader.anomalies.title')}
           </span>
         </button>
-        <AnomalyHelp />
+        <AnomalyHelp settings={data?.settings} />
         <AnomalySummary state={state} />
       </div>
 
@@ -241,7 +243,7 @@ export function AnomalyHeaderPanel({ state, onClose }: { state: AnomalyState; on
       <div className="flex w-full items-center gap-2">
         <Radar className={cn('h-4 w-4 shrink-0', THEME_ICON_CLASS)} aria-hidden="true" />
         <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('leader.anomalies.title')}</h2>
-        <AnomalyHelp />
+        <AnomalyHelp settings={state.data?.settings} />
         <AnomalySummary state={state} />
         <button
           type="button"
@@ -313,7 +315,7 @@ export function AnomalyToggle({ state, open, onToggle, className }: {
 // The six detectors, in the order the explainer lists them. Each row pairs the
 // subject icon used in the callouts themselves with a plain-language "what it
 // means" line, so a leader can map a message back to the rule that produced it.
-const HELP_CHECKS: Array<{ code: string; icon: typeof Building2 }> = [
+const HELP_CHECKS: Array<{ code: WhatChangedCheck; icon: typeof Building2 }> = [
   { code: 'account_burn_spike', icon: Building2 },
   { code: 'contributor_over_capacity', icon: UserRound },
   { code: 'contributor_logging_stopped', icon: UserRound },
@@ -322,9 +324,21 @@ const HELP_CHECKS: Array<{ code: string; icon: typeof Building2 }> = [
   { code: 'sync_failures', icon: Users },
 ]
 
-function AnomalyHelp() {
+const FALLBACK_SUMMARY: WhatChangedSummary = {
+  baselineWeeks: DEFAULT_WHAT_CHANGED.baselineWeeks,
+  minHistoryWeeks: DEFAULT_WHAT_CHANGED.minHistoryWeeks,
+  maxFindings: DEFAULT_WHAT_CHANGED.maxFindings,
+  checks: DEFAULT_WHAT_CHANGED.checks,
+  teamCustom: false,
+}
+
+// v1.603.0: the help names the window, cap and checks the scan actually ran
+// with (Admin → What Changed), not the built-in defaults.
+function AnomalyHelp({ settings }: { settings?: WhatChangedSummary }) {
   const { t } = useTranslation()
   const crmCtx = useCrmLabelContext()
+  const s = settings ?? FALLBACK_SUMMARY
+  const offCount = Object.values(s.checks).filter((v) => !v).length
 
   return (
     <InfoPopover ariaLabel={t('leader.anomalies.help.title')}>
@@ -337,25 +351,33 @@ function AnomalyHelp() {
       <p className="mb-1 font-semibold text-gray-800 dark:text-gray-200">
         {t('leader.anomalies.help.window_heading')}
       </p>
-      <p className="mb-3 text-gray-600 dark:text-gray-400">{t('leader.anomalies.help.window_body')}</p>
+      <p className="mb-3 text-gray-600 dark:text-gray-400">{t('leader.anomalies.help.window_body', { weeks: s.baselineWeeks })}</p>
 
       <p className="mb-1.5 font-semibold text-gray-800 dark:text-gray-200">
         {t('leader.anomalies.help.checks_heading')}
       </p>
       <ul className="mb-3 flex flex-col gap-2">
-        {HELP_CHECKS.map(({ code, icon: Icon }) => (
-          <li key={code} className="flex items-start gap-2">
+        {HELP_CHECKS.map(({ code, icon: Icon }) => {
+          const off = s.checks[code] === false
+          return (
+          <li key={code} className={cn('flex items-start gap-2', off && 'opacity-60')}>
             <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-400" />
             <span className="min-w-0 flex-1">
-              <span className="block font-medium text-gray-800 dark:text-gray-200">
+              <span className="flex flex-wrap items-center gap-1.5 font-medium text-gray-800 dark:text-gray-200">
                 {t(`leader.anomalies.help.checks.${code}.name`, { context: crmCtx })}
+                {off && (
+                  <span className="inline-flex items-center gap-0.5 rounded-full border border-gray-300 px-1.5 text-[10px] font-normal text-gray-600 dark:border-gray-600 dark:text-gray-300">
+                    <PowerOff className="h-2.5 w-2.5" />{t('leader.anomalies.help.check_off')}
+                  </span>
+                )}
               </span>
               <span className="block text-gray-600 dark:text-gray-400">
-                {t(`leader.anomalies.help.checks.${code}.body`, { context: crmCtx })}
+                {t(`leader.anomalies.help.checks.${code}.body`, { context: crmCtx, weeks: s.baselineWeeks })}
               </span>
             </span>
           </li>
-        ))}
+          )
+        })}
       </ul>
 
       <p className="mb-1 font-semibold text-gray-800 dark:text-gray-200">
@@ -379,7 +401,17 @@ function AnomalyHelp() {
       <p className="mb-1 font-semibold text-gray-800 dark:text-gray-200">
         {t('leader.anomalies.help.quiet_heading')}
       </p>
-      <p className="text-gray-600 dark:text-gray-400">{t('leader.anomalies.help.quiet_body')}</p>
+      <p className="mb-3 text-gray-600 dark:text-gray-400">
+        {t('leader.anomalies.help.quiet_body', { max: s.maxFindings, minWeeks: s.minHistoryWeeks })}
+      </p>
+
+      <p className="flex items-start gap-1.5 border-t border-gray-200 pt-2 text-gray-600 dark:border-gray-700 dark:text-gray-400">
+        <SlidersHorizontal className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <span>
+          {s.teamCustom ? t('leader.anomalies.help.settings_team') : t('leader.anomalies.help.settings_app')}
+          {offCount > 0 && ` ${t('leader.anomalies.help.checks_off', { count: offCount })}`}
+        </span>
+      </p>
     </InfoPopover>
   )
 }

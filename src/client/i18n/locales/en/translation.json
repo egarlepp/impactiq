@@ -1964,14 +1964,14 @@
         "title": "How “What changed” works",
         "intro": "Six automatic checks run over your team's data and flag anything outside its usual range, so you don't have to sweep every dashboard tab looking for it.",
         "window_heading": "What it compares",
-        "window_body": "The last completed week against a fixed 8-week trailing baseline. This window is deliberately independent of the date filter above — “normal” is a property of your team, not of the range you happen to have selected, so switching to All time won't change what counts as unusual. The team and Products filters do apply.",
+        "window_body": "The last completed week against the {{weeks}} weeks before it. The dashboard's date range doesn't change this: “normal” is a property of your team, not of the range you happen to have selected, so switching to All time won't change what counts as unusual. The team picker and the Products filter do apply.",
         "checks_heading": "The six checks",
         "severity_heading": "Severity",
         "severity_high": "Red — well outside the normal range; worth looking at today.",
         "severity_medium": "Amber — outside the normal range; worth a glance.",
         "severity_low": "Grey — a shift worth knowing about, not necessarily a problem.",
         "quiet_heading": "Why you won't see many",
-        "quiet_body": "Every check needs a meaningful volume of work before it fires, not just a big ratio — a tripling of two hours isn't a finding. At most six are shown, highest severity first, and the rest are counted at the bottom. With under four weeks of history the baseline comparisons switch off and the panel says so.",
+        "quiet_body": "Every check needs a meaningful volume of work before it fires, not just a big ratio: a tripling of two hours isn't a finding. At most {{max}} are shown, highest severity first, and the rest are counted at the bottom. With under {{minWeeks}} weeks of history the baseline comparisons switch off and the panel says so.",
         "checks": {
           "account_burn_spike": {
             "name": "Account or opportunity burn spike",
@@ -1987,7 +1987,7 @@
           },
           "activity_type_shift": {
             "name": "Activity type surge or collapse",
-            "body": "One activity type moved sharply against its own 8-week average — for example Demo hours halving, or {{evalWork}} tripling. Often the earliest sign of a change in where the team's effort is going."
+            "body": "One activity type moved sharply against its own {{weeks}}-week average, for example Demo hours halving or {{evalWork}} tripling. Often the earliest sign of a change in where the team's effort is going."
           },
           "unlinked_spike": {
             "name": "Unlinked activity spike",
@@ -1997,7 +1997,11 @@
             "name": "{{crm}} sync failures",
             "body": "Activities that failed to write back to {{crm}} this week. The detail lives in Admin → CRM Sync, but it's surfaced here because it means your team's work isn't reaching the CRM."
           }
-        }
+        },
+        "check_off": "Off",
+        "settings_team": "This team uses its own settings (Admin → What Changed).",
+        "settings_app": "These are the app-wide settings (Admin → What Changed).",
+        "checks_off": "Checks turned off: {{count}}."
       }
     },
     "meeting_load": {
@@ -2381,6 +2385,7 @@
       "sf_picklist": "{{crm}} Type Mapping",
       "keyword_rules": "Keyword Rules",
       "nudge_rules": "Nudge Rules",
+      "what_changed": "What Changed",
       "capacity_groups": "Capacity Groups",
       "cost_groups": "Cost Groups",
       "users": "User Management",
@@ -6007,6 +6012,71 @@
         "walk": "Walk through",
         "hint": "A product is demo ready when it is published, on a team and has Use Case steps. +n is content kept for All products, part of every demo. Amber stops a demo; gray only makes it thinner."
       }
+    },
+    "what_changed": {
+      "title": "What Changed",
+      "description": "Settings for the What Changed panel on the leader dashboards: the comparison window, how many findings it shows, and which checks run at what thresholds.",
+      "scope_label": "Settings for",
+      "scope_team": "{{team}}",
+      "scope_app": "App-wide defaults",
+      "app_note": "Used by every team without its own settings, and by All Teams on the dashboard.",
+      "app_note_readonly": "Only App Admins can change the app-wide settings. They apply to every team without its own settings, and to All Teams on the dashboard.",
+      "team_mode_label": "Settings this team uses",
+      "team_mode_inherit": "Use the app-wide settings",
+      "team_mode_custom": "Custom settings for this team",
+      "team_inherit_note": "This team follows the app-wide settings shown below. Choose Custom to change them for this team only.",
+      "team_custom_note": "Only this team's panel and its weekly anomaly.found event webhook use these. All Teams on the dashboard always uses the app-wide settings.",
+      "form_title": "Checks and thresholds",
+      "general": "General",
+      "general_body": "The last completed week is compared with the weeks before it. The dashboard's date range doesn't change this.",
+      "fields": {
+        "baselineWeeks": "Comparison window (weeks)",
+        "minHistoryWeeks": "History needed before comparing (weeks)",
+        "maxFindings": "Most findings shown",
+        "accountSpikeRatio": "Spike at (times the record's usual week)",
+        "accountMinWeekHours": "Least hours on the record last week",
+        "accountMinActiveWeeks": "Least weeks the record was worked",
+        "capacityOverPct": "Over capacity at (% of target)",
+        "stoppedMinActiveWeeks": "Weeks logged before a silent week counts",
+        "typeSurgeRatio": "Surge at (times the usual week)",
+        "typeCollapsePct": "Collapse at a drop of (%)",
+        "typeMinBaselineHours": "Least usual hours per week",
+        "unlinkedMinSharePct": "Unlinked share at least (%)",
+        "unlinkedMinJumpPct": "Rise over the window at least (points)",
+        "unlinkedMinCount": "Least unlinked activities",
+        "syncFailureMin": "Least failed syncs"
+      },
+      "short": {
+        "baselineWeeks": "{{v}}-week window",
+        "minHistoryWeeks": "{{v}} weeks of history",
+        "maxFindings": "{{v}} shown",
+        "accountSpikeRatio": "{{v}}× usual",
+        "accountMinWeekHours": "at least {{v}} h",
+        "accountMinActiveWeeks": "{{v}} weeks worked",
+        "capacityOverPct": "from {{v}}% of target",
+        "stoppedMinActiveWeeks": "after {{v}} weeks logged",
+        "typeSurgeRatio": "{{v}}× surge",
+        "typeCollapsePct": "{{v}}% drop",
+        "typeMinBaselineHours": "at least {{v}} h usual",
+        "unlinkedMinSharePct": "{{v}}% unlinked",
+        "unlinkedMinJumpPct": "up {{v}} points",
+        "unlinkedMinCount": "at least {{v}} activities",
+        "syncFailureMin": "at least {{v}} failures"
+      },
+      "check_on": "On",
+      "check_off": "Off",
+      "check_running": "Check is on",
+      "check_stopped": "Check is off",
+      "default_hint": "Default: {{value}}",
+      "range": "Use {{min}} to {{max}}, in steps of {{step}}.",
+      "week_cap": "Can't be more than the comparison window ({{weeks}} weeks).",
+      "severity_fixed": "Severity (red, amber, grey) is set by each check and can't be changed.",
+      "fix_values": "Fix the highlighted values ({{count}}).",
+      "reset_defaults": "Reset to defaults",
+      "save": "Save",
+      "saved": "Saved. The panel uses these settings the next time it loads.",
+      "save_failed": "Couldn't save the settings.",
+      "load_failed": "Couldn't load the settings."
     }
   },
   "nudge": {
@@ -6720,6 +6790,10 @@
     "sales_stages": {
       "invalid": "That list of sales stages isn't valid.",
       "no_crm": "Choose a CRM before setting its sales stages."
+    },
+    "what_changed": {
+      "invalid": "The What Changed settings are incomplete.",
+      "out_of_range": "Some What Changed values are outside the allowed range."
     }
   },
   "changelog": {
@@ -7074,6 +7148,7 @@
       "transcripts": "Call transcripts & AI Notes",
       "nudges": "Nudges & notifications",
       "leader": "Leader dashboards",
+      "what_changed": "What Changed",
       "scheduling": "Team Scheduling & Free Time",
       "notes": "My Notes",
       "demos": "Planning a demo",
@@ -7097,7 +7172,9 @@
     "nudges_title": "Nudges & notifications",
     "nudges_body": "A **nudge** is a friendly reminder your Team Admin configured, for example, \"nothing logged this week yet\" or \"no {{evalWork}} logged for this Opportunity in 14 days.\" Nudges show up in three places that all stay in sync: the notification **bell**, a card on your Activities page, and a toast at the bottom of the screen.\n\nThere are three actions:\n- **Mark read** (checkmark): clears it for today; it can come back tomorrow if the underlying condition is still true.\n- **Snooze** (bell icon): pick 1, 7, or 30 days to silence it.\n- **Close out** (X, bell only): permanently stops that specific nudge. This option is deliberately only on the notification bell, not the quick-glance card or toast, so a reminder can't be silenced forever by a stray click.\n\nA nudge can also arrive by email or Slack. Slack messages come as a direct message from the ImpactIQ bot once your Slack account is linked and **Send me Slack DMs** is on in My Settings.\n\n**Announcements** from your leaders and admins show in a banner at the top of the page and in the bell.",
     "leader_title": "Leader dashboards",
-    "leader_body": "If you're a Team Leader, Team Admin, or App Admin, the **Dashboard** page gives you read-only reporting across your team(s), always built from **submitted** activity only, never drafts. Dashboards are organized into groups:\n\n- **Capacity**: team heatmap, this-week utilization, capacity trend over time\n- **Activity**: activity-type and subtype breakdowns, activity mix, plan vs. actual, and the activities whose {{crm}} record or Outlook meeting was deleted\n- **Accounts**: Account/Opportunity burn and concentration, most-expensive records\n- **Health & Trend**: logging compliance, logging lag, week-over-week delta, AI Assessment Scores\n- **Demos**: the team's demos, Demo Outcomes (what the deals did after a demo), Demo Follow-Through (follow-ups, reviews and transcripts still open), Playbook Usage (use cases and steps shown, skipped or running long), and Orphaned Demos (shown while Demos is on)\n- **Products**: effort hours by product, and Product Fit and Revenue (hours, demo results and deals per product)\n- **Revenue**: Opportunity ROI (ACV vs. hours), cost per $ of ACV, and SE Engagement and Win Rate (closed deals with and without SE activity)\n- **Manager**: cross-team rollups, the user leaderboard, single-team deep-dives, and Closed Lost deals that need review\n- **Projects**: cost/hours/ACV grouped by Project, and deals won without a Project\n- **Coverage**: Attach Rate, how much of a rep's pipeline actually has SE engagement, and Pipeline Coverage Gaps, the open deals with no SE activity or none for 30 days\n- **History**: read-only pre-ImpactIQ {{crm}} activity, with estimated hours only\n\nWhich dashboards you see is set in Role Management. Most share a filter row (date range, Subteam, Team member, Products, and on the Manager/Revenue/Accounts groups, Sales Stage and Forecast Category) plus a **Refresh from {{crm}}** button. Save a filter set you use often as a **preset**; presets are kept per dashboard.\n\n#### Finding a dashboard\nThe **Dashboard** page opens on a home with a search box, your **Favorites**, your **Recent** dashboards and a card for each group. Opening a dashboard shows a side rail with every group, collapsed; click a group to open it, or use the expand/collapse button beside the search box. **All Dashboards** at the top of the rail returns to the home. Use the star to add a dashboard to Favorites and the pin to keep it as a small tab at the top of the page (up to 5). Pins last until you sign out; Favorites and Recent stay. With nothing pinned, the tab row is hidden.\n\n#### \"What changed\" panel\nEvery dashboard has a collapsible **What changed** panel above the content: a short, automatic list of anything unusual in the last completed week compared to a rolling 8-week baseline, such as a burn spike on an account, a contributor who stopped logging, an activity-type surge, or {{crm}} sync failures. It deliberately stays quiet (capped at 6 findings, and off when there isn't enough history to judge) so it doesn't become wallpaper.",
+    "leader_body": "If you're a Team Leader, Team Admin, or App Admin, the **Dashboard** page gives you read-only reporting across your team(s), always built from **submitted** activity only, never drafts. Dashboards are organized into groups:\n\n- **Capacity**: team heatmap, this-week utilization, capacity trend over time\n- **Activity**: activity-type and subtype breakdowns, activity mix, plan vs. actual, and the activities whose {{crm}} record or Outlook meeting was deleted\n- **Accounts**: Account/Opportunity burn and concentration, most-expensive records\n- **Health & Trend**: logging compliance, logging lag, week-over-week delta, AI Assessment Scores\n- **Demos**: the team's demos, Demo Outcomes (what the deals did after a demo), Demo Follow-Through (follow-ups, reviews and transcripts still open), Playbook Usage (use cases and steps shown, skipped or running long), and Orphaned Demos (shown while Demos is on)\n- **Products**: effort hours by product, and Product Fit and Revenue (hours, demo results and deals per product)\n- **Revenue**: Opportunity ROI (ACV vs. hours), cost per $ of ACV, and SE Engagement and Win Rate (closed deals with and without SE activity)\n- **Manager**: cross-team rollups, the user leaderboard, single-team deep-dives, and Closed Lost deals that need review\n- **Projects**: cost/hours/ACV grouped by Project, and deals won without a Project\n- **Coverage**: Attach Rate, how much of a rep's pipeline actually has SE engagement, and Pipeline Coverage Gaps, the open deals with no SE activity or none for 30 days\n- **History**: read-only pre-ImpactIQ {{crm}} activity, with estimated hours only\n\nWhich dashboards you see is set in Role Management. Most share a filter row (date range, Subteam, Team member, Products, and on the Manager/Revenue/Accounts groups, Sales Stage and Forecast Category) plus a **Refresh from {{crm}}** button. Save a filter set you use often as a **preset**; presets are kept per dashboard.\n\n#### Finding a dashboard\nThe **Dashboard** page opens on a home with a search box, your **Favorites**, your **Recent** dashboards and a card for each group. Opening a dashboard shows a side rail with every group, collapsed; click a group to open it, or use the expand/collapse button beside the search box. **All Dashboards** at the top of the rail returns to the home. Use the star to add a dashboard to Favorites and the pin to keep it as a small tab at the top of the page (up to 5). Pins last until you sign out; Favorites and Recent stay. With nothing pinned, the tab row is hidden.\n\n#### What Changed\nThe **What Changed** card on the Dashboard home, and the radar icon at the top of the dashboard list, show anything unusual in your team's last week. See **What Changed** below for how it works and how to tune it.",
+    "what_changed_title": "What Changed",
+    "what_changed_body": "**What Changed** is a short, automatic list of anything unusual in your team's last completed week, so you don't have to sweep every dashboard looking for it.\n\n#### Where to find it\n- On the **Dashboard** home, the **What Changed** card sits above the dashboard groups.\n- Inside a dashboard, click the radar icon at the right of **All Dashboards**, at the top of the dashboard list. The panel opens under the page header and stays closed until you open it. A dot on the icon shows the most serious finding.\n\nIt belongs to the team you picked, not to the dashboard you have open.\n\n#### What it compares\nThe last completed week (Monday to Sunday) against the weeks before it: 8 by default. The dashboard's date range and its other filters don't change it; the team picker and the **Products** filter do. The panel shows the dates it used, and the **?** beside its title explains every check with the settings in use.\n\n#### The six checks\n- **Account or opportunity burn spike**: one record took far more hours than in the weeks it was usually worked.\n- **Contributor over capacity**: someone logged well above their capacity target (125% by default). Needs no history.\n- **Contributor stopped logging**: someone who logged nearly every week logged nothing.\n- **Activity type surge or collapse**: an activity type's hours jumped or fell sharply against its usual week.\n- **Unlinked activity spike**: more submitted activities than usual have no {{crm}} link.\n- **{{crm}} sync failures**: activities that failed to reach {{crm}} last week.\n\n#### Severity\nRed is well outside the usual range, amber is outside it, and grey is a shift worth knowing about.\n\n#### Why you won't see many\nEach check needs enough work before it fires, not only a big ratio. Only the top findings are shown (6 by default) and the rest are counted. With too little history (under 4 weeks by default) the comparisons switch off and the panel says so; capacity and {{crm}} checks still run.\n\n#### Changing the settings\nGo to **Admin → Activities & Rules → What Changed**.\n- An **App Admin** sets the app-wide settings: the comparison window, the history needed, how many findings to show, each check on or off, and each check's thresholds.\n- A **Team Admin** can give their team its own settings or keep the app-wide ones.\n- **All Teams** on the dashboard always uses the app-wide settings. The weekly **anomaly.found** event webhook uses each team's own settings.",
     "scheduling_title": "Team Scheduling & Free Time",
     "scheduling_body": "The **Scheduling** page (sidebar; a different page from anything similarly named under Admin) is a team-wide weekly grid: every team member's calendar and logged-activity blocks laid out side by side for the week you're viewing, not just your own.\n\n#### Why you'd use it\nBefore sending a meeting invite to several teammates, use Scheduling to see who's actually free at a given time instead of guessing or asking around in chat. It's also the fastest way to see who's on **PTO** this week, and how the team's total logged/calendar time compares to its combined capacity target.\n\n#### View, filters, and privacy\n- Switch between **All**, **Calendar only**, and **Logged only** to control what counts as \"busy.\"\n- Filter down to a **Subteam** or specific people; it defaults to your own subteam(s) so you're not scrolling through the whole team by default.\n- As a plain Contributor, you only see your own real name on the grid; teammates render as anonymized \"Teammate 1,\" \"Teammate 2,\" and so on, with their busy/free blocks still fully visible so you can find open time without seeing whose meeting is whose. Team Leaders and above see everyone's real name.\n\n#### Free Time panel\nThe right-hand panel has three modes: **Common** (slots where everyone in the current filter is free at the same time), **Per User** (each person's own gaps), and **PTO** (who's out on a given day). A **Weekly Capacity** bar at the bottom shows total busy hours against total capacity for the filtered group, with an expandable per-user breakdown; same anonymization rule as the grid above.",
     "notes_title": "My Notes",

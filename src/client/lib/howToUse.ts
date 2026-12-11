@@ -1,11 +1,11 @@
-import { Sparkles, CalendarDays, CalendarClock, Cloud, Bell, LineChart, NotebookPen, Presentation, MonitorPlay, ClipboardList, LibraryBig, FileAudio, ShieldCheck, ClipboardCheck, SlidersHorizontal, HelpCircle, type LucideIcon } from 'lucide-react'
+import { Sparkles, CalendarDays, CalendarClock, Cloud, Bell, LineChart, NotebookPen, Presentation, MonitorPlay, ClipboardList, LibraryBig, FileAudio, ShieldCheck, ClipboardCheck, SlidersHorizontal, HelpCircle, Radar, type LucideIcon } from 'lucide-react'
 import { PLAYBOOKS_ICON, PLAYBOOKS_PAGE_KEY } from './playbookSections.js'
 
 // v1.420.0: the How to Use ImpactIQ manual's sections, shared by the page
 // itself, the header's ? button (help for the page you're on) and the global
 // search, so all three point at the same anchors.
 
-export type HowToUseSectionId = 'overview' | 'contributor' | 'salesforce' | 'transcripts' | 'nudges' | 'leader' | 'scheduling' | 'notes'
+export type HowToUseSectionId = 'overview' | 'contributor' | 'salesforce' | 'transcripts' | 'nudges' | 'leader' | 'what_changed' | 'scheduling' | 'notes'
   | 'demos' | 'demo_run' | 'demo_after' | 'demo_library' | 'playbooks' | 'admin' | 'criteriaiq' | 'settings' | 'faq'
 
 // Icons mirror the real sidebar's own icon for each page (nav.tsx) where one
@@ -21,6 +21,8 @@ export const HOW_TO_USE_SECTIONS: { id: HowToUseSectionId; icon: LucideIcon }[] 
   { id: 'transcripts', icon: FileAudio },
   { id: 'nudges', icon: Bell },
   { id: 'leader', icon: LineChart },
+  // v1.603.0: the dashboards' What Changed panel and its Admin settings.
+  { id: 'what_changed', icon: Radar },
   { id: 'scheduling', icon: CalendarClock },
   { id: 'notes', icon: NotebookPen },
   // v1.499.0: Demos and the Demo Library. v1.564.0 split it into planning,
@@ -46,6 +48,7 @@ export const HOW_TO_USE_SECTIONS: { id: HowToUseSectionId; icon: LucideIcon }[] 
 export const HOW_TO_USE_SECTION_PAGE_KEY: Partial<Record<HowToUseSectionId, string>> = {
   contributor: 'activities',
   leader: 'dashboard',
+  what_changed: 'dashboard',
   scheduling: 'scheduling',
   notes: 'notes',
   transcripts: 'activities',
