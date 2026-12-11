@@ -6117,7 +6117,22 @@
       "ignore_chip": "Ignorar",
       "ignore_none": "Nenhum",
       "ignore_hint": "As atividades destes tipos ficam de fora apenas desta verificação. Os nomes valem para todas as equipas, sem distinguir maiúsculas.",
-      "short_ignored": "tipos ignorados: {{n}}"
+      "short_ignored": "tipos ignorados: {{n}}",
+      "category_on": "{{n}} de {{total}} ativas",
+      "category": {
+        "workload": {
+          "title": "Carga da equipe",
+          "body": "Quem está sobrecarregado, subutilizado ou parou de registrar, e para onde o tempo da equipe está mudando."
+        },
+        "deals": {
+          "title": "Negócios e demos",
+          "body": "Negócios com esforço incomum ou parados, e demos que não aconteceram ou ainda não foram revisadas."
+        },
+        "data": {
+          "title": "Registro e qualidade dos dados",
+          "body": "Se dá para confiar nos painéis: atividades sem vínculo, não enviadas ao CRM, em rascunho ou registradas com atraso."
+        }
+      }
     }
   },
   "nudge": {

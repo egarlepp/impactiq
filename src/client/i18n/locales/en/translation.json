@@ -6137,7 +6137,22 @@
       "ignore_chip": "Ignore",
       "ignore_none": "None",
       "ignore_hint": "Activities of these types are left out of this check only. Names match across teams, in any case.",
-      "short_ignored": "types ignored: {{n}}"
+      "short_ignored": "types ignored: {{n}}",
+      "category_on": "{{n}} of {{total}} on",
+      "category": {
+        "workload": {
+          "title": "Team workload",
+          "body": "Who is overloaded, underused or has gone quiet, and where the team's time is shifting."
+        },
+        "deals": {
+          "title": "Deals and demos",
+          "body": "Deals taking unusual effort or going quiet, and demos that didn't happen or haven't been reviewed."
+        },
+        "data": {
+          "title": "Logging and data quality",
+          "body": "Whether the dashboards can be trusted: activities not linked, not sent to the CRM, left in draft or logged late."
+        }
+      }
     }
   },
   "nudge": {

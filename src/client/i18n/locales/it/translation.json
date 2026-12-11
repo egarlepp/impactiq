@@ -6137,7 +6137,22 @@
       "ignore_chip": "Ignora",
       "ignore_none": "Nessuno",
       "ignore_hint": "Le attività di questi tipi sono escluse solo da questo controllo. I nomi valgono per tutti i team, senza distinguere maiuscole e minuscole.",
-      "short_ignored": "tipi ignorati: {{n}}"
+      "short_ignored": "tipi ignorati: {{n}}",
+      "category_on": "{{n}} di {{total}} attivi",
+      "category": {
+        "workload": {
+          "title": "Carico del team",
+          "body": "Chi è sovraccarico, sottoutilizzato o ha smesso di registrare, e dove si sta spostando il tempo del team."
+        },
+        "deals": {
+          "title": "Trattative e demo",
+          "body": "Trattative con un impegno insolito o ferme, e demo non svolte o non ancora riviste."
+        },
+        "data": {
+          "title": "Registrazione e qualità dei dati",
+          "body": "Se ci si può fidare delle dashboard: attività non collegate, non inviate al CRM, rimaste in bozza o registrate in ritardo."
+        }
+      }
     }
   },
   "nudge": {

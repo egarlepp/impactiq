@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle, Archive, BatteryLow, Building2, CheckCircle2, ChevronsDownUp, ChevronsUpDown, CircleSlash, Clock, CloudOff, EyeOff, FilePen, Gauge, Globe2,
-  Hourglass, Info, MonitorPlay, Power, PowerOff, Radar, RotateCcw, Save, SlidersHorizontal, Tag, Unlink, UserX, Users, type LucideIcon,
+  Handshake, Hourglass, Info, ListChecks, MonitorPlay, Power, PowerOff, Radar, RotateCcw, Save, SlidersHorizontal, Tag, Unlink, UserX, Users, type LucideIcon,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
@@ -14,9 +14,9 @@ import { useCurrentUser } from '../../hooks/useCurrentUser.js'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
 import { FieldLabel, FormSection, useFormSections, type FormSectionColor } from './FormSection.js'
 import {
-  CHECK_FIELDS, DEFAULT_WHAT_CHANGED, MAX_CHECKS_ON, TYPE_FILTER_CHECKS, WEEK_COUNT_FIELDS, WHAT_CHANGED_BOUNDS, WHAT_CHANGED_CHECKS,
-  checksOn, whatChangedProblems,
-  type WhatChangedCheck, type WhatChangedNumberField, type WhatChangedSettings,
+  CHECK_FIELDS, DEFAULT_WHAT_CHANGED, MAX_CHECKS_ON, TYPE_FILTER_CHECKS, WEEK_COUNT_FIELDS, WHAT_CHANGED_BOUNDS, WHAT_CHANGED_CATEGORIES, WHAT_CHANGED_CHECKS,
+  checksOn, checksOnFirst, whatChangedProblems,
+  type WhatChangedCategory, type WhatChangedCheck, type WhatChangedNumberField, type WhatChangedSettings,
 } from '../../../shared/whatChanged.js'
 
 // Admin → Activities & Rules → What Changed (src/shared/whatChanged.ts). Two
@@ -46,6 +46,12 @@ const CHECK_UI: Record<WhatChangedCheck, { icon: LucideIcon; color: FormSectionC
   contributor_under_capacity: { icon: BatteryLow, color: 'amber' },
   demo_trouble: { icon: MonitorPlay, color: 'violet' },
   logging_lag: { icon: Clock, color: 'sky' },
+}
+
+const CATEGORY_UI: Record<WhatChangedCategory, { icon: LucideIcon }> = {
+  workload: { icon: Users },
+  deals: { icon: Handshake },
+  data: { icon: ListChecks },
 }
 
 const SECTION_DEFAULTS: Record<string, boolean> = {
@@ -130,6 +136,82 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
 
   const onCount = draft ? checksOn(draft) : 0
   const atCap = onCount >= MAX_CHECKS_ON
+
+  function renderCheck(c: WhatChangedCheck) {
+    if (!draft) return null
+    const ui = CHECK_UI[c]
+    const isOn = draft.checks[c]
+    const blocked = !isOn && atCap
+    const ignored = draft.ignoredTypes[c] ?? []
+    const typeOptions = [...new Set([...typeNames, ...ignored])].map((n) => ({ value: n, label: n }))
+    return (
+      <FormSection
+        key={c}
+        id={`wc-${c}`}
+        icon={ui.icon}
+        color={ui.color}
+        title={t(`leader.anomalies.help.checks.${c}.name`, { context: crmCtx })}
+        summary={isOn
+          ? [summaryFor(CHECK_FIELDS[c]), ignored.length > 0 ? t('admin.what_changed.short_ignored', { n: ignored.length }) : ''].filter(Boolean).join(' · ')
+          : t('admin.what_changed.check_off')}
+        status={isOn
+          ? { kind: 'done', label: t('admin.what_changed.check_on') }
+          : null}
+        open={sections.isOpen(c)}
+        onToggle={() => sections.toggle(c)}
+      >
+        <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">
+          {t(`leader.anomalies.help.checks.${c}.body`, { context: crmCtx, weeks: draft.baselineWeeks })}
+        </p>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isOn}
+          disabled={!editable || blocked}
+          title={blocked ? t('admin.what_changed.cap_blocked', { max: MAX_CHECKS_ON }) : undefined}
+          onClick={() => setCheck(c, !isOn)}
+          className={cn(
+            'mb-3 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+            isOn
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-200'
+              : 'border-gray-300 bg-gray-50 text-gray-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300',
+          )}
+        >
+          {isOn ? <Power className="h-3.5 w-3.5" /> : <PowerOff className="h-3.5 w-3.5" />}
+          {isOn ? t('admin.what_changed.check_running') : t('admin.what_changed.check_stopped')}
+        </button>
+        {blocked && editable && (
+          <p className="-mt-1 mb-3 text-[11px] text-amber-700 dark:text-amber-300">{t('admin.what_changed.cap_blocked', { max: MAX_CHECKS_ON })}</p>
+        )}
+        {c === 'demo_trouble' && (
+          <p className="-mt-1 mb-3 text-[11px] text-gray-500 dark:text-gray-400">{t('admin.what_changed.demos_only')}</p>
+        )}
+        <div className={cn('flex flex-wrap gap-6', !isOn && 'opacity-60')}>
+          {CHECK_FIELDS[c].map((f) => numberField(f))}
+        </div>
+        {TYPE_FILTER_CHECKS.includes(c) && (
+          <div className={cn('mt-4 flex flex-col gap-1', !isOn && 'opacity-60')}>
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-700 dark:text-gray-300">
+              <EyeOff className="h-3.5 w-3.5" />{t('admin.what_changed.ignore_label')}
+            </span>
+            {editable ? (
+              <MultiSelect
+                label={t('admin.what_changed.ignore_chip')}
+                options={typeOptions}
+                selected={ignored}
+                onChange={(next) => setIgnored(c, next)}
+                placeholder={t('admin.what_changed.ignore_none')}
+                className="w-fit"
+              />
+            ) : (
+              <span className="text-xs text-gray-600 dark:text-gray-400">{ignored.length > 0 ? ignored.join(', ') : t('admin.what_changed.ignore_none')}</span>
+            )}
+            <span className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.what_changed.ignore_hint')}</span>
+          </div>
+        )}
+      </FormSection>
+    )
+  }
 
   function setCheck(c: WhatChangedCheck, value: boolean) {
     if (!draft) return
@@ -353,78 +435,25 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
               )}
             </FormSection>
 
-            {WHAT_CHANGED_CHECKS.map((c) => {
-              const ui = CHECK_UI[c]
-              const isOn = draft.checks[c]
-              const blocked = !isOn && atCap
-              const ignored = draft.ignoredTypes[c] ?? []
-              const typeOptions = [...new Set([...typeNames, ...ignored])].map((n) => ({ value: n, label: n }))
+            {WHAT_CHANGED_CATEGORIES.map((cat) => {
+              const meta = CATEGORY_UI[cat.key]
+              const catOn = cat.checks.filter((c) => draft.checks[c]).length
               return (
-                <FormSection
-                  key={c}
-                  id={`wc-${c}`}
-                  icon={ui.icon}
-                  color={ui.color}
-                  title={t(`leader.anomalies.help.checks.${c}.name`, { context: crmCtx })}
-                  summary={isOn
-                    ? [summaryFor(CHECK_FIELDS[c]), ignored.length > 0 ? t('admin.what_changed.short_ignored', { n: ignored.length }) : ''].filter(Boolean).join(' · ')
-                    : t('admin.what_changed.check_off')}
-                  status={isOn
-                    ? { kind: 'done', label: t('admin.what_changed.check_on') }
-                    : null}
-                  open={sections.isOpen(c)}
-                  onToggle={() => sections.toggle(c)}
-                >
-                  <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">
-                    {t(`leader.anomalies.help.checks.${c}.body`, { context: crmCtx, weeks: draft.baselineWeeks })}
-                  </p>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={isOn}
-                    disabled={!editable || blocked}
-                    title={blocked ? t('admin.what_changed.cap_blocked', { max: MAX_CHECKS_ON }) : undefined}
-                    onClick={() => setCheck(c, !isOn)}
-                    className={cn(
-                      'mb-3 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60',
-                      isOn
-                        ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-200'
-                        : 'border-gray-300 bg-gray-50 text-gray-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300',
-                    )}
-                  >
-                    {isOn ? <Power className="h-3.5 w-3.5" /> : <PowerOff className="h-3.5 w-3.5" />}
-                    {isOn ? t('admin.what_changed.check_running') : t('admin.what_changed.check_stopped')}
-                  </button>
-                  {blocked && editable && (
-                    <p className="-mt-1 mb-3 text-[11px] text-amber-700 dark:text-amber-300">{t('admin.what_changed.cap_blocked', { max: MAX_CHECKS_ON })}</p>
-                  )}
-                  {c === 'demo_trouble' && (
-                    <p className="-mt-1 mb-3 text-[11px] text-gray-500 dark:text-gray-400">{t('admin.what_changed.demos_only')}</p>
-                  )}
-                  <div className={cn('flex flex-wrap gap-6', !isOn && 'opacity-60')}>
-                    {CHECK_FIELDS[c].map((f) => numberField(f))}
-                  </div>
-                  {TYPE_FILTER_CHECKS.includes(c) && (
-                    <div className={cn('mt-4 flex flex-col gap-1', !isOn && 'opacity-60')}>
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-700 dark:text-gray-300">
-                        <EyeOff className="h-3.5 w-3.5" />{t('admin.what_changed.ignore_label')}
-                      </span>
-                      {editable ? (
-                        <MultiSelect
-                          label={t('admin.what_changed.ignore_chip')}
-                          options={typeOptions}
-                          selected={ignored}
-                          onChange={(next) => setIgnored(c, next)}
-                          placeholder={t('admin.what_changed.ignore_none')}
-                          className="w-fit"
-                        />
-                      ) : (
-                        <span className="text-xs text-gray-600 dark:text-gray-400">{ignored.length > 0 ? ignored.join(', ') : t('admin.what_changed.ignore_none')}</span>
-                      )}
-                      <span className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.what_changed.ignore_hint')}</span>
+                <div key={cat.key} role="group" aria-labelledby={`wc-cat-${cat.key}`} className="mt-2 flex flex-col gap-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2 border-b border-gray-200 pb-1.5 dark:border-gray-700">
+                    <div className="flex items-start gap-2">
+                      <meta.icon className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+                      <div>
+                        <p id={`wc-cat-${cat.key}`} className="text-sm font-semibold text-gray-800 dark:text-gray-200">{t(`admin.what_changed.category.${cat.key}.title`)}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{t(`admin.what_changed.category.${cat.key}.body`)}</p>
+                      </div>
                     </div>
-                  )}
-                </FormSection>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2 py-0.5 text-[11px] font-medium text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                      <Power className="h-3 w-3" />{t('admin.what_changed.category_on', { n: catOn, total: cat.checks.length })}
+                    </span>
+                  </div>
+                  {checksOnFirst(cat.checks, (saved ?? draft).checks).map((c) => renderCheck(c))}
+                </div>
               )
             })}
           </div>
