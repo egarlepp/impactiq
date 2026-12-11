@@ -141,7 +141,7 @@ describe('visibleRoleSections', () => {
   it('leaves out the Demos page and the Demos dashboards while Demos is off, and nothing else', () => {
     const shown = allRolePages(visibleRoleSections(sections, false)).map((p) => p.key)
     const hidden = keys.filter((k) => !shown.includes(k))
-    expect(hidden.sort()).toEqual(['dashboard.demos', 'dashboard.demosOrphaned', 'demos'])
+    expect(hidden.sort()).toEqual(['dashboard.demoOutcomes', 'dashboard.demos', 'dashboard.demosOrphaned', 'demos'])
     // Playbooks keeps its Products section with Demos off.
     expect(shown).toContain('playbooks')
   })

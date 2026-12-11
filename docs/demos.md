@@ -1083,6 +1083,18 @@ decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API t
   never sent for a demo of the caller's own. Keep both rules in any change. The screen says it is not a performance
   review.
 - **Not built**: a compare period, a drill-in from a row to the demos behind it, and scores by rubric criterion.
+- **Demo Outcomes** (v1.596.0): Dashboard → Demos → Demo Outcomes (`components/leader/DemoOutcomes.tsx`, tab
+  `demoOutcomes` in `DEMO_TABS`, grant `dashboard.demoOutcomes`, migration 0238). `GET /api/dashboards/demo-outcomes`
+  (`routes/dashboards/demoOutcomes.ts`, roll-up in `src/shared/demoOutcomes.ts`) takes the held demos (`demoWasHeld()`)
+  of the scope in the window and rolls them up by deal: a deal is read once, at its most recent demo, whose Technical
+  Assessment category and Next Step become the deal's. The Opportunity comes from the demo's activity when the caller
+  may read it (submitted, or their own), else from the demo's own snapshot; someone else's draft is never read and that
+  demo counts as held with no deal. Open / Won / Lost is `stageOutcomeOf()` over the activity's nightly snapshot, or the
+  pipeline snapshot (`crm_opportunity_coverage`) when that already has the deal closed or the demo has no activity;
+  Cancelled and Duplicate deals are in no figure. "POx requested, Project started" counts deals whose latest demo
+  picked the base next step `eval_requested` and that have a submitted activity linking a Project dated on or after
+  that demo. Team level only: no person is named, and the record id never leaves the server. No AI, CRM or calendar
+  call. The page carries a note that a demo on a deal already likely to close looks like a demo that worked.
 - **Orphaned Demos** (v1.545.0): Dashboard → Demos → Orphaned Demos (`components/leader/DemosOrphaned.tsx`, tab
   `demosOrphaned` in `DEMO_TABS`, grant `dashboard.demosOrphaned`, migration 0223). `GET /api/dashboards/demos-orphaned`
   lists the scope's demos whose activity was deleted and not replaced (`activity_deleted_at`, no activity), or whose record

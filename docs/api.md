@@ -142,7 +142,7 @@ The API is **unversioned**. Breaking changes will be communicated via the CHANGE
 
 <!-- BEGIN AUTOGEN -->
 
-Total endpoints: **751**. Source: `node scripts/gen-api-routes.mjs --write`.
+Total endpoints: **766**. Source: `node scripts/gen-api-routes.mjs --write`.
 
 ## `index.ts` (3 endpoints)
 
@@ -531,6 +531,13 @@ Total endpoints: **751**. Source: `node scripts/gen-api-routes.mjs --write`.
 | DELETE | `/api/admin/teams/:teamId/nudge-rules/:ruleId/translations/:locale` | admin | team scope, own records, page permission |
 | PUT | `/api/admin/teams/:teamId/nudge-rules/:ruleId/translations/:locale` | admin | team scope, own records, page permission |
 
+## `routes/admin/salesStages.ts` (2 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| GET | `/api/admin/sales-stages` | app-admin |  |
+| PUT | `/api/admin/sales-stages` | app-admin |  |
+
 ## `routes/admin/scheduling.ts` (4 endpoints)
 
 | Method | Path | Auth | Also checks |
@@ -799,7 +806,7 @@ Total endpoints: **751**. Source: `node scripts/gen-api-routes.mjs --write`.
 |--------|------|------|-------------|
 | POST | `/api/webhooks/criteriaiq` | signed |  |
 
-## `routes/crm.ts` (28 endpoints)
+## `routes/crm.ts` (29 endpoints)
 
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
@@ -828,6 +835,7 @@ Total endpoints: **751**. Source: `node scripts/gen-api-routes.mjs --write`.
 | GET | `/api/crm/search/from-attendees` | session | rate limit |
 | GET | `/api/crm/search/leads` | session | rate limit |
 | GET | `/api/crm/search/opportunities` | session | rate limit |
+| GET | `/api/crm/stage-outcomes` | session |  |
 | POST | `/api/crm/suggestions/by-attendees` | session | rate limit |
 | GET | `/api/crm/tickets/refresh` | session | rate limit, canViewActivityById() |
 | GET | `/api/crm/tickets/search` | session | rate limit, team scope |
@@ -883,6 +891,12 @@ Total endpoints: **751**. Source: `node scripts/gen-api-routes.mjs --write`.
 | GET | `/api/dashboards/most-expensive` | session | own records |
 | GET | `/api/dashboards/project-costing` | dashboard: projectCosting | own records, team scope |
 | GET | `/api/dashboards/user-leaderboard` | session | own records |
+
+## `routes/dashboards/demoOutcomes.ts` (1 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| GET | `/api/dashboards/demo-outcomes` | dashboard: demoOutcomes | Demos on, team scope, own records |
 
 ## `routes/dashboards/demos.ts` (2 endpoints)
 
@@ -997,6 +1011,14 @@ Total endpoints: **751**. Source: `node scripts/gen-api-routes.mjs --write`.
 | DELETE | `/api/demos/templates/:id` | session | Demos on, canManage(), page permission, app admin rule, own records |
 | PATCH | `/api/demos/templates/:id` | session | Demos on, canManage(), page permission, app admin rule, own records |
 
+## `routes/demoTranscript.ts` (3 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| DELETE | `/api/demos/:id/transcript` | session | Demos on, own records |
+| GET | `/api/demos/:id/transcript` | session | Demos on, own records |
+| PUT | `/api/demos/:id/transcript` | session | Demos on, own records |
+
 ## `routes/demoWrapup.ts` (3 endpoints)
 
 | Method | Path | Auth | Also checks |
@@ -1005,7 +1027,7 @@ Total endpoints: **751**. Source: `node scripts/gen-api-routes.mjs --write`.
 | POST | `/api/demos/:id/wrapup` | session | Demos on, own records |
 | POST | `/api/demos/:id/wrapup/fill` | session | Demos on, own records |
 
-## `routes/demos.ts` (17 endpoints)
+## `routes/demos.ts` (18 endpoints)
 
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
@@ -1021,6 +1043,7 @@ Total endpoints: **751**. Source: `node scripts/gen-api-routes.mjs --write`.
 | POST | `/api/demos/:id/assessment/run` | session | Demos on, own records, canSeeDemo() |
 | GET | `/api/demos/:id/history` | session | Demos on, team scope, canSeeDemo() |
 | PATCH | `/api/demos/:id/review` | session | Demos on, own records, canSeeDemo() |
+| GET | `/api/demos/:id/review/choices` | session | Demos on, own records, canSeeDemo() |
 | GET | `/api/demos/activity/:activityId` | session | Demos on, own records |
 | GET | `/api/demos/crm-snapshot` | session | Demos on, team scope, own records |
 | GET | `/api/demos/meetings` | session | Demos on, own records |
@@ -1221,6 +1244,16 @@ Total endpoints: **751**. Source: `node scripts/gen-api-routes.mjs --write`.
 | DELETE | `/api/playbooks/demo-rescue-answers/:id` | playbooks | Demos on |
 | PATCH | `/api/playbooks/demo-rescue-answers/:id` | playbooks | Demos on, caller's own data |
 
+## `routes/playbooks/demoReviewChoices.ts` (5 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| GET | `/api/playbooks/demo-review-choices` | playbooks | Demos on |
+| POST | `/api/playbooks/demo-review-choices` | playbooks | Demos on, caller's own data |
+| DELETE | `/api/playbooks/demo-review-choices/:id` | playbooks | Demos on |
+| PATCH | `/api/playbooks/demo-review-choices/:id` | playbooks | Demos on, caller's own data |
+| PUT | `/api/playbooks/demo-review-choices/order` | playbooks | Demos on |
+
 ## `routes/playbooks/demoRoles.ts` (4 endpoints)
 
 | Method | Path | Auth | Also checks |
@@ -1250,7 +1283,7 @@ Total endpoints: **751**. Source: `node scripts/gen-api-routes.mjs --write`.
 | DELETE | `/api/playbooks/demo-stories/:id` | playbooks | Demos on |
 | PATCH | `/api/playbooks/demo-stories/:id` | playbooks | Demos on, caller's own data |
 
-## `routes/playbooks/demoUseCases.ts` (6 endpoints)
+## `routes/playbooks/demoUseCases.ts` (7 endpoints)
 
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
@@ -1258,6 +1291,7 @@ Total endpoints: **751**. Source: `node scripts/gen-api-routes.mjs --write`.
 | POST | `/api/playbooks/demo-use-cases` | playbooks | Demos on, caller's own data |
 | DELETE | `/api/playbooks/demo-use-cases/:id` | playbooks | Demos on |
 | PATCH | `/api/playbooks/demo-use-cases/:id` | playbooks | Demos on, caller's own data |
+| GET | `/api/playbooks/demo-use-cases/ask-targets` | playbooks | Demos on |
 | POST | `/api/playbooks/demo-use-cases/reorder` | playbooks | Demos on |
 | GET | `/api/playbooks/demo-use-cases/summary` | playbooks | Demos on |
 
@@ -1305,6 +1339,12 @@ Total endpoints: **751**. Source: `node scripts/gen-api-routes.mjs --write`.
 | GET | `/api/playbooks/products/criteriaiq-import` | playbooks |  |
 | POST | `/api/playbooks/products/criteriaiq-import` | playbooks |  |
 | GET | `/api/playbooks/products/criteriaiq-import/status` | playbooks |  |
+
+## `routes/playbooks/setup.ts` (1 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| GET | `/api/playbooks/setup` | playbooks |  |
 
 ## `routes/salesforce.ts` (29 endpoints)
 
