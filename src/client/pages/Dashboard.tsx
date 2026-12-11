@@ -38,6 +38,7 @@ import { OutlookDisconnected } from '../components/leader/OutlookDisconnected.js
 import { AiAssessmentScores } from '../components/leader/AiAssessmentScores.js'
 import { DemosDashboard } from '../components/leader/DemosDashboard.js'
 import { DemosOrphaned } from '../components/leader/DemosOrphaned.js'
+import { ProductFit } from '../components/leader/ProductFit.js'
 import { PlaybookUsage } from '../components/leader/PlaybookUsage.js'
 import { DemoFollowThrough } from '../components/leader/DemoFollowThrough.js'
 import { DemoOutcomes } from '../components/leader/DemoOutcomes.js'
@@ -124,7 +125,7 @@ const NO_COMPARE_TABS = new Set<Tab>([
   'sales_team_breakdown', 'userLeaderboard', 'projectCosting',
   'teamActivityDeepDive', 'wonWithoutPoc', 'historyOverview',
   'sfDisconnected', 'closedLostReview', 'outlookDisconnected', 'aiAssessments', 'demos', 'demosOrphaned',
-  'playbookUsage', 'demoFollowThrough', 'demoOutcomes',
+  'productFit', 'playbookUsage', 'demoFollowThrough', 'demoOutcomes',
 ])
 
 // v1.214.0: tabs where the Subteam / Team-member / Products chips don't
@@ -145,6 +146,7 @@ const COST_TABS = new Set<Tab>([
   'costPerAcv', 'oppRoi', 'mostExpensive', 'managerRollup',
   'userLeaderboard', 'projectCosting', 'teamActivityDeepDive', 'wonWithoutPoc',
   'closedLostReview', 'demoOutcomes',
+  'productFit',
 ])
 
 // Build FY/FQ quick-pick options (previous / current / next fiscal year plus
@@ -893,6 +895,7 @@ export default function Dashboard() {
             {tab === 'aiAssessments' && <AiAssessmentScores teamId={scopeTeamId} weeksBack={effectiveWeeksBack} productIds={productIds} memberIds={effectiveMemberIds} />}
             {tab === 'demos' && <DemosDashboard teamId={scopeTeamId} weeksBack={effectiveWeeksBack} productIds={productIds} memberIds={effectiveMemberIds} />}
             {tab === 'demosOrphaned' && <DemosOrphaned teamId={scopeTeamId} memberIds={effectiveMemberIds} />}
+            {tab === 'productFit' && <ProductFit teamId={scopeTeamId} weeksBack={effectiveWeeksBack} productIds={productIds} memberIds={effectiveMemberIds} />}
             {tab === 'playbookUsage' && <PlaybookUsage teamId={scopeTeamId} weeksBack={effectiveWeeksBack} productIds={productIds} memberIds={effectiveMemberIds} />}
             {tab === 'demoFollowThrough' && <DemoFollowThrough teamId={scopeTeamId} productIds={productIds} memberIds={effectiveMemberIds} />}
             {tab === 'demoOutcomes' && <DemoOutcomes teamId={scopeTeamId} weeksBack={effectiveWeeksBack} productIds={productIds} memberIds={effectiveMemberIds} />}
