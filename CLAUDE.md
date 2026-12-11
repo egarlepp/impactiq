@@ -1230,6 +1230,7 @@ Read-only. All data from submitted activities only. Grouped by section (Capacity
 ### Revenue
 - **Opportunity ROI** — ACV / hours-invested scatter
 - **Cost per ACV** — dollar-cost per $ ACV touched
+- **SE Engagement and Win Rate** *(v1.602+)* — `GET /api/dashboards/se-win-rate` (`routes/dashboards/seWinRate.ts`, roll-up in `src/shared/seWinRate.ts`, grant `dashboard.seWinRate`): deals in `crm_opportunity_coverage` closed Won or Lost in the range (by close date, `stageOutcomeOf()`), split by submitted activity from the scope's teams dated on or before the close; whose deals follows `coverageOwnerScope()`. The selection-bias note (`leader.se_win_rate.caveat`) is part of the page: never remove it or word the split as cause. Team level only: no deal, rep or person, no record id
 
 ### Manager
 - **Team-of-Teams Rollup** *(v1.132+)* — cross-team KPI table with 6 colored stat cards (Total Hours, Cost, ACV, Activities, Most Expensive Account, Biggest Impact User). Requires access to multiple teams

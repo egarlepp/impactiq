@@ -21,6 +21,7 @@ export type DashboardTab =
   | 'projectCosting'
   | 'attachRate'
   | 'coverageGaps'
+  | 'seWinRate'
   | 'historyOverview'
   | 'sfDisconnected'
   | 'outlookDisconnected'
@@ -117,6 +118,7 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
     tabs: [
       { key: 'oppRoi', labelKey: 'leader.opp_roi.title' },
       { key: 'costPerAcv', labelKey: 'leader.cost_per_acv.title' },
+      { key: 'seWinRate', labelKey: 'leader.se_win_rate.title' },
     ],
   },
   {
