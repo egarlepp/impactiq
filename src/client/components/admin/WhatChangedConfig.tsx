@@ -60,6 +60,7 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
   const { user } = useCurrentUser()
   const isAppAdmin = !!user?.isAppAdmin
   const sections = useFormSections('what_changed', SECTION_DEFAULTS)
+  const allOpen = Object.keys(SECTION_DEFAULTS).every((k) => sections.isOpen(k))
 
   const [scope, setScope] = useState<Scope>(teamId ? 'team' : 'app')
   const [app, setApp] = useState<WhatChangedSettings | null>(null)
@@ -271,19 +272,15 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">{t('admin.what_changed.form_title')}</p>
-              <div className="flex items-center gap-2">
-                {([true, false] as const).map((open) => (
-                  <button
-                    key={String(open)}
-                    type="button"
-                    onClick={() => sections.setAll(open)}
-                    className="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-[11px] text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
-                  >
-                    {open ? <ChevronsUpDown className="h-3 w-3" /> : <ChevronsDownUp className="h-3 w-3" />}
-                    {open ? t('admin.form_sections.expand_all') : t('admin.form_sections.collapse_all')}
-                  </button>
-                ))}
-              </div>
+              <button
+                type="button"
+                onClick={() => sections.setAll(!allOpen)}
+                aria-expanded={allOpen}
+                className="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-[11px] text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
+              >
+                {allOpen ? <ChevronsDownUp className="h-3 w-3" /> : <ChevronsUpDown className="h-3 w-3" />}
+                {allOpen ? t('admin.form_sections.collapse_all') : t('admin.form_sections.expand_all')}
+              </button>
             </div>
             <FormSection
               id="wc-general"
