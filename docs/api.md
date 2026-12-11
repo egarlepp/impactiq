@@ -142,7 +142,7 @@ The API is **unversioned**. Breaking changes will be communicated via the CHANGE
 
 <!-- BEGIN AUTOGEN -->
 
-Total endpoints: **768**. Source: `node scripts/gen-api-routes.mjs --write`.
+Total endpoints: **769**. Source: `node scripts/gen-api-routes.mjs --write`.
 
 ## `index.ts` (3 endpoints)
 
@@ -955,6 +955,12 @@ Total endpoints: **768**. Source: `node scripts/gen-api-routes.mjs --write`.
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
 | GET | `/api/dashboards/playbook-usage` | dashboard: playbookUsage | Demos on, team scope, own records |
+
+## `routes/dashboards/productFit.ts` (1 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| GET | `/api/dashboards/product-fit` | dashboard: productFit | Demos on, team scope, own records |
 
 ## `routes/dashboards/revenue.ts` (2 endpoints)
 

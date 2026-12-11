@@ -1117,6 +1117,10 @@ decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API t
   (`product_teams`, narrowed by the Products filter) plus the All products ones, so unused content shows as zeros.
   Competitors are grouped by name across cards. Content level only: no person, demo or step note is sent. No AI, CRM
   or calendar call. Rescue Me searches are not stored, so "questions with no answer" is not on it.
+- **Product Fit and Revenue** (v1.600.0, Dashboard → Products, not a Demos tab: it shows with Demos off) reads held
+  demos for its Demos Held, Fit, Gap and Top Competitor columns (`routes/dashboards/productFit.ts`): the review's
+  Technical Assessment category and the run's flagged competitor cards, each demo counted under every product it
+  showed. With Demos off the route sends `demos: false` and the page drops those columns.
 - **Orphaned Demos** (v1.545.0): Dashboard → Demos → Orphaned Demos (`components/leader/DemosOrphaned.tsx`, tab
   `demosOrphaned` in `DEMO_TABS`, grant `dashboard.demosOrphaned`, migration 0223). `GET /api/dashboards/demos-orphaned`
   lists the scope's demos whose activity was deleted and not replaced (`activity_deleted_at`, no activity), or whose record

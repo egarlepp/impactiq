@@ -26,6 +26,7 @@ export type DashboardTab =
   | 'aiAssessments'
   | 'demos'
   | 'demosOrphaned'
+  | 'productFit'
   | 'playbookUsage'
   | 'demoFollowThrough'
   | 'demoOutcomes'
@@ -105,6 +106,7 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
     icon: Package,
     tabs: [
       { key: 'productsBreakdown', labelKey: 'leader.products_breakdown.title' },
+      { key: 'productFit', labelKey: 'leader.product_fit.title' },
     ],
   },
   {

@@ -1225,6 +1225,7 @@ Read-only. All data from submitted activities only. Grouped by section (Capacity
 
 ### Products
 - **Products Breakdown** — per-product effort hours (uses team-scoped `products` config)
+- **Product Fit and Revenue** *(v1.600+)* — `GET /api/dashboards/product-fit` (`routes/dashboards/productFit.ts`, roll-up in `src/shared/productFit.ts`, grant `dashboard.productFit`): per product, hours of submitted activities, the deals they are on (one amount per deal, `stageOutcomeOf()`) and, while Demos is on, held demos' Fit / Gap share and top competitor. A deal or demo with several products counts under each, never split; totals count each once. Team level only: no person, no record id
 
 ### Revenue
 - **Opportunity ROI** — ACV / hours-invested scatter

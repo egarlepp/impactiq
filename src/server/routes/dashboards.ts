@@ -19,6 +19,7 @@ import { demosDashRoutes } from './dashboards/demos.js'
 import { demoOutcomesDashRoutes } from './dashboards/demoOutcomes.js'
 import { demoFollowThroughDashRoutes } from './dashboards/demoFollowThrough.js'
 import { playbookUsageDashRoutes } from './dashboards/playbookUsage.js'
+import { productFitDashRoutes } from './dashboards/productFit.js'
 
 // Kept importable from here for services/dashboards/closedLostReview.ts.
 export { dateWindow, productFilterCond, amountInRanges } from './dashboards/shared.js'
@@ -154,3 +155,4 @@ dashboardsRouter.use(demosDashRoutes)
 dashboardsRouter.use(demoOutcomesDashRoutes)
 dashboardsRouter.use(demoFollowThroughDashRoutes)
 dashboardsRouter.use(playbookUsageDashRoutes)
+dashboardsRouter.use(productFitDashRoutes)
