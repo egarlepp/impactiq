@@ -216,7 +216,7 @@ const OPPS: OppFixture[] = [
 ]
 // Opportunities with no ImpactIQ activity, so Attach Rate has a real
 // denominator (some covered by an Assigned SE, some not).
-const PIPELINE_ONLY_OPPS: Array<{ id: string; name: string; acv: number; closeInDays: number; hasSe: boolean }> = [
+const PIPELINE_ONLY_OPPS: Array<{ id: string; name: string; acv: number; closeInDays: number; hasSe: boolean; closed?: 'won' | 'lost' }> = [
   { id: 'demo-opp-011', name: 'Kilo Retail Upgrade', acv: 55000, closeInDays: 40, hasSe: true },
   { id: 'demo-opp-012', name: 'Lima Telecom Platform', acv: 260000, closeInDays: 75, hasSe: true },
   { id: 'demo-opp-013', name: 'Mike Media Analytics', acv: 35000, closeInDays: 25, hasSe: false },
@@ -225,6 +225,13 @@ const PIPELINE_ONLY_OPPS: Array<{ id: string; name: string; acv: number; closeIn
   { id: 'demo-opp-016', name: 'Papa Insurance Security', acv: 95000, closeInDays: 55, hasSe: false },
   { id: 'demo-opp-017', name: 'Quebec Transit Mobile', acv: 70000, closeInDays: 120, hasSe: true },
   { id: 'demo-opp-018', name: 'Romeo Clinics Expansion', acv: 150000, closeInDays: 65, hasSe: false },
+  // Closed with no ImpactIQ activity, so SE Engagement and Win Rate has a
+  // "without SE" side to set beside the deals the team worked.
+  { id: 'demo-opp-021', name: 'Sierra Logistics Renewal', acv: 30000, closeInDays: -12, hasSe: false, closed: 'won' },
+  { id: 'demo-opp-022', name: 'Tango Education Starter', acv: 25000, closeInDays: -30, hasSe: false, closed: 'lost' },
+  { id: 'demo-opp-023', name: 'Uniform Hotels Add-on', acv: 40000, closeInDays: -48, hasSe: false, closed: 'lost' },
+  { id: 'demo-opp-024', name: 'Victor Mining Pilot', acv: 65000, closeInDays: -70, hasSe: false, closed: 'lost' },
+  { id: 'demo-opp-025', name: 'Whiskey Freight Renewal', acv: 20000, closeInDays: -95, hasSe: false, closed: 'won' },
 ]
 // Opportunities with no Assigned SE: still "attached" through ImpactIQ
 // activity (the secondary signal), which the dashboard calls out.
@@ -1343,11 +1350,13 @@ async function seedDemoCoverage(now: Date, seName: (oppId: string) => string | n
     rows.push({
       oppId: o.id,
       oppName: o.name,
-      createdDate: isoDate(addDays(now, -20 - Math.floor(rnd() * 100))),
+      // A closed deal was created well before it closed.
+      createdDate: isoDate(addDays(now, Math.min(0, o.closeInDays) - 20 - Math.floor(rnd() * 100))),
       closeDate: isoDate(addDays(now, o.closeInDays)),
-      stageName: demoStage(i % 2 === 0 ? 'Qualification' : 'Proposal', crm),
-      forecastCategory: demoForecast(i % 3 === 0 ? 'Best Case' : 'Pipeline', crm),
-      isClosed: false,
+      stageName: demoStage(o.closed === 'won' ? 'Closed Won' : o.closed === 'lost' ? 'Closed Lost' : i % 2 === 0 ? 'Qualification' : 'Proposal', crm),
+      forecastCategory: demoForecast(o.closed === 'won' ? 'Closed' : o.closed === 'lost' ? 'Omitted' : i % 3 === 0 ? 'Best Case' : 'Pipeline', crm),
+      isClosed: o.closed !== undefined,
+      isWon: o.closed === 'won',
       fieldValues: se ? { [fieldKey]: [se] } : {},
       ownerId: owner.id,
       ownerName: owner.name,

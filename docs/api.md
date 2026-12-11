@@ -142,7 +142,7 @@ The API is **unversioned**. Breaking changes will be communicated via the CHANGE
 
 <!-- BEGIN AUTOGEN -->
 
-Total endpoints: **770**. Source: `node scripts/gen-api-routes.mjs --write`.
+Total endpoints: **771**. Source: `node scripts/gen-api-routes.mjs --write`.
 
 ## `index.ts` (3 endpoints)
 
@@ -896,7 +896,7 @@ Total endpoints: **770**. Source: `node scripts/gen-api-routes.mjs --write`.
 
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
-| GET | `/api/dashboards/coverage-gaps` | dashboard: coverageGaps | team scope, own records |
+| GET | `/api/dashboards/coverage-gaps` | dashboard: coverageGaps | own records, team scope |
 
 ## `routes/dashboards/demoFollowThrough.ts` (1 endpoints)
 
@@ -980,6 +980,12 @@ Total endpoints: **770**. Source: `node scripts/gen-api-routes.mjs --write`.
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
 | GET | `/api/dashboards/sales-team-breakdown` | dashboard: sales_team_breakdown | team scope, own records |
+
+## `routes/dashboards/seWinRate.ts` (1 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| GET | `/api/dashboards/se-win-rate` | dashboard: seWinRate | own records, team scope |
 
 ## `routes/demoBrief.ts` (2 endpoints)
 
