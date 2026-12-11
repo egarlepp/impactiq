@@ -18,6 +18,7 @@ import { aiAssessmentsDashRoutes } from './dashboards/aiAssessments.js'
 import { demosDashRoutes } from './dashboards/demos.js'
 import { demoOutcomesDashRoutes } from './dashboards/demoOutcomes.js'
 import { demoFollowThroughDashRoutes } from './dashboards/demoFollowThrough.js'
+import { playbookUsageDashRoutes } from './dashboards/playbookUsage.js'
 
 // Kept importable from here for services/dashboards/closedLostReview.ts.
 export { dateWindow, productFilterCond, amountInRanges } from './dashboards/shared.js'
@@ -152,3 +153,4 @@ dashboardsRouter.use(aiAssessmentsDashRoutes)
 dashboardsRouter.use(demosDashRoutes)
 dashboardsRouter.use(demoOutcomesDashRoutes)
 dashboardsRouter.use(demoFollowThroughDashRoutes)
+dashboardsRouter.use(playbookUsageDashRoutes)
