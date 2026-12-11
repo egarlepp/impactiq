@@ -314,7 +314,7 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
                     ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200'
                     : 'border-gray-200 bg-gray-50 text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300',
                 )}>
-                  <Power className="h-3 w-3" />{t('admin.what_changed.on_count', { count: onCount, max: MAX_CHECKS_ON })}
+                  <Power className="h-3 w-3" />{t('admin.what_changed.on_count', { n: onCount, max: MAX_CHECKS_ON })}
                 </span>
               </div>
               <button
@@ -367,7 +367,7 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
                   color={ui.color}
                   title={t(`leader.anomalies.help.checks.${c}.name`, { context: crmCtx })}
                   summary={isOn
-                    ? [summaryFor(CHECK_FIELDS[c]), ignored.length > 0 ? t('admin.what_changed.short_ignored', { count: ignored.length }) : ''].filter(Boolean).join(' · ')
+                    ? [summaryFor(CHECK_FIELDS[c]), ignored.length > 0 ? t('admin.what_changed.short_ignored', { n: ignored.length }) : ''].filter(Boolean).join(' · ')
                     : t('admin.what_changed.check_off')}
                   status={isOn
                     ? { kind: 'done', label: t('admin.what_changed.check_on') }
