@@ -1095,6 +1095,17 @@ decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API t
   picked the base next step `eval_requested` and that have a submitted activity linking a Project dated on or after
   that demo. Team level only: no person is named, and the record id never leaves the server. No AI, CRM or calendar
   call. The page carries a note that a demo on a deal already likely to close looks like a demo that worked.
+- **Demo Follow-Through** (v1.598.0): Dashboard → Demos → Demo Follow-Through (`components/leader/DemoFollowThrough.tsx`,
+  tab `demoFollowThrough` in `DEMO_TABS`, grant `dashboard.demoFollowThrough`, migration 0239).
+  `GET /api/dashboards/demo-follow-through` (`routes/dashboards/demoFollowThrough.ts`, rules in
+  `src/shared/demoFollowThrough.ts`) lists what is still open after the scope's demos of the last 365 days
+  (`FOLLOW_THROUGH_LOOKBACK_DAYS`; abandoned demos left out): a follow-up not ticked off, a demo over with no review
+  (`demoNeedsReview()`), and a held demo with nothing attached (`demoTranscriptReminder()`; a kept file or paste, or a
+  call linked to the presenter's own activity, counts as attached). No date range: an item is open now or it is not.
+  The route sends items; the page works out overdue / due within 7 days against the reader's own day
+  (`followThroughStatus()`). A row names the presenter only for a leader of the demo's team and for the presenter, and
+  a missing transcript is told only to those two (the transcript card is the presenter's own). Read only: each row
+  links to the demo, where only its presenter can act. No AI, CRM, calendar or transcript provider call.
 - **Orphaned Demos** (v1.545.0): Dashboard → Demos → Orphaned Demos (`components/leader/DemosOrphaned.tsx`, tab
   `demosOrphaned` in `DEMO_TABS`, grant `dashboard.demosOrphaned`, migration 0223). `GET /api/dashboards/demos-orphaned`
   lists the scope's demos whose activity was deleted and not replaced (`activity_deleted_at`, no activity), or whose record
