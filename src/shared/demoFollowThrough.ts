@@ -1,4 +1,4 @@
-// Demo Follow-Through dashboard (v1.597.0): what is still open after the
+// Demo Follow-Through dashboard (v1.598.0): what is still open after the
 // team's demos. Three kinds of item: a follow-up not ticked off, a demo that
 // is over with no review, and a held demo with no call transcript attached.
 // The route sends the items; the page works out overdue / due soon against

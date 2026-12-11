@@ -1,5 +1,5 @@
 // Demo Follow-Through dashboard (routes/dashboards/demoFollowThrough.ts,
-// v1.597.0) against pglite: open follow-ups, demos waiting for a review and
+// v1.598.0) against pglite: open follow-ups, demos waiting for a review and
 // held demos with no transcript are listed, done and old ones are not, a
 // presenter is named and a missing transcript told only to the team's leaders
 // and the presenter, and a contributor is refused.

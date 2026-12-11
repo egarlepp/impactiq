@@ -1,7 +1,7 @@
 import type { ChangelogEntry } from '../changelog.js'
 
 const entry: ChangelogEntry = {
-  version: '1.597.0',
+  version: '1.598.0',
   date: '2026-12-10',
   highlights: [
     { category: 'feature', text: 'New dashboard, Demo Follow-Through (Dashboard → Demos): one list of what is still open after your team’s demos, with overdue follow-ups first' },

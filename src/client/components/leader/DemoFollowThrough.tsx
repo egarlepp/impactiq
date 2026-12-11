@@ -16,7 +16,7 @@ import {
 
 interface Props { teamId: string; productIds?: string[]; memberIds?: string[] }
 
-// Demo Follow-Through (v1.597.0, src/shared/demoFollowThrough.ts): what is
+// Demo Follow-Through (v1.598.0, src/shared/demoFollowThrough.ts): what is
 // still open after the team's demos: follow-ups not ticked off, demos that are
 // over with no review, and held demos with no call transcript. No date range:
 // an item is open now or it is not. Overdue and due soon are worked out here,

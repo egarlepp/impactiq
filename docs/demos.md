@@ -1095,7 +1095,7 @@ decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API t
   picked the base next step `eval_requested` and that have a submitted activity linking a Project dated on or after
   that demo. Team level only: no person is named, and the record id never leaves the server. No AI, CRM or calendar
   call. The page carries a note that a demo on a deal already likely to close looks like a demo that worked.
-- **Demo Follow-Through** (v1.597.0): Dashboard → Demos → Demo Follow-Through (`components/leader/DemoFollowThrough.tsx`,
+- **Demo Follow-Through** (v1.598.0): Dashboard → Demos → Demo Follow-Through (`components/leader/DemoFollowThrough.tsx`,
   tab `demoFollowThrough` in `DEMO_TABS`, grant `dashboard.demoFollowThrough`, migration 0239).
   `GET /api/dashboards/demo-follow-through` (`routes/dashboards/demoFollowThrough.ts`, rules in
   `src/shared/demoFollowThrough.ts`) lists what is still open after the scope's demos of the last 365 days

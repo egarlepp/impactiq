@@ -15,7 +15,7 @@ import { parseMemberIds, parseProductIds, resolveTeamScope } from './shared.js'
 export const demoFollowThroughDashRoutes = Router()
 
 // GET /api/dashboards/demo-follow-through?teamId=&userIds=&productIds=
-// Demo Follow-Through (v1.597.0, src/shared/demoFollowThrough.ts): what is
+// Demo Follow-Through (v1.598.0, src/shared/demoFollowThrough.ts): what is
 // still open after the demos of the teams in scope. No date window: an item is
 // open now or it is not; demos older than FOLLOW_THROUGH_LOOKBACK_DAYS are
 // left out. A row names the presenter only for a leader of the demo's team and
