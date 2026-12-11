@@ -5824,6 +5824,18 @@
     "category_reminders": "Rappels"
   },
   "login": {
+    "welcome": {
+      "badge": "Planification de capacité, pas évaluation de performance",
+      "headline": "L'impact avant-vente, saisi en quelques minutes",
+      "tagline": "Saisissez votre travail de validation technique pendant que l'IA s'occupe des tâches répétitives, liez-le à votre CRM et montrez aux managers où va vraiment le temps de l'équipe.",
+      "log_title": "Saisir le travail avant-vente en quelques minutes",
+      "log_body": "L'IA suggère un type d'activité pour chaque réunion du calendrier et rédige des notes à partir de l'appel. Liez-le à la bonne opportunité ou au bon compte et il se synchronise avec votre CRM.",
+      "capacity_title": "Voir la capacité et la couverture",
+      "capacity_body": "Les managers voient le temps par type d'activité, la capacité par rapport à l'objectif et la couverture du pipeline, équipe par équipe.",
+      "demos_title": "Gérer les démos de bout en bout",
+      "demos_body": "Planifiez, présentez et évaluez vos démos avec des playbooks, un brief de préparation par IA, Ask AI pendant la présentation et un coaching IA à partir de l'appel.",
+      "need_access": "Besoin d'un accès ? Demandez à votre administrateur"
+    },
     "title": "Connectez-vous à ImpactIQ",
     "subtitle": "Utilisez vos identifiants attribués",
     "email": "E-mail",

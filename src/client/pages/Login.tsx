@@ -6,6 +6,7 @@ import { Input } from '../components/ui/input.js'
 import { Label } from '../components/ui/label.js'
 import { Spinner } from '../components/ui/spinner.js'
 import { AuthShell } from '../components/auth/AuthShell.js'
+import { LoginWelcome } from '../components/auth/LoginWelcome.js'
 import { PASSWORD_RULES, validatePasswordComplexity } from '../../shared/schemas/password.js'
 import { isSsoErrorReason, type SsoErrorReason } from '../../shared/ssoErrors.js'
 
@@ -381,7 +382,7 @@ export default function Login({ onSuccess, forceChangePassword = false }: { onSu
   }
 
   return (
-    <AuthShell contentReady={providerChecks >= 2}>
+    <AuthShell contentReady={providerChecks >= 2} aside={<LoginWelcome />}>
       <div className={`w-full rounded-lg border border-gray-200 bg-white p-6 shadow-xl dark:border-gray-700 dark:bg-gray-900 ${step === 'mfa-enroll' ? 'max-w-md' : 'max-w-sm'}`}>
           {step === 'login' ? (
             <>
@@ -448,7 +449,7 @@ export default function Login({ onSuccess, forceChangePassword = false }: { onSu
                 )}
 
                 <Button type="submit" disabled={loading || !email || !password} className="w-full">
-                  {loading ? <Spinner className="mr-2 h-3 w-3" /> : null}
+                  {loading ? <Spinner className="mr-2 h-3 w-3" /> : <LogIn className="mr-2 h-4 w-4" />}
                   {t('login.submit')}
                 </Button>
 

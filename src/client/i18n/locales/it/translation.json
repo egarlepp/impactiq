@@ -5844,6 +5844,18 @@
     "category_reminders": "Promemoria"
   },
   "login": {
+    "welcome": {
+      "badge": "Pianificazione della capacità, non valutazione delle prestazioni",
+      "headline": "L'impatto del presales, registrato in pochi minuti",
+      "tagline": "Registra il tuo lavoro di validazione tecnica mentre l'IA si occupa delle attività ripetitive, collegalo al tuo CRM e mostra ai responsabili dove va davvero il tempo del team.",
+      "log_title": "Registra il lavoro presales in pochi minuti",
+      "log_body": "L'IA suggerisce un tipo di attività per ogni riunione del calendario e prepara una bozza di note dalla chiamata. Collegalo all'opportunità o all'account giusto e si sincronizza con il tuo CRM.",
+      "capacity_title": "Visualizza capacità e copertura",
+      "capacity_body": "I responsabili vedono il tempo per tipo di attività, la capacità rispetto all'obiettivo e la copertura della pipeline, team per team.",
+      "demos_title": "Demo dall'inizio alla fine",
+      "demos_body": "Pianifica, presenta e valuta le demo con playbook, un brief di preparazione con IA, Ask AI durante la presentazione e coaching IA dalla chiamata.",
+      "need_access": "Ti serve l'accesso? Chiedi al tuo amministratore"
+    },
     "title": "Accedi a ImpactIQ",
     "subtitle": "Utilizzi le Sue credenziali assegnate",
     "email": "Email",

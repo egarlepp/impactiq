@@ -5824,6 +5824,18 @@
     "category_reminders": "Erinnerungen"
   },
   "login": {
+    "welcome": {
+      "badge": "Kapazitätsplanung, keine Leistungsbewertung",
+      "headline": "Presales-Wirkung, in Minuten erfasst",
+      "tagline": "Erfassen Sie Ihre technische Validierungsarbeit, während KI die Routinearbeit übernimmt, verknüpfen Sie sie mit Ihrem CRM und zeigen Sie Führungskräften, wohin die Zeit des Teams wirklich geht.",
+      "log_title": "Presales-Arbeit in Minuten erfassen",
+      "log_body": "KI schlägt für jedes Kalendermeeting einen Aktivitätstyp vor und entwirft Notizen aus dem Gespräch. Mit der richtigen Opportunity oder dem richtigen Account verknüpft, wird alles mit Ihrem CRM synchronisiert.",
+      "capacity_title": "Kapazität und Abdeckung im Blick",
+      "capacity_body": "Führungskräfte sehen Zeit nach Aktivitätstyp, Kapazität im Vergleich zum Ziel und Pipeline-Abdeckung, Team für Team.",
+      "demos_title": "Demos von Anfang bis Ende",
+      "demos_body": "Planen, präsentieren und bewerten Sie Demos mit Playbooks, einem KI-Vorbereitungsbriefing, Ask AI während der Präsentation und KI-Coaching aus dem Gespräch.",
+      "need_access": "Zugang benötigt? Fragen Sie Ihren Administrator"
+    },
     "title": "Bei ImpactIQ anmelden",
     "subtitle": "Verwenden Sie Ihre zugewiesenen Anmeldedaten",
     "email": "E-Mail",

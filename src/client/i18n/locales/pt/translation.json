@@ -5824,6 +5824,18 @@
     "category_reminders": "Lembretes"
   },
   "login": {
+    "welcome": {
+      "badge": "Planejamento de capacidade, não avaliação de desempenho",
+      "headline": "O impacto da pré-venda, registrado em minutos",
+      "tagline": "Registre seu trabalho de validação técnica enquanto a IA cuida das tarefas repetitivas, vincule-o ao seu CRM e mostre aos líderes para onde o tempo da equipe realmente vai.",
+      "log_title": "Registre o trabalho de pré-venda em minutos",
+      "log_body": "A IA sugere um tipo de atividade para cada reunião do calendário e rascunha notas da chamada. Vincule à oportunidade ou conta certa e tudo é sincronizado com seu CRM.",
+      "capacity_title": "Veja capacidade e cobertura",
+      "capacity_body": "Os líderes veem o tempo por tipo de atividade, a capacidade em relação à meta e a cobertura do pipeline, equipe por equipe.",
+      "demos_title": "Demos do início ao fim",
+      "demos_body": "Planeje, apresente e avalie demos com playbooks, um resumo de preparação com IA, Ask AI durante a apresentação e coaching com IA a partir da chamada.",
+      "need_access": "Precisa de acesso? Fale com seu administrador"
+    },
     "title": "Entrar no ImpactIQ",
     "subtitle": "Use suas credenciais atribuídas",
     "email": "E-mail",

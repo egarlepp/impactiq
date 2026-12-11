@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Moon, Sun, HelpCircle } from 'lucide-react'
+import { Moon, Sun, HelpCircle, Mail } from 'lucide-react'
 import { useTheme } from '../../store/theme.js'
 import { useBrandLogos, setBrandLogos, applyThemeColors, type ActiveThemeColors } from '../../store/branding.js'
 import { APP_VERSION } from '../../lib/version.js'
@@ -39,9 +39,14 @@ import { trimImageDataUrl } from '../../lib/trimImage.js'
 // revealed (see cardSettled below).
 const CARD_SETTLE_MS = 250
 
-export function AuthShell({ children, scrollable = false, contentReady = true }: {
+export function AuthShell({ children, scrollable = false, contentReady = true, aside }: {
   children: React.ReactNode
   scrollable?: boolean
+  // Optional content for a split layout (the sign-in page's welcome text).
+  // On wide screens (lg+) it sits on the left with the logo above it and the
+  // card moves to the right; below lg the page falls back to the centered
+  // card with the logo above it, and the aside is not shown.
+  aside?: React.ReactNode
   // False while the page is still loading something that changes the card's
   // size (Login's SSO provider check). The login logo waits for it.
   contentReady?: boolean
@@ -147,6 +152,14 @@ export function AuthShell({ children, scrollable = false, contentReady = true }:
   // theme-logo fallback keeps its original fixed placement.
   const themeLogo = logoDark ?? logoLight
   const loginLogoBox = resolveLoginLogoSize(loginLogoNatural ?? { width: 0, height: 0 }, loginLogoSize)
+  const split = !scrollable && !!aside
+  // In the split layout the company logo (login logo, else the theme logo)
+  // stays above the card, now in the right-hand column, capped to its width;
+  // the aside carries the ImpactIQ wordmark. It still waits for the
+  // login-logo answer so the theme logo never flashes first.
+  const splitLogo = loginLogo === undefined ? null : (loginLogoSrc ?? (loginLogo === null ? themeLogo : null))
+  const splitLogoBox = loginLogoSrc ? loginLogoBox : { width: 448, height: 144 }
+  const centeredOnly = split ? ' lg:hidden' : ''
 
   return (
     <div
@@ -197,7 +210,7 @@ export function AuthShell({ children, scrollable = false, contentReady = true }:
         <img
           src={themeLogo}
           alt="Brand"
-          className="absolute z-10 max-w-[60vw] object-contain drop-shadow-2xl"
+          className={`absolute z-10 max-w-[60vw] object-contain drop-shadow-2xl${centeredOnly}`}
           style={{ top: '12vh', left: '50%', transform: 'translateX(-50%)', height: '9rem' }}
         />
       )}
@@ -206,13 +219,19 @@ export function AuthShell({ children, scrollable = false, contentReady = true }:
           logo; the login logo is anchored just above it, capped to the free
           space between the top of the screen and the card, so adding a
           large logo never pushes the card down. */}
-      <div ref={cardRef} className="relative z-10 flex w-full flex-col items-center gap-4 px-4">
+      <div className={split ? 'relative z-10 flex w-full max-w-6xl items-center justify-center lg:justify-between lg:gap-20 lg:px-12' : 'contents'}>
+      {split && (
+        <div className="hidden min-w-0 flex-1 flex-col gap-7 lg:flex">
+          {aside}
+        </div>
+      )}
+      <div ref={cardRef} className={`relative z-10 flex w-full flex-col items-center gap-4 px-4${split ? ' lg:w-[28rem] lg:flex-none lg:px-0' : ''}`}>
         {!scrollable && loginLogoSrc && (
           <img
             src={loginLogoSrc}
             alt="Brand"
             onLoad={(e) => setLoginLogoNatural({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
-            className="absolute bottom-full left-1/2 mb-8 -translate-x-1/2 object-contain object-bottom drop-shadow-2xl"
+            className={`absolute bottom-full left-1/2 mb-8 -translate-x-1/2 object-contain object-bottom drop-shadow-2xl${centeredOnly}`}
             style={{
               width: `${loginLogoBox.width}px`,
               height: `min(${loginLogoBox.height}px, max(3rem, calc((100vh - ${cardHeight}px) / 2 - 3rem)))`,
@@ -221,7 +240,30 @@ export function AuthShell({ children, scrollable = false, contentReady = true }:
             }}
           />
         )}
+        {split && splitLogo && (
+          <img
+            src={splitLogo}
+            alt="Brand"
+            className="absolute bottom-full left-1/2 mb-8 hidden -translate-x-1/2 object-contain object-bottom drop-shadow-2xl lg:block"
+            style={{
+              width: `${splitLogoBox.width}px`,
+              height: `min(${splitLogoBox.height}px, max(3rem, calc((100vh - ${cardHeight}px) / 2 - 3rem)))`,
+              maxWidth: '24rem',
+              opacity: loginLogoSrc && !logoShown ? 0 : 1,
+            }}
+          />
+        )}
         {children}
+        {split && supportEmail && (
+          <a
+            href={`mailto:${supportEmail}?subject=ImpactIQ%20access`}
+            className="flex items-center gap-1.5 text-xs text-blue-100 hover:text-white hover:underline"
+          >
+            <Mail className="h-3.5 w-3.5" />
+            {t('login.welcome.need_access')}
+          </a>
+        )}
+      </div>
       </div>
     </div>
   )
