@@ -248,7 +248,7 @@ export function AuthShell({ children, scrollable = false, contentReady = true, a
             style={{
               width: `${splitLogoBox.width}px`,
               height: `min(${splitLogoBox.height}px, max(3rem, calc((100vh - ${cardHeight}px) / 2 - 3rem)))`,
-              maxWidth: '28rem',
+              maxWidth: '24rem',
               opacity: loginLogoSrc && !logoShown ? 0 : 1,
             }}
           />
