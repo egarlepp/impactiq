@@ -26,6 +26,7 @@ export type DashboardTab =
   | 'aiAssessments'
   | 'demos'
   | 'demosOrphaned'
+  | 'playbookUsage'
   | 'demoFollowThrough'
   | 'demoOutcomes'
 
@@ -94,6 +95,7 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
       { key: 'demos', labelKey: 'leader.demos_dashboard.title' },
       { key: 'demoOutcomes', labelKey: 'leader.demo_outcomes.title' },
       { key: 'demoFollowThrough', labelKey: 'leader.demo_follow_through.title' },
+      { key: 'playbookUsage', labelKey: 'leader.playbook_usage.title' },
       { key: 'demosOrphaned', labelKey: 'leader.demos_orphaned.title' },
     ],
   },
@@ -163,7 +165,7 @@ export const PROJECT_TABS = new Set<string>(['wonWithoutPoc', 'projectCosting'])
 
 // v1.525.0: dashboards built on Demos, hidden while Demos is off (Admin →
 // Integrations → Demo Settings). Their routes answer 409 then too.
-export const DEMO_TABS = new Set<string>(['demos', 'demosOrphaned', 'demoOutcomes', 'demoFollowThrough'])
+export const DEMO_TABS = new Set<string>(['demos', 'demosOrphaned', 'demoOutcomes', 'demoFollowThrough', 'playbookUsage'])
 
 export function isDashboardTab(value: string | null | undefined): value is DashboardTab {
   return !!value && DASHBOARD_GROUPS.some((g) => g.tabs.some((tt) => tt.key === value))

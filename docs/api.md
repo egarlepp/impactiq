@@ -142,7 +142,7 @@ The API is **unversioned**. Breaking changes will be communicated via the CHANGE
 
 <!-- BEGIN AUTOGEN -->
 
-Total endpoints: **767**. Source: `node scripts/gen-api-routes.mjs --write`.
+Total endpoints: **768**. Source: `node scripts/gen-api-routes.mjs --write`.
 
 ## `index.ts` (3 endpoints)
 
@@ -949,6 +949,12 @@ Total endpoints: **767**. Source: `node scripts/gen-api-routes.mjs --write`.
 | POST | `/api/dashboards/refresh-opp-snapshots` | session | caller's own data |
 | GET | `/api/dashboards/refresh-opp-snapshots/status` | session | caller's own data |
 | GET | `/api/dashboards/stage-forecast-options` | session | own records |
+
+## `routes/dashboards/playbookUsage.ts` (1 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| GET | `/api/dashboards/playbook-usage` | dashboard: playbookUsage | Demos on, team scope, own records |
 
 ## `routes/dashboards/revenue.ts` (2 endpoints)
 

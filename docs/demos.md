@@ -1106,6 +1106,17 @@ decided 2026-12-03 to build it from Kaia's Daily Export, since Kaia has no API t
   (`followThroughStatus()`). A row names the presenter only for a leader of the demo's team and for the presenter, and
   a missing transcript is told only to those two (the transcript card is the presenter's own). Read only: each row
   links to the demo, where only its presenter can act. No AI, CRM, calendar or transcript provider call.
+- **Playbook Usage** (v1.599.0): Dashboard → Demos → Playbook Usage (`components/leader/PlaybookUsage.tsx`, tab
+  `playbookUsage` in `DEMO_TABS`, grant `dashboard.playbookUsage`, migration 0240). `GET /api/dashboards/playbook-usage`
+  (`routes/dashboards/playbookUsage.ts`, roll-up in `src/shared/playbookUsage.ts`) reads the scope's demos in the
+  window (abandoned ones left out): each demo's script (`cleanDemoScript()`) for "Scripted", and each finished run's
+  `run_state` (`cleanRunState()`: `stepSeconds`, `skippedStepIds`, `competitorIds`) for the rest. The plan is never
+  stored, so a step counts for a run only when the run touched it: shown (time on it, not skipped) or skipped. A step
+  runs long when it averages `PLAYBOOK_LONG_RATIO` (1.5) times its `duration_minutes` over at least
+  `PLAYBOOK_LONG_MIN_RUNS` (2) showings. Use cases listed: the approved ones of the products the scope's teams are on
+  (`product_teams`, narrowed by the Products filter) plus the All products ones, so unused content shows as zeros.
+  Competitors are grouped by name across cards. Content level only: no person, demo or step note is sent. No AI, CRM
+  or calendar call. Rescue Me searches are not stored, so "questions with no answer" is not on it.
 - **Orphaned Demos** (v1.545.0): Dashboard → Demos → Orphaned Demos (`components/leader/DemosOrphaned.tsx`, tab
   `demosOrphaned` in `DEMO_TABS`, grant `dashboard.demosOrphaned`, migration 0223). `GET /api/dashboards/demos-orphaned`
   lists the scope's demos whose activity was deleted and not replaced (`activity_deleted_at`, no activity), or whose record
