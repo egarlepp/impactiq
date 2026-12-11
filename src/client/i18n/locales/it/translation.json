@@ -1921,6 +1921,9 @@
       "window": "Settimana dal {{start}} al {{end}} rispetto alle {{weeks}} settimane precedenti",
       "insufficient_history": "Al momento ci sono solo {{weeks}} settimane di storico, quindi i confronti con l'intervallo normale del team sono disattivati. I controlli su capacità e {{crm}} restano attivi.",
       "suppressed": "Altre {{count}} non mostrate.",
+      "show": "Mostra \"Cosa è cambiato\"",
+      "hide": "Nascondi \"Cosa è cambiato\"",
+      "products_note": "Filtro prodotti: {{count}} selezionati",
       "codes": {
         "account_burn_spike": "{{name}} ha assorbito {{hours}} h questa settimana — {{ratio}}× le solite {{average}} h.",
         "contributor_over_capacity": "{{name}} ha registrato {{hours}} h a fronte di un obiettivo di {{target}} h ({{pct}} %).",

@@ -1901,6 +1901,9 @@
       "window": "Woche vom {{start}}–{{end}} gegenüber den vorherigen {{weeks}} Wochen",
       "insufficient_history": "Bisher nur {{weeks}} Wochen Historie, daher sind Vergleiche mit dem Normalbereich des Teams deaktiviert. Kapazitäts- und {{crm}}-Prüfungen laufen weiterhin.",
       "suppressed": "{{count}} weitere nicht angezeigt.",
+      "show": "„Was sich geändert hat“ anzeigen",
+      "hide": "„Was sich geändert hat“ ausblenden",
+      "products_note": "Produktfilter: {{count}} ausgewählt",
       "codes": {
         "account_burn_spike": "{{name}} hat diese Woche {{hours}} Std. beansprucht – das {{ratio}}-Fache der üblichen {{average}} Std.",
         "contributor_over_capacity": "{{name}} hat {{hours}} Std. bei einem Ziel von {{target}} Std. erfasst ({{pct}} %).",

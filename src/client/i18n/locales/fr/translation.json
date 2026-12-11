@@ -1901,6 +1901,9 @@
       "window": "Semaine du {{start}} au {{end}} par rapport aux {{weeks}} semaines précédentes",
       "insufficient_history": "Seulement {{weeks}} semaines d'historique pour l'instant : les comparaisons avec la normale de l'équipe sont désactivées. Les contrôles de capacité et {{crm}} restent actifs.",
       "suppressed": "{{count}} de plus non affichés.",
+      "show": "Afficher « Ce qui a changé »",
+      "hide": "Masquer « Ce qui a changé »",
+      "products_note": "Filtre Produits : {{count}} sélectionné(s)",
       "codes": {
         "account_burn_spike": "{{name}} a consommé {{hours}} h cette semaine — {{ratio}}× ses {{average}} h habituelles.",
         "contributor_over_capacity": "{{name}} a enregistré {{hours}} h pour un objectif de {{target}} h ({{pct}} %).",

@@ -1901,6 +1901,9 @@
       "window": "Semana de {{start}} a {{end}} face às {{weeks}} semanas anteriores",
       "insufficient_history": "Só existem {{weeks}} semanas de histórico, por isso as comparações com o intervalo normal da equipa estão desativadas. As verificações de capacidade e {{crm}} continuam ativas.",
       "suppressed": "Mais {{count}} não apresentadas.",
+      "show": "Mostrar \"O que mudou\"",
+      "hide": "Ocultar \"O que mudou\"",
+      "products_note": "Filtro de produtos: {{count}} selecionado(s)",
       "codes": {
         "account_burn_spike": "{{name}} consumiu {{hours}} h esta semana — {{ratio}}× as habituais {{average}} h.",
         "contributor_over_capacity": "{{name}} registou {{hours}} h face a um objetivo de {{target}} h ({{pct}} %).",

@@ -1948,6 +1948,9 @@
       "window": "Week of {{start}}–{{end}} vs the prior {{weeks}} weeks",
       "insufficient_history": "Only {{weeks}} weeks of history so far, so comparisons against the team's normal range are switched off. Capacity and {{crm}} checks still run.",
       "suppressed": "{{count}} more not shown.",
+      "show": "Show What Changed",
+      "hide": "Hide What Changed",
+      "products_note": "Products filter: {{count}} selected",
       "codes": {
         "account_burn_spike": "{{name}} took {{hours}}h this week — {{ratio}}× its usual {{average}}h.",
         "contributor_over_capacity": "{{name}} logged {{hours}}h against a {{target}}h target ({{pct}}%).",

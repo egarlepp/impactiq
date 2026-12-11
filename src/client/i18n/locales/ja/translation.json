@@ -1901,6 +1901,9 @@
       "window": "{{start}}〜{{end}} の週と直前 {{weeks}} 週間の比較",
       "insufficient_history": "履歴がまだ {{weeks}} 週間分しかないため、チームの通常範囲との比較は無効になっています。キャパシティと {{crm}} のチェックは実行されます。",
       "suppressed": "他に {{count}} 件は非表示です。",
+      "show": "「変化した点」を表示",
+      "hide": "「変化した点」を非表示",
+      "products_note": "製品フィルター: {{count}} 件選択",
       "codes": {
         "account_burn_spike": "{{name}} に今週 {{hours}} 時間かかりました。通常の {{average}} 時間の {{ratio}} 倍です。",
         "contributor_over_capacity": "{{name}} は目標 {{target}} 時間に対して {{hours}} 時間を記録しました（{{pct}}%）。",

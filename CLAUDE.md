@@ -1310,7 +1310,8 @@ the full audit closed it out.
 
 ### Anomaly callouts *(v1.220+)*
 
-A collapsible **What changed** panel above the dashboard tab content, on every tab.
+A collapsible **What changed** card on the Dashboard home; inside a dashboard it opens under the page header from the
+rail's icon toggle (`AnomalyToggle` / `AnomalyHeaderPanel`, closed by default, v1.603+), never among a dashboard's filters.
 `GET /api/dashboards/anomalies`, `requireRole('leader','admin')`.
 
 Answers the question the thirteen dashboards can't: "is anything off this week?" — without

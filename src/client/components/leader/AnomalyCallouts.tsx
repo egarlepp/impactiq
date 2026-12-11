@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { format, parseISO } from 'date-fns'
 import {
   AlertTriangle, Building2, Briefcase, CheckCircle2, ChevronDown, ChevronRight,
-  Info, Radar, Tag, UserRound, Users, XCircle,
+  Info, Package, Radar, Tag, UserRound, Users, X, XCircle,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { THEME_ICON_CLASS } from './dashboardUi.js'
@@ -11,13 +11,16 @@ import { cn } from '../../lib/utils.js'
 import { InfoPopover } from '../ui/info-popover.js'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
 
-// v1.220.0: anomaly callouts above the leader dashboards.
+// v1.220.0: anomaly callouts on the leader dashboards. v1.603.0: a card on
+// the Dashboard home; inside a dashboard, a panel under the page header opened
+// from the side rail (closed by default), so it never reads as part of one
+// dashboard.
 //
 // The dashboards answer the questions a leader already knows to ask. This
 // answers the one they don't — "is anything off this week?" — without making
 // them sweep thirteen tabs looking for it.
 //
-// Collapsed state is remembered per browser, not per session, and the panel
+// On the home, collapsed state is remembered per browser, and the card
 // stays mounted even with nothing to report. Both are deliberate: a panel
 // that only appears when it has something to say trains people to not look
 // for it, and "nothing unusual" is genuinely useful information on a Monday.
@@ -55,25 +58,21 @@ const SUBJECT_ICON: Record<SubjectType, typeof Building2> = {
   team: Users,
 }
 
-export function AnomalyCallouts({
-  teamId,
-  productIds,
-}: {
+export interface AnomalyState {
   teamId: string | null
-  productIds: string[]
-}) {
-  const { t } = useTranslation()
-  const crmCtx = useCrmLabelContext()
+  productCount: number
+  data: AnomalyPayload | null
+  loading: boolean
+}
+
+/**
+ * Loads the "What changed" findings for a team scope. The panel only follows
+ * the team picker and the Products filter: never the open dashboard, its date
+ * range or its other filters (see services/dashboards/anomalies.ts).
+ */
+export function useAnomalies(teamId: string | null, productIds: string[]): AnomalyState {
   const [data, setData] = useState<AnomalyPayload | null>(null)
   const [loading, setLoading] = useState(false)
-  const [collapsed, setCollapsed] = useState<boolean>(() => {
-    try { return localStorage.getItem(STORAGE_KEY) === '1' } catch { return false }
-  })
-
-  useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0') } catch { /* ignore */ }
-  }, [collapsed])
-
   const productKey = productIds.slice().sort().join(',')
   useEffect(() => {
     if (!teamId) { setData(null); return }
@@ -87,11 +86,111 @@ export function AnomalyCallouts({
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [teamId, productKey])
+  return { teamId, productCount: productIds.length, data, loading }
+}
 
-  if (!teamId) return null
+function highestSeverity(data: AnomalyPayload | null): Severity | null {
+  return data?.anomalies[0]?.severity ?? null
+}
 
+/** Count / "nothing unusual" pill plus the window, shared by both layouts. */
+function AnomalySummary({ state }: { state: AnomalyState }) {
+  const { t } = useTranslation()
+  const { data, loading } = state
   const count = data?.anomalies.length ?? 0
-  const highest: Severity | null = data?.anomalies[0]?.severity ?? null
+  const highest = highestSeverity(data)
+  return (
+    <>
+      {loading ? (
+        <span className="text-xs text-gray-400 dark:text-gray-500">{t('leader.anomalies.loading')}</span>
+      ) : count > 0 ? (
+        <span className={cn(
+          'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium',
+          highest === 'high'
+            ? 'bg-red-100 text-red-800 dark:bg-red-950/50 dark:text-red-300'
+            : highest === 'medium'
+            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+            : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
+        )}>
+          <AlertTriangle className="h-3 w-3" />
+          {t('leader.anomalies.count', { count })}
+        </span>
+      ) : data ? (
+        <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-medium text-green-800 dark:bg-green-950/50 dark:text-green-300">
+          <CheckCircle2 className="h-3 w-3" />
+          {t('leader.anomalies.none_badge')}
+        </span>
+      ) : null}
+      {state.productCount > 0 && (
+        // The Products filter is set on a dashboard's filter row but also
+        // narrows this panel, so say so wherever the panel is shown.
+        <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-800 dark:bg-blue-950/40 dark:text-blue-300">
+          <Package className="h-3 w-3" />
+          {t('leader.anomalies.products_note', { count: state.productCount })}
+        </span>
+      )}
+      {data && (
+        <span className="ml-auto hidden shrink-0 text-[11px] text-gray-400 sm:block dark:text-gray-500">
+          {t('leader.anomalies.window', {
+            // weekStart/weekEnd are plain 'yyyy-MM-dd' calendar dates; parseISO
+            // reads them as local dates so the label can't shift a day.
+            start: format(parseISO(data.weekStart), 'MMM d'),
+            end: format(parseISO(data.weekEnd), 'MMM d'),
+            weeks: data.baselineWeeks,
+          })}
+        </span>
+      )}
+    </>
+  )
+}
+
+function AnomalyFindings({ data }: { data: AnomalyPayload }) {
+  const { t } = useTranslation()
+  const crmCtx = useCrmLabelContext()
+  return (
+    <>
+      {data.insufficientHistory && (
+        // Say this rather than silently running fewer checks — otherwise a
+        // new team sees an empty panel and concludes everything is fine.
+        <p className="mb-2 flex items-start gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          {t('leader.anomalies.insufficient_history', { weeks: data.baselineWeeksWithData, context: crmCtx })}
+        </p>
+      )}
+      {data.anomalies.length === 0 ? (
+        <p className="flex items-center gap-1.5 py-1 text-xs text-gray-500 dark:text-gray-400">
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-green-600 dark:text-green-400" />
+          {t('leader.anomalies.none', { context: crmCtx })}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {data.anomalies.map((a, i) => (
+            <AnomalyRow key={`${a.code}-${a.subjectId ?? a.subjectName ?? i}`} a={a} />
+          ))}
+        </ul>
+      )}
+      {data.suppressed > 0 && (
+        <p className="mt-1.5 text-[11px] text-gray-400 dark:text-gray-500">
+          {t('leader.anomalies.suppressed', { count: data.suppressed })}
+        </p>
+      )}
+    </>
+  )
+}
+
+/** The card on the Dashboard home, collapsible, open state kept per browser. */
+export function AnomalyCallouts({ state }: { state: AnomalyState }) {
+  const { t } = useTranslation()
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    try { return localStorage.getItem(STORAGE_KEY) === '1' } catch { return false }
+  })
+
+  useEffect(() => {
+    try { localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0') } catch { /* ignore */ }
+  }, [collapsed])
+
+  if (!state.teamId) return null
+  const { data } = state
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
@@ -113,73 +212,101 @@ export function AnomalyCallouts({
           </span>
         </button>
         <AnomalyHelp />
-        {loading ? (
-          <span className="text-xs text-gray-400 dark:text-gray-500">{t('leader.anomalies.loading')}</span>
-        ) : count > 0 ? (
-          <span className={cn(
-            'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium',
-            highest === 'high'
-              ? 'bg-red-100 text-red-800 dark:bg-red-950/50 dark:text-red-300'
-              : highest === 'medium'
-              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
-              : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
-          )}>
-            <AlertTriangle className="h-3 w-3" />
-            {t('leader.anomalies.count', { count })}
-          </span>
-        ) : data ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-medium text-green-800 dark:bg-green-950/50 dark:text-green-300">
-            <CheckCircle2 className="h-3 w-3" />
-            {t('leader.anomalies.none_badge')}
-          </span>
-        ) : null}
-        {data && (
-          <span className="ml-auto hidden shrink-0 text-[11px] text-gray-400 sm:block dark:text-gray-500">
-            {t('leader.anomalies.window', {
-              // v1.226.0: weekStart/weekEnd are now plain 'yyyy-MM-dd'
-              // calendar-date strings (see anomalies.ts) — parseISO reads
-              // them as a local calendar date with no UTC-instant
-              // conversion, so the displayed date can't shift a day
-              // backward for viewers west of UTC the way `new Date(...)`
-              // did.
-              start: format(parseISO(data.weekStart), 'MMM d'),
-              end: format(parseISO(data.weekEnd), 'MMM d'),
-              weeks: data.baselineWeeks,
-            })}
-          </span>
-        )}
+        <AnomalySummary state={state} />
       </div>
 
       {!collapsed && data && (
         <div className="border-t border-gray-100 px-3 py-2 dark:border-gray-800">
-          {data.insufficientHistory && (
-            // Say this rather than silently running fewer checks — otherwise a
-            // new team sees an empty panel and concludes everything is fine.
-            <p className="mb-2 flex items-start gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              {t('leader.anomalies.insufficient_history', { weeks: data.baselineWeeksWithData, context: crmCtx })}
-            </p>
-          )}
-          {data.anomalies.length === 0 ? (
-            <p className="flex items-center gap-1.5 py-1 text-xs text-gray-500 dark:text-gray-400">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-green-600 dark:text-green-400" />
-              {t('leader.anomalies.none', { context: crmCtx })}
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-1">
-              {data.anomalies.map((a, i) => (
-                <AnomalyRow key={`${a.code}-${a.subjectId ?? a.subjectName ?? i}`} a={a} />
-              ))}
-            </ul>
-          )}
-          {data.suppressed > 0 && (
-            <p className="mt-1.5 text-[11px] text-gray-400 dark:text-gray-500">
-              {t('leader.anomalies.suppressed', { count: data.suppressed })}
-            </p>
-          )}
+          <AnomalyFindings data={data} />
         </div>
       )}
     </div>
+  )
+}
+
+/**
+ * Inside a dashboard the panel opens from the side rail's toggle and sits
+ * right under the page header, pushing the page down. It is not part of any
+ * one dashboard, so it never sits among a dashboard's filters.
+ */
+export function AnomalyHeaderPanel({ state, onClose }: { state: AnomalyState; onClose: () => void }) {
+  const { t } = useTranslation()
+  if (!state.teamId) return null
+  return (
+    <section
+      id="dashboard-what-changed"
+      aria-label={t('leader.anomalies.title')}
+      className="shrink-0 border-b border-gray-200 bg-gray-50 px-3 py-2 md:px-6 dark:border-gray-700 dark:bg-gray-900/60 print:hidden"
+    >
+      <div className="flex w-full items-center gap-2">
+        <Radar className={cn('h-4 w-4 shrink-0', THEME_ICON_CLASS)} aria-hidden="true" />
+        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('leader.anomalies.title')}</h2>
+        <AnomalyHelp />
+        <AnomalySummary state={state} />
+        <button
+          type="button"
+          onClick={onClose}
+          title={t('leader.anomalies.hide')}
+          aria-label={t('leader.anomalies.hide')}
+          className={cn(
+            'flex h-6 w-6 shrink-0 items-center justify-center rounded text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100',
+            !state.data && 'ml-auto',
+          )}
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      {state.data && (
+        <div className="mt-1.5 max-h-60 overflow-y-auto pl-6">
+          <AnomalyFindings data={state.data} />
+        </div>
+      )}
+    </section>
+  )
+}
+
+/**
+ * Icon-only toggle for the header panel. A dot in the severity color shows
+ * there is something to look at while the panel is closed.
+ */
+export function AnomalyToggle({ state, open, onToggle, className }: {
+  state: AnomalyState
+  open: boolean
+  onToggle: () => void
+  className?: string
+}) {
+  const { t } = useTranslation()
+  if (!state.teamId) return null
+  const count = state.data?.anomalies.length ?? 0
+  const highest = highestSeverity(state.data)
+  const label = open ? t('leader.anomalies.hide') : t('leader.anomalies.show')
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      title={count > 0 ? `${label} (${t('leader.anomalies.count', { count })})` : label}
+      aria-label={count > 0 ? `${label} (${t('leader.anomalies.count', { count })})` : label}
+      aria-pressed={open}
+      aria-controls="dashboard-what-changed"
+      className={cn(
+        'relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md border',
+        open
+          ? cn('border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/40', THEME_ICON_CLASS)
+          : 'border-gray-200 bg-white text-gray-500 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:text-gray-100',
+        className,
+      )}
+    >
+      <Radar className="h-4 w-4" />
+      {count > 0 && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            'absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-gray-900',
+            highest === 'high' ? 'bg-red-500' : highest === 'medium' ? 'bg-amber-500' : 'bg-gray-400',
+          )}
+        />
+      )}
+    </button>
   )
 }
 
