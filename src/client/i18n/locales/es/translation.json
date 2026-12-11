@@ -6117,7 +6117,22 @@
       "ignore_chip": "Ignorar",
       "ignore_none": "Ninguno",
       "ignore_hint": "Las actividades de estos tipos se excluyen solo de esta comprobación. Los nombres valen para todos los equipos, sin distinguir mayúsculas.",
-      "short_ignored": "tipos ignorados: {{n}}"
+      "short_ignored": "tipos ignorados: {{n}}",
+      "category_on": "{{n}} de {{total}} activas",
+      "category": {
+        "workload": {
+          "title": "Carga del equipo",
+          "body": "Quién está sobrecargado, infrautilizado o ha dejado de registrar, y hacia dónde se desplaza el tiempo del equipo."
+        },
+        "deals": {
+          "title": "Oportunidades y demos",
+          "body": "Oportunidades con un esfuerzo inusual o sin actividad, y demos que no se hicieron o no se han revisado."
+        },
+        "data": {
+          "title": "Registro y calidad de datos",
+          "body": "Si se puede confiar en los paneles: actividades sin vincular, no enviadas al CRM, en borrador o registradas tarde."
+        }
+      }
     }
   },
   "nudge": {

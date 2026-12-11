@@ -6117,7 +6117,22 @@
       "ignore_chip": "Ignorer",
       "ignore_none": "Aucun",
       "ignore_hint": "Les activités de ces types sont exclues de ce contrôle seulement. Les noms valent pour toutes les équipes, sans tenir compte de la casse.",
-      "short_ignored": "types ignorés : {{n}}"
+      "short_ignored": "types ignorés : {{n}}",
+      "category_on": "{{n}} sur {{total}} activés",
+      "category": {
+        "workload": {
+          "title": "Charge de l'équipe",
+          "body": "Qui est surchargé, sous-utilisé ou ne saisit plus rien, et où le temps de l'équipe se déplace."
+        },
+        "deals": {
+          "title": "Affaires et démos",
+          "body": "Les affaires qui demandent un effort inhabituel ou deviennent silencieuses, et les démos qui n'ont pas eu lieu ou n'ont pas été revues."
+        },
+        "data": {
+          "title": "Saisie et qualité des données",
+          "body": "Si l'on peut se fier aux tableaux de bord : activités non liées, non envoyées au CRM, restées en brouillon ou saisies en retard."
+        }
+      }
     }
   },
   "nudge": {

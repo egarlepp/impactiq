@@ -6117,7 +6117,22 @@
       "ignore_chip": "Ignorieren",
       "ignore_none": "Keine",
       "ignore_hint": "Aktivitäten dieser Typen werden nur bei dieser Prüfung ausgelassen. Namen gelten teamübergreifend, ohne Groß-/Kleinschreibung.",
-      "short_ignored": "ignorierte Typen: {{n}}"
+      "short_ignored": "ignorierte Typen: {{n}}",
+      "category_on": "{{n}} von {{total}} an",
+      "category": {
+        "workload": {
+          "title": "Auslastung des Teams",
+          "body": "Wer überlastet oder unterausgelastet ist oder nichts mehr erfasst, und wohin sich die Zeit des Teams verschiebt."
+        },
+        "deals": {
+          "title": "Deals und Demos",
+          "body": "Deals mit ungewöhnlich viel Aufwand oder ohne neue Aktivität, und Demos, die nicht stattfanden oder noch nicht bewertet sind."
+        },
+        "data": {
+          "title": "Erfassung und Datenqualität",
+          "body": "Ob man den Dashboards trauen kann: Aktivitäten ohne Verknüpfung, nicht an das CRM gesendet, im Entwurf geblieben oder spät erfasst."
+        }
+      }
     }
   },
   "nudge": {

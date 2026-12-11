@@ -22,6 +22,23 @@ export const WHAT_CHANGED_CHECKS = [
 
 export type WhatChangedCheck = (typeof WHAT_CHANGED_CHECKS)[number]
 
+/**
+ * v1.605.0: the checks grouped by what they catch, for Admin → What Changed.
+ * Every check is in exactly one category (whatChanged.test.ts).
+ */
+export const WHAT_CHANGED_CATEGORIES = [
+  { key: 'workload', checks: ['contributor_over_capacity', 'contributor_under_capacity', 'contributor_logging_stopped', 'activity_type_shift'] },
+  { key: 'deals', checks: ['account_burn_spike', 'deal_gone_quiet', 'demo_trouble'] },
+  { key: 'data', checks: ['unlinked_spike', 'sync_failures', 'drafts_piling_up', 'logging_lag'] },
+] as const satisfies readonly { key: string; checks: readonly WhatChangedCheck[] }[]
+
+export type WhatChangedCategory = (typeof WHAT_CHANGED_CATEGORIES)[number]['key']
+
+/** A category's checks with the ones that are on first, each half keeping the category's order. */
+export function checksOnFirst(checks: readonly WhatChangedCheck[], on: Partial<Record<WhatChangedCheck, boolean>>): WhatChangedCheck[] {
+  return [...checks.filter((c) => on[c]), ...checks.filter((c) => !on[c])]
+}
+
 /** v1.604.0: at most this many checks can be on at once, so the panel doesn't become noise. */
 export const MAX_CHECKS_ON = 6
 

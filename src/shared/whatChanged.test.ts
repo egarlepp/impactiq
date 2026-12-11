@@ -53,3 +53,18 @@ describe('What Changed settings', () => {
       .toEqual({ activity_type_shift: ['Meeting', 'Demo'] })
   })
 })
+
+describe('What Changed categories (v1.605.0)', () => {
+  it('puts every check in exactly one category', async () => {
+    const { WHAT_CHANGED_CATEGORIES, WHAT_CHANGED_CHECKS } = await import('./whatChanged.js')
+    const listed = WHAT_CHANGED_CATEGORIES.flatMap((c) => [...c.checks])
+    expect([...listed].sort()).toEqual([...WHAT_CHANGED_CHECKS].sort())
+    expect(new Set(listed).size).toBe(listed.length)
+  })
+
+  it('lists the checks that are on first, keeping the order within each half', async () => {
+    const { checksOnFirst } = await import('./whatChanged.js')
+    expect(checksOnFirst(['unlinked_spike', 'sync_failures', 'drafts_piling_up', 'logging_lag'], { drafts_piling_up: true, sync_failures: true }))
+      .toEqual(['sync_failures', 'drafts_piling_up', 'unlinked_spike', 'logging_lag'])
+  })
+})
