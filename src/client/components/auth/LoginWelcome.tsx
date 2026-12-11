@@ -24,6 +24,13 @@ export function LoginWelcome() {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-7">
+      {/* The product's own mark; the company logo sits above the card. */}
+      <div className="flex items-center gap-4">
+        <img src="/logo-9-iq-spark-arcs.svg" alt="" className="h-14 w-14 rounded-xl shadow-2xl" />
+        <span className="text-5xl font-extrabold tracking-tight text-white">
+          Impact<span className="text-blue-400">IQ</span>
+        </span>
+      </div>
       <div className="flex flex-col gap-3.5">
         <span className="self-start rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-blue-100">
           {t('login.welcome.badge')}

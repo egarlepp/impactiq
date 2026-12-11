@@ -153,10 +153,12 @@ export function AuthShell({ children, scrollable = false, contentReady = true, a
   const themeLogo = logoDark ?? logoLight
   const loginLogoBox = resolveLoginLogoSize(loginLogoNatural ?? { width: 0, height: 0 }, loginLogoSize)
   const split = !scrollable && !!aside
-  // In the split layout the logo sits in flow above the aside, so it skips
-  // the card-height logic below; it still waits for the login-logo answer so
-  // the theme logo never flashes first.
-  const asideLogo = loginLogo === undefined ? null : (loginLogoSrc ?? (loginLogo === null ? themeLogo : null))
+  // In the split layout the company logo (login logo, else the theme logo)
+  // stays above the card, now in the right-hand column, capped to its width;
+  // the aside carries the ImpactIQ wordmark. It still waits for the
+  // login-logo answer so the theme logo never flashes first.
+  const splitLogo = loginLogo === undefined ? null : (loginLogoSrc ?? (loginLogo === null ? themeLogo : null))
+  const splitLogoBox = loginLogoSrc ? loginLogoBox : { width: 448, height: 144 }
   const centeredOnly = split ? ' lg:hidden' : ''
 
   return (
@@ -220,13 +222,6 @@ export function AuthShell({ children, scrollable = false, contentReady = true, a
       <div className={split ? 'relative z-10 flex w-full max-w-6xl items-center justify-center lg:justify-between lg:gap-20 lg:px-12' : 'contents'}>
       {split && (
         <div className="hidden min-w-0 flex-1 flex-col gap-7 lg:flex">
-          {asideLogo && (
-            <img
-              src={asideLogo}
-              alt="Brand"
-              className="h-auto max-h-16 w-auto [@media(min-height:820px)]:max-h-24 max-w-full self-start object-contain object-left drop-shadow-2xl"
-            />
-          )}
           {aside}
         </div>
       )}
@@ -242,6 +237,19 @@ export function AuthShell({ children, scrollable = false, contentReady = true, a
               height: `min(${loginLogoBox.height}px, max(3rem, calc((100vh - ${cardHeight}px) / 2 - 3rem)))`,
               maxWidth: 'calc(100vw - 2rem)',
               opacity: logoShown ? 1 : 0,
+            }}
+          />
+        )}
+        {split && splitLogo && (
+          <img
+            src={splitLogo}
+            alt="Brand"
+            className="absolute bottom-full left-1/2 mb-8 hidden -translate-x-1/2 object-contain object-bottom drop-shadow-2xl lg:block"
+            style={{
+              width: `${splitLogoBox.width}px`,
+              height: `min(${splitLogoBox.height}px, max(3rem, calc((100vh - ${cardHeight}px) / 2 - 3rem)))`,
+              maxWidth: '28rem',
+              opacity: loginLogoSrc && !logoShown ? 0 : 1,
             }}
           />
         )}
