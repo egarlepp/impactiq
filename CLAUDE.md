@@ -1285,6 +1285,7 @@ Read-only. All data from submitted activities only. Grouped by section (Capacity
   - **"Not in ImpactIQ" red flag** — same treatment and same `isImpactIqUserName()`-style
     name-match convention as §9's SF preview popover, so a departed/external SF person credited
     on the pipeline visibly stands out from the team's own roster.
+- **Pipeline Coverage Gaps** *(v1.601+)* — `GET /api/dashboards/coverage-gaps` (`routes/dashboards/coverageGaps.ts`, roll-up in `src/shared/coverageGaps.ts`, grant `dashboard.coverageGaps`): open deals in `crm_opportunity_coverage` owned by the reps the scope's people are aligned to (every open deal, flagged `scope: 'all'`, when the team has no alignment; `coverageOwnerScope()`, `services/dashboards/coverageScope.ts`, for any dashboard on that snapshot), split by submitted activity from the scope's teams: none, none for 30 days, covered. No date range. Covered means ImpactIQ activity only, never the Attach Rate fields. Sends the deal's name and rep, never the record id or an ImpactIQ user
 
 ### Dashboard filter consistency *(audited + fixed v1.265–v1.274)*
 

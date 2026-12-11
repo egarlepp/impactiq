@@ -39,6 +39,7 @@ import { AiAssessmentScores } from '../components/leader/AiAssessmentScores.js'
 import { DemosDashboard } from '../components/leader/DemosDashboard.js'
 import { DemosOrphaned } from '../components/leader/DemosOrphaned.js'
 import { ProductFit } from '../components/leader/ProductFit.js'
+import { CoverageGaps } from '../components/leader/CoverageGaps.js'
 import { PlaybookUsage } from '../components/leader/PlaybookUsage.js'
 import { DemoFollowThrough } from '../components/leader/DemoFollowThrough.js'
 import { DemoOutcomes } from '../components/leader/DemoOutcomes.js'
@@ -125,13 +126,17 @@ const NO_COMPARE_TABS = new Set<Tab>([
   'sales_team_breakdown', 'userLeaderboard', 'projectCosting',
   'teamActivityDeepDive', 'wonWithoutPoc', 'historyOverview',
   'sfDisconnected', 'closedLostReview', 'outlookDisconnected', 'aiAssessments', 'demos', 'demosOrphaned',
-  'productFit', 'playbookUsage', 'demoFollowThrough', 'demoOutcomes',
+  'productFit', 'playbookUsage', 'demoFollowThrough', 'demoOutcomes', 'coverageGaps',
 ])
 
 // v1.214.0: tabs where the Subteam / Team-member / Products chips don't
 // apply and would read as broken (changing them moves nothing). Historical
 // rows predate teams and carry no product linkage. Date chips still work.
 const NO_MEMBER_FILTER_TABS = new Set<Tab>(['historyOverview'])
+
+// Tabs where only the Products chip has nothing to narrow: Pipeline Coverage
+// Gaps lists deals with no activity, and products are tagged on activities.
+const NO_PRODUCT_FILTER_TABS = new Set<Tab>(['coverageGaps'])
 
 // v1.265.0: tabs whose server route actually carries the Subtype dimension
 // (§7/Batch 6) — only Activity Type Breakdown and Activity Mix group by
@@ -146,7 +151,7 @@ const COST_TABS = new Set<Tab>([
   'costPerAcv', 'oppRoi', 'mostExpensive', 'managerRollup',
   'userLeaderboard', 'projectCosting', 'teamActivityDeepDive', 'wonWithoutPoc',
   'closedLostReview', 'demoOutcomes',
-  'productFit',
+  'productFit', 'coverageGaps',
 ])
 
 // Build FY/FQ quick-pick options (previous / current / next fiscal year plus
@@ -643,7 +648,7 @@ export default function Dashboard() {
                   onChange={setUserIds}
                 />
               )}
-              {activeTeam && teamProducts.length > 0 && !NO_MEMBER_FILTER_TABS.has(tab) && (
+              {activeTeam && teamProducts.length > 0 && !NO_MEMBER_FILTER_TABS.has(tab) && !NO_PRODUCT_FILTER_TABS.has(tab) && (
                 <MultiSelect
                   label={t('leader.filter_products')}
                   labelIcon={Package}
@@ -900,6 +905,7 @@ export default function Dashboard() {
             {tab === 'demoFollowThrough' && <DemoFollowThrough teamId={scopeTeamId} productIds={productIds} memberIds={effectiveMemberIds} />}
             {tab === 'demoOutcomes' && <DemoOutcomes teamId={scopeTeamId} weeksBack={effectiveWeeksBack} productIds={productIds} memberIds={effectiveMemberIds} />}
             {tab === 'attachRate' && <AttachRate teamId={scopeTeamId} weeksBack={effectiveWeeksBack} memberIds={effectiveMemberIds.length > 0 ? effectiveMemberIds : undefined} stages={stageFilter} forecast={forecastFilter} acv={acvFilter} productIds={productIds} compareMode={compareMode} />}
+            {tab === 'coverageGaps' && <CoverageGaps teamId={scopeTeamId} memberIds={effectiveMemberIds} stages={stageFilter} forecast={forecastFilter} acv={acvFilter} />}
           </div>
         </div>
       </div>

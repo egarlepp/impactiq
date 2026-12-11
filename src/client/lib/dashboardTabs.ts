@@ -20,6 +20,7 @@ export type DashboardTab =
   | 'closedLostReview'
   | 'projectCosting'
   | 'attachRate'
+  | 'coverageGaps'
   | 'historyOverview'
   | 'sfDisconnected'
   | 'outlookDisconnected'
@@ -145,6 +146,7 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
     icon: ShieldCheck,
     tabs: [
       { key: 'attachRate', labelKey: 'leader.attach_rate.title' },
+      { key: 'coverageGaps', labelKey: 'leader.coverage_gaps.title' },
     ],
   },
   // v1.214.0: pre-ImpactIQ Salesforce history. Kept in its own group and
