@@ -1,19 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  AlertTriangle, Building2, CheckCircle2, ChevronsDownUp, ChevronsUpDown, CircleSlash, CloudOff, Gauge, Globe2, Info, Power, PowerOff, Radar, RotateCcw,
-  Save, SlidersHorizontal, Tag, Unlink, UserX, Users, type LucideIcon,
+  AlertTriangle, Archive, BatteryLow, Building2, CheckCircle2, ChevronsDownUp, ChevronsUpDown, CircleSlash, Clock, CloudOff, EyeOff, FilePen, Gauge, Globe2,
+  Hourglass, Info, MonitorPlay, Power, PowerOff, Radar, RotateCcw, Save, SlidersHorizontal, Tag, Unlink, UserX, Users, type LucideIcon,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
 import { Button } from '../ui/button.js'
 import { Input } from '../ui/input.js'
 import { Spinner } from '../ui/spinner.js'
+import { MultiSelect } from '../ui/multi-select.js'
 import { useCurrentUser } from '../../hooks/useCurrentUser.js'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
 import { FieldLabel, FormSection, useFormSections, type FormSectionColor } from './FormSection.js'
 import {
-  CHECK_FIELDS, DEFAULT_WHAT_CHANGED, WEEK_COUNT_FIELDS, WHAT_CHANGED_BOUNDS, WHAT_CHANGED_CHECKS, whatChangedProblems,
+  CHECK_FIELDS, DEFAULT_WHAT_CHANGED, MAX_CHECKS_ON, TYPE_FILTER_CHECKS, WEEK_COUNT_FIELDS, WHAT_CHANGED_BOUNDS, WHAT_CHANGED_CHECKS,
+  checksOn, whatChangedProblems,
   type WhatChangedCheck, type WhatChangedNumberField, type WhatChangedSettings,
 } from '../../../shared/whatChanged.js'
 
@@ -39,6 +41,11 @@ const CHECK_UI: Record<WhatChangedCheck, { icon: LucideIcon; color: FormSectionC
   activity_type_shift: { icon: Tag, color: 'sky' },
   unlinked_spike: { icon: Unlink, color: 'teal' },
   sync_failures: { icon: CloudOff, color: 'pink' },
+  deal_gone_quiet: { icon: Hourglass, color: 'emerald' },
+  drafts_piling_up: { icon: FilePen, color: 'indigo' },
+  contributor_under_capacity: { icon: BatteryLow, color: 'amber' },
+  demo_trouble: { icon: MonitorPlay, color: 'violet' },
+  logging_lag: { icon: Clock, color: 'sky' },
 }
 
 const SECTION_DEFAULTS: Record<string, boolean> = {
@@ -47,7 +54,12 @@ const SECTION_DEFAULTS: Record<string, boolean> = {
 }
 
 function clone(s: WhatChangedSettings): WhatChangedSettings {
-  return { ...s, checks: { ...s.checks } }
+  return { ...s, checks: { ...s.checks }, ignoredTypes: { ...s.ignoredTypes } }
+}
+
+function readArchiveDays(meta: Record<string, unknown>): number | null {
+  const v = meta['archiveDays']
+  return typeof v === 'number' && v > 0 ? v : null
 }
 
 function same(a: WhatChangedSettings, b: WhatChangedSettings): boolean {
@@ -70,6 +82,8 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [archiveDays, setArchiveDays] = useState<number | null>(null)
+  const [typeNames, setTypeNames] = useState<string[]>([])
 
   useEffect(() => { setScope(teamId ? 'team' : 'app') }, [teamId])
 
@@ -81,8 +95,9 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
     if (scope === 'app') {
       api.get<WhatChangedSettings>('/api/admin/what-changed/settings').then((res) => {
         if (cancelled) return
-        if (res.data) { setApp(res.data); setDraft(clone(res.data)) } else setError(res.error)
+        if (res.data) { setApp(res.data); setDraft(clone(res.data)); setArchiveDays(readArchiveDays(res.meta)) } else setError(res.error)
       })
+      api.get<string[]>('/api/admin/what-changed/activity-types').then((res) => { if (!cancelled) setTypeNames(res.data ?? []) })
     } else if (teamId) {
       api.get<TeamPayload>(`/api/admin/teams/${encodeURIComponent(teamId)}/what-changed`).then((res) => {
         if (cancelled) return
@@ -91,8 +106,11 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
           setApp(res.data.appDefaults)
           setCustom(res.data.custom)
           setDraft(clone(res.data.settings))
+          setArchiveDays(readArchiveDays(res.meta))
         } else setError(res.error)
       })
+      api.get<string[]>(`/api/admin/teams/${encodeURIComponent(teamId)}/what-changed/activity-types`)
+        .then((res) => { if (!cancelled) setTypeNames(res.data ?? []) })
     }
     return () => { cancelled = true }
   }, [scope, teamId])
@@ -110,9 +128,22 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
     setNotice(null)
   }
 
+  const onCount = draft ? checksOn(draft) : 0
+  const atCap = onCount >= MAX_CHECKS_ON
+
   function setCheck(c: WhatChangedCheck, value: boolean) {
     if (!draft) return
+    if (value && !draft.checks[c] && checksOn(draft) >= MAX_CHECKS_ON) return
     setDraft({ ...draft, checks: { ...draft.checks, [c]: value } })
+    setNotice(null)
+  }
+
+  function setIgnored(c: WhatChangedCheck, names: string[]) {
+    if (!draft) return
+    const next = { ...draft.ignoredTypes }
+    if (names.length > 0) next[c] = names
+    else delete next[c]
+    setDraft({ ...draft, ignoredTypes: next })
     setNotice(null)
   }
 
@@ -148,6 +179,10 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
     setNotice(t('admin.what_changed.saved'))
   }
 
+  // The window reads back further than archived activities go: those weeks read as empty.
+  const windowDays = draft && Number.isFinite(draft.baselineWeeks) ? (draft.baselineWeeks + 1) * 7 : 0
+  const archiveShort = archiveDays !== null && windowDays > archiveDays
+
   function fieldError(f: WhatChangedNumberField): string | null {
     if (!draft || !problems.includes(f)) return null
     const b = WHAT_CHANGED_BOUNDS[f]
@@ -180,7 +215,7 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
           className={cn('w-32', err && 'border-red-400 dark:border-red-600')}
         />
         <span className={cn('text-[11px]', err ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400')}>
-          {err ?? t('admin.what_changed.default_hint', { value: DEFAULT_WHAT_CHANGED[f] })}
+          {err ?? t('admin.what_changed.limits_hint', { min: b.min, max: b.max, value: DEFAULT_WHAT_CHANGED[f] })}
         </span>
       </div>
     )
@@ -271,7 +306,17 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
 
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">{t('admin.what_changed.form_title')}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">{t('admin.what_changed.form_title')}</p>
+                <span className={cn(
+                  'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium',
+                  atCap
+                    ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200'
+                    : 'border-gray-200 bg-gray-50 text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300',
+                )}>
+                  <Power className="h-3 w-3" />{t('admin.what_changed.on_count', { count: onCount, max: MAX_CHECKS_ON })}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => sections.setAll(!allOpen)}
@@ -282,6 +327,12 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
                 {allOpen ? t('admin.form_sections.collapse_all') : t('admin.form_sections.expand_all')}
               </button>
             </div>
+            {atCap && (
+              <p role="status" className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                {t('admin.what_changed.cap_warning', { max: MAX_CHECKS_ON })}
+              </p>
+            )}
             <FormSection
               id="wc-general"
               icon={SlidersHorizontal}
@@ -291,13 +342,23 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
               open={sections.isOpen('general')}
               onToggle={() => sections.toggle('general')}
             >
-              <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">{t('admin.what_changed.general_body')}</p>
+              <p className="mb-1 text-xs text-gray-500 dark:text-gray-400">{t('admin.what_changed.general_body')}</p>
+              <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">{t('admin.what_changed.storage_note')}</p>
               <div className="flex flex-wrap gap-6">{GENERAL_FIELDS.map((f) => numberField(f))}</div>
+              {archiveShort && (
+                <p role="alert" className="mt-3 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                  <Archive className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  {t('admin.what_changed.archive_warning', { days: archiveDays, weeks: draft.baselineWeeks })}
+                </p>
+              )}
             </FormSection>
 
             {WHAT_CHANGED_CHECKS.map((c) => {
               const ui = CHECK_UI[c]
               const isOn = draft.checks[c]
+              const blocked = !isOn && atCap
+              const ignored = draft.ignoredTypes[c] ?? []
+              const typeOptions = [...new Set([...typeNames, ...ignored])].map((n) => ({ value: n, label: n }))
               return (
                 <FormSection
                   key={c}
@@ -305,7 +366,9 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
                   icon={ui.icon}
                   color={ui.color}
                   title={t(`leader.anomalies.help.checks.${c}.name`, { context: crmCtx })}
-                  summary={isOn ? summaryFor(CHECK_FIELDS[c]) : t('admin.what_changed.check_off')}
+                  summary={isOn
+                    ? [summaryFor(CHECK_FIELDS[c]), ignored.length > 0 ? t('admin.what_changed.short_ignored', { count: ignored.length }) : ''].filter(Boolean).join(' · ')
+                    : t('admin.what_changed.check_off')}
                   status={isOn
                     ? { kind: 'done', label: t('admin.what_changed.check_on') }
                     : null}
@@ -319,7 +382,8 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
                     type="button"
                     role="switch"
                     aria-checked={isOn}
-                    disabled={!editable}
+                    disabled={!editable || blocked}
+                    title={blocked ? t('admin.what_changed.cap_blocked', { max: MAX_CHECKS_ON }) : undefined}
                     onClick={() => setCheck(c, !isOn)}
                     className={cn(
                       'mb-3 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60',
@@ -331,9 +395,35 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
                     {isOn ? <Power className="h-3.5 w-3.5" /> : <PowerOff className="h-3.5 w-3.5" />}
                     {isOn ? t('admin.what_changed.check_running') : t('admin.what_changed.check_stopped')}
                   </button>
+                  {blocked && editable && (
+                    <p className="-mt-1 mb-3 text-[11px] text-amber-700 dark:text-amber-300">{t('admin.what_changed.cap_blocked', { max: MAX_CHECKS_ON })}</p>
+                  )}
+                  {c === 'demo_trouble' && (
+                    <p className="-mt-1 mb-3 text-[11px] text-gray-500 dark:text-gray-400">{t('admin.what_changed.demos_only')}</p>
+                  )}
                   <div className={cn('flex flex-wrap gap-6', !isOn && 'opacity-60')}>
                     {CHECK_FIELDS[c].map((f) => numberField(f))}
                   </div>
+                  {TYPE_FILTER_CHECKS.includes(c) && (
+                    <div className={cn('mt-4 flex flex-col gap-1', !isOn && 'opacity-60')}>
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-700 dark:text-gray-300">
+                        <EyeOff className="h-3.5 w-3.5" />{t('admin.what_changed.ignore_label')}
+                      </span>
+                      {editable ? (
+                        <MultiSelect
+                          label={t('admin.what_changed.ignore_chip')}
+                          options={typeOptions}
+                          selected={ignored}
+                          onChange={(next) => setIgnored(c, next)}
+                          placeholder={t('admin.what_changed.ignore_none')}
+                          className="w-fit"
+                        />
+                      ) : (
+                        <span className="text-xs text-gray-600 dark:text-gray-400">{ignored.length > 0 ? ignored.join(', ') : t('admin.what_changed.ignore_none')}</span>
+                      )}
+                      <span className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.what_changed.ignore_hint')}</span>
+                    </div>
+                  )}
                 </FormSection>
               )
             })}

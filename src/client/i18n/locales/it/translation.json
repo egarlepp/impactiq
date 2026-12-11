@@ -1931,14 +1931,20 @@
         "activity_type_surge": "{{name}} è salito a {{hours}} h — {{ratio}}× le solite {{average}} h.",
         "activity_type_collapse": "{{name}} è sceso del {{pct}} % a {{hours}} h, rispetto alle solite {{average}} h.",
         "unlinked_spike": "{{count}} attività su {{total}} ({{pct}} %) non hanno alcun collegamento a {{crm}}, rispetto al {{baselinePct}} % precedente.",
-        "sync_failures": "{{count}} attività non sono state sincronizzate con {{crm}} questa settimana."
+        "sync_failures": "{{count}} attività non sono state sincronizzate con {{crm}} questa settimana.",
+        "deal_gone_quiet": "{{name}}: niente registrato questa settimana dopo {{weeks}} settimane di lavoro, circa {{average}} h a settimana.",
+        "drafts_piling_up": "{{name}} ha {{count}} attività di questa settimana ancora in bozza, contro {{usual}} abituali.",
+        "contributor_under_capacity": "{{name}} ha registrato {{hours}} h su un obiettivo di {{target}} h ({{pct}}%).",
+        "demo_no_shows": "{{count}} demo su {{total}} questa settimana sono state assenze o annullamenti.",
+        "demo_reviews_overdue": "{{count}} demo attendono la revisione da più di {{days}} giorni.",
+        "logging_lag": "Le attività registrate questa settimana sono arrivate in media {{days}} giorni dopo la fine, contro {{usual}} giorni abituali."
       },
       "help": {
         "title": "Come funziona «Cosa è cambiato»",
-        "intro": "Sei controlli automatici scorrono i dati del tuo team e segnalano tutto ciò che esce dall'intervallo abituale, così non devi passare in rassegna ogni scheda della dashboard.",
+        "intro": "Controlli automatici scorrono i dati del tuo team e segnalano tutto ciò che esce dall'intervallo abituale, così non devi passare in rassegna ogni scheda della dashboard. Al massimo sei sono attivi insieme.",
         "window_heading": "Che cosa confronta",
         "window_body": "L'ultima settimana completa rispetto alle {{weeks}} settimane precedenti. L'intervallo di date della dashboard non lo cambia: il «normale» è una caratteristica del tuo team, non dell'intervallo che hai scelto, quindi passare a «Tutto il periodo» non cambia ciò che è considerato insolito. La scelta del team e il filtro Prodotti si applicano.",
-        "checks_heading": "I sei controlli",
+        "checks_heading": "I controlli",
         "severity_heading": "Gravità",
         "severity_high": "Rosso — ben fuori dall'intervallo normale; da guardare oggi.",
         "severity_medium": "Ambra — fuori dall'intervallo normale; merita un'occhiata.",
@@ -1969,12 +1975,34 @@
           "sync_failures": {
             "name": "Errori di sincronizzazione con {{crm}}",
             "body": "Attività che questa settimana non sono state scritte su {{crm}}. Il dettaglio è in Amministrazione → Sincronizzazione CRM, ma compare qui perché significa che il lavoro del team non sta arrivando al CRM."
+          },
+          "deal_gone_quiet": {
+            "name": "Trattativa ferma",
+            "body": "Un'opportunità aperta su cui il team ha lavorato con costanza, anche nella settimana precedente, non ha avuto nulla di registrato la settimana scorsa. Segnalata una sola volta, nella settimana in cui si ferma."
+          },
+          "drafts_piling_up": {
+            "name": "Bozze accumulate",
+            "body": "Qualcuno ha molte più attività della settimana scorsa ancora in bozza del solito, quindi quel lavoro non è ancora nelle dashboard. Viene mostrato solo il numero, mai il contenuto delle bozze."
+          },
+          "contributor_under_capacity": {
+            "name": "Collaboratore sotto capacità",
+            "body": "Qualcuno ha registrato molto meno del proprio obiettivo di capacità della settimana (ferie e festività abbassano già l'obiettivo). Chi non ha registrato nulla è segnalato dal controllo sulla registrazione interrotta. Non misura il rendimento: spesso il lavoro non viene registrato."
+          },
+          "demo_trouble": {
+            "name": "Assenze alle demo e revisioni in ritardo",
+            "body": "Diverse demo della settimana scorsa sono state assenze o annullamenti, oppure diverse demo attendono troppo la revisione. Solo numeri del team. Funziona solo se Demo è attivo."
+          },
+          "logging_lag": {
+            "name": "Ritardo di registrazione",
+            "body": "Le attività registrate la settimana scorsa sono arrivate molto più tardi rispetto alla fine del solito, quindi le dashboard sono in ritardo."
           }
         },
         "check_off": "Disattivo",
         "settings_team": "Questo team usa impostazioni proprie (Amministrazione → Cosa è cambiato).",
         "settings_app": "Sono le impostazioni dell'app (Amministrazione → Cosa è cambiato).",
-        "checks_off": "Controlli disattivati: {{count}}."
+        "checks_off": "Controlli disattivati: {{count}}.",
+        "demos_off": "Demo è disattivato, quindi questo controllo non viene eseguito.",
+        "ignores": "Ignora: {{types}}"
       }
     },
     "meeting_load": {
@@ -6044,7 +6072,18 @@
         "unlinkedMinSharePct": "Quota non collegata almeno del (%)",
         "unlinkedMinJumpPct": "Aumento rispetto al periodo di almeno (punti)",
         "unlinkedMinCount": "Minimo di attività non collegate",
-        "syncFailureMin": "Minimo di sincronizzazioni non riuscite"
+        "syncFailureMin": "Minimo di sincronizzazioni non riuscite",
+        "quietMinActiveWeeks": "Settimane minime di lavoro sulla trattativa",
+        "quietMinHours": "Ore minime per settimana lavorata",
+        "draftsMinCount": "Bozze minime della settimana scorsa",
+        "draftsRatio": "Volte il numero abituale di bozze",
+        "capacityUnderPct": "Sotto capacità da (% dell'obiettivo)",
+        "demoNoShowMin": "Assenze o annullamenti minimi",
+        "demoReviewMin": "Revisioni in ritardo minime",
+        "demoReviewDays": "Revisione in ritardo dopo (giorni)",
+        "lagMinDays": "Ritardo medio minimo (giorni)",
+        "lagRatio": "Volte il ritardo abituale",
+        "lagMinCount": "Attività registrate minime"
       },
       "short": {
         "baselineWeeks": "periodo di {{v}} settimane",
@@ -6061,13 +6100,23 @@
         "unlinkedMinSharePct": "{{v}}% non collegate",
         "unlinkedMinJumpPct": "+{{v}} punti",
         "unlinkedMinCount": "almeno {{v}} attività",
-        "syncFailureMin": "almeno {{v}} errori"
+        "syncFailureMin": "almeno {{v}} errori",
+        "quietMinActiveWeeks": "{{v}} settimane lavorate",
+        "quietMinHours": "almeno {{v}} h a settimana",
+        "draftsMinCount": "almeno {{v}} bozze",
+        "draftsRatio": "{{v}}× il solito",
+        "capacityUnderPct": "al {{v}}% dell'obiettivo o meno",
+        "demoNoShowMin": "{{v}} assenze",
+        "demoReviewMin": "{{v}} revisioni in ritardo",
+        "demoReviewDays": "dopo {{v}} giorni",
+        "lagMinDays": "almeno {{v}} giorni",
+        "lagRatio": "{{v}}× il solito",
+        "lagMinCount": "almeno {{v}} attività"
       },
       "check_on": "Attivo",
       "check_off": "Disattivo",
       "check_running": "Controllo attivo",
       "check_stopped": "Controllo disattivo",
-      "default_hint": "Predefinito: {{value}}",
       "range": "Da {{min}} a {{max}}, a passi di {{step}}.",
       "week_cap": "Non può superare il periodo di confronto ({{weeks}} settimane).",
       "severity_fixed": "La gravità (rosso, ambra, grigio) è stabilita da ogni controllo e non si può modificare.",
@@ -6076,7 +6125,19 @@
       "save": "Salva",
       "saved": "Salvato. Il pannello userà queste impostazioni al prossimo caricamento.",
       "save_failed": "Impossibile salvare le impostazioni.",
-      "load_failed": "Impossibile caricare le impostazioni."
+      "load_failed": "Impossibile caricare le impostazioni.",
+      "limits_hint": "Consentito da {{min}} a {{max}} · Predefinito: {{value}}",
+      "storage_note": "Non viene salvato nulla in più per questo: a ogni caricamento il pannello legge le attività del team nel periodo. Un periodo più lungo legge più attività ogni volta.",
+      "archive_warning": "In questa installazione le attività vengono archiviate dopo {{days}} giorni (ACTIVITIES_ARCHIVE_DAYS) e quelle archiviate non vengono lette. Un periodo di {{weeks}} settimane risale più indietro, quindi le settimane più vecchie sembreranno vuote.",
+      "on_count": "Attivi: {{n}} di {{max}}",
+      "cap_warning": "{{max}} controlli sono attivi, il massimo consentito. Disattivane uno per attivarne un altro. Restare a {{max}} evita che il pannello diventi rumore che nessuno legge.",
+      "cap_blocked": "Ci sono già {{max}} controlli attivi. Disattivane prima uno.",
+      "demos_only": "Funziona solo se Demo è attivo.",
+      "ignore_label": "Ignora questi tipi di attività",
+      "ignore_chip": "Ignora",
+      "ignore_none": "Nessuno",
+      "ignore_hint": "Le attività di questi tipi sono escluse solo da questo controllo. I nomi valgono per tutti i team, senza distinguere maiuscole e minuscole.",
+      "short_ignored": "tipi ignorati: {{n}}"
     }
   },
   "nudge": {
@@ -6793,7 +6854,8 @@
     },
     "what_changed": {
       "invalid": "Le impostazioni di «Cosa è cambiato» sono incomplete.",
-      "out_of_range": "Alcuni valori di «Cosa è cambiato» sono fuori dall'intervallo consentito."
+      "out_of_range": "Alcuni valori di «Cosa è cambiato» sono fuori dall'intervallo consentito.",
+      "too_many_checks": "Al massimo 6 controlli possono essere attivi insieme."
     }
   },
   "updates": {
@@ -7174,7 +7236,7 @@
     "leader_title": "Dashboard dei Leader",
     "leader_body": "Se sei Team Leader, Team Admin o App Admin, la pagina **Dashboard** ti offre report di sola lettura sui tuoi team, costruiti sempre solo con attività **inviate**, mai con bozze. Le dashboard sono organizzate in gruppi:\n\n- **Capacità**: heatmap del team, utilizzo di questa settimana, andamento della capacità\n- **Attività**: ripartizione per tipo e sottotipo di attività, mix di attività, pianificato vs effettivo, e le attività il cui record {{crm}} o la cui riunione Outlook è stata eliminata\n- **Account**: consumo e concentrazione per account/opportunità, record più costosi\n- **Stato e tendenza**: conformità della registrazione, ritardo nella registrazione, variazione settimanale, punteggi delle valutazioni IA\n- **Demo**: le demo del team, gli esiti delle demo (che cosa è successo alle trattative dopo una demo), il follow-through delle demo (follow-up, revisioni e trascrizioni ancora aperti), l'utilizzo dei Playbook (casi d'uso e passaggi mostrati, saltati o troppo lunghi) e le demo orfane (visibili finché Demo è attivo)\n- **Prodotti**: ore di impegno per prodotto, e adeguatezza del prodotto e ricavi (ore, esiti delle demo e trattative per prodotto)\n- **Ricavi**: ROI delle opportunità (ACV vs ore), costo per $ di ACV, e Coinvolgimento SE e tasso di successo (trattative chiuse con e senza attività SE)\n- **Manager**: riepiloghi tra team, la classifica utenti, analisi dettagliate di un team e trattative perse da rivedere\n- **Progetti**: costo/ore/ACV per progetto e trattative vinte senza progetto\n- **Copertura**: Attach Rate, quanta parte della pipeline di un commerciale ha davvero un SE coinvolto, e Lacune di copertura della pipeline, le trattative aperte senza attività SE o senza da 30 giorni\n- **Cronologia**: attività {{crm}} precedenti a ImpactIQ, di sola lettura e solo con ore stimate\n\nLe dashboard che vedi dipendono dalla Gestione ruoli. La maggior parte condivide una riga di filtri (periodo, sottoteam, membro del team, prodotti e, nei gruppi Manager/Ricavi/Account, fase di vendita e categoria di previsione) e un pulsante **Aggiorna da {{crm}}**. Salva un insieme di filtri che usi spesso come **preimpostazione**; le preimpostazioni valgono per singola dashboard.\n\n#### Trovare una dashboard\nLa pagina **Dashboard** si apre su una home con una ricerca, i tuoi **Preferiti**, le tue dashboard **Recenti** e una scheda per gruppo. Aprendo una dashboard compare una barra laterale con tutti i gruppi, compressi; fai clic su un gruppo per aprirlo, o usa il pulsante espandi/comprimi accanto alla ricerca. **Tutte le dashboard**, in cima alla barra, riporta alla home. La stella aggiunge una dashboard ai Preferiti e la puntina la tiene come piccola scheda in cima alla pagina (fino a 5). Le puntine durano fino alla disconnessione; Preferiti e Recenti restano. Senza nulla fissato, la riga delle schede è nascosta.\n\n#### Cosa è cambiato\nLa scheda **Cosa è cambiato** nella home delle dashboard, e l'icona radar in cima all'elenco delle dashboard, mostrano ciò che è insolito nell'ultima settimana del tuo team. Vedi **Cosa è cambiato** più sotto per come funziona e come regolarlo.",
     "what_changed_title": "Cosa è cambiato",
-    "what_changed_body": "**Cosa è cambiato** è un breve elenco automatico di ciò che è insolito nell'ultima settimana completa del tuo team, così non devi scorrere ogni dashboard per cercarlo.\n\n#### Dove trovarlo\n- Nella home di **Dashboard**, la scheda **Cosa è cambiato** si trova sopra i gruppi di dashboard.\n- Dentro una dashboard, fai clic sull'icona radar a destra di **Tutte le dashboard**, in cima all'elenco. Il pannello si apre sotto l'intestazione della pagina e resta chiuso finché non lo apri. Un punto sull'icona indica il risultato più grave.\n\nRiguarda il team scelto, non la dashboard aperta.\n\n#### Cosa confronta\nL'ultima settimana completa (da lunedì a domenica) con le settimane precedenti: 8 per impostazione predefinita. L'intervallo di date e gli altri filtri della dashboard non lo cambiano; la scelta del team e il filtro **Prodotti** sì. Il pannello mostra le date usate, e il **?** accanto al titolo spiega ogni controllo con le impostazioni in uso.\n\n#### I sei controlli\n- **Picco di ore su account o opportunità**: un record ha richiesto molte più ore rispetto alle settimane in cui veniva di solito lavorato.\n- **Collaboratore oltre la capacità**: qualcuno ha registrato ben oltre il proprio obiettivo di capacità (125% per impostazione predefinita). Non serve storico.\n- **Collaboratore che ha smesso di registrare**: qualcuno che registrava quasi ogni settimana non ha registrato nulla.\n- **Impennata o crollo di un tipo di attività**: le ore di un tipo di attività sono salite o scese molto rispetto alla sua settimana abituale.\n- **Picco di attività non collegate**: più attività inviate del solito non hanno un collegamento a {{crm}}.\n- **Errori di sincronizzazione con {{crm}}**: attività che la settimana scorsa non sono arrivate a {{crm}}.\n\n#### Gravità\nRosso è molto fuori dal normale, ambra è fuori dal normale e grigio è un cambiamento utile da conoscere.\n\n#### Perché ne vedrai pochi\nOgni controllo richiede abbastanza lavoro, non solo un rapporto elevato. Vengono mostrati solo i risultati principali (6 per impostazione predefinita) e gli altri sono contati. Con poco storico (meno di 4 settimane per impostazione predefinita) i confronti si disattivano e il pannello lo segnala; i controlli di capacità e di {{crm}} continuano.\n\n#### Modificare le impostazioni\nVai in **Amministrazione → Attività e regole → Cosa è cambiato**.\n- Un **App Admin** definisce le impostazioni dell'app: periodo di confronto, storico necessario, quanti risultati mostrare, ogni controllo attivo o no e le sue soglie.\n- Un **Team Admin** può dare al proprio team impostazioni proprie o mantenere quelle dell'app.\n- **Tutti i team** nella dashboard usa sempre le impostazioni dell'app. Il webhook di evento settimanale **anomaly.found** usa le impostazioni di ciascun team.",
+    "what_changed_body": "**Cosa è cambiato** è un breve elenco automatico di ciò che è insolito nell'ultima settimana completa del tuo team, così non devi scorrere ogni dashboard per cercarlo.\n\n#### Dove trovarlo\n- Nella home di **Dashboard**, la scheda **Cosa è cambiato** si trova sopra i gruppi di dashboard.\n- Dentro una dashboard, fai clic sull'icona radar a destra di **Tutte le dashboard**, in cima all'elenco. Il pannello si apre sotto l'intestazione della pagina e resta chiuso finché non lo apri. Un punto sull'icona indica il risultato più grave.\n\nRiguarda il team scelto, non la dashboard aperta.\n\n#### Cosa confronta\nL'ultima settimana completa (da lunedì a domenica) con le settimane precedenti: 8 per impostazione predefinita. L'intervallo di date e gli altri filtri della dashboard non lo cambiano; la scelta del team e il filtro **Prodotti** sì. Il pannello mostra le date usate, e il **?** accanto al titolo spiega ogni controllo con le impostazioni in uso.\n\n#### I controlli\n- **Picco di ore su account o opportunità**: un record ha richiesto molte più ore rispetto alle settimane in cui veniva di solito lavorato.\n- **Collaboratore oltre la capacità**: qualcuno ha registrato ben oltre il proprio obiettivo di capacità (125% per impostazione predefinita). Non serve storico.\n- **Collaboratore che ha smesso di registrare**: qualcuno che registrava quasi ogni settimana non ha registrato nulla.\n- **Impennata o crollo di un tipo di attività**: le ore di un tipo di attività sono salite o scese molto rispetto alla sua settimana abituale.\n- **Picco di attività non collegate**: più attività inviate del solito non hanno un collegamento a {{crm}}.\n- **Errori di sincronizzazione con {{crm}}**: attività che la settimana scorsa non sono arrivate a {{crm}}.\n\nAltri cinque partono disattivati. Al massimo sei controlli possono essere attivi insieme, così il pannello resta abbastanza breve da essere letto:\n- **Trattativa ferma**: un'opportunità aperta lavorata con costanza, anche nella settimana precedente, non ha avuto nulla di registrato la settimana scorsa.\n- **Bozze accumulate**: qualcuno ha molte più attività della settimana scorsa in bozza del solito. Viene mostrato solo il numero.\n- **Collaboratore sotto capacità**: qualcuno ha registrato molto meno del proprio obiettivo di capacità.\n- **Assenze alle demo e revisioni in ritardo**: diverse demo sono state assenze o annullamenti, oppure ci sono revisioni in ritardo. Solo con Demo attivo.\n- **Ritardo di registrazione**: le attività sono state registrate molto più tardi rispetto alla fine del solito.\n\n#### Gravità\nRosso è molto fuori dal normale, ambra è fuori dal normale e grigio è un cambiamento utile da conoscere.\n\n#### Perché ne vedrai pochi\nOgni controllo richiede abbastanza lavoro, non solo un rapporto elevato. Vengono mostrati solo i risultati principali (6 per impostazione predefinita) e gli altri sono contati. Con poco storico (meno di 4 settimane per impostazione predefinita) i confronti si disattivano e il pannello lo segnala; i controlli di capacità e di {{crm}} continuano.\n\n#### Modificare le impostazioni\nVai in **Amministrazione → Attività e regole → Cosa è cambiato**.\n- Un **App Admin** definisce le impostazioni dell'app: periodo di confronto, storico necessario, quanti risultati mostrare, ogni controllo attivo o no e le sue soglie.\n- Un **Team Admin** può dare al proprio team impostazioni proprie o mantenere quelle dell'app.\n- **Tutti i team** nella dashboard usa sempre le impostazioni dell'app. Il webhook di evento settimanale **anomaly.found** usa le impostazioni di ciascun team.\n- Ogni controllo può ignorare tipi di attività scelti, per esempio per tenere Meeting fuori dal controllo sugli aumenti.",
     "scheduling_title": "Pianificazione del team e tempo libero",
     "scheduling_body": "La pagina **Pianificazione** (barra laterale — una pagina diversa da qualsiasi cosa con nome simile sotto Admin) è una griglia settimanale a livello di team: i blocchi di calendario e di attività registrata di ogni membro del team, affiancati per la settimana che stai visualizzando, non solo i tuoi.\n\n#### Perché usarla\nPrima di inviare un invito a riunione a più colleghi, usa Pianificazione per vedere chi è davvero libero in un dato momento, invece di indovinare o chiedere in chat. È anche il modo più veloce per vedere chi è in **Assenza** quella settimana, e come il tempo totale registrato/di calendario del team si confronta con il suo obiettivo di capacità combinato.\n\n#### Vista, filtri e privacy\n- Passa tra **Tutto**, **Calendario** e **Registrato** per controllare cosa conta come \"occupato\".\n- Filtra per **Sottoteam** o persone specifiche — per impostazione predefinita sono selezionati i tuoi sottoteam, così non devi scorrere l'intero team.\n- Come semplice Contributor, vedi il tuo vero nome solo sulla tua riga — i colleghi appaiono anonimizzati come \"Collega 1\", \"Collega 2\" e così via, con i loro blocchi occupato/libero comunque pienamente visibili, così puoi trovare tempo libero senza sapere di chi è quale riunione. I Team Leader e i ruoli superiori vedono il vero nome di tutti.\n\n#### Pannello Tempo libero\nIl pannello a destra ha tre modalità: **Comune** (fasce orarie in cui tutti nel filtro attuale sono liberi contemporaneamente), **Per utente** (i buchi liberi di ciascuna persona) e **Assenza** (chi è assente in un determinato giorno). Una barra **Capacità settimanale** in basso mostra il totale di ore occupate rispetto alla capacità totale del gruppo filtrato, con un dettaglio per utente espandibile — stessa regola di anonimizzazione della griglia sopra.",
     "notes_title": "Le mie note",

@@ -78,13 +78,18 @@ async function logActivity(opts: {
   crmWhatType?: 'Opportunity' | 'Account' | null
   crmWhoId?: string | null
   crmSyncStatus?: 'pending' | 'synced' | 'failed' | null
+  status?: 'draft' | 'submitted'
+  createdAt?: Date
+  crmIsClosed?: boolean
 }) {
   await testDb.insert(schema.activities).values({
     userId: opts.userId,
     teamId: opts.teamId,
     title: 'A',
     activityTypeId: opts.activityTypeId,
-    status: 'submitted',
+    status: opts.status ?? 'submitted',
+    ...(opts.createdAt ? { createdAt: opts.createdAt } : {}),
+    ...(opts.crmIsClosed !== undefined ? { crmIsClosed: opts.crmIsClosed } : {}),
     startDatetime: opts.date,
     endDatetime: opts.date,
     effortHours: opts.hours.toFixed(2),
@@ -406,5 +411,116 @@ describe('detectAnomalies — What Changed settings (v1.603.0)', () => {
       settings: { ...DEFAULT_WHAT_CHANGED, stoppedMinActiveWeeks: 5 },
     })
     expect(result.anomalies.some((a) => a.code === 'contributor_logging_stopped' && a.subjectId === user.id)).toBe(false)
+  })
+})
+
+describe('detectAnomalies — v1.604.0 checks', () => {
+  async function only(check: import('../../../shared/whatChanged.js').WhatChangedCheck, extra: Partial<import('../../../shared/whatChanged.js').WhatChangedSettings> = {}) {
+    const { DEFAULT_WHAT_CHANGED, WHAT_CHANGED_CHECKS } = await import('../../../shared/whatChanged.js')
+    const checks = Object.fromEntries(WHAT_CHANGED_CHECKS.map((c) => [c, c === check])) as typeof DEFAULT_WHAT_CHANGED.checks
+    return { ...DEFAULT_WHAT_CHANGED, ...extra, checks }
+  }
+
+  async function quietFixture(opts: { closed?: boolean; workedThisWeek?: boolean } = {}) {
+    const team = await makeTeam()
+    const user = await makeMember(team.id)
+    const type = await makeActivityType(team.id)
+    for (const w of [1, 2, 3, 4]) {
+      await logActivity({ userId: user.id, teamId: team.id, activityTypeId: type.id, date: baselineWeekDate(w), hours: 4, crmWhatId: '006QUIET', crmWhatName: 'Quiet Deal', crmWhatType: 'Opportunity', crmIsClosed: opts.closed ?? false })
+    }
+    if (opts.workedThisWeek) {
+      await logActivity({ userId: user.id, teamId: team.id, activityTypeId: type.id, date: currentWeekDate(), hours: 1, crmWhatId: '006QUIET', crmWhatType: 'Opportunity' })
+    }
+    return { team, user, type }
+  }
+
+  it('deal gone quiet: a steadily worked open deal with nothing last week', async () => {
+    const { team } = await quietFixture()
+    const result = await detectAnomalies({ teamIds: [team.id], productCond: null, settings: await only('deal_gone_quiet') })
+    const found = result.anomalies.find((a) => a.code === 'deal_gone_quiet')
+    expect(found).toMatchObject({ subjectId: '006QUIET', subjectType: 'opportunity', params: { weeks: 4, average: 4 } })
+  })
+
+  it('deal gone quiet: not for a deal worked last week or a closed deal', async () => {
+    const worked = await quietFixture({ workedThisWeek: true })
+    const closed = await quietFixture({ closed: true })
+    for (const { team } of [worked, closed]) {
+      const result = await detectAnomalies({ teamIds: [team.id], productCond: null, settings: await only('deal_gone_quiet') })
+      expect(result.anomalies.some((a) => a.code === 'deal_gone_quiet')).toBe(false)
+    }
+  })
+
+  it('ignored activity types are left out of that check only', async () => {
+    const { team } = await quietFixture()
+    const result = await detectAnomalies({
+      teamIds: [team.id], productCond: null,
+      settings: await only('deal_gone_quiet', { ignoredTypes: { deal_gone_quiet: ['DEMO'] } }),
+    })
+    expect(result.anomalies.some((a) => a.code === 'deal_gone_quiet')).toBe(false)
+    expect(result.settings.ignoredTypes).toEqual({ deal_gone_quiet: ['DEMO'] })
+  })
+
+  it('drafts piling up: counts last week\'s drafts, only past the floor', async () => {
+    const team = await makeTeam()
+    const busy = await makeMember(team.id)
+    const few = await makeMember(team.id)
+    const type = await makeActivityType(team.id)
+    for (let i = 0; i < 5; i++) await logActivity({ userId: busy.id, teamId: team.id, activityTypeId: type.id, date: currentWeekDate(), hours: 1, status: 'draft' })
+    for (let i = 0; i < 4; i++) await logActivity({ userId: few.id, teamId: team.id, activityTypeId: type.id, date: currentWeekDate(), hours: 1, status: 'draft' })
+    const result = await detectAnomalies({ teamIds: [team.id], productCond: null, settings: await only('drafts_piling_up') })
+    const found = result.anomalies.filter((a) => a.code === 'drafts_piling_up')
+    expect(found.map((a) => a.subjectId)).toEqual([busy.id])
+    expect(found[0]!.params).toMatchObject({ count: 5, usual: 0 })
+  })
+
+  it('under capacity: well under target, but not someone who logged nothing', async () => {
+    const team = await makeTeam()
+    const low = await makeMember(team.id)
+    await makeMember(team.id)
+    const type = await makeActivityType(team.id)
+    const [g] = await testDb.insert(schema.capacityGroups).values({ name: 'G', capacityMethod: 'fixed_hours', targetHoursPerWeek: '20.0' }).returning()
+    await testDb.insert(schema.capacityGroupTeams).values({ groupId: g!.id, teamId: team.id })
+    await logActivity({ userId: low.id, teamId: team.id, activityTypeId: type.id, date: currentWeekDate(), hours: 6 })
+    const result = await detectAnomalies({ teamIds: [team.id], productCond: null, settings: await only('contributor_under_capacity') })
+    const found = result.anomalies.filter((a) => a.code === 'contributor_under_capacity')
+    expect(found.map((a) => a.subjectId)).toEqual([low.id])
+    expect(found[0]!.params).toMatchObject({ hours: 6, target: 20, pct: 30 })
+  })
+
+  it('logging lag: last week logged much later than usual', async () => {
+    const team = await makeTeam()
+    const user = await makeMember(team.id)
+    const type = await makeActivityType(team.id)
+    for (const w of [1, 2, 3, 4]) {
+      const d = baselineWeekDate(w)
+      await logActivity({ userId: user.id, teamId: team.id, activityTypeId: type.id, date: d, hours: 1, createdAt: addDays(d, 1) })
+    }
+    for (let i = 0; i < 5; i++) {
+      const created = currentWeekDate()
+      await logActivity({ userId: user.id, teamId: team.id, activityTypeId: type.id, date: addDays(created, -10), hours: 1, createdAt: created })
+    }
+    const result = await detectAnomalies({ teamIds: [team.id], productCond: null, settings: await only('logging_lag') })
+    const found = result.anomalies.find((a) => a.code === 'logging_lag')
+    expect(found).toBeDefined()
+    expect(found!.params).toMatchObject({ days: 10, usual: 1, count: 5 })
+  })
+
+  it('demo trouble: counts no-shows and overdue reviews while Demos is on, names nobody', async () => {
+    const team = await makeTeam()
+    const user = await makeMember(team.id)
+    const type = await makeActivityType(team.id)
+    for (const w of [1, 2, 3, 4]) await logActivity({ userId: user.id, teamId: team.id, activityTypeId: type.id, date: baselineWeekDate(w), hours: 1 })
+    const { setDemosSettings } = await import('../demos/settings.js')
+    await setDemosSettings({ enabled: true })
+    const demo = (start: Date, extra: Record<string, unknown> = {}) => testDb.insert(schema.demos).values({ userId: user.id, teamId: team.id, title: 'Co', scheduledStart: start, meetingMinutes: 60, ...extra })
+    await demo(currentWeekDate(), { disposition: 'no_show', status: 'completed' })
+    await demo(currentWeekDate(), { disposition: 'cancelled', status: 'completed' })
+    for (const w of [2, 3, 4]) await demo(baselineWeekDate(w))
+    const result = await detectAnomalies({ teamIds: [team.id], productCond: null, settings: await only('demo_trouble') })
+    await setDemosSettings({ enabled: false })
+    const codes = result.anomalies.map((a) => a.code).sort()
+    expect(codes).toEqual(['demo_no_shows', 'demo_reviews_overdue'])
+    expect(result.anomalies.every((a) => a.subjectId === null && a.subjectName === null)).toBe(true)
+    expect(result.anomalies.find((a) => a.code === 'demo_reviews_overdue')!.params).toMatchObject({ count: 3, days: 7 })
   })
 })

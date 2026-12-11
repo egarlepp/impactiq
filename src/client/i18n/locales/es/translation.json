@@ -1911,14 +1911,20 @@
         "activity_type_surge": "{{name}} subió a {{hours}} h: {{ratio}}× las {{average}} h habituales.",
         "activity_type_collapse": "{{name}} cayó un {{pct}} % hasta {{hours}} h, frente a las {{average}} h habituales.",
         "unlinked_spike": "{{count}} de {{total}} actividades ({{pct}} %) no tienen vínculo con {{crm}}, frente al {{baselinePct}} % anterior.",
-        "sync_failures": "{{count}} actividades no se sincronizaron con {{crm}} esta semana."
+        "sync_failures": "{{count}} actividades no se sincronizaron con {{crm}} esta semana.",
+        "deal_gone_quiet": "{{name}} no tuvo nada registrado esta semana tras {{weeks}} semanas de trabajo, unas {{average}} h por semana.",
+        "drafts_piling_up": "{{name}} tiene {{count}} actividades de esta semana aún en borrador, frente a {{usual}} habituales.",
+        "contributor_under_capacity": "{{name}} registró {{hours}} h frente a un objetivo de {{target}} h ({{pct}} %).",
+        "demo_no_shows": "{{count}} de {{total}} demos de esta semana fueron ausencias o cancelaciones.",
+        "demo_reviews_overdue": "{{count}} demos llevan más de {{days}} días esperando su revisión.",
+        "logging_lag": "Las actividades registradas esta semana llegaron de media {{days}} días después de terminar, frente a {{usual}} días habituales."
       },
       "help": {
         "title": "Cómo funciona «Qué ha cambiado»",
-        "intro": "Seis comprobaciones automáticas recorren los datos de tu equipo y señalan todo lo que se sale de su rango habitual, para que no tengas que revisar cada pestaña del panel.",
+        "intro": "Comprobaciones automáticas recorren los datos de tu equipo y señalan todo lo que se sale de su rango habitual, para que no tengas que revisar cada pestaña del panel. Como máximo seis funcionan a la vez.",
         "window_heading": "Qué compara",
         "window_body": "La última semana completa frente a las {{weeks}} semanas anteriores. El rango de fechas del panel no lo cambia: lo «normal» es una propiedad de su equipo, no del rango que haya elegido, así que pasar a «Todo el periodo» no cambia lo que se considera inusual. El selector de equipo y el filtro de productos sí se aplican.",
-        "checks_heading": "Las seis comprobaciones",
+        "checks_heading": "Las comprobaciones",
         "severity_heading": "Gravedad",
         "severity_high": "Rojo: muy fuera del rango normal; conviene mirarlo hoy.",
         "severity_medium": "Ámbar: fuera del rango normal; merece un vistazo.",
@@ -1949,12 +1955,34 @@
           "sync_failures": {
             "name": "Fallos de sincronización con {{crm}}",
             "body": "Actividades que no se pudieron escribir en {{crm}} esta semana. El detalle está en Administración → Sincronización CRM, pero se muestra aquí porque significa que el trabajo de tu equipo no llega al CRM."
+          },
+          "deal_gone_quiet": {
+            "name": "Oportunidad sin actividad",
+            "body": "Una oportunidad abierta que el equipo trabajó con constancia, también la semana anterior, no tuvo nada registrado la semana pasada. Se avisa una sola vez, la semana en que se queda sin actividad."
+          },
+          "drafts_piling_up": {
+            "name": "Borradores acumulados",
+            "body": "Alguien tiene muchas más actividades de la semana pasada aún en borrador de lo habitual, así que ese trabajo todavía no está en los paneles. Solo se muestra el número, nunca el contenido de los borradores."
+          },
+          "contributor_under_capacity": {
+            "name": "Colaborador por debajo de su capacidad",
+            "body": "Alguien registró bastante menos que su objetivo de capacidad de la semana (las vacaciones y los festivos ya reducen el objetivo). Si no registró nada, lo avisa la comprobación de registro detenido. No mide el rendimiento: a menudo el trabajo simplemente no se registra."
+          },
+          "demo_trouble": {
+            "name": "Demos con ausencias y revisiones atrasadas",
+            "body": "Varias demos de la semana pasada fueron ausencias o cancelaciones, o varias demos llevan demasiado tiempo esperando su revisión. Solo cifras del equipo. Solo funciona mientras Demos está activado."
+          },
+          "logging_lag": {
+            "name": "Retraso en el registro",
+            "body": "Las actividades registradas la semana pasada llegaron mucho más tarde tras terminar de lo habitual, así que los paneles van con retraso."
           }
         },
         "check_off": "Desactivada",
         "settings_team": "Este equipo usa sus propios ajustes (Administración → Qué ha cambiado).",
         "settings_app": "Son los ajustes de la aplicación (Administración → Qué ha cambiado).",
-        "checks_off": "Comprobaciones desactivadas: {{count}}."
+        "checks_off": "Comprobaciones desactivadas: {{count}}.",
+        "demos_off": "Demos está desactivado, así que esta comprobación no se ejecuta.",
+        "ignores": "Ignora: {{types}}"
       }
     },
     "meeting_load": {
@@ -6024,7 +6052,18 @@
         "unlinkedMinSharePct": "Proporción sin vincular de al menos (%)",
         "unlinkedMinJumpPct": "Aumento frente al periodo de al menos (puntos)",
         "unlinkedMinCount": "Mínimo de actividades sin vincular",
-        "syncFailureMin": "Mínimo de sincronizaciones fallidas"
+        "syncFailureMin": "Mínimo de sincronizaciones fallidas",
+        "quietMinActiveWeeks": "Mínimo de semanas trabajadas en la oportunidad",
+        "quietMinHours": "Mínimo de horas por semana trabajada",
+        "draftsMinCount": "Mínimo de borradores de la semana pasada",
+        "draftsRatio": "Veces el número habitual de borradores",
+        "capacityUnderPct": "Por debajo de la capacidad desde (% del objetivo)",
+        "demoNoShowMin": "Mínimo de ausencias o cancelaciones",
+        "demoReviewMin": "Mínimo de revisiones atrasadas",
+        "demoReviewDays": "Revisión atrasada tras (días)",
+        "lagMinDays": "Retraso medio mínimo (días)",
+        "lagRatio": "Veces el retraso habitual",
+        "lagMinCount": "Mínimo de actividades registradas"
       },
       "short": {
         "baselineWeeks": "periodo de {{v}} semanas",
@@ -6041,13 +6080,23 @@
         "unlinkedMinSharePct": "{{v}} % sin vincular",
         "unlinkedMinJumpPct": "+{{v}} puntos",
         "unlinkedMinCount": "al menos {{v}} actividades",
-        "syncFailureMin": "al menos {{v}} fallos"
+        "syncFailureMin": "al menos {{v}} fallos",
+        "quietMinActiveWeeks": "{{v}} semanas trabajadas",
+        "quietMinHours": "al menos {{v}} h por semana",
+        "draftsMinCount": "al menos {{v}} borradores",
+        "draftsRatio": "{{v}}× lo habitual",
+        "capacityUnderPct": "al {{v}} % del objetivo o menos",
+        "demoNoShowMin": "{{v}} ausencias",
+        "demoReviewMin": "{{v}} revisiones atrasadas",
+        "demoReviewDays": "tras {{v}} días",
+        "lagMinDays": "al menos {{v}} días",
+        "lagRatio": "{{v}}× lo habitual",
+        "lagMinCount": "al menos {{v}} actividades"
       },
       "check_on": "Activada",
       "check_off": "Desactivada",
       "check_running": "Comprobación activada",
       "check_stopped": "Comprobación desactivada",
-      "default_hint": "Predeterminado: {{value}}",
       "range": "De {{min}} a {{max}}, en pasos de {{step}}.",
       "week_cap": "No puede superar el periodo de comparación ({{weeks}} semanas).",
       "severity_fixed": "La gravedad (rojo, ámbar, gris) la fija cada comprobación y no se puede cambiar.",
@@ -6056,7 +6105,19 @@
       "save": "Guardar",
       "saved": "Guardado. El panel usará estos ajustes la próxima vez que se cargue.",
       "save_failed": "No se pudieron guardar los ajustes.",
-      "load_failed": "No se pudieron cargar los ajustes."
+      "load_failed": "No se pudieron cargar los ajustes.",
+      "limits_hint": "Permitido de {{min}} a {{max}} · Predeterminado: {{value}}",
+      "storage_note": "No se guarda nada extra para esto: cada vez que se carga, el panel lee las actividades del equipo en el periodo. Un periodo más largo lee más actividades cada vez.",
+      "archive_warning": "En esta instalación las actividades se archivan tras {{days}} días (ACTIVITIES_ARCHIVE_DAYS) y las archivadas no se leen. Un periodo de {{weeks}} semanas llega más atrás, así que sus semanas más antiguas aparecerán vacías.",
+      "on_count": "Activadas: {{n}} de {{max}}",
+      "cap_warning": "Hay {{max}} comprobaciones activadas, el máximo permitido. Desactiva una para activar otra. Limitarse a {{max}} evita que el panel se convierta en ruido que nadie lee.",
+      "cap_blocked": "Ya hay {{max}} comprobaciones activadas. Desactiva una primero.",
+      "demos_only": "Solo funciona mientras Demos está activado.",
+      "ignore_label": "Ignorar estos tipos de actividad",
+      "ignore_chip": "Ignorar",
+      "ignore_none": "Ninguno",
+      "ignore_hint": "Las actividades de estos tipos se excluyen solo de esta comprobación. Los nombres valen para todos los equipos, sin distinguir mayúsculas.",
+      "short_ignored": "tipos ignorados: {{n}}"
     }
   },
   "nudge": {
@@ -6773,7 +6834,8 @@
     },
     "what_changed": {
       "invalid": "Los ajustes de «Qué ha cambiado» están incompletos.",
-      "out_of_range": "Algunos valores de «Qué ha cambiado» están fuera del rango permitido."
+      "out_of_range": "Algunos valores de «Qué ha cambiado» están fuera del rango permitido.",
+      "too_many_checks": "Como máximo 6 comprobaciones pueden estar activadas a la vez."
     }
   },
   "updates": {
@@ -7174,7 +7236,7 @@
     "leader_title": "Paneles de Líder",
     "leader_body": "Si es Team Leader, Team Admin o App Admin, la página **Panel** le ofrece informes de solo lectura sobre sus equipos, construidos siempre solo con actividad **enviada**, nunca con borradores. Los paneles se organizan en grupos:\n\n- **Capacidad**: mapa de calor del equipo, utilización de esta semana, tendencia de capacidad\n- **Actividad**: desglose por tipo y subtipo de actividad, mezcla de actividades, plan frente a real, y las actividades cuyo registro de {{crm}} o reunión de Outlook se eliminó\n- **Cuentas**: consumo y concentración por cuenta/oportunidad, registros más costosos\n- **Salud y tendencia**: cumplimiento del registro, retraso del registro, variación semanal, puntuaciones de evaluaciones de IA\n- **Demos**: las demos del equipo, los resultados de las demos (qué pasó con los negocios tras una demo), el seguimiento de demos (seguimientos, revisiones y transcripciones aún abiertos), el uso de Playbooks (casos de uso y pasos mostrados, omitidos o que se alargan) y las demos huérfanas (visibles mientras Demos esté activado)\n- **Productos**: horas de esfuerzo por producto, y encaje de producto e ingresos (horas, resultados de demos y negocios por producto)\n- **Ingresos**: ROI de oportunidades (ACV frente a horas), coste por $ de ACV, y Participación de SE y tasa de éxito (negocios cerrados con y sin actividad de SE)\n- **Manager**: resúmenes entre equipos, la clasificación de usuarios, análisis detallados de un equipo y negocios perdidos que revisar\n- **Proyectos**: coste/horas/ACV por proyecto y negocios ganados sin proyecto\n- **Cobertura**: Attach Rate, qué parte del pipeline de un comercial tiene de verdad participación de SE, y Brechas de cobertura del pipeline, los negocios abiertos sin actividad de SE o sin ella desde hace 30 días\n- **Historial**: actividad de {{crm}} anterior a ImpactIQ, de solo lectura y solo con horas estimadas\n\nLos paneles que ve dependen de la Gestión de roles. La mayoría comparten una fila de filtros (periodo, subequipo, miembro del equipo, productos y, en los grupos Manager/Ingresos/Cuentas, etapa de venta y categoría de previsión) y un botón **Actualizar desde {{crm}}**. Guarde un conjunto de filtros que use a menudo como **preajuste**; los preajustes son propios de cada panel.\n\n#### Encontrar un panel\nLa página **Panel** se abre en una portada con un buscador, sus **Favoritos**, sus paneles **Recientes** y una tarjeta por grupo. Al abrir un panel aparece un carril lateral con todos los grupos, plegados; haga clic en un grupo para abrirlo o use el botón de desplegar/plegar junto al buscador. **Todos los paneles**, arriba del carril, vuelve a la portada. La estrella añade un panel a Favoritos y la chincheta lo mantiene como una pequeña pestaña arriba de la página (hasta 5). Las chinchetas duran hasta que cierre sesión; Favoritos y Recientes se conservan. Sin nada fijado, la fila de pestañas se oculta.\n\n#### Qué ha cambiado\nLa tarjeta **Qué ha cambiado** en el inicio de los paneles, y el icono de radar en la parte superior de la lista de paneles, muestran lo inusual de la última semana de su equipo. Consulte **Qué ha cambiado** más abajo para saber cómo funciona y cómo ajustarlo.",
     "what_changed_title": "Qué ha cambiado",
-    "what_changed_body": "**Qué ha cambiado** es una lista breve y automática de lo inusual en la última semana completa de su equipo, para que no tenga que revisar cada panel buscándolo.\n\n#### Dónde encontrarlo\n- En el inicio de **Panel**, la tarjeta **Qué ha cambiado** está sobre los grupos de paneles.\n- Dentro de un panel, haga clic en el icono de radar a la derecha de **Todos los paneles**, en la parte superior de la lista. El panel se abre bajo el encabezado de la página y queda cerrado hasta que lo abra. Un punto en el icono indica el hallazgo más grave.\n\nDepende del equipo elegido, no del panel abierto.\n\n#### Qué compara\nLa última semana completa (de lunes a domingo) con las semanas anteriores: 8 de forma predeterminada. El rango de fechas y los demás filtros del panel no lo cambian; el selector de equipo y el filtro **Productos**, sí. El panel muestra las fechas usadas, y el **?** junto al título explica cada comprobación con los ajustes en uso.\n\n#### Las seis comprobaciones\n- **Pico de esfuerzo en una cuenta u oportunidad**: un registro consumió muchas más horas que en las semanas en que solía trabajarse.\n- **Colaborador por encima de su capacidad**: alguien registró bastante más que su objetivo de capacidad (125 % de forma predeterminada). No necesita historial.\n- **Colaborador que dejó de registrar**: alguien que registraba casi todas las semanas no registró nada.\n- **Subida o caída de un tipo de actividad**: las horas de un tipo de actividad subieron o bajaron mucho frente a su semana habitual.\n- **Pico de actividades sin vincular**: más actividades enviadas de lo habitual no tienen vínculo con {{crm}}.\n- **Fallos de sincronización con {{crm}}**: actividades que no llegaron a {{crm}} la semana pasada.\n\n#### Gravedad\nRojo es muy fuera de lo habitual, ámbar está fuera de lo habitual y gris es un cambio que conviene conocer.\n\n#### Por qué verá pocos\nCada comprobación necesita suficiente trabajo, no solo una proporción grande. Solo se muestran los hallazgos principales (6 de forma predeterminada) y el resto se cuenta. Con poco historial (menos de 4 semanas de forma predeterminada) las comparaciones se desactivan y el panel lo indica; las comprobaciones de capacidad y de {{crm}} siguen funcionando.\n\n#### Cambiar los ajustes\nVaya a **Administración → Actividades y reglas → Qué ha cambiado**.\n- Un **App Admin** define los ajustes de la aplicación: el periodo de comparación, el historial necesario, cuántos hallazgos mostrar, cada comprobación activada o no y sus umbrales.\n- Un **Team Admin** puede dar a su equipo ajustes propios o mantener los de la aplicación.\n- **Todos los equipos** en el panel siempre usa los ajustes de la aplicación. El webhook de evento semanal **anomaly.found** usa los ajustes de cada equipo.",
+    "what_changed_body": "**Qué ha cambiado** es una lista breve y automática de lo inusual en la última semana completa de su equipo, para que no tenga que revisar cada panel buscándolo.\n\n#### Dónde encontrarlo\n- En el inicio de **Panel**, la tarjeta **Qué ha cambiado** está sobre los grupos de paneles.\n- Dentro de un panel, haga clic en el icono de radar a la derecha de **Todos los paneles**, en la parte superior de la lista. El panel se abre bajo el encabezado de la página y queda cerrado hasta que lo abra. Un punto en el icono indica el hallazgo más grave.\n\nDepende del equipo elegido, no del panel abierto.\n\n#### Qué compara\nLa última semana completa (de lunes a domingo) con las semanas anteriores: 8 de forma predeterminada. El rango de fechas y los demás filtros del panel no lo cambian; el selector de equipo y el filtro **Productos**, sí. El panel muestra las fechas usadas, y el **?** junto al título explica cada comprobación con los ajustes en uso.\n\n#### Las comprobaciones\n- **Pico de esfuerzo en una cuenta u oportunidad**: un registro consumió muchas más horas que en las semanas en que solía trabajarse.\n- **Colaborador por encima de su capacidad**: alguien registró bastante más que su objetivo de capacidad (125 % de forma predeterminada). No necesita historial.\n- **Colaborador que dejó de registrar**: alguien que registraba casi todas las semanas no registró nada.\n- **Subida o caída de un tipo de actividad**: las horas de un tipo de actividad subieron o bajaron mucho frente a su semana habitual.\n- **Pico de actividades sin vincular**: más actividades enviadas de lo habitual no tienen vínculo con {{crm}}.\n- **Fallos de sincronización con {{crm}}**: actividades que no llegaron a {{crm}} la semana pasada.\n\nOtras cinco empiezan desactivadas. Como máximo seis comprobaciones pueden estar activadas a la vez, para que el panel sea lo bastante corto como para leerlo:\n- **Oportunidad sin actividad**: una oportunidad abierta trabajada con constancia, también la semana anterior, no tuvo nada registrado la semana pasada.\n- **Borradores acumulados**: alguien tiene muchas más actividades de la semana pasada en borrador de lo habitual. Solo se muestra el número.\n- **Colaborador por debajo de su capacidad**: alguien registró bastante menos que su objetivo de capacidad.\n- **Demos con ausencias y revisiones atrasadas**: varias demos fueron ausencias o cancelaciones, o hay revisiones atrasadas. Solo con Demos activado.\n- **Retraso en el registro**: las actividades se registraron mucho más tarde tras terminar de lo habitual.\n\n#### Gravedad\nRojo es muy fuera de lo habitual, ámbar está fuera de lo habitual y gris es un cambio que conviene conocer.\n\n#### Por qué verá pocos\nCada comprobación necesita suficiente trabajo, no solo una proporción grande. Solo se muestran los hallazgos principales (6 de forma predeterminada) y el resto se cuenta. Con poco historial (menos de 4 semanas de forma predeterminada) las comparaciones se desactivan y el panel lo indica; las comprobaciones de capacidad y de {{crm}} siguen funcionando.\n\n#### Cambiar los ajustes\nVaya a **Administración → Actividades y reglas → Qué ha cambiado**.\n- Un **App Admin** define los ajustes de la aplicación: el periodo de comparación, el historial necesario, cuántos hallazgos mostrar, cada comprobación activada o no y sus umbrales.\n- Un **Team Admin** puede dar a su equipo ajustes propios o mantener los de la aplicación.\n- **Todos los equipos** en el panel siempre usa los ajustes de la aplicación. El webhook de evento semanal **anomaly.found** usa los ajustes de cada equipo.\n- Cada comprobación puede ignorar tipos de actividad elegidos, por ejemplo para dejar Meeting fuera de la comprobación de aumento.",
     "scheduling_title": "Planificación de equipo y tiempo libre",
     "scheduling_body": "La página **Planificación** (barra lateral — una página distinta de cualquier cosa con nombre similar dentro de Admin) es una cuadrícula semanal a nivel de todo el equipo: los bloques de calendario y de actividad registrada de cada miembro del equipo, uno junto al otro para la semana que está viendo, no solo los suyos.\n\n#### Para qué usarla\nAntes de enviar una invitación de reunión a varios compañeros, use Planificación para ver quién está realmente libre en un momento dado, en lugar de adivinar o preguntar por chat. También es la forma más rápida de ver quién está de **Ausencia** esa semana, y cómo se compara el tiempo total registrado/de calendario del equipo con su objetivo de capacidad combinado.\n\n#### Vista, filtros y privacidad\n- Alterne entre **Todo**, **Calendario** y **Registrado** para controlar qué cuenta como \"ocupado\".\n- Filtre por **Subequipo** o personas específicas — por defecto se selecciona su propio subequipo, para que no tenga que desplazarse por todo el equipo.\n- Como Contribuidor común, solo verá su propio nombre real en la cuadrícula — los compañeros aparecen anonimizados como \"Compañero 1\", \"Compañero 2\", etc., con sus bloques de ocupado/libre igualmente visibles para que pueda encontrar tiempo libre sin saber de quién es cada reunión. Los Team Leaders y superiores ven el nombre real de todos.\n\n#### Panel de Tiempo libre\nEl panel de la derecha tiene tres modos: **Común** (franjas donde todos en el filtro actual están libres a la vez), **Por usuario** (los huecos de cada persona) y **Ausencia** (quién está fuera un día dado). Una barra de **Capacidad semanal** abajo muestra el total de horas ocupadas frente a la capacidad total del grupo filtrado, con un desglose por usuario desplegable — la misma regla de anonimización que la cuadrícula de arriba.",
     "notes_title": "Mis notas",

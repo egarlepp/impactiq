@@ -75,6 +75,23 @@ describe('What Changed settings routes', () => {
     expect(missing.json.error).toBe('errors.what_changed.invalid')
   })
 
+  it('refuses a seventh check, and keeps cleaned ignored types (v1.604.0)', async () => {
+    currentUserId = (await makeUser(true)).id
+    const seven = await call('PUT', '/what-changed/settings', { ...DEFAULT_WHAT_CHANGED, checks: { ...DEFAULT_WHAT_CHANGED.checks, logging_lag: true } })
+    expect(seven.status).toBe(400)
+    expect(seven.json.error).toBe('errors.what_changed.too_many_checks')
+    const ok = await call<typeof DEFAULT_WHAT_CHANGED>('PUT', '/what-changed/settings', {
+      ...DEFAULT_WHAT_CHANGED,
+      checks: { ...DEFAULT_WHAT_CHANGED.checks, sync_failures: false, logging_lag: true },
+      ignoredTypes: { activity_type_shift: [' Meeting ', 'MEETING'] },
+    })
+    expect(ok.status).toBe(200)
+    expect(ok.json.data.ignoredTypes).toEqual({ activity_type_shift: ['Meeting'] })
+    const read = await call<typeof DEFAULT_WHAT_CHANGED>('GET', '/what-changed/settings')
+    expect(read.json.data.checks.logging_lag).toBe(true)
+    expect(read.json.meta).toHaveProperty('archiveDays')
+  })
+
   it("a team's admin saves and resets its own settings; a leader can't", async () => {
     const team = await makeTeam()
     currentUserId = (await makeUser(false, team.id, 'leader')).id

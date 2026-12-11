@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { format, parseISO } from 'date-fns'
 import {
-  AlertTriangle, Building2, Briefcase, CheckCircle2, ChevronDown, ChevronRight,
-  Info, Package, PowerOff, Radar, SlidersHorizontal, Tag, UserRound, Users, X, XCircle,
+  AlertTriangle, Building2, Briefcase, CheckCircle2, ChevronDown, ChevronRight, Clock, FilePen, Hourglass,
+  Info, MonitorPlay, Package, PowerOff, Radar, SlidersHorizontal, Tag, UserRound, Users, X, XCircle,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { THEME_ICON_CLASS } from './dashboardUi.js'
@@ -312,7 +312,7 @@ export function AnomalyToggle({ state, open, onToggle, className }: {
   )
 }
 
-// The six detectors, in the order the explainer lists them. Each row pairs the
+// The detectors, in the order the explainer lists them (the ones on first). Each row pairs the
 // subject icon used in the callouts themselves with a plain-language "what it
 // means" line, so a leader can map a message back to the rule that produced it.
 const HELP_CHECKS: Array<{ code: WhatChangedCheck; icon: typeof Building2 }> = [
@@ -322,6 +322,11 @@ const HELP_CHECKS: Array<{ code: WhatChangedCheck; icon: typeof Building2 }> = [
   { code: 'activity_type_shift', icon: Tag },
   { code: 'unlinked_spike', icon: Users },
   { code: 'sync_failures', icon: Users },
+  { code: 'deal_gone_quiet', icon: Hourglass },
+  { code: 'drafts_piling_up', icon: FilePen },
+  { code: 'contributor_under_capacity', icon: UserRound },
+  { code: 'demo_trouble', icon: MonitorPlay },
+  { code: 'logging_lag', icon: Clock },
 ]
 
 const FALLBACK_SUMMARY: WhatChangedSummary = {
@@ -329,6 +334,8 @@ const FALLBACK_SUMMARY: WhatChangedSummary = {
   minHistoryWeeks: DEFAULT_WHAT_CHANGED.minHistoryWeeks,
   maxFindings: DEFAULT_WHAT_CHANGED.maxFindings,
   checks: DEFAULT_WHAT_CHANGED.checks,
+  ignoredTypes: {},
+  demosOn: true,
   teamCustom: false,
 }
 
@@ -357,8 +364,9 @@ function AnomalyHelp({ settings }: { settings?: WhatChangedSummary }) {
         {t('leader.anomalies.help.checks_heading')}
       </p>
       <ul className="mb-3 flex flex-col gap-2">
-        {HELP_CHECKS.map(({ code, icon: Icon }) => {
+        {[...HELP_CHECKS].sort((a, b) => Number(s.checks[b.code] === true) - Number(s.checks[a.code] === true)).map(({ code, icon: Icon }) => {
           const off = s.checks[code] === false
+          const ignored = s.ignoredTypes?.[code] ?? []
           return (
           <li key={code} className={cn('flex items-start gap-2', off && 'opacity-60')}>
             <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-400" />
@@ -374,6 +382,12 @@ function AnomalyHelp({ settings }: { settings?: WhatChangedSummary }) {
               <span className="block text-gray-600 dark:text-gray-400">
                 {t(`leader.anomalies.help.checks.${code}.body`, { context: crmCtx, weeks: s.baselineWeeks })}
               </span>
+              {!off && code === 'demo_trouble' && s.demosOn === false && (
+                <span className="block text-[11px] text-gray-500 dark:text-gray-400">{t('leader.anomalies.help.demos_off')}</span>
+              )}
+              {!off && ignored.length > 0 && (
+                <span className="block text-[11px] text-gray-500 dark:text-gray-400">{t('leader.anomalies.help.ignores', { types: ignored.join(', ') })}</span>
+              )}
             </span>
           </li>
           )

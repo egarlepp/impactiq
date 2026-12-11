@@ -1,10 +1,12 @@
-import { and, eq, gte, inArray, lte, sql, type SQL } from 'drizzle-orm'
+import { and, eq, exists, gte, inArray, lte, notExists, sql, type SQL } from 'drizzle-orm'
 import { startOfWeek, endOfWeek, subWeeks, format } from 'date-fns'
 import { db } from '../../db/index.js'
-import { activities, teamActivityTypes, teamMembers, users } from '../../../../drizzle/schema.js'
+import { activities, demoProducts, demos, teamActivityTypes, teamMembers, users } from '../../../../drizzle/schema.js'
+import { isDemosEnabled } from '../demos/settings.js'
+import { demoNeedsReview } from '../../../shared/demoBoard.js'
 import { resolveCapacityBatch } from '../capacity/resolver.js'
 import { resolveWhatChanged } from '../config/whatChangedSettings.js'
-import type { WhatChangedSettings, WhatChangedSummary } from '../../../shared/whatChanged.js'
+import type { WhatChangedCheck, WhatChangedSettings, WhatChangedSummary } from '../../../shared/whatChanged.js'
 
 // v1.220.0: anomaly detection for the leader dashboards.
 //
@@ -85,6 +87,8 @@ export async function detectAnomalies(opts: {
   weekShift?: number
   /** Settings to run with; resolved for the teams when absent. */
   settings?: WhatChangedSettings
+  /** v1.604.0: the Products filter as ids, for the demo check (productCond reads activities only). */
+  productIds?: string[]
 }): Promise<AnomalyResult> {
   const { teamIds, productCond } = opts
   const shift = opts.weekShift ?? 0
@@ -104,12 +108,23 @@ export async function detectAnomalies(opts: {
   const baseStart = startOfWeek(subWeeks(weekStart, BASELINE_WEEKS), { weekStartsOn: 1 })
   const baseEnd = endOfWeek(subWeeks(weekStart, 1), { weekStartsOn: 1 })
 
-  const base = () => and(
+  // v1.604.0: each check can leave out chosen activity types (by name, any case,
+  // so one app-wide list fits every team's own types).
+  const typeCond = (check: WhatChangedCheck): SQL | undefined => {
+    const names = (cfg.ignoredTypes[check] ?? []).map((n) => n.toLowerCase())
+    if (names.length === 0) return undefined
+    return notExists(db.select({ one: sql`1` }).from(teamActivityTypes).where(and(
+      eq(teamActivityTypes.id, activities.activityTypeId),
+      inArray(sql`lower(${teamActivityTypes.name})`, names),
+    )))
+  }
+  const scoped = (check?: WhatChangedCheck) => and(
     inArray(activities.teamId, teamIds),
-    eq(activities.status, 'submitted'),
     eq(activities.isArchived, false),
     ...(productCond ? [productCond] : []),
+    ...(check && typeCond(check) ? [typeCond(check)!] : []),
   )
+  const base = (check?: WhatChangedCheck) => and(scoped(check), eq(activities.status, 'submitted'))
 
   // One pass over the baseline range, bucketed by ISO week, feeds every
   // baseline-relative detector. Doing this per-detector would be four scans
@@ -147,7 +162,7 @@ export async function detectAnomalies(opts: {
         })
         .from(activities)
         .where(and(
-          base(),
+          base('account_burn_spike'),
           gte(activities.startDatetime, weekStart),
           lte(activities.startDatetime, weekEnd),
           sql`${activities.crmWhatId} is not null`,
@@ -165,7 +180,7 @@ export async function detectAnomalies(opts: {
           })
           .from(activities)
           .where(and(
-            base(),
+            base('account_burn_spike'),
             gte(activities.startDatetime, baseStart),
             lte(activities.startDatetime, baseEnd),
             inArray(activities.crmWhatId, ids),
@@ -202,9 +217,10 @@ export async function detectAnomalies(opts: {
     } catch { /* skip this detector */ }
   }
 
-  // ── Contributor over capacity ─────────────────────────────────────────
-  // Not baseline-relative — it's measured against the configured target, so
-  // it runs even on a brand-new team with no history.
+  // ── Contributors: over capacity, under capacity, stopped logging, drafts ──
+  // Capacity is measured against the configured target, so it runs even on a
+  // brand-new team with no history. Each check reads hours without its own
+  // ignored activity types, so one check's list never changes another's.
   try {
     const members = await db
       .select({ userId: teamMembers.userId, teamId: teamMembers.teamId, displayName: users.displayName })
@@ -218,20 +234,24 @@ export async function detectAnomalies(opts: {
       nameById.set(m.userId, m.displayName)
     }
     const userIds = Array.from(primaryTeam.keys())
-    if (userIds.length > 0 && (on.contributor_over_capacity || on.contributor_logging_stopped)) {
-      const hoursRows = await db
+    const weekHours = async (check: WhatChangedCheck): Promise<Map<string, number>> => {
+      const rows = await db
         .select({ userId: activities.userId, hours: sql<string>`sum(${activities.effortHours})`.as('hours') })
         .from(activities)
-        .where(and(base(), gte(activities.startDatetime, weekStart), lte(activities.startDatetime, weekEnd)))
+        .where(and(base(check), gte(activities.startDatetime, weekStart), lte(activities.startDatetime, weekEnd)))
         .groupBy(activities.userId)
-      const hoursBy = new Map(hoursRows.map((r) => [r.userId, Number(r.hours ?? 0)]))
-      const capacity = on.contributor_over_capacity
-        ? await resolveCapacityBatch(
-          userIds.map((uid) => ({ userId: uid, teamId: primaryTeam.get(uid)!, asOf: weekStart })),
-        )
-        : null
-      if (capacity) for (const uid of userIds) {
-        const target = capacity.get(`${uid}::${primaryTeam.get(uid)!}`)?.hours ?? 0
+      return new Map(rows.map((r) => [r.userId, Number(r.hours ?? 0)]))
+    }
+    const capacityOn = on.contributor_over_capacity || on.contributor_under_capacity
+    const capacity = userIds.length > 0 && capacityOn
+      ? await resolveCapacityBatch(userIds.map((uid) => ({ userId: uid, teamId: primaryTeam.get(uid)!, asOf: weekStart })))
+      : null
+    const targetOf = (uid: string): number => capacity?.get(`${uid}::${primaryTeam.get(uid)!}`)?.hours ?? 0
+
+    if (capacity && on.contributor_over_capacity) {
+      const hoursBy = await weekHours('contributor_over_capacity')
+      for (const uid of userIds) {
+        const target = targetOf(uid)
         if (target <= 0) continue
         const hours = hoursBy.get(uid) ?? 0
         const ratio = hours / target
@@ -242,45 +262,102 @@ export async function detectAnomalies(opts: {
           subjectType: 'user',
           subjectId: uid,
           subjectName: nameById.get(uid) ?? null,
-          params: {
-            name: nameById.get(uid) ?? '',
-            hours: round1(hours),
-            target: round1(target),
-            pct: Math.round(ratio * 100),
-          },
+          params: { name: nameById.get(uid) ?? '', hours: round1(hours), target: round1(target), pct: Math.round(ratio * 100) },
           magnitude: ratio,
         })
       }
+    }
 
-      // ── Contributor stopped logging ─────────────────────────────────
-      // Only for people who had an established pattern — a contributor who
-      // logs sporadically isn't "stopped", they're sporadic, and saying
-      // otherwise is how a panel loses credibility.
-      if (!insufficientHistory && on.contributor_logging_stopped) {
-        const histRows = await db
-          .select({ userId: activities.userId, wk: weekExpr.as('wk') })
-          .from(activities)
-          .where(and(base(), gte(activities.startDatetime, baseStart), lte(activities.startDatetime, baseEnd)))
-          .groupBy(activities.userId, weekExpr)
-        const activeWeeks = new Map<string, number>()
-        for (const r of histRows) activeWeeks.set(r.userId, (activeWeeks.get(r.userId) ?? 0) + 1)
-        for (const uid of userIds) {
-          if ((hoursBy.get(uid) ?? 0) > 0) continue
-          const weeks = activeWeeks.get(uid) ?? 0
-          if (weeks < cfg.stoppedMinActiveWeeks) continue
-          push({
-            code: 'contributor_logging_stopped',
-            severity: weeks >= BASELINE_WEEKS ? 'medium' : 'low',
-            subjectType: 'user',
-            subjectId: uid,
-            subjectName: nameById.get(uid) ?? null,
-            params: { name: nameById.get(uid) ?? '', weeks },
-            magnitude: weeks,
-          })
-        }
+    // v1.604.0: well under target. Someone who logged nothing is the stopped
+    // logging check's to report, so this needs some hours; PTO and holidays
+    // already lower the target through capacity overrides.
+    if (capacity && on.contributor_under_capacity) {
+      const hoursBy = await weekHours('contributor_under_capacity')
+      for (const uid of userIds) {
+        const target = targetOf(uid)
+        const hours = hoursBy.get(uid) ?? 0
+        if (target <= 0 || hours <= 0) continue
+        const ratio = hours / target
+        if (ratio > cfg.capacityUnderPct / 100) continue
+        push({
+          code: 'contributor_under_capacity',
+          severity: 'low',
+          subjectType: 'user',
+          subjectId: uid,
+          subjectName: nameById.get(uid) ?? null,
+          params: { name: nameById.get(uid) ?? '', hours: round1(hours), target: round1(target), pct: Math.round(ratio * 100) },
+          magnitude: 1 - ratio,
+        })
       }
     }
-  } catch { /* skip this detector */ }
+
+    // ── Contributor stopped logging ─────────────────────────────────────
+    // Only for people who had an established pattern — a contributor who
+    // logs sporadically isn't "stopped", they're sporadic, and saying
+    // otherwise is how a panel loses credibility.
+    if (userIds.length > 0 && !insufficientHistory && on.contributor_logging_stopped) {
+      const hoursBy = await weekHours('contributor_logging_stopped')
+      const histRows = await db
+        .select({ userId: activities.userId, wk: weekExpr.as('wk') })
+        .from(activities)
+        .where(and(base('contributor_logging_stopped'), gte(activities.startDatetime, baseStart), lte(activities.startDatetime, baseEnd)))
+        .groupBy(activities.userId, weekExpr)
+      const activeWeeks = new Map<string, number>()
+      for (const r of histRows) activeWeeks.set(r.userId, (activeWeeks.get(r.userId) ?? 0) + 1)
+      for (const uid of userIds) {
+        if ((hoursBy.get(uid) ?? 0) > 0) continue
+        const weeks = activeWeeks.get(uid) ?? 0
+        if (weeks < cfg.stoppedMinActiveWeeks) continue
+        push({
+          code: 'contributor_logging_stopped',
+          severity: weeks >= BASELINE_WEEKS ? 'medium' : 'low',
+          subjectType: 'user',
+          subjectId: uid,
+          subjectName: nameById.get(uid) ?? null,
+          params: { name: nameById.get(uid) ?? '', weeks },
+          magnitude: weeks,
+        })
+      }
+    }
+
+    // ── Drafts piling up (v1.604.0) ─────────────────────────────────────
+    // A count only: no title, hours or record of any draft is read or sent,
+    // since leader views otherwise show submitted work alone. Drafts dated
+    // last week that are still drafts, against the person's usual week
+    // (drafts still open from the window, over the window's length).
+    if (userIds.length > 0 && on.drafts_piling_up) {
+      const drafts = await db
+        .select({
+          userId: activities.userId,
+          cur: sql<string>`count(*) filter (where ${activities.startDatetime} >= ${weekStart.toISOString()}::timestamptz)`.as('cur'),
+          prior: sql<string>`count(*) filter (where ${activities.startDatetime} < ${weekStart.toISOString()}::timestamptz)`.as('prior'),
+        })
+        .from(activities)
+        .where(and(
+          scoped('drafts_piling_up'),
+          eq(activities.status, 'draft'),
+          inArray(activities.userId, userIds),
+          gte(activities.startDatetime, baseStart),
+          lte(activities.startDatetime, weekEnd),
+        ))
+        .groupBy(activities.userId)
+      for (const r of drafts) {
+        const count = Number(r.cur ?? 0)
+        const usual = Number(r.prior ?? 0) / BASELINE_WEEKS
+        if (count < cfg.draftsMinCount) continue
+        if (usual > 0 && count < usual * cfg.draftsRatio) continue
+        push({
+          code: 'drafts_piling_up',
+          severity: count >= cfg.draftsMinCount * 2 ? 'medium' : 'low',
+          subjectType: 'user',
+          subjectId: r.userId,
+          subjectName: nameById.get(r.userId) ?? null,
+          params: { name: nameById.get(r.userId) ?? '', count, usual: round1(usual) },
+          magnitude: usual > 0 ? count / usual : count,
+        })
+      }
+    }
+  } catch { /* skip these detectors */ }
 
   // ── Activity-type surge / collapse ────────────────────────────────────
   if (!insufficientHistory && on.activity_type_shift) {
@@ -289,7 +366,7 @@ export async function detectAnomalies(opts: {
         .select({ name: teamActivityTypes.name, hours: sql<string>`sum(${activities.effortHours})`.as('hours') })
         .from(activities)
         .innerJoin(teamActivityTypes, eq(activities.activityTypeId, teamActivityTypes.id))
-        .where(and(base(), gte(activities.startDatetime, weekStart), lte(activities.startDatetime, weekEnd)))
+        .where(and(base('activity_type_shift'), gte(activities.startDatetime, weekStart), lte(activities.startDatetime, weekEnd)))
         .groupBy(teamActivityTypes.name)
       const histRows = await db
         .select({
@@ -299,7 +376,7 @@ export async function detectAnomalies(opts: {
         })
         .from(activities)
         .innerJoin(teamActivityTypes, eq(activities.activityTypeId, teamActivityTypes.id))
-        .where(and(base(), gte(activities.startDatetime, baseStart), lte(activities.startDatetime, baseEnd)))
+        .where(and(base('activity_type_shift'), gte(activities.startDatetime, baseStart), lte(activities.startDatetime, baseEnd)))
         .groupBy(teamActivityTypes.name, weekExpr)
 
       const curBy = new Map(curRows.map((r) => [r.name, Number(r.hours ?? 0)]))
@@ -354,7 +431,7 @@ export async function detectAnomalies(opts: {
           unlinked: sql<string>`count(*) filter (where ${activities.crmWhatId} is null and ${activities.crmWhoId} is null)`.as('unlinked'),
         })
         .from(activities)
-        .where(and(base(), gte(activities.startDatetime, start), lte(activities.startDatetime, end)))
+        .where(and(base('unlinked_spike'), gte(activities.startDatetime, start), lte(activities.startDatetime, end)))
       const total = Number(row?.total ?? 0)
       const unlinked = Number(row?.unlinked ?? 0)
       return { total, unlinked, share: total > 0 ? unlinked / total : 0 }
@@ -389,8 +466,7 @@ export async function detectAnomalies(opts: {
       .select({ n: sql<string>`count(*)`.as('n') })
       .from(activities)
       .where(and(
-        inArray(activities.teamId, teamIds),
-        eq(activities.isArchived, false),
+        scoped('sync_failures'),
         eq(activities.crmSyncStatus, 'failed'),
         gte(activities.startDatetime, weekStart),
         lte(activities.startDatetime, weekEnd),
@@ -405,6 +481,159 @@ export async function detectAnomalies(opts: {
         subjectName: null,
         params: { count: n },
         magnitude: n,
+      })
+    }
+  } catch { /* skip this detector */ }
+
+  // ── Deal gone quiet (v1.604.0) ────────────────────────────────────────
+  // An open Opportunity worked steadily through the window, including the
+  // week before, with nothing logged last week. Needing the week before means
+  // a deal is reported once, the week it goes quiet, not every week after.
+  if (!insufficientHistory && on.deal_gone_quiet) try {
+    const prevStart = startOfWeek(subWeeks(weekStart, 1), { weekStartsOn: 1 })
+    const hist = await db
+      .select({
+        whatId: activities.crmWhatId,
+        whatName: sql<string>`max(${activities.crmWhatName})`.as('what_name'),
+        weeks: sql<string>`count(distinct ${weekExpr})`.as('weeks'),
+        hours: sql<string>`sum(${activities.effortHours})`.as('hours'),
+        lastWeek: sql<string>`count(*) filter (where ${activities.startDatetime} >= ${prevStart.toISOString()}::timestamptz)`.as('last_week'),
+        closed: sql<boolean>`bool_or(coalesce(${activities.crmIsClosed}, false))`.as('closed'),
+      })
+      .from(activities)
+      .where(and(
+        base('deal_gone_quiet'),
+        eq(activities.crmWhatType, 'Opportunity'),
+        sql`${activities.crmWhatId} is not null`,
+        gte(activities.startDatetime, baseStart),
+        lte(activities.startDatetime, baseEnd),
+      ))
+      .groupBy(activities.crmWhatId)
+    const steady = hist.filter((r) => {
+      const weeks = Number(r.weeks ?? 0)
+      return !r.closed && Number(r.lastWeek ?? 0) > 0 && weeks >= cfg.quietMinActiveWeeks
+        && Number(r.hours ?? 0) / Math.max(1, weeks) >= cfg.quietMinHours
+    })
+    if (steady.length > 0) {
+      const touched = await db
+        .selectDistinct({ whatId: activities.crmWhatId })
+        .from(activities)
+        .where(and(
+          scoped('deal_gone_quiet'),
+          inArray(activities.crmWhatId, steady.map((r) => r.whatId!)),
+          gte(activities.startDatetime, weekStart),
+          lte(activities.startDatetime, weekEnd),
+        ))
+      const busy = new Set(touched.map((r) => r.whatId))
+      for (const r of steady) {
+        if (busy.has(r.whatId)) continue
+        const weeks = Number(r.weeks ?? 0)
+        const average = Number(r.hours ?? 0) / Math.max(1, weeks)
+        push({
+          code: 'deal_gone_quiet',
+          severity: weeks >= BASELINE_WEEKS ? 'medium' : 'low',
+          subjectType: 'opportunity',
+          subjectId: r.whatId,
+          subjectName: r.whatName,
+          params: { name: r.whatName ?? '', weeks, average: round1(average) },
+          magnitude: weeks * average,
+        })
+      }
+    }
+  } catch { /* skip this detector */ }
+
+  // ── Logging lag (v1.604.0) ────────────────────────────────────────────
+  // Days from an activity's end to when it was logged, for activities logged
+  // last week, against the window. The same measure as the Logging Lag
+  // dashboard; logging ahead of time counts as no lag.
+  if (!insufficientHistory && on.logging_lag) try {
+    const lagFor = async (start: Date, end: Date) => {
+      const [row] = await db
+        .select({
+          n: sql<string>`count(*)`.as('n'),
+          avg: sql<string>`avg(greatest(0, extract(epoch from (${activities.createdAt} - ${activities.endDatetime})) / 86400))`.as('avg'),
+        })
+        .from(activities)
+        .where(and(base('logging_lag'), gte(activities.createdAt, start), lte(activities.createdAt, end)))
+      return { n: Number(row?.n ?? 0), avg: Number(row?.avg ?? 0) }
+    }
+    const cur = await lagFor(weekStart, weekEnd)
+    if (cur.n >= cfg.lagMinCount && cur.avg >= cfg.lagMinDays) {
+      const prior = await lagFor(baseStart, baseEnd)
+      if (prior.avg <= 0 || cur.avg >= prior.avg * cfg.lagRatio) {
+        push({
+          code: 'logging_lag',
+          severity: cur.avg >= cfg.lagMinDays * 2 ? 'medium' : 'low',
+          subjectType: 'team',
+          subjectId: null,
+          subjectName: null,
+          params: { days: round1(cur.avg), usual: round1(prior.avg), count: cur.n },
+          magnitude: prior.avg > 0 ? cur.avg / prior.avg : cur.avg,
+        })
+      }
+    }
+  } catch { /* skip this detector */ }
+
+  // ── Demo no-shows and overdue reviews (v1.604.0) ──────────────────────
+  // Only while Demos is on. Team counts only: no presenter, demo or company
+  // is named, since the panel and its webhook go to every leader in scope.
+  const demosOn = await isDemosEnabled().catch(() => false)
+  if (demosOn && on.demo_trouble) try {
+    const productIds = opts.productIds ?? []
+    const demoScope = and(
+      inArray(demos.teamId, teamIds),
+      sql`${demos.status} <> 'abandoned'`,
+      ...(productIds.length > 0
+        ? [exists(db.select({ one: sql`1` }).from(demoProducts).where(and(eq(demoProducts.demoId, demos.id), inArray(demoProducts.productId, productIds))))]
+        : []),
+    )
+    const [week] = await db
+      .select({
+        total: sql<string>`count(*)`.as('total'),
+        missed: sql<string>`count(*) filter (where ${demos.disposition} in ('no_show', 'cancelled'))`.as('missed'),
+      })
+      .from(demos)
+      .where(and(demoScope, gte(demos.scheduledStart, weekStart), lte(demos.scheduledStart, weekEnd)))
+    const missed = Number(week?.missed ?? 0)
+    if (missed >= cfg.demoNoShowMin) {
+      push({
+        code: 'demo_no_shows',
+        severity: missed >= cfg.demoNoShowMin * 2 ? 'medium' : 'low',
+        subjectType: 'team',
+        subjectId: null,
+        subjectName: null,
+        params: { count: missed, total: Number(week?.total ?? 0) },
+        magnitude: missed,
+      })
+    }
+    // Reviews overdue: over (by demoNeedsReview) and ended more than N days ago, within the window.
+    const now = new Date()
+    const due = now.getTime() - cfg.demoReviewDays * 86_400_000
+    const rows = await db
+      .select({
+        status: demos.status, scheduledStart: demos.scheduledStart, meetingMinutes: demos.meetingMinutes,
+        runStartedAt: demos.runStartedAt, runEndedAt: demos.runEndedAt,
+      })
+      .from(demos)
+      .where(and(demoScope, sql`coalesce(${demos.runStartedAt}, ${demos.scheduledStart}) >= ${baseStart.toISOString()}::timestamptz`))
+    const iso = (d: Date | null): string | null => (d ? d.toISOString() : null)
+    const overdue = rows.filter((r) => {
+      const timed = { status: r.status, scheduledStart: iso(r.scheduledStart), meetingMinutes: r.meetingMinutes, runStartedAt: iso(r.runStartedAt), runEndedAt: iso(r.runEndedAt) }
+      if (!demoNeedsReview(timed, now)) return false
+      const ended = r.runEndedAt
+        ? r.runEndedAt.getTime()
+        : r.scheduledStart ? r.scheduledStart.getTime() + (r.meetingMinutes ?? 60) * 60_000 : null
+      return ended !== null && ended <= due
+    }).length
+    if (overdue >= cfg.demoReviewMin) {
+      push({
+        code: 'demo_reviews_overdue',
+        severity: overdue >= cfg.demoReviewMin * 2 ? 'medium' : 'low',
+        subjectType: 'team',
+        subjectId: null,
+        subjectName: null,
+        params: { count: overdue, days: cfg.demoReviewDays },
+        magnitude: overdue,
       })
     }
   } catch { /* skip this detector */ }
@@ -434,6 +663,8 @@ export async function detectAnomalies(opts: {
       minHistoryWeeks: cfg.minHistoryWeeks,
       maxFindings: cfg.maxFindings,
       checks: { ...cfg.checks },
+      ignoredTypes: { ...cfg.ignoredTypes },
+      demosOn,
       teamCustom: resolved.teamCustom,
     },
   }

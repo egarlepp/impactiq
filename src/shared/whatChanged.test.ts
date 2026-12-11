@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   CHECK_FIELDS, DEFAULT_WHAT_CHANGED, WHAT_CHANGED_BOUNDS, WHAT_CHANGED_CHECKS, fitsBounds, normalizeWhatChanged,
-  whatChangedProblems,
+  MAX_CHECKS_ON, cleanIgnoredTypes, checksOn, whatChangedProblems,
 } from './whatChanged.js'
 
 describe('What Changed settings', () => {
@@ -36,5 +36,20 @@ describe('What Changed settings', () => {
     expect(s.checks.sync_failures).toBe(false)
     expect(s.checks.account_burn_spike).toBe(true)
     expect(normalizeWhatChanged(null)).toEqual(DEFAULT_WHAT_CHANGED)
+  })
+
+  it('allows at most MAX_CHECKS_ON checks on, and the defaults use all of them', () => {
+    expect(checksOn(DEFAULT_WHAT_CHANGED)).toBe(MAX_CHECKS_ON)
+    const seven = { ...DEFAULT_WHAT_CHANGED, checks: { ...DEFAULT_WHAT_CHANGED.checks, logging_lag: true } }
+    expect(whatChangedProblems(seven)).toEqual(['checks'])
+    expect(checksOn(normalizeWhatChanged(seven))).toBe(MAX_CHECKS_ON)
+    expect(normalizeWhatChanged(seven).checks.logging_lag).toBe(false)
+  })
+
+  it('ignored types: only activity checks, cleaned on read', () => {
+    expect(whatChangedProblems({ ...DEFAULT_WHAT_CHANGED, ignoredTypes: { demo_trouble: ['Demo'] } })).toEqual(['ignoredTypes'])
+    expect(whatChangedProblems({ ...DEFAULT_WHAT_CHANGED, ignoredTypes: { activity_type_shift: [' '] } })).toEqual(['ignoredTypes'])
+    expect(cleanIgnoredTypes({ activity_type_shift: [' Meeting ', 'meeting', 'Demo'], demo_trouble: ['X'], sync_failures: [] }))
+      .toEqual({ activity_type_shift: ['Meeting', 'Demo'] })
   })
 })
