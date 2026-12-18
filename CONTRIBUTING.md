@@ -40,4 +40,4 @@ CI runs the same checks and migrates an empty Postgres on every pull request.
 
 ## Pull requests
 
-Keep each pull request to one change, describe what it does and how you tested it, and fill in the template. By submitting a contribution you agree it is licensed under the Apache License 2.0, as the rest of the project is.
+Keep each pull request to one change, describe what it does and how you tested it, and fill in the template. By submitting a contribution you agree it is licensed under the Apache License 2.0 with the Commons Clause License Condition v1.0, as the rest of the project is (see LICENSE).

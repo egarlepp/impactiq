@@ -1,7 +1,7 @@
 # Third-party notices
 
-ImpactIQ is licensed under the Apache License 2.0 (see `LICENSE` and `NOTICE`). This file lists material in this
-repository that comes from elsewhere or is covered by other terms.
+ImpactIQ is licensed under the Apache License 2.0 with the Commons Clause License Condition v1.0 (see `LICENSE` and
+`NOTICE`). This file lists material in this repository that comes from elsewhere or is covered by other terms.
 
 ## npm packages
 
@@ -30,5 +30,5 @@ UI icons come from [Lucide](https://lucide.dev/) (`lucide-react`, ISC license).
 
 | File | Origin |
 |---|---|
-| `src/client/public/logo-9-iq-spark-arcs.svg`, `src/client/public/favicon.svg`, `public/impactiq-mark.svg`, `public/impactiq-mark.png` | ImpactIQ's own mark, Apache-2.0 with the rest of the project |
+| `src/client/public/logo-9-iq-spark-arcs.svg`, `src/client/public/favicon.svg`, `public/impactiq-mark.svg`, `public/impactiq-mark.png` | ImpactIQ's own mark, Apache-2.0 with Commons Clause like the rest of the project |
 | `src/client/public/world.webp` | World-map background used on the sign-in page and page headers, from a free-to-use image source |

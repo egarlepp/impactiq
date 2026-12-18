@@ -1,6 +1,6 @@
 # ImpactIQ Value Narrative
 
-> **Status:** in production · **License:** [Apache-2.0](LICENSE)
+> **Status:** in production · **License:** [Apache-2.0 with Commons Clause](LICENSE)
 > Release notes for each version are in [`src/shared/changelog/`](src/shared/changelog/) (one file per release; [`src/shared/changelog.ts`](src/shared/changelog.ts) holds the earlier releases) and surfaced in-app via the version chip in the sidebar.
 > PRD was originally written as a pre-development spec for the MVP; it has since been reconciled against what actually exists. It provides a roadmap to features and work coming related to token constraints. [`/PRD.md`](/PRD.md)
 
@@ -598,4 +598,11 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) to get started, and [CLAUDE.md](./CLAUD
 
 ## License
 
-Apache License 2.0. See [LICENSE](./LICENSE), [NOTICE](./NOTICE) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+Apache License 2.0 with the [Commons Clause](https://commonsclause.com/) License Condition v1.0. See [LICENSE](./LICENSE), [NOTICE](./NOTICE) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+
+In short: you may use, change and share ImpactIQ, including inside a company, for free. You may not sell ImpactIQ or a
+changed copy of it, or charge for hosting, support or consulting whose value comes entirely or substantially from it.
+Because of that condition this is a source-available license, not an OSI-approved open-source one.
+
+Versions published before v1.607.0 were released under plain Apache-2.0 and stay under it. This summary is not legal
+advice; the LICENSE file is what applies.
