@@ -16,6 +16,7 @@ import { themesAdminRoutes } from './admin/themes.js'
 import { crmMetadataRoutes } from './admin/crmMetadata.js'
 import { integrationsRoutes } from './admin/integrations.js'
 import { calendarsRoutes } from './admin/calendars.js'
+import { demoAccessLinkRoutes } from './admin/demoAccessLinks.js'
 import { catalogRoutes } from './admin/catalog.js'
 import { alignmentRoutes } from './admin/alignment.js'
 import { workWeekRoutes } from './admin/workWeek.js'
@@ -99,6 +100,7 @@ adminRouter.use(themesAdminRoutes)
 adminRouter.use(crmMetadataRoutes)
 adminRouter.use(integrationsRoutes)
 adminRouter.use(calendarsRoutes)
+adminRouter.use(demoAccessLinkRoutes)
 adminRouter.use(catalogRoutes)
 adminRouter.use(alignmentRoutes)
 adminRouter.use(workWeekRoutes)

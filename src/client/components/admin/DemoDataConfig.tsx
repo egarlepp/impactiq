@@ -6,6 +6,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser.js'
 import { useDemosEnabled } from '../../store/demos.js'
 import { Button } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
+import { DemoAccessLinks } from './DemoAccessLinks.js'
 
 interface DemoSettings {
   contributorCount: number
@@ -239,6 +240,7 @@ export function DemoDataConfig() {
             )}
           </div>
         )}
+        {leader && <DemoAccessLinks />}
       </div>
 
       <div className="rounded-md border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">

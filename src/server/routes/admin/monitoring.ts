@@ -595,7 +595,7 @@ monitoringRoutes.patch('/activity-health/:id', requireAppAdmin, async (req, res)
 monitoringRoutes.get('/login-history', requireAppAdmin, async (req, res) => {
   try {
     const limit = Math.min(500, Math.max(1, Number(req.query['limit'] ?? 200)))
-    const { loginEvents, sessions } = await import('../../../../drizzle/schema.js')
+    const { loginEvents, sessions, demoAccessLinks } = await import('../../../../drizzle/schema.js')
     const { gt, isNull } = await import('drizzle-orm')
 
     // Left-join users so failed attempts for unknown emails still show up
@@ -615,6 +615,7 @@ monitoringRoutes.get('/login-history', requireAppAdmin, async (req, res) => {
         userAgent: loginEvents.userAgent,
         isSuspicious: loginEvents.isSuspicious,
         alertSentAt: loginEvents.alertSentAt,
+        accessLinkLabel: loginEvents.accessLinkLabel,
         createdAt: loginEvents.createdAt,
       })
       .from(loginEvents)
@@ -635,9 +636,11 @@ monitoringRoutes.get('/login-history', requireAppAdmin, async (req, res) => {
         lastUsedAt: sessions.lastUsedAt,
         expiresAt: sessions.expiresAt,
         mfaMethod: sessions.mfaMethod,
+        accessLinkLabel: demoAccessLinks.label,
       })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
+      .leftJoin(demoAccessLinks, eq(demoAccessLinks.id, sessions.demoAccessLinkId))
       .where(and(isNull(sessions.revokedAt), gt(sessions.expiresAt, now)))
       .orderBy(desc(sessions.lastUsedAt))
       .limit(limit)

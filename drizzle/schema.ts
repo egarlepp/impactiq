@@ -2518,6 +2518,23 @@ export const sfObjectOwnerCache = pgTable('sf_object_owner_cache', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
+// v1.608.0: personal access links to the Demo Data leader account. Each link
+// names the person it was made for and signs them in as the demo leader with no
+// password or MFA, until it expires or is revoked (services/demo/accessLinks.ts).
+// No user_id: a link means "the current demo leader", so it survives Reseed;
+// Remove deletes every link. Only the SHA-256 of the token is kept.
+export const demoAccessLinks = pgTable('demo_access_links', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  label: text('label').notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  useCount: integer('use_count').default(0).notNull(),
+})
+
 // --- Server-side sessions ---
 export const sessions = pgTable('sessions', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -2529,8 +2546,11 @@ export const sessions = pgTable('sessions', {
   lastUsedAt: timestamp('last_used_at', { withTimezone: true }).defaultNow().notNull(),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   revokedAt: timestamp('revoked_at', { withTimezone: true }),
-  // password | okta | totp | backup_code — how this session was minted.
+  // password | okta | totp | backup_code | access_link — how this session was minted.
   mfaMethod: text('mfa_method'),
+  // v1.608.0: set when the session came from a demo access link; revoking the
+  // link deletes its sessions.
+  demoAccessLinkId: uuid('demo_access_link_id').references(() => demoAccessLinks.id, { onDelete: 'cascade' }),
 })
 
 // --- Suspicious-login detection audit trail ---
@@ -2551,6 +2571,10 @@ export const loginEvents = pgTable('login_events', {
   userAgent: text('user_agent'),
   isSuspicious: boolean('is_suspicious').default(false).notNull(),
   alertSentAt: timestamp('alert_sent_at', { withTimezone: true }),
+  // v1.608.0: a sign-in through a demo access link keeps the link and the name
+  // it was made for (the name stays after the link is deleted).
+  demoAccessLinkId: uuid('demo_access_link_id').references(() => demoAccessLinks.id, { onDelete: 'set null' }),
+  accessLinkLabel: text('access_link_label'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 })
 

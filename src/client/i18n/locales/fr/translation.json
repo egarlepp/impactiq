@@ -4188,7 +4188,8 @@
       "tab_logins": "Connexions récentes ({{count}})",
       "tab_sessions": "Sessions actives ({{count}})",
       "user": "Utilisateur",
-      "when": "Quand"
+      "when": "Quand",
+      "access_link_note": "Lien d'accès : {{name}}"
     },
     "sync_issues": {
       "col_activity": "Activité",
@@ -6133,6 +6134,37 @@
           "body": "Si l'on peut se fier aux tableaux de bord : activités non liées, non envoyées au CRM, restées en brouillon ou saisies en retard."
         }
       }
+    },
+    "demo_access": {
+      "title": "Liens d'accès personnels",
+      "intro": "Donnez à chaque personne son propre lien pour se connecter en tant que responsable de démo, sans mot de passe ni code d'authentification. L'historique des connexions affiche son nom à chaque connexion.",
+      "limits": "Toute personne qui a un lien peut se connecter jusqu'à son expiration ou sa révocation : envoyez donc chaque lien à sa seule personne. La révocation la déconnecte. Connecté avec un lien, personne ne peut changer le mot de passe ni la MFA, ni créer de clés d'API.",
+      "name_label": "Pour qui",
+      "name_placeholder": "ex. Jamie Rivera",
+      "expires_label": "Expire après",
+      "days_one": "{{count}} jour",
+      "days_other": "{{count}} jours",
+      "create": "Créer un lien",
+      "created_title": "Lien pour {{name}}",
+      "created_note": "Ce lien n'est affiché qu'une fois. Envoyez-le uniquement à {{name}} ; s'il est perdu, révoquez-le et créez-en un nouveau.",
+      "copy": "Copier le lien",
+      "copied": "Copié",
+      "loading": "Chargement des liens…",
+      "empty": "Aucun lien d'accès pour l'instant.",
+      "col_name": "Nom",
+      "col_status": "Statut",
+      "col_expires": "Expire / révoqué",
+      "col_last_used": "Dernière utilisation",
+      "col_uses": "Connexions",
+      "col_signed_in": "Connecté maintenant",
+      "made_by": "Créé par {{name}}, {{when}}",
+      "revoke": "Révoquer",
+      "revoke_confirm": "Révoquer le lien d'accès de {{name}} ? La personne est déconnectée et le lien ne fonctionne plus.",
+      "status": {
+        "active": "Actif",
+        "expired": "Expiré",
+        "revoked": "Révoqué"
+      }
     }
   },
   "nudge": {
@@ -6223,7 +6255,11 @@
     "mfa_enroll_title": "Configurer l'authentification à deux facteurs",
     "mfa_secret_label": "Secret",
     "mfa_verify_subtitle": "Ouvrez votre application d'authentification et saisissez le code actuel à 6 chiffres. Vous pouvez aussi utiliser l'un de vos codes de secours.",
-    "mfa_verify_title": "Saisissez votre code à deux facteurs"
+    "mfa_verify_title": "Saisissez votre code à deux facteurs",
+    "access_link": {
+      "signing_in": "Connexion avec votre lien d'accès…",
+      "ask_for_new": "Demandez un nouveau lien à la personne qui vous l'a envoyé."
+    }
   },
   "setup": {
     "title": "Configuration d'ImpactIQ",
@@ -6639,7 +6675,8 @@
       "provider_not_found": "Ce fournisseur d'IA n'existe plus.",
       "default_must_be_active": "Seul un fournisseur actif peut être le fournisseur par défaut.",
       "cannot_delete_default": "Définissez un autre fournisseur par défaut avant de supprimer celui-ci.",
-      "models_unsupported": "Un fournisseur webhook n'a pas de liste de modèles à récupérer."
+      "models_unsupported": "Un fournisseur webhook n'a pas de liste de modèles à récupérer.",
+      "demo_account": "Indisponible pour les comptes de démo : ils n'utilisent jamais l'Assistant IA."
     },
     "notes": {
       "push_target_not_linked": "Une note ne peut être publiée que sur les enregistrements liés à son activité."
@@ -6851,6 +6888,14 @@
       "invalid": "Les réglages de « Ce qui a changé » sont incomplets.",
       "out_of_range": "Certaines valeurs de « Ce qui a changé » sont hors de la plage autorisée.",
       "too_many_checks": "Six contrôles au plus peuvent être activés à la fois."
+    },
+    "demo_access": {
+      "invalid": "Ce lien d'accès n'est pas valide, a expiré ou a été révoqué.",
+      "no_leader": "Il n'y a pas de compte de responsable de démo pour l'instant, le lien n'a donc rien à ouvrir.",
+      "label_invalid": "Saisissez un nom de 80 caractères maximum pour la personne à qui ce lien est destiné.",
+      "days_invalid": "Choisissez la durée de validité du lien.",
+      "too_many": "Vous avez déjà 25 liens d'accès ouverts. Révoquez-en un d'abord.",
+      "not_allowed": "Indisponible lorsque vous êtes connecté avec un lien d'accès."
     }
   },
   "updates": {
@@ -6977,7 +7022,8 @@
       "empty_filtered": "Aucune note IA ne correspond.",
       "open_activity": "Ouvrir l’activité",
       "viewer_empty": "Choisissez une note IA à gauche pour la revoir ici."
-    }
+    },
+    "ai_demo_blocked": "L'IA est désactivée pour le compte de démo partagé : l'Assistant IA n'est donc jamais utilisé ici."
   },
   "forgot_password": {
     "title": "Réinitialisez votre mot de passe ImpactIQ",

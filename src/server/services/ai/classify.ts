@@ -210,7 +210,7 @@ export async function classifyManyWithAI(
 ): Promise<Array<ClassificationResult | null>> {
   const results: Array<ClassificationResult | null> = items.map(() => null)
   if (items.length === 0) return results
-  const availability = await aiAvailability('activity_classify')
+  const availability = await aiAvailability('activity_classify', requestedBy)
   if (!availability.ok) return results
   const provider = availability.provider
 

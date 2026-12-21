@@ -118,10 +118,15 @@ export default function MyNotes() {
   // Which AI features can run (Admin → AI Assistant switches, provider,
   // budget). Unknown until loaded, and then every AI action stays shown.
   const [aiFeatures, setAiFeatures] = useState<Partial<Record<AiFeature, boolean>>>({})
+  // v1.608.0: a Demo Data account (the shared demo leader) never uses AI. Its
+  // AI actions stay on screen, grayed out with why, instead of disappearing.
+  const [aiDemoBlocked, setAiDemoBlocked] = useState(false)
   useEffect(() => {
     let cancelled = false
     void api.get<Record<AiFeature, boolean>>('/api/ai/features').then((res) => {
-      if (!cancelled && res.data) setAiFeatures(res.data)
+      if (cancelled || !res.data) return
+      setAiFeatures(res.data)
+      setAiDemoBlocked(res.meta['blockedReason'] === 'demo_account')
     })
     return () => { cancelled = true }
   }, [])
@@ -672,6 +677,7 @@ export default function MyNotes() {
               onPushClick={() => setPushTarget({ noteIds: [selected.id] })}
               onReload={load}
               aiFeatures={aiFeatures}
+              aiDemoBlocked={aiDemoBlocked}
               t={t}
             />
           ) : (
@@ -792,10 +798,11 @@ interface NoteViewerProps {
   onPushClick: () => void
   onReload: () => Promise<void>
   aiFeatures: Partial<Record<AiFeature, boolean>>
+  aiDemoBlocked: boolean
   t: TFunction
 }
 
-function NoteViewer({ note, onPatch, onDelete, onPushClick, onReload, aiFeatures, t }: NoteViewerProps) {
+function NoteViewer({ note, onPatch, onDelete, onPushClick, onReload, aiFeatures, aiDemoBlocked, t }: NoteViewerProps) {
   const crmCtx = useCrmLabelContext()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(note.body)
@@ -987,9 +994,9 @@ function NoteViewer({ note, onPatch, onDelete, onPushClick, onReload, aiFeatures
                 disabled — only Copy stays enabled. Show the buttons
                 grayed instead of hiding them so the layout stays
                 consistent between own and others' notes. */}
-            {aiFeatures.note_organize !== false && (
-              <Button size="sm" variant="outline" onClick={runOrganize} disabled={organizeBusy || !note.canEdit} title={!note.canEdit ? t('my_notes.readonly_hint', 'Read-only — this note belongs to another user') : t('my_notes.ai_organize_tip')}>
-                {organizeBusy ? <Spinner className="mr-1 h-3 w-3" /> : <Sparkles className="mr-1 h-3 w-3" />}
+            {(aiFeatures.note_organize !== false || aiDemoBlocked) && (
+              <Button size="sm" variant="outline" onClick={runOrganize} disabled={organizeBusy || !note.canEdit || aiDemoBlocked} title={aiDemoBlocked ? t('my_notes.ai_demo_blocked') : !note.canEdit ? t('my_notes.readonly_hint', 'Read-only — this note belongs to another user') : t('my_notes.ai_organize_tip')}>
+                {organizeBusy ? <Spinner className="mr-1 h-3 w-3" /> : aiDemoBlocked ? <Lock className="mr-1 h-3 w-3" /> : <Sparkles className="mr-1 h-3 w-3" />}
                 {t('my_notes.ai_organize', 'AI Organize')}
               </Button>
             )}
@@ -1067,7 +1074,7 @@ function NoteViewer({ note, onPatch, onDelete, onPushClick, onReload, aiFeatures
 
       {/* Ask My Notes chat — kept at the top so the note/all-notes AI search
           is easy to find above the MEDDPICC row and body. */}
-      {aiFeatures.notes_chat !== false && <NotesChat noteId={note.id} t={t} />}
+      {aiDemoBlocked ? <AiDemoBlockedNote t={t} /> : aiFeatures.notes_chat !== false && <NotesChat noteId={note.id} t={t} />}
 
       {/* MEDDPICC row */}
       <div className="border-b border-gray-100 px-4 py-2 dark:border-gray-800">
@@ -1160,7 +1167,7 @@ function NoteViewer({ note, onPatch, onDelete, onPushClick, onReload, aiFeatures
             {t('my_notes.ai_link_suggestions', 'AI Link Suggestions')}
           </div>
           {!linkSuggestions && (
-            <Button size="sm" variant="outline" onClick={runLinkSuggestions} disabled={linkBusy}>
+            <Button size="sm" variant="outline" onClick={runLinkSuggestions} disabled={linkBusy || aiDemoBlocked} title={aiDemoBlocked ? t('my_notes.ai_demo_blocked') : undefined}>
               {linkBusy ? <Spinner className="mr-1 h-3 w-3" /> : <Sparkles className="mr-1 h-3 w-3" />}
               {t('my_notes.ai_link_run', { context: crmCtx, defaultValue: 'Find matching Salesforce records' })}
             </Button>
@@ -1326,6 +1333,16 @@ function MeddpiccEditor({ k, existing, readOnly = false, onClose, onSave, t }: M
 }
 
 interface ChatMessage { role: 'user' | 'assistant'; text: string; citations?: Array<{ index: number; noteId: string; activityId: string; activityTitle: string | null; crmWhatName: string | null }> }
+
+// v1.608.0: where Ask My Notes would be, for a Demo Data account.
+function AiDemoBlockedNote({ t }: { t: TFunction }) {
+  return (
+    <div className="mx-4 mt-3 flex items-start gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-500 dark:border-gray-700 dark:bg-gray-800/60 dark:text-gray-400">
+      <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span><span className="font-medium">{t('my_notes.chat_title')}</span> {t('my_notes.ai_demo_blocked')}</span>
+    </div>
+  )
+}
 
 function NotesChat({ noteId, t }: { noteId: string; t: TFunction }) {
   const [history, setHistory] = useState<ChatMessage[]>([])

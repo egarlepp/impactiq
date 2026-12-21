@@ -169,6 +169,13 @@ server prints the same token and the sign-in page offers **Create the first admi
 and the account is App Admin and default admin. A refused Okta/Azure sign-in redirects with a reason key
 from `src/shared/ssoErrors.ts` (v1.427.1+), which the Login page shows; add any new reason to that list and the locales.
 
+### Demo leader access links *(v1.608+)*
+Admin → Demo Data makes personal links (`demo_access_links`, `services/demo/accessLinks.ts`) that sign one named person in
+as the Demo Data leader with no password or MFA, found only by its demo identity, never a real account. A link session
+carries `req.accessLinkId`: it may not change the password or MFA or mint API keys, and sees only its own link's sessions
+and sign-ins; check `req.accessLinkId` in any new route that changes the account's credentials. Demo Data accounts never
+reach an AI provider (`isDemoAccount()` in `runAi()` / `aiAvailability()`).
+
 ### Sign-in Method (`users.auth_method`) *(v1.323+)*
 Four values: `password` | `okta` | `azure` | `both`. Exactly one of `password`/`okta`/`azure`
 means that IdP (or local password) is the account's ONLY valid sign-in path — the other two are
