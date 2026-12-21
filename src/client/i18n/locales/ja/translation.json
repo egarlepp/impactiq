@@ -4188,7 +4188,8 @@
       "tab_logins": "最近のログイン ({{count}})",
       "tab_sessions": "アクティブなセッション ({{count}})",
       "user": "ユーザー",
-      "when": "日時"
+      "when": "日時",
+      "access_link_note": "アクセスリンク: {{name}}"
     },
     "sync_issues": {
       "col_activity": "アクティビティ",
@@ -6133,6 +6134,37 @@
           "body": "ダッシュボードを信頼できるか:未リンク、CRM 未送信、下書きのまま、記録が遅れているアクティビティ。"
         }
       }
+    },
+    "demo_access": {
+      "title": "個人用アクセスリンク",
+      "intro": "一人ひとりに専用のリンクを渡すと、パスワードや認証コードなしでデモリーダーとしてサインインできます。ログイン履歴には毎回その人の名前が表示されます。",
+      "limits": "リンクを持っている人は、期限が切れるか取り消すまでサインインできます。各リンクは本人にだけ送ってください。取り消すとその人はサインアウトされます。リンクでサインインしている間は、パスワードやMFAの変更、APIキーの作成はできません。",
+      "name_label": "渡す相手",
+      "name_placeholder": "例: Jamie Rivera",
+      "expires_label": "有効期間",
+      "days_one": "{{count}}日",
+      "days_other": "{{count}}日",
+      "create": "リンクを作成",
+      "created_title": "{{name}} さん用のリンク",
+      "created_note": "このリンクは一度しか表示されません。{{name}} さんにだけ送ってください。紛失した場合は取り消して新しく作成してください。",
+      "copy": "リンクをコピー",
+      "copied": "コピーしました",
+      "loading": "リンクを読み込み中…",
+      "empty": "アクセスリンクはまだありません。",
+      "col_name": "名前",
+      "col_status": "状態",
+      "col_expires": "期限 / 取り消し",
+      "col_last_used": "最終使用",
+      "col_uses": "サインイン回数",
+      "col_signed_in": "現在サインイン中",
+      "made_by": "{{name}} が作成、{{when}}",
+      "revoke": "取り消す",
+      "revoke_confirm": "{{name}} さんのアクセスリンクを取り消しますか？その人はサインアウトされ、リンクは使えなくなります。",
+      "status": {
+        "active": "有効",
+        "expired": "期限切れ",
+        "revoked": "取り消し済み"
+      }
     }
   },
   "nudge": {
@@ -6223,7 +6255,11 @@
     "mfa_enroll_title": "二要素認証を設定",
     "mfa_secret_label": "シークレット",
     "mfa_verify_subtitle": "認証アプリを開き、現在の 6 桁のコードを入力してください。バックアップコードのいずれかを使用することもできます。",
-    "mfa_verify_title": "二要素認証コードを入力"
+    "mfa_verify_title": "二要素認証コードを入力",
+    "access_link": {
+      "signing_in": "アクセスリンクでサインインしています…",
+      "ask_for_new": "送ってくれた人に新しいリンクを依頼してください。"
+    }
   },
   "setup": {
     "title": "ImpactIQ セットアップ",
@@ -6639,7 +6675,8 @@
       "provider_not_found": "その AI プロバイダーはもう存在しません。",
       "default_must_be_active": "既定にできるのは有効なプロバイダーだけです。",
       "cannot_delete_default": "このプロバイダーを削除する前に、別のプロバイダーを既定にしてください。",
-      "models_unsupported": "Webhook プロバイダーには取得できるモデルリストがありません。"
+      "models_unsupported": "Webhook プロバイダーには取得できるモデルリストがありません。",
+      "demo_account": "デモアカウントでは使用できません。デモアカウントはAIアシスタントを使いません。"
     },
     "notes": {
       "push_target_not_linked": "メモは、そのアクティビティにリンクされているレコードにのみ投稿できます。"
@@ -6851,6 +6888,14 @@
       "invalid": "「変化した点」の設定が不完全です。",
       "out_of_range": "「変化した点」の一部の値が許容範囲外です。",
       "too_many_checks": "同時にオンにできるチェックは最大 6 つです。"
+    },
+    "demo_access": {
+      "invalid": "このアクセスリンクは無効か、期限切れか、取り消されています。",
+      "no_leader": "現在デモリーダーのアカウントがないため、このリンクでは何も開けません。",
+      "label_invalid": "このリンクを渡す相手の名前を80文字以内で入力してください。",
+      "days_invalid": "リンクの有効期間を選んでください。",
+      "too_many": "有効なアクセスリンクがすでに25件あります。先に1件取り消してください。",
+      "not_allowed": "アクセスリンクでサインインしている間は使用できません。"
     }
   },
   "updates": {
@@ -6977,7 +7022,8 @@
       "empty_filtered": "一致するAIメモはありません。",
       "open_activity": "アクティビティを開く",
       "viewer_empty": "左のAIメモを選ぶと、ここで確認できます。"
-    }
+    },
+    "ai_demo_blocked": "共有デモアカウントではAIがオフのため、ここでAIアシスタントが使われることはありません。"
   },
   "forgot_password": {
     "title": "ImpactIQ のパスワードをリセット",

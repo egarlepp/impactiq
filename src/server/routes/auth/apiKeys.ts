@@ -38,6 +38,9 @@ apiKeysAuthRoutes.get('/api-keys', requireAuth, async (req, res) => {
 const VALID_SCOPES = ['rest:full', 'mcp:read', 'effort:read', 'activities:log'] as const
 // POST /auth/api-keys — mint a new key. The plaintext is returned ONCE.
 apiKeysAuthRoutes.post('/api-keys', requireAuth, async (req, res) => {
+  // v1.608.0: a demo access link session can't mint a key. A key outlives the
+  // link, so revoking the link would no longer cut the person off.
+  if (req.accessLinkId) { res.status(403).json({ data: null, error: 'errors.demo_access.not_allowed', meta: {} }); return }
   const parsed = z.object({
     name: z.string().min(1).max(80),
     expiresInDays: z.number().int().min(1).max(3650).optional(),

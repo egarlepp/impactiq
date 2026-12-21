@@ -284,6 +284,9 @@ export const AUDIT_ACTIONS = [
   'demo_data.generate',
   'demo_data.reseed',
   'demo_data.remove',
+  // v1.608.0: personal access links to the demo leader account.
+  'demo_data.access_link.create',
+  'demo_data.access_link.revoke',
   'job_runs.clear',
 ] as const
 

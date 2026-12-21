@@ -29,7 +29,11 @@ function hashToken(raw: string): string {
 // If the same (userId, ip, user-agent) already has an active session, revoke
 // it first — a repeat login from the same browser shouldn't leave a wall of
 // duplicate rows on the Active Sessions list.
-export async function issueSession(userId: string, req?: Request, mfaMethod?: string | null): Promise<string> {
+// accessLinkId (v1.608.0): the demo access link the session came from. Several
+// people share the demo leader account, often from one office IP and the same
+// browser, so a link session only replaces an earlier session of the SAME link,
+// never another person's.
+export async function issueSession(userId: string, req?: Request, mfaMethod?: string | null, accessLinkId?: string | null): Promise<string> {
   const raw = randomBytes(NEW_TOKEN_BYTES).toString('base64url')
   const tokenHash = hashToken(raw)
   const ip = req?.ip ?? null
@@ -45,6 +49,7 @@ export async function issueSession(userId: string, req?: Request, mfaMethod?: st
       eq(sessions.ip, ip),
       eq(sessions.userAgent, userAgent),
       isNull(sessions.revokedAt),
+      accessLinkId ? eq(sessions.demoAccessLinkId, accessLinkId) : isNull(sessions.demoAccessLinkId),
     ))
   }
 
@@ -55,6 +60,7 @@ export async function issueSession(userId: string, req?: Request, mfaMethod?: st
     userAgent,
     expiresAt,
     mfaMethod: mfaMethod ?? null,
+    demoAccessLinkId: accessLinkId ?? null,
   })
   return raw
 }
@@ -62,13 +68,20 @@ export async function issueSession(userId: string, req?: Request, mfaMethod?: st
 // Takes the raw cookie value, or null/undefined when the request carried none,
 // so routes call `verifySession(readSessionCookie(req))` with no branch on the
 // cookie of their own: the only check that decides anything is this lookup.
-export async function verifySession(token: string | null | undefined): Promise<{ userId: string; sessionId: string } | null> {
+export interface VerifiedSession {
+  userId: string
+  sessionId: string
+  /** Set when the session came from a demo access link (v1.608.0). */
+  accessLinkId: string | null
+}
+
+export async function verifySession(token: string | null | undefined): Promise<VerifiedSession | null> {
   if (typeof token !== 'string' || token.length === 0) return null
   // Opaque token → hashed lookup in sessions.
   const now = new Date()
   const tokenHash = hashToken(token)
   const [row] = await db
-    .select({ id: sessions.id, userId: sessions.userId, expiresAt: sessions.expiresAt, revokedAt: sessions.revokedAt, lastUsedAt: sessions.lastUsedAt })
+    .select({ id: sessions.id, userId: sessions.userId, expiresAt: sessions.expiresAt, revokedAt: sessions.revokedAt, lastUsedAt: sessions.lastUsedAt, accessLinkId: sessions.demoAccessLinkId })
     .from(sessions)
     .where(and(eq(sessions.tokenHash, tokenHash), isNull(sessions.revokedAt), gt(sessions.expiresAt, now)))
     .limit(1)
@@ -84,7 +97,7 @@ export async function verifySession(token: string | null | undefined): Promise<{
     // Fire-and-forget bump of last_used_at so idle sessions still surface an
     // accurate "last seen" in the sessions UI.
     void db.update(sessions).set({ lastUsedAt: sql`now()` }).where(eq(sessions.id, row.id))
-    return { userId: row.userId, sessionId: row.id }
+    return { userId: row.userId, sessionId: row.id, accessLinkId: row.accessLinkId }
   }
   return null
 }
@@ -113,8 +126,8 @@ export function setSessionCookieRaw(res: Response, rawToken: string): void {
 }
 
 // Convenience wrapper: mint a session AND set the cookie in one call.
-export async function setSessionCookie(res: Response, userId: string, req?: Request, mfaMethod?: string | null): Promise<void> {
-  const raw = await issueSession(userId, req, mfaMethod)
+export async function setSessionCookie(res: Response, userId: string, req?: Request, mfaMethod?: string | null, accessLinkId?: string | null): Promise<void> {
+  const raw = await issueSession(userId, req, mfaMethod, accessLinkId)
   setSessionCookieRaw(res, raw)
 }
 
@@ -126,12 +139,18 @@ export function clearSessionCookie(res: Response): void {
   )
 }
 
-// Revoke a specific session id.
-export async function revokeSession(sessionId: string, userId: string): Promise<boolean> {
+// Revoke a specific session id. accessLinkId (v1.608.0): a demo access link
+// session may only revoke sessions of its own link, never another person's.
+export async function revokeSession(sessionId: string, userId: string, accessLinkId?: string | null): Promise<boolean> {
   const result = await db
     .update(sessions)
     .set({ revokedAt: new Date() })
-    .where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId), isNull(sessions.revokedAt)))
+    .where(and(
+      eq(sessions.id, sessionId),
+      eq(sessions.userId, userId),
+      isNull(sessions.revokedAt),
+      ...(accessLinkId ? [eq(sessions.demoAccessLinkId, accessLinkId)] : []),
+    ))
     .returning({ id: sessions.id })
   return result.length > 0
 }
@@ -147,8 +166,11 @@ export async function revokeAllSessionsForUser(userId: string): Promise<number> 
 }
 
 // Revoke every non-current session for the user.
-export async function revokeOtherSessions(userId: string, keepSessionId: string | null): Promise<number> {
+// accessLinkId (v1.608.0): from a demo access link session, only that link's
+// other sessions.
+export async function revokeOtherSessions(userId: string, keepSessionId: string | null, accessLinkId?: string | null): Promise<number> {
   const conds = [eq(sessions.userId, userId), isNull(sessions.revokedAt)]
+  if (accessLinkId) conds.push(eq(sessions.demoAccessLinkId, accessLinkId))
   const result = await db.update(sessions).set({ revokedAt: new Date() })
     .where(and(...conds))
     .returning({ id: sessions.id })

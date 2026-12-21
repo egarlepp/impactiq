@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { isDemoAccount } from '../demo/demoAccount.js'
 import { and, eq, gte, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { aiProviders, aiRequests, users } from '../../../../drizzle/schema.js'
@@ -26,7 +27,9 @@ export interface AiRequest {
   itemCount?: number | null
 }
 
-export type AiUnavailableReason = 'disabled' | 'no_provider' | 'over_budget'
+// demo_account (v1.608.0): the caller is a Demo Data account, often the demo
+// leader shared through access links. It never spends AI money.
+export type AiUnavailableReason = 'disabled' | 'no_provider' | 'over_budget' | 'demo_account'
 
 export type AiResult =
   | { ok: true; text: string; providerId: string; model: string }
@@ -136,7 +139,8 @@ async function alertBudgetReached(budgetUsd: number, spentUsd: number, now: Date
 
 // Whether a feature could call AI right now, without calling it. Routes use it
 // to answer "AI unavailable" before doing any work.
-export async function aiAvailability(feature: AiFeature): Promise<{ ok: true; provider: AiProviderRow } | { ok: false; reason: AiUnavailableReason }> {
+export async function aiAvailability(feature: AiFeature, userId?: string | null): Promise<{ ok: true; provider: AiProviderRow } | { ok: false; reason: AiUnavailableReason }> {
+  if (await isDemoAccount(userId)) return { ok: false, reason: 'demo_account' }
   const settings = await getAiSettings()
   if (!settings.enabled || !isAiFeatureOn(settings, feature)) return { ok: false, reason: 'disabled' }
   const provider = await providerForFeature(feature)
@@ -175,6 +179,9 @@ export async function callResolvedProvider(
 }
 
 export async function runAi(req: AiRequest): Promise<AiResult> {
+  // A Demo Data account never reaches a provider (v1.608.0). Checked before
+  // anything else and not logged: no call was made, so nothing was spent.
+  if (await isDemoAccount(req.requestedBy)) return { ok: false, reason: 'demo_account', message: 'AI is not available to demo accounts' }
   const settings = await getAiSettings()
   if (!settings.enabled) return { ok: false, reason: 'disabled', message: 'The AI assistant is turned off' }
   // A feature turned off by an App Admin answers like the master switch, so

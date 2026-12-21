@@ -35,6 +35,8 @@ export function csrf(req: Request, res: Response, next: NextFunction): void {
   if (
     req.path.startsWith('/api/setup') ||
     req.path === '/auth/login' ||
+    // Personal demo access links (v1.608.0): pre-session, the token is the proof.
+    req.path === '/auth/demo-access' ||
     req.path === '/auth/mfa/enroll' ||
     req.path === '/auth/mfa/verify-enrollment' ||
     req.path === '/auth/mfa/verify' ||

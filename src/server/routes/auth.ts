@@ -127,6 +127,26 @@ authRouter.post('/login', loginLimiter, loginByEmailLimiter, async (req, res) =>
   })
 })
 
+// POST /auth/demo-access — sign in with a personal access link to the Demo
+// Data leader account (v1.608.0, services/demo/accessLinks.ts). The link names
+// one person and stands in for password + MFA on that one demo account only.
+// The token arrives from the sign-in page's URL fragment, never a query string.
+const demoAccessLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10 })
+authRouter.post('/demo-access', demoAccessLimiter, async (req, res) => {
+  const parsed = z.object({ token: z.string().min(20).max(200) }).safeParse(req.body)
+  if (!parsed.success) { res.status(400).json({ data: null, error: 'errors.demo_access.invalid', meta: {} }); return }
+  const { redeemAccessLink } = await import('../services/demo/accessLinks.js')
+  const result = await redeemAccessLink(parsed.data.token)
+  if (!result.ok) {
+    void recordLoginFailure({ userId: null, attemptedEmail: 'demo access link', reason: 'other', method: 'access_link', req })
+    res.status(401).json({ data: null, error: result.code, meta: {} })
+    return
+  }
+  await setSessionCookie(res, result.userId, req, 'access_link', result.linkId)
+  void recordLoginEvent({ userId: result.userId, method: 'access_link', req, accessLink: { id: result.linkId, label: result.label } })
+  res.json({ data: { ok: true }, error: null, meta: {} })
+})
+
 // Rate limiter shared across all MFA endpoints. Prevents brute-forcing the
 // 6-digit code (10^6 space) or the backup code (30^13 but observable per-
 // attempt). Keyed by the challenge token so a valid password + throttled
@@ -242,6 +262,8 @@ authRouter.post('/mfa/verify', mfaLimiter, async (req, res) => {
 // POST /auth/mfa/regenerate-backup-codes — authenticated users can rotate
 // their backup codes at any time.
 authRouter.post('/mfa/regenerate-backup-codes', requireAuth, async (req, res) => {
+  // A demo access link session (v1.608.0) never passed MFA, so it can't touch it.
+  if (req.accessLinkId) { res.status(403).json({ data: null, error: 'errors.demo_access.not_allowed', meta: {} }); return }
   const [u] = await db.select({ totpEnrolledAt: users.totpEnrolledAt }).from(users).where(eq(users.id, req.user!.id)).limit(1)
   if (!u?.totpEnrolledAt) { res.status(400).json({ data: null, error: 'errors.mfa.not_enrolled', meta: {} }); return }
   const { plain, hashes } = generateBackupCodes()
@@ -253,6 +275,12 @@ authRouter.post('/change-password', async (req, res) => {
   const session = await verifySession(readSessionCookie(req))
   if (!session || await isUserDisabled(session.userId)) {
     res.status(401).json({ data: null, error: 'errors.unauthorized', meta: {} })
+    return
+  }
+  // A demo access link session (v1.608.0) shares the account with others and
+  // never used the password: changing it would lock them out.
+  if (session.accessLinkId) {
+    res.status(403).json({ data: null, error: 'errors.demo_access.not_allowed', meta: {} })
     return
   }
   // currentPassword is required unless the user has mustChangePassword=true
@@ -440,7 +468,13 @@ authRouter.get('/sessions', requireAuth, async (req, res) => {
       expiresAt: sessionsTbl.expiresAt,
     })
     .from(sessionsTbl)
-    .where(and(eq(sessionsTbl.userId, req.user!.id), isNull(sessionsTbl.revokedAt)))
+    .where(and(
+      eq(sessionsTbl.userId, req.user!.id),
+      isNull(sessionsTbl.revokedAt),
+      // A demo access link session (v1.608.0) sees only its own link's
+      // sessions, never the IPs and browsers of the others sharing the account.
+      ...(req.accessLinkId ? [eq(sessionsTbl.demoAccessLinkId, req.accessLinkId)] : []),
+    ))
     .orderBy(desc(sessionsTbl.lastUsedAt))
   res.json({ data: rows.map((r) => ({ ...r, isCurrent: r.id === current?.sessionId })), error: null, meta: {} })
 })
@@ -448,7 +482,7 @@ authRouter.get('/sessions', requireAuth, async (req, res) => {
 // DELETE /auth/sessions/:id — revoke a specific session.
 authRouter.delete('/sessions/:id', requireAuth, async (req, res) => {
   const { id } = req.params as { id: string }
-  const ok = await revokeSession(id, req.user!.id)
+  const ok = await revokeSession(id, req.user!.id, req.accessLinkId)
   if (!ok) { res.status(404).json({ data: null, error: 'errors.not_found', meta: {} }); return }
   res.json({ data: { id }, error: null, meta: {} })
 })
@@ -457,7 +491,7 @@ authRouter.delete('/sessions/:id', requireAuth, async (req, res) => {
 // request. Convenience for "sign me out of all other devices".
 authRouter.delete('/sessions', requireAuth, async (req, res) => {
   const current = await verifySession(readSessionCookie(req))
-  const revoked = await revokeOtherSessions(req.user!.id, current?.sessionId ?? null)
+  const revoked = await revokeOtherSessions(req.user!.id, current?.sessionId ?? null, req.accessLinkId)
   res.json({ data: { revoked }, error: null, meta: {} })
 })
 
@@ -476,7 +510,11 @@ authRouter.get('/me/logins', requireAuth, async (req, res) => {
       createdAt: loginEvents.createdAt,
     })
     .from(loginEvents)
-    .where(eq(loginEvents.userId, req.user!.id))
+    .where(and(
+      eq(loginEvents.userId, req.user!.id),
+      // Same rule as /sessions: a demo access link session sees its own link's sign-ins only.
+      ...(req.accessLinkId ? [eq(loginEvents.demoAccessLinkId, req.accessLinkId)] : []),
+    ))
     .orderBy(desc(loginEvents.createdAt))
     .limit(10)
   res.json({ data: rows, error: null, meta: {} })
