@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LogOut, ShieldAlert, Percent, Eye, AlertTriangle, KeyRound, ShieldX } from 'lucide-react'
+import { LogOut, ShieldAlert, Percent, Eye, AlertTriangle, KeyRound, ShieldX, Link2 } from 'lucide-react'
 import { Button } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
 import { SortableTh, TablePagination } from '../ui/table-controls.js'
@@ -21,9 +21,11 @@ interface Login {
   userAgent: string | null
   isSuspicious: boolean
   alertSentAt: string | null
+  /** v1.608.0: the name on the demo access link used, if any. */
+  accessLinkLabel: string | null
   createdAt: string
 }
-interface Session { id: string; email: string; displayName: string; ip: string | null; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; mfaMethod: string | null }
+interface Session { id: string; email: string; displayName: string; ip: string | null; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; mfaMethod: string | null; accessLinkLabel: string | null }
 interface Payload { logins: Login[]; sessions: Session[] }
 
 // v1.330.0: same small bordered card used on CRM Sync / Nudge History.
@@ -232,7 +234,7 @@ export function LoginHistory() {
 function SessionsTable({ rows, onRevoke }: { rows: Session[]; onRevoke: (id: string) => void }) {
   const { t } = useTranslation()
   const getters = useMemo(() => ({
-    user: (s: Session) => `${s.displayName ?? ''} ${s.email ?? ''}`,
+    user: (s: Session) => `${s.displayName ?? ''} ${s.email ?? ''} ${s.accessLinkLabel ?? ''}`,
     ip: (s: Session) => s.ip ?? '',
     device: (s: Session) => s.userAgent ?? '',
     mfaMethod: (s: Session) => s.mfaMethod ?? '',
@@ -263,6 +265,7 @@ function SessionsTable({ rows, onRevoke }: { rows: Session[]; onRevoke: (id: str
               <td className="px-3 py-2">
                 <div>{s.displayName}</div>
                 <div className="text-xs text-gray-500 dark:text-gray-400">{s.email}</div>
+                {s.accessLinkLabel && <AccessLinkNote label={s.accessLinkLabel} />}
               </td>
               <td className="px-3 py-2 font-mono text-xs">{s.ip ?? '—'}</td>
               <td className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">{s.userAgent?.slice(0, 60) ?? '—'}</td>
@@ -291,7 +294,7 @@ function LoginsTable({ rows, tab }: { rows: Login[]; tab: 'logins' | 'failures' 
   const { t } = useTranslation()
   const getters = useMemo(() => ({
     when: (l: Login) => l.createdAt ?? '',
-    user: (l: Login) => `${l.displayName ?? ''} ${l.email ?? l.attemptedEmail ?? ''}`,
+    user: (l: Login) => `${l.displayName ?? ''} ${l.email ?? l.attemptedEmail ?? ''} ${l.accessLinkLabel ?? ''}`,
     method: (l: Login) => l.method ?? '',
     ip: (l: Login) => l.ip ?? '',
     status: (l: Login) => l.success ? (l.isSuspicious ? 'suspicious' : 'ok') : (l.failureReason ?? 'failed'),
@@ -319,6 +322,7 @@ function LoginsTable({ rows, tab }: { rows: Login[]; tab: 'logins' | 'failures' 
               <td className="px-3 py-2">
                 <div>{l.displayName ?? <span className="italic text-gray-500">{t('admin.login_history.unknown_user', 'Unknown')}</span>}</div>
                 <div className="text-xs text-gray-500 dark:text-gray-400">{l.email ?? l.attemptedEmail ?? '—'}</div>
+                {l.accessLinkLabel && <AccessLinkNote label={l.accessLinkLabel} />}
               </td>
               <td className="px-3 py-2 font-mono text-xs uppercase">{l.method}</td>
               <td className="px-3 py-2 font-mono text-xs">{l.ip ?? '—'}</td>
@@ -343,6 +347,18 @@ function LoginsTable({ rows, tab }: { rows: Login[]; tab: 'logins' | 'failures' 
       </table>
       </div>
       <TablePagination page={view.page} totalPages={view.totalPages} onPageChange={view.setPage} />
+    </div>
+  )
+}
+
+// v1.608.0: who a shared demo leader sign-in really was, from the name on
+// the personal access link they used.
+function AccessLinkNote({ label }: { label: string }) {
+  const { t } = useTranslation()
+  return (
+    <div className="mt-0.5 inline-flex items-center gap-1 rounded bg-violet-50 px-1.5 py-0.5 text-[11px] text-violet-800 dark:bg-violet-950/50 dark:text-violet-200">
+      <Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+      {t('admin.login_history.access_link_note', { name: label })}
     </div>
   )
 }

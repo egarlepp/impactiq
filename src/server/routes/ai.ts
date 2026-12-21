@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { isDemoAccount } from '../services/demo/demoAccount.js'
 import { and, eq, desc } from 'drizzle-orm'
 import { requireAuth } from '../middleware/auth.js'
 import { matchKeywords, classifyWithAI } from '../services/ai/classify.js'
@@ -20,11 +21,12 @@ aiRouter.use(requireAuth)
 aiRouter.use(rateLimit({ windowMs: 60_000, max: 30, keyFn: (req) => req.user!.id }))
 
 function unavailableError(reason: string): string {
+  if (reason === 'demo_account') return 'errors.ai.demo_account'
   return reason === 'over_budget' ? 'ai_budget_reached' : 'ai_unavailable'
 }
 
 function failedError(result: Extract<AiResult, { ok: false }>): string {
-  if (result.reason === 'disabled' || result.reason === 'no_provider' || result.reason === 'over_budget') return unavailableError(result.reason)
+  if (result.reason === 'disabled' || result.reason === 'no_provider' || result.reason === 'over_budget' || result.reason === 'demo_account') return unavailableError(result.reason)
   return 'ai_error'
 }
 
@@ -45,11 +47,18 @@ async function loadOwnNote(noteId: string, callerId: string) {
 // GET /api/ai/features
 // Which AI features can run right now (master switch, the feature's own
 // switch, a provider, the monthly budget), so screens hide AI actions that
-// would only fail. Calls no provider.
-aiRouter.get('/features', async (_req, res) => {
+// would only fail. Calls no provider. v1.608.0: for a Demo Data account every
+// feature is false and meta.blockedReason is 'demo_account', so screens show
+// the AI actions grayed out with why instead of hiding them.
+aiRouter.get('/features', async (req, res) => {
+  if (await isDemoAccount(req.user!.id)) {
+    const data = Object.fromEntries(AI_FEATURES.map((f) => [f, false])) as Record<AiFeature, boolean>
+    res.json({ data, error: null, meta: { blockedReason: 'demo_account' } })
+    return
+  }
   const entries = await Promise.all(AI_FEATURES.map(async (f) => [f, (await aiAvailability(f)).ok] as const))
   const data = Object.fromEntries(entries) as Record<AiFeature, boolean>
-  res.json({ data, error: null, meta: {} })
+  res.json({ data, error: null, meta: { blockedReason: null } })
 })
 
 // POST /api/ai/classify
@@ -94,7 +103,7 @@ aiRouter.post('/organize-note', async (req, res) => {
   const callerId = req.user!.id
   const note = await loadOwnNote(parsed.data.noteId, callerId)
   if (!note) { res.status(403).json({ data: null, error: 'errors.forbidden', meta: {} }); return }
-  const availability = await aiAvailability('note_organize')
+  const availability = await aiAvailability('note_organize', req.user!.id)
   if (!availability.ok) { res.status(503).json({ data: null, error: unavailableError(availability.reason), meta: {} }); return }
   const system = 'You clean up sales-engineer meeting notes. Rewrite the input as short, well-structured Markdown: at most two levels of heading, tight bullet lists, and a trailing "## Action Items" section (checkbox list) if any TODOs are implicit. Preserve every fact from the source; do not invent, guess, or add filler. Output ONLY the markdown — no preamble.'
   const result = await runAi({ feature: 'note_organize', system, user: note.body, maxTokens: 6000, requestedBy: callerId })
@@ -236,7 +245,7 @@ aiRouter.post('/notes-chat', async (req, res) => {
     currentNoteId: z.string().uuid().optional(),
   }).safeParse(req.body)
   if (!parsed.success) { res.status(400).json({ data: null, error: parsed.error.message, meta: {} }); return }
-  const availability = await aiAvailability('notes_chat')
+  const availability = await aiAvailability('notes_chat', req.user!.id)
   if (!availability.ok) { res.status(503).json({ data: null, error: unavailableError(availability.reason), meta: {} }); return }
   const callerId = req.user!.id
   const { question, scope, entityId, currentNoteId } = parsed.data

@@ -167,6 +167,7 @@ export type GenerateResult =
 
 function aiFailure(result: Extract<AiResult, { ok: false }>): GenerateResult {
   if (result.reason === 'over_budget') return { ok: false, status: 503, error: 'errors.ai_notes.over_budget' }
+  if (result.reason === 'demo_account') return { ok: false, status: 409, error: 'errors.ai_notes.demo_data' }
   if (result.reason === 'disabled' || result.reason === 'no_provider') return { ok: false, status: 503, error: 'errors.ai_notes.unavailable' }
   return { ok: false, status: 502, error: 'errors.ai_notes.failed' }
 }

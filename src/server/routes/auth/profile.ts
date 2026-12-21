@@ -123,6 +123,10 @@ profileAuthRoutes.get('/me', async (req, res) => {
       effectiveHourlyCostCurrency,
       sfInstanceUrl: sfInt?.instanceUrl ?? null,
       lastLoginAt: lastLogin?.lastAt ? new Date(lastLogin.lastAt).toISOString() : null,
+      // v1.608.0: a demo access link session never asks for a new password
+      // (it never used the password and may not change it).
+      mustChangePassword: session.accessLinkId ? false : user.mustChangePassword,
+      signedInWithAccessLink: !!session.accessLinkId,
     },
     error: null,
     meta: {},

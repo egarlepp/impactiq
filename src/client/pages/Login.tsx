@@ -9,6 +9,7 @@ import { AuthShell } from '../components/auth/AuthShell.js'
 import { LoginWelcome } from '../components/auth/LoginWelcome.js'
 import { PASSWORD_RULES, validatePasswordComplexity } from '../../shared/schemas/password.js'
 import { isSsoErrorReason, type SsoErrorReason } from '../../shared/ssoErrors.js'
+import { accessTokenFromHash } from '../../shared/demoAccessLinks.js'
 
 // A refused Okta or Azure sign-in lands back here as
 // `/?oktaConnect=error&reason=<key>` (`ssoConnect` for Azure). Only reasons on
@@ -190,6 +191,37 @@ export default function Login({ onSuccess, forceChangePassword = false }: { onSu
   const [backupCodes, setBackupCodes] = useState<string[] | null>(null)
   const [backupCodesRemaining, setBackupCodesRemaining] = useState<number | null>(null)
   const [postMfaMustChange, setPostMfaMustChange] = useState(false)
+
+  // v1.608.0: a personal access link to the Demo Data leader account arrives
+  // as `/#demo-access=<token>`. The fragment never reaches the server; read it
+  // once, drop it from the address bar (and so from history), then sign in.
+  const [accessLink, setAccessLink] = useState<'idle' | 'signing' | 'failed'>('idle')
+  const [accessLinkError, setAccessLinkError] = useState<string | null>(null)
+  const accessLinkTried = useRef(false)
+  useEffect(() => {
+    if (accessLinkTried.current) return
+    accessLinkTried.current = true
+    const token = accessTokenFromHash(window.location.hash)
+    if (!token) return
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+    setAccessLink('signing')
+    fetch('/auth/demo-access', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ token }),
+    })
+      .then(async (res) => {
+        const json = await res.json() as { data: { ok?: boolean } | null; error: string | null }
+        if (!res.ok || json.error || !json.data?.ok) {
+          setAccessLinkError(json.error ?? 'errors.demo_access.invalid')
+          setAccessLink('failed')
+          return
+        }
+        onSuccess()
+      })
+      .catch(() => { setAccessLinkError('errors.network'); setAccessLink('failed') })
+  }, [onSuccess])
 
   // Drop the error params from the address bar so a refresh doesn't show the
   // message again.
@@ -397,6 +429,19 @@ export default function Login({ onSuccess, forceChangePassword = false }: { onSu
                   <p className="text-sm text-gray-500 dark:text-gray-400">{t('login.subtitle')}</p>
                 </div>
               </div>
+
+              {accessLink === 'signing' && (
+                <div role="status" className="mb-4 flex items-start gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-200">
+                  <Spinner className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span className="text-xs">{t('login.access_link.signing_in')}</span>
+                </div>
+              )}
+              {accessLink === 'failed' && (
+                <div role="alert" className="mb-4 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span className="text-xs">{translateError(accessLinkError)} {t('login.access_link.ask_for_new')}</span>
+                </div>
+              )}
 
               {ssoError && (
                 <div role="alert" className="mb-4 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">

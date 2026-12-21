@@ -90,6 +90,12 @@ calendarsRoutes.post('/demo-data/reseed', requireAppAdmin, async (req, res) => {
     const { reseedDemoData } = await import('../../services/demo/generator.js')
     const overrides = Object.fromEntries(Object.entries(parsed.data).filter(([, v]) => v !== undefined))
     const result = await reseedDemoData({ adminUserId: req.user!.id, overrides })
+    // Access links (v1.608.0) outlive a Reseed that keeps the demo leader, so
+    // people keep signing in; with no leader any more they have nothing to open.
+    if (!result.leaderLogin) {
+      const { deleteAllAccessLinks } = await import('../../services/demo/accessLinks.js')
+      await deleteAllAccessLinks()
+    }
     await logAudit(req, {
       action: 'demo_data.reseed',
       targetType: 'team',
@@ -105,7 +111,10 @@ calendarsRoutes.post('/demo-data/reseed', requireAppAdmin, async (req, res) => {
 calendarsRoutes.delete('/demo-data', requireAppAdmin, async (req, res) => {
   const { removeDemoData } = await import('../../services/demo/generator.js')
   const result = await removeDemoData()
-  await logAudit(req, { action: 'demo_data.remove', targetType: 'team', meta: result })
+  // Remove takes the demo leader's access links too (v1.608.0).
+  const { deleteAllAccessLinks } = await import('../../services/demo/accessLinks.js')
+  const accessLinks = await deleteAllAccessLinks()
+  await logAudit(req, { action: 'demo_data.remove', targetType: 'team', meta: { ...result, accessLinks } })
   res.json({ data: result, error: null, meta: {} })
 })
 

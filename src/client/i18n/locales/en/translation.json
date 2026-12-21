@@ -2621,7 +2621,8 @@
       "kpi_sso_split": "SSO vs. Password",
       "kpi_sso": "SSO",
       "kpi_password": "Password",
-      "kpi_under_attack": "Accounts Under Attack"
+      "kpi_under_attack": "Accounts Under Attack",
+      "access_link_note": "Access link: {{name}}"
     },
     "activities_import": {
       "header_hint": "Bulk-import activities on behalf of your team. Include a user_email column to assign each row to the right team member. Rows are inserted as drafts unless the status column says submitted."
@@ -6153,6 +6154,37 @@
           "body": "Whether the dashboards can be trusted: activities not linked, not sent to the CRM, left in draft or logged late."
         }
       }
+    },
+    "demo_access": {
+      "title": "Personal access links",
+      "intro": "Give each person their own link to sign in as the demo leader, with no password or authenticator code. Login History shows their name on every sign-in.",
+      "limits": "Anyone holding a link can sign in until it expires or you revoke it, so send each one to its person only. Revoking signs them out. Signed in with a link, nobody can change the password or MFA or create API keys.",
+      "name_label": "Who it is for",
+      "name_placeholder": "e.g. Jamie Rivera",
+      "expires_label": "Expires after",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "create": "Create link",
+      "created_title": "Link for {{name}}",
+      "created_note": "This link is shown only once. Send it to {{name}} only; if it is lost, revoke it and make a new one.",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "loading": "Loading links…",
+      "empty": "No access links yet.",
+      "col_name": "Name",
+      "col_status": "Status",
+      "col_expires": "Expires / revoked",
+      "col_last_used": "Last used",
+      "col_uses": "Sign-ins",
+      "col_signed_in": "Signed in now",
+      "made_by": "Made by {{name}}, {{when}}",
+      "revoke": "Revoke",
+      "revoke_confirm": "Revoke the access link for {{name}}? They are signed out and the link stops working.",
+      "status": {
+        "active": "Active",
+        "expired": "Expired",
+        "revoked": "Revoked"
+      }
     }
   },
   "nudge": {
@@ -6243,7 +6275,11 @@
     "mfa_backup_codes_file_generated": "Generated: {{ts}}",
     "mfa_backup_codes_file_note": "Each code works once. Store them somewhere safe.",
     "password_complexity_error": "Password must satisfy: {{rules}}",
-    "forgot_password": "Forgot password?"
+    "forgot_password": "Forgot password?",
+    "access_link": {
+      "signing_in": "Signing you in with your access link…",
+      "ask_for_new": "Ask the person who sent it for a new link."
+    }
   },
   "setup": {
     "title": "ImpactIQ Setup",
@@ -6659,7 +6695,8 @@
       "provider_not_found": "That AI provider no longer exists.",
       "default_must_be_active": "Only an active provider can be the default.",
       "cannot_delete_default": "Make another provider the default before deleting this one.",
-      "models_unsupported": "A webhook provider has no model list to fetch."
+      "models_unsupported": "A webhook provider has no model list to fetch.",
+      "demo_account": "Not available to demo accounts: they never use the AI Assistant."
     },
     "notes": {
       "push_target_not_linked": "A note can only be posted to the records its activity is linked to."
@@ -6871,6 +6908,14 @@
       "invalid": "The What Changed settings are incomplete.",
       "out_of_range": "Some What Changed values are outside the allowed range.",
       "too_many_checks": "At most 6 checks can be on at once."
+    },
+    "demo_access": {
+      "invalid": "This access link is not valid, has expired or was revoked.",
+      "no_leader": "There is no demo leader account right now, so the link has nothing to open.",
+      "label_invalid": "Enter a name of up to 80 characters for the person this link is for.",
+      "days_invalid": "Pick how long the link lasts.",
+      "too_many": "You already have 25 open access links. Revoke one first.",
+      "not_allowed": "Not available when signed in with an access link."
     }
   },
   "changelog": {
@@ -6997,7 +7042,8 @@
       "empty_filtered": "No AI Notes match.",
       "open_activity": "Open activity",
       "viewer_empty": "Pick an AI Note on the left to review it here."
-    }
+    },
+    "ai_demo_blocked": "AI is off for the shared demo account, so this never uses the AI Assistant."
   },
   "forgot_password": {
     "title": "Reset your ImpactIQ password",

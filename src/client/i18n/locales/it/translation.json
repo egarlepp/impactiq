@@ -4208,7 +4208,8 @@
       "tab_logins": "Accessi recenti ({{count}})",
       "tab_sessions": "Sessioni attive ({{count}})",
       "user": "Utente",
-      "when": "Quando"
+      "when": "Quando",
+      "access_link_note": "Link di accesso: {{name}}"
     },
     "sync_issues": {
       "col_activity": "Attività",
@@ -6153,6 +6154,37 @@
           "body": "Se ci si può fidare delle dashboard: attività non collegate, non inviate al CRM, rimaste in bozza o registrate in ritardo."
         }
       }
+    },
+    "demo_access": {
+      "title": "Link di accesso personali",
+      "intro": "Dai a ogni persona il proprio link per accedere come leader demo, senza password né codice di autenticazione. La cronologia degli accessi mostra il suo nome a ogni accesso.",
+      "limits": "Chiunque abbia un link può accedere finché non scade o non lo revochi, quindi invia ogni link solo alla sua persona. La revoca la disconnette. Con un link nessuno può cambiare la password o l'MFA né creare chiavi API.",
+      "name_label": "Per chi è",
+      "name_placeholder": "es. Jamie Rivera",
+      "expires_label": "Scade dopo",
+      "days_one": "{{count}} giorno",
+      "days_other": "{{count}} giorni",
+      "create": "Crea link",
+      "created_title": "Link per {{name}}",
+      "created_note": "Questo link viene mostrato una sola volta. Invialo solo a {{name}}; se va perso, revocalo e creane uno nuovo.",
+      "copy": "Copia link",
+      "copied": "Copiato",
+      "loading": "Caricamento dei link…",
+      "empty": "Ancora nessun link di accesso.",
+      "col_name": "Nome",
+      "col_status": "Stato",
+      "col_expires": "Scade / revocato",
+      "col_last_used": "Ultimo utilizzo",
+      "col_uses": "Accessi",
+      "col_signed_in": "Collegati ora",
+      "made_by": "Creato da {{name}}, {{when}}",
+      "revoke": "Revoca",
+      "revoke_confirm": "Revocare il link di accesso di {{name}}? La persona viene disconnessa e il link smette di funzionare.",
+      "status": {
+        "active": "Attivo",
+        "expired": "Scaduto",
+        "revoked": "Revocato"
+      }
     }
   },
   "nudge": {
@@ -6243,7 +6275,11 @@
     "mfa_enroll_title": "Configura l'autenticazione a due fattori",
     "mfa_secret_label": "Segreto",
     "mfa_verify_subtitle": "Apri la tua app di autenticazione e inserisci il codice corrente a 6 cifre. Puoi anche usare uno dei tuoi codici di backup.",
-    "mfa_verify_title": "Inserisci il tuo codice a due fattori"
+    "mfa_verify_title": "Inserisci il tuo codice a due fattori",
+    "access_link": {
+      "signing_in": "Accesso in corso con il tuo link di accesso…",
+      "ask_for_new": "Chiedi un nuovo link a chi te lo ha inviato."
+    }
   },
   "setup": {
     "title": "Setup ImpactIQ",
@@ -6659,7 +6695,8 @@
       "provider_not_found": "Quel provider di IA non esiste più.",
       "default_must_be_active": "Solo un provider attivo può essere il predefinito.",
       "cannot_delete_default": "Imposta un altro provider come predefinito prima di eliminare questo.",
-      "models_unsupported": "Un fornitore webhook non ha un elenco di modelli da recuperare."
+      "models_unsupported": "Un fornitore webhook non ha un elenco di modelli da recuperare.",
+      "demo_account": "Non disponibile per gli account demo: non usano mai l'Assistente IA."
     },
     "notes": {
       "push_target_not_linked": "Una nota può essere pubblicata solo sui record collegati alla sua attività."
@@ -6871,6 +6908,14 @@
       "invalid": "Le impostazioni di «Cosa è cambiato» sono incomplete.",
       "out_of_range": "Alcuni valori di «Cosa è cambiato» sono fuori dall'intervallo consentito.",
       "too_many_checks": "Al massimo 6 controlli possono essere attivi insieme."
+    },
+    "demo_access": {
+      "invalid": "Questo link di accesso non è valido, è scaduto o è stato revocato.",
+      "no_leader": "Al momento non c'è un account leader demo, quindi il link non ha nulla da aprire.",
+      "label_invalid": "Inserisci un nome di massimo 80 caratteri per la persona a cui è destinato il link.",
+      "days_invalid": "Scegli la durata del link.",
+      "too_many": "Hai già 25 link di accesso aperti. Revocane prima uno.",
+      "not_allowed": "Non disponibile quando hai effettuato l'accesso con un link di accesso."
     }
   },
   "updates": {
@@ -6997,7 +7042,8 @@
       "empty_filtered": "Nessuna nota IA corrisponde.",
       "open_activity": "Apri attività",
       "viewer_empty": "Scegli una nota IA a sinistra per rivederla qui."
-    }
+    },
+    "ai_demo_blocked": "L'IA è disattivata per l'account demo condiviso, quindi qui l'Assistente IA non viene mai usato."
   },
   "forgot_password": {
     "title": "Reimposta la tua password di ImpactIQ",

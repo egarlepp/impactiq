@@ -10,11 +10,13 @@ const LOOKBACK_MS = 90 * 24 * 60 * 60 * 1000
 
 export interface RecordLoginOpts {
   userId: string
-  method: 'password' | 'okta' | 'azure' | 'mfa' | 'totp' | 'backup_code'
+  method: 'password' | 'okta' | 'azure' | 'mfa' | 'totp' | 'backup_code' | 'access_link'
   req: Request
+  /** v1.608.0: the demo access link used, and the name it was made for. */
+  accessLink?: { id: string; label: string } | undefined
 }
 
-export async function recordLoginEvent({ userId, method, req }: RecordLoginOpts): Promise<{ suspicious: boolean }> {
+export async function recordLoginEvent({ userId, method, req, accessLink }: RecordLoginOpts): Promise<{ suspicious: boolean }> {
   const ip = req.ip ?? null
   const userAgent = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : null
 
@@ -39,7 +41,11 @@ export async function recordLoginEvent({ userId, method, req }: RecordLoginOpts)
     }
   }
 
-  const [event] = await db.insert(loginEvents).values({ userId, method, ip, userAgent, success: true, isSuspicious: suspicious }).returning()
+  const [event] = await db.insert(loginEvents).values({
+    userId, method, ip, userAgent, success: true, isSuspicious: suspicious,
+    demoAccessLinkId: accessLink?.id ?? null,
+    accessLinkLabel: accessLink?.label ?? null,
+  }).returning()
 
   if (suspicious && event) {
     // Notify the user, best-effort. Failures are swallowed so login itself
@@ -61,7 +67,7 @@ export async function recordLoginFailure(opts: {
   userId: string | null
   attemptedEmail: string
   reason: 'invalid_password' | 'unknown_user' | 'mfa_invalid' | 'mfa_required' | 'user_disabled' | 'password_expired' | 'other'
-  method: 'password' | 'okta' | 'azure' | 'mfa' | 'totp' | 'backup_code'
+  method: 'password' | 'okta' | 'azure' | 'mfa' | 'totp' | 'backup_code' | 'access_link'
   req: Request
 }): Promise<void> {
   const ip = opts.req.ip ?? null

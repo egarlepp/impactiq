@@ -141,6 +141,7 @@ export const BLOCKED_ERROR: Record<DemoAssessmentBlockedReason, { status: number
 export function aiError(result: Extract<AiResult, { ok: false }>): { status: number; error: string } {
   if (result.reason === 'error' && result.message === 'team_over_budget') return BLOCKED_ERROR.team_over_budget
   if (result.reason === 'over_budget') return BLOCKED_ERROR.over_budget
+  if (result.reason === 'demo_account') return BLOCKED_ERROR.demo_data
   if (result.reason === 'disabled' || result.reason === 'no_provider') return BLOCKED_ERROR.unavailable
   return { status: 502, error: 'errors.demo_assessment.failed' }
 }

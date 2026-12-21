@@ -28,6 +28,9 @@ declare global {
       // v1.528.0: the signed-in session's id, set for session-cookie requests
       // only (dashboard pins last for one session).
       sessionId?: string
+      // v1.608.0: the demo access link the session came from, if any. Such a
+      // session never used the password, so it can't change it or mint keys.
+      accessLinkId?: string | null
     }
   }
 }
@@ -99,7 +102,9 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   // network error) still holds a valid session cookie and can reach the
   // app — the client-only guard was cosmetic. Block every request except
   // the endpoints the change-password flow itself needs.
-  if (row.mustChangePassword) {
+  // A demo access link session (v1.608.0) is exempt: it never used the
+  // password and is refused at change-password, so the gate would trap it.
+  if (row.mustChangePassword && !session.accessLinkId) {
     const path = req.path
     const ALLOW = new Set([
       '/auth/me',
@@ -114,5 +119,6 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   }
   req.user = { id: row.id, oktaId: row.oktaId, email: row.email, displayName: row.displayName }
   req.sessionId = session.sessionId
+  req.accessLinkId = session.accessLinkId
   next()
 }

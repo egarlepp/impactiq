@@ -313,3 +313,41 @@ describe('migration 0156: Azure OpenAI settings move to ai_providers', () => {
     expect(await providers.getAiSettings()).toEqual({ enabled: false, monthlyBudgetUsd: null, budgetAlertSentFor: null, disabledFeatures: [] })
   })
 })
+
+// v1.608.0: a Demo Data account (the shared demo leader) never reaches a
+// provider, however the AI Assistant is set up.
+describe('demo accounts', () => {
+  beforeEach(reset)
+
+  async function user(oktaId: string, email: string) {
+    const [u] = await testDb.insert(schema.users).values({ oktaId, email, displayName: email }).returning()
+    return u!.id
+  }
+
+  it('refuses runAi for a demo account without calling or logging anything', async () => {
+    await setSettings(true)
+    await addProvider({ isDefault: true })
+    const demoId = await user('demo:gw-1', 'gw1@demo.impactiq.local')
+    const result = await gateway.runAi({ feature: 'notes_chat', user: 'hi', requestedBy: demoId })
+    expect(result).toMatchObject({ ok: false, reason: 'demo_account' })
+    expect(callProvider).not.toHaveBeenCalled()
+    expect(await testDb.select().from(schema.aiRequests)).toHaveLength(0)
+  })
+
+  it('still runs for a real account', async () => {
+    await setSettings(true)
+    await addProvider({ isDefault: true })
+    callProvider.mockResolvedValue(ok('answer'))
+    const realId = await user('okta-gw-2', 'gw2@example.com')
+    const result = await gateway.runAi({ feature: 'notes_chat', user: 'hi', requestedBy: realId })
+    expect(result.ok).toBe(true)
+  })
+
+  it('aiAvailability answers demo_account for a demo account', async () => {
+    await setSettings(true)
+    await addProvider({ isDefault: true })
+    const demoId = await user('demo:gw-3', 'gw3@demo.impactiq.local')
+    expect(await gateway.aiAvailability('notes_chat', demoId)).toEqual({ ok: false, reason: 'demo_account' })
+    expect((await gateway.aiAvailability('notes_chat')).ok).toBe(true)
+  })
+})
