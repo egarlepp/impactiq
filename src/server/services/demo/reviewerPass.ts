@@ -1,19 +1,33 @@
 import { createPublicKey, verify, type KeyObject } from 'node:crypto'
 import { z } from 'zod'
-import { and, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm'
+import { eq, lt, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
-import { demoAccessLinks, demoAccessUsedPasses, sessions, systemSettings } from '../../../../drizzle/schema.js'
+import { demoAccessLinks, demoAccessUsedPasses, systemSettings } from '../../../../drizzle/schema.js'
 import { ACCESS_LINK_LABEL_MAX } from '../../../shared/demoAccessLinks.js'
 import {
   DEFAULT_REVIEWER_ACCESS, REVIEWER_PASS_AUDIENCE, REVIEWER_PASS_CLOCK_SKEW_SECONDS, REVIEWER_PASS_MAX_SECONDS,
   REVIEWER_SESSION_MAX_MS, type ReviewerAccessSettings,
 } from '../../../shared/reviewerPass.js'
-import { findDemoLeader } from './accessLinks.js'
+import { endVisitorSessions, findDemoLeader } from './accessLinks.js'
 
 // Reviewer passes (v1.609.0, docs/reviewer-access.md). A pass is a compact JWT
 // signed with Ed25519 ({ alg: 'EdDSA' }) by the website that keeps the reviewer
 // list. ImpactIQ holds only the public key, so nothing here can make a pass.
 // The algorithm is fixed: the header never chooses how the pass is checked.
+
+/**
+ * Whether this install offers reviewer access at all (v1.610.0). Few installs have
+ * a website that signs passes, so unless the server sets DEMO_REVIEWER_ACCESS=on the
+ * card is hidden, its settings can't be changed and every pass is refused.
+ */
+export function reviewerAccessOffered(): boolean {
+  return process.env['DEMO_REVIEWER_ACCESS']?.trim().toLowerCase() === 'on'
+}
+
+/** At startup: an install that no longer offers reviewer access keeps no reviewer signed in. */
+export async function endReviewerSessionsIfNotOffered(): Promise<number> {
+  return reviewerAccessOffered() ? 0 : endVisitorSessions('website')
+}
 
 const SETTINGS_KEY = 'reviewer_access'
 
@@ -32,11 +46,7 @@ export async function saveReviewerAccess(next: ReviewerAccessSettings): Promise<
   await db.insert(systemSettings).values({ key: SETTINGS_KEY, value: next })
     .onConflictDoUpdate({ target: systemSettings.key, set: { value: next, updatedAt: new Date() } })
   if (next.enabled && next.publicKey === before.publicKey) return { sessionsEnded: 0 }
-  const reviewers = db.select({ id: demoAccessLinks.id }).from(demoAccessLinks).where(isNotNull(demoAccessLinks.reviewerId))
-  const ended = await db.update(sessions).set({ revokedAt: new Date() })
-    .where(and(inArray(sessions.demoAccessLinkId, reviewers), isNull(sessions.revokedAt)))
-    .returning({ id: sessions.id })
-  return { sessionsEnded: ended.length }
+  return { sessionsEnded: await endVisitorSessions('website') }
 }
 
 function ed25519PublicKey(pem: string): KeyObject | null {
@@ -111,6 +121,7 @@ export async function redeemReviewerPass(pass: string, now = new Date()): Promis
   { ok: true; userId: string; linkId: string; label: string; sessionEndsAt: Date } | { ok: false; code: string }
 > {
   const invalid = { ok: false, code: 'errors.reviewer_access.invalid' } as const
+  if (!reviewerAccessOffered()) return invalid
   const settings = await getReviewerAccess()
   if (!settings.enabled || !settings.publicKey) return invalid
   const claims = verifyReviewerPass(pass, settings.publicKey, now)

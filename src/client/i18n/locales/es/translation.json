@@ -6163,12 +6163,18 @@
       "status": {
         "active": "Activo",
         "expired": "Caducado",
-        "revoked": "Revocado"
+        "revoked": "Revocado",
+        "paused": "En pausa"
       },
       "sign_out": "Cerrar sesión",
       "sign_out_confirm": "¿Cerrar la sesión de {{name}}? Puede volver desde el sitio web hasta que la quites de allí.",
       "from_website": "Desde tu sitio web",
-      "playbooks_read_only": "Puedes explorar los Playbooks. Añadir y cambiar contenido está desactivado para los visitantes de la demostración."
+      "playbooks_read_only": "Puedes explorar los Playbooks. Añadir y cambiar contenido está desactivado para los visitantes de la demostración.",
+      "on": "Activado",
+      "off": "Desactivado",
+      "enable": "Activar los enlaces de acceso personales",
+      "enable_hint": "Desactivado de forma predeterminada. Al desactivarlo, ningún enlace funciona y se cierra la sesión de quienes usaron uno. Los enlaces siguen en la lista y vuelven a funcionar al activarlo de nuevo, salvo que hayan caducado.",
+      "turn_off_confirm": "¿Desactivar los enlaces de acceso personales? Se cerrará la sesión de todas las personas que entraron con uno."
     },
     "reviewer_access": {
       "title": "Revisores de tu sitio web",
@@ -6914,7 +6920,8 @@
       "days_invalid": "Elige cuánto dura el enlace.",
       "too_many": "Ya tienes 25 enlaces de acceso abiertos. Revoca uno primero.",
       "not_allowed": "No disponible si has iniciado sesión con un enlace de acceso.",
-      "read_only": "Solo lectura si has iniciado sesión con un enlace de acceso."
+      "read_only": "Solo lectura si has iniciado sesión con un enlace de acceso.",
+      "off": "Los enlaces de acceso personales están desactivados en este momento. Consulta a la persona que te envió el enlace."
     },
     "reviewer_access": {
       "invalid": "Este inicio de sesión ha caducado o ya se ha usado.",

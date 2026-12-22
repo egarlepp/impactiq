@@ -3,6 +3,9 @@
 Your website can keep one list of reviewers and let each of them open the ImpactIQ demo leader account from there, with
 no password or authenticator code. The website is the only place access is given or removed (v1.609.0).
 
+It is hidden by default (v1.610.0): few installs have a website that signs passes. Set `DEMO_REVIEWER_ACCESS=on` in the
+server's environment and restart to offer it. Without it the card is not shown and every pass is refused.
+
 ## How it works
 1. A signed-in reviewer clicks Open on the website. The website's **server** signs a pass and sends the browser to
    `https://<your ImpactIQ>/#demo-pass=<pass>`. The pass sits in the URL fragment, which browsers never send to a server,
@@ -31,13 +34,16 @@ Don't put an email address in the pass; ImpactIQ has no use for it.
    `openssl genpkey -algorithm ed25519 -out reviewer-private.pem && openssl pkey -in reviewer-private.pem -pubout`
 2. Keep the private key in the website's server-side secret store. It never belongs in a repository or in ImpactIQ,
    which refuses it if pasted.
-3. Paste the public key into Admin → Sample Data → Demo Data → Reviewers from your website, and turn it on. Demo Data
+3. Set `DEMO_REVIEWER_ACCESS=on` in ImpactIQ's environment and restart it.
+4. Paste the public key into Admin → Sample Data → Demo Data → Reviewers from your website, and turn it on. Demo Data
    needs a demo leader sign-in.
 
 ## Limits
 - A session ends after 8 hours, or at `access_ends` if that is sooner. Removing someone on the website stops them coming
   back; a session already open runs to that limit unless you use Sign out on the Demo Data page.
-- Turning the switch off, or changing the key, signs out everyone who came in with a pass.
+- Turning the switch off, or changing the key, signs out everyone who came in with a pass. So does restarting without
+  `DEMO_REVIEWER_ACCESS=on`.
+- It doesn't depend on the personal access links switch; each is turned on by itself.
 - Reviewers have the access link limits: no password, MFA or API key changes, no AI requests, only their own sessions,
   and shared demo content (Playbooks, system templates, content added while planning a demo) is read only.
 - Someone already signed in to ImpactIQ in that browser stays signed in as they were.

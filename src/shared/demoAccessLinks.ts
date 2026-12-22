@@ -61,3 +61,8 @@ export function accessTokenFromHash(hash: string, key: string = ACCESS_LINK_HASH
   }
   return null
 }
+
+/** Whether personal access links work at all (v1.610.0). Off until an App Admin turns them on. */
+export interface AccessLinkSettings { enabled: boolean }
+
+export const DEFAULT_ACCESS_LINK_SETTINGS: AccessLinkSettings = { enabled: false }

@@ -174,14 +174,17 @@ Admin → Demo Data makes personal links (`demo_access_links`, `services/demo/ac
 as the Demo Data leader with no password or MFA, found only by its demo identity, never a real account. A link session
 carries `req.accessLinkId`: it may not change the password or MFA or mint API keys, and sees only its own link's sessions
 and sign-ins; check `req.accessLinkId` in any new route that changes the account's credentials. Demo Data accounts never
-reach an AI provider (`isDemoAccount()` in `runAi()` / `aiAvailability()`).
+reach an AI provider (`isDemoAccount()` in `runAi()` / `aiAvailability()`). *(v1.610+)* Links are off until an App Admin
+turns them on (`getAccessLinkSettings()`): off refuses every link and new ones, and ends their sessions.
 
 *(v1.609+)* **Reviewer passes** (`services/demo/reviewerPass.ts`, contract in `docs/reviewer-access.md`): a website that
 keeps the reviewer list signs a single-use Ed25519 pass (`POST /auth/reviewer-pass`); ImpactIQ holds only its public key.
 A reviewer is a `demo_access_links` row with `reviewer_id` and no token, so every access link rule covers them; their
 session ends after 8 hours or at their end date. The website alone gives and removes access: never add a second list here.
 An access link session reads shared demo content and never writes it: `requirePlaybooks` refuses its writes, and any other
-route that adds install-wide content uses `refuseAccessLinkWrites` (`middleware/playbooks.ts`).
+route that adds install-wide content uses `refuseAccessLinkWrites` (`middleware/playbooks.ts`). *(v1.610+)* Offered only
+where the server sets `DEMO_REVIEWER_ACCESS=on` (`reviewerAccessOffered()`); elsewhere the card is hidden and every pass
+and settings change is refused. Check it in any new reviewer route or screen.
 
 ### Sign-in Method (`users.auth_method`) *(v1.323+)*
 Four values: `password` | `okta` | `azure` | `both`. Exactly one of `password`/`okta`/`azure`
@@ -1940,6 +1943,7 @@ REQUEST_TIMING_LOG=0                  # 1 = log timing for every request
 DASH_MAX_WINDOW_DAYS=1095             # cap "All time" dashboard ranges (~3 years)
 TRUSTED_PROXY_HOPS=                   # proxies in front of the app (0-3); overrides Admin → Rate Limiting (v1.424+)
 SETUP_TOKEN=                          # optional, 16+ chars; the setup wizard's token instead of a random one (v1.425+)
+DEMO_REVIEWER_ACCESS=                 # "on" offers website reviewer access on Demo Data; hidden otherwise (v1.610+)
 
 # Retention culls (run in the 6h housekeeping sweep)
 AUDIT_EVENTS_RETENTION_DAYS=1095

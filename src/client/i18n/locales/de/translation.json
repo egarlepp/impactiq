@@ -6163,12 +6163,18 @@
       "status": {
         "active": "Aktiv",
         "expired": "Abgelaufen",
-        "revoked": "Widerrufen"
+        "revoked": "Widerrufen",
+        "paused": "Pausiert"
       },
       "sign_out": "Abmelden",
       "sign_out_confirm": "{{name}} abmelden? Die Person kann über die Website zurückkommen, bis Sie sie dort entfernen.",
       "from_website": "Von Ihrer Website",
-      "playbooks_read_only": "Sie können sich in den Playbooks umsehen. Das Hinzufügen und Ändern von Inhalten ist für Demo-Besucher ausgeschaltet."
+      "playbooks_read_only": "Sie können sich in den Playbooks umsehen. Das Hinzufügen und Ändern von Inhalten ist für Demo-Besucher ausgeschaltet.",
+      "on": "An",
+      "off": "Aus",
+      "enable": "Persönliche Zugangslinks einschalten",
+      "enable_hint": "Standardmäßig aus. Beim Ausschalten funktioniert kein Link mehr, und alle, die einen benutzt haben, werden abgemeldet. Die Links bleiben in der Liste und funktionieren nach dem Einschalten wieder, sofern sie nicht abgelaufen sind.",
+      "turn_off_confirm": "Persönliche Zugangslinks ausschalten? Alle, die damit angemeldet sind, werden abgemeldet."
     },
     "reviewer_access": {
       "title": "Prüfer von Ihrer Website",
@@ -6914,7 +6920,8 @@
       "days_invalid": "Wählen Sie, wie lange der Link gültig ist.",
       "too_many": "Es gibt bereits 25 offene Zugangslinks. Widerrufen Sie zuerst einen.",
       "not_allowed": "Nicht verfügbar, wenn Sie mit einem Zugangslink angemeldet sind.",
-      "read_only": "Nur Lesezugriff, wenn Sie mit einem Zugangslink angemeldet sind."
+      "read_only": "Nur Lesezugriff, wenn Sie mit einem Zugangslink angemeldet sind.",
+      "off": "Persönliche Zugangslinks sind derzeit ausgeschaltet. Wenden Sie sich an die Person, die Ihnen den Link geschickt hat."
     },
     "reviewer_access": {
       "invalid": "Diese Anmeldung ist abgelaufen oder wurde bereits verwendet.",
