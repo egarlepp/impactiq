@@ -6164,7 +6164,23 @@
         "active": "Activo",
         "expired": "Caducado",
         "revoked": "Revocado"
-      }
+      },
+      "sign_out": "Cerrar sesión",
+      "sign_out_confirm": "¿Cerrar la sesión de {{name}}? Puede volver desde el sitio web hasta que la quites de allí.",
+      "from_website": "Desde tu sitio web",
+      "playbooks_read_only": "Puedes explorar los Playbooks. Añadir y cambiar contenido está desactivado para los visitantes de la demostración."
+    },
+    "reviewer_access": {
+      "title": "Revisores de tu sitio web",
+      "on": "Activado",
+      "off": "Desactivado",
+      "intro": "Permite que las personas de la lista de revisores de tu sitio web abran desde allí la cuenta de líder de demostración. El sitio web decide quién tiene acceso y hasta cuándo; cada persona aparece con su nombre en la lista de arriba y en el historial de inicios de sesión, y su sesión se cierra como máximo a las 8 horas.",
+      "key_label": "Clave pública del sitio web",
+      "key_help": "Pega solo la clave pública. La clave privada se queda en el sitio web y nunca llega aquí.",
+      "enable": "Permitir la entrada de revisores del sitio web",
+      "off_note": "Si lo desactivas o cambias la clave, se cierra la sesión de todas las personas que entraron desde el sitio web.",
+      "save": "Guardar",
+      "saved": "Guardado"
     }
   },
   "nudge": {
@@ -6258,7 +6274,9 @@
     "forgot_password": "¿Olvidaste tu contraseña?",
     "access_link": {
       "signing_in": "Iniciando sesión con tu enlace de acceso…",
-      "ask_for_new": "Pide un enlace nuevo a quien te lo envió."
+      "ask_for_new": "Pide un enlace nuevo a quien te lo envió.",
+      "pass_signing_in": "Iniciando sesión…",
+      "open_again": "Vuelve al sitio web y abre la aplicación de nuevo."
     }
   },
   "setup": {
@@ -6895,7 +6913,14 @@
       "label_invalid": "Escribe un nombre de hasta 80 caracteres para la persona a la que va dirigido el enlace.",
       "days_invalid": "Elige cuánto dura el enlace.",
       "too_many": "Ya tienes 25 enlaces de acceso abiertos. Revoca uno primero.",
-      "not_allowed": "No disponible si has iniciado sesión con un enlace de acceso."
+      "not_allowed": "No disponible si has iniciado sesión con un enlace de acceso.",
+      "read_only": "Solo lectura si has iniciado sesión con un enlace de acceso."
+    },
+    "reviewer_access": {
+      "invalid": "Este inicio de sesión ha caducado o ya se ha usado.",
+      "private_key": "Esa es la clave privada. Déjala en el sitio web y pega aquí la clave pública.",
+      "key_invalid": "Eso no es una clave pública Ed25519.",
+      "key_required": "Pega la clave pública del sitio web antes de activarlo."
     }
   },
   "updates": {

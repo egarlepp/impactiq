@@ -735,12 +735,18 @@ export async function seedDemoRecords(opts: {
   }
   // The admin first, so their own week shows a Review demo when they have a Demo activity.
   const owners = [...byPerson.keys()].sort((a, b) => Number(b === adminUserId) - Number(a === adminUserId)).slice(0, LINKED_PEOPLE)
+  // v1.609.0: activity types are random, so these people can have too few past demos for one of every sample review.
+  // Then each of them shows more: everyone's newest stays without a review, and one demo is left paused.
+  const reviewsWith = (perPerson: number) => owners.reduce((sum, u) => sum + Math.min(byPerson.get(u)!.length, perPerson) - 1, -1)
+  const mostPerPerson = Math.max(0, ...owners.map((u) => byPerson.get(u)!.length))
+  let perPerson = LINKED_PER_PERSON
+  while (perPerson < mostPerPerson && reviewsWith(perPerson) < DEMO_REVIEW_FIXTURES.length) perPerson += 1
   // v1.585.0: one teammate's newest demo was paused part way and left, so it ended on its own (the amber timer).
   // Its meeting has to be long enough ago for the pause limit to have run out.
   let autoEnded = false
   for (const userId of owners) {
     // The newest is left waiting for its review; the older ones have theirs.
-    for (const [i, a] of byPerson.get(userId)!.slice(0, LINKED_PER_PERSON).entries()) {
+    for (const [i, a] of byPerson.get(userId)!.slice(0, perPerson).entries()) {
       // The newest one old enough for the pause limit to have run out (not always the newest: a demo from this
       // morning hasn't reached it yet, which made this depend on the time of day). It waits for its review.
       const leftPaused = !autoEnded && userId !== adminUserId && a.start.getTime() + (DEMO_AUTO_END_PAUSE_HOURS + 1) * HOUR <= now.getTime()

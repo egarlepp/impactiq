@@ -55,6 +55,7 @@ export async function listAccessLinks(now = new Date()): Promise<DemoAccessLinkR
   const rows = await db
     .select({
       id: demoAccessLinks.id,
+      reviewerId: demoAccessLinks.reviewerId,
       label: demoAccessLinks.label,
       createdAt: demoAccessLinks.createdAt,
       createdByName: users.displayName,
@@ -74,6 +75,7 @@ export async function listAccessLinks(now = new Date()): Promise<DemoAccessLinkR
   const openBy = new Map(open.map((r) => [r.linkId, Number(r.n)]))
   return rows.map((r) => ({
     id: r.id,
+    source: r.reviewerId === null ? 'link' : 'website',
     label: r.label,
     createdAt: r.createdAt.toISOString(),
     createdByName: r.createdByName ?? null,
@@ -96,6 +98,7 @@ export async function createAccessLink(args: { label: string; days: number; crea
   if (!leader) throw new AccessLinkError('errors.demo_access.no_leader', 409)
 
   const existing = await db.select({ revokedAt: demoAccessLinks.revokedAt, expiresAt: demoAccessLinks.expiresAt }).from(demoAccessLinks)
+    .where(isNull(demoAccessLinks.reviewerId))
   if (existing.filter((r) => isOpen(r, now)).length >= MAX_OPEN_ACCESS_LINKS) {
     throw new AccessLinkError('errors.demo_access.too_many', 409)
   }
@@ -113,11 +116,15 @@ export async function createAccessLink(args: { label: string; days: number; crea
   return { id: row.id, token, expiresAt }
 }
 
-/** Revoke a link and end every session it opened. False when there is no such open link. */
+/**
+ * Revoke a link and end every session it opened. Null when there is no such open link.
+ * A website reviewer (v1.609.0) is only signed out: the website decides who has access,
+ * so removing them there is what stops them coming back.
+ */
 export async function revokeAccessLink(id: string, now = new Date()): Promise<{ label: string; sessionsEnded: number } | null> {
   const [row] = await db
     .update(demoAccessLinks)
-    .set({ revokedAt: now })
+    .set({ revokedAt: sql`CASE WHEN ${demoAccessLinks.reviewerId} IS NULL THEN ${now.toISOString()}::timestamptz END` })
     .where(and(eq(demoAccessLinks.id, id), isNull(demoAccessLinks.revokedAt)))
     .returning({ label: demoAccessLinks.label })
   if (!row) return null
@@ -140,7 +147,7 @@ export async function deleteAllAccessLinks(): Promise<number> {
  * the link, or an error code. Counts the use only when it succeeds.
  */
 export async function redeemAccessLink(token: string, now = new Date()): Promise<
-  { ok: true; userId: string; linkId: string; label: string } | { ok: false; code: string }
+  { ok: true; userId: string; linkId: string; label: string; sessionEndsAt: Date } | { ok: false; code: string }
 > {
   if (typeof token !== 'string' || token.length < 20 || token.length > 200) return { ok: false, code: 'errors.demo_access.invalid' }
   const [link] = await db
@@ -156,5 +163,5 @@ export async function redeemAccessLink(token: string, now = new Date()): Promise
     .update(demoAccessLinks)
     .set({ lastUsedAt: now, useCount: sql`${demoAccessLinks.useCount} + 1` })
     .where(eq(demoAccessLinks.id, link.id))
-  return { ok: true, userId: leader.id, linkId: link.id, label: link.label }
+  return { ok: true, userId: leader.id, linkId: link.id, label: link.label, sessionEndsAt: link.expiresAt }
 }

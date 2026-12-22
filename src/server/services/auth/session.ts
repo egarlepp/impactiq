@@ -25,20 +25,27 @@ function hashToken(raw: string): string {
   return createHash('sha256').update(raw).digest('hex')
 }
 
+/** A session opened by a demo access link or a reviewer pass; it ends no later than `endsAt`. */
+export interface AccessLinkSession {
+  linkId: string
+  endsAt: Date
+}
+
 // Issue a brand-new server-side session and return the opaque cookie value.
 // If the same (userId, ip, user-agent) already has an active session, revoke
 // it first — a repeat login from the same browser shouldn't leave a wall of
 // duplicate rows on the Active Sessions list.
-// accessLinkId (v1.608.0): the demo access link the session came from. Several
+// access.linkId (v1.608.0): the demo access link the session came from. Several
 // people share the demo leader account, often from one office IP and the same
 // browser, so a link session only replaces an earlier session of the SAME link,
 // never another person's.
-export async function issueSession(userId: string, req?: Request, mfaMethod?: string | null, accessLinkId?: string | null): Promise<string> {
+export async function issueSession(userId: string, req?: Request, mfaMethod?: string | null, access?: AccessLinkSession): Promise<string> {
+  const accessLinkId = access?.linkId ?? null
   const raw = randomBytes(NEW_TOKEN_BYTES).toString('base64url')
   const tokenHash = hashToken(raw)
   const ip = req?.ip ?? null
   const userAgent = typeof req?.headers['user-agent'] === 'string' ? req.headers['user-agent'] : null
-  const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_MS)
+  const expiresAt = new Date(Math.min(Date.now() + SESSION_MAX_AGE_MS, access?.endsAt.getTime() ?? Infinity))
 
   // Revoke prior active sessions from the same fingerprint. Skip when we
   // can't distinguish clients (no IP / no UA) — we don't want to nuke
@@ -60,7 +67,7 @@ export async function issueSession(userId: string, req?: Request, mfaMethod?: st
     userAgent,
     expiresAt,
     mfaMethod: mfaMethod ?? null,
-    demoAccessLinkId: accessLinkId ?? null,
+    demoAccessLinkId: accessLinkId,
   })
   return raw
 }
@@ -126,8 +133,8 @@ export function setSessionCookieRaw(res: Response, rawToken: string): void {
 }
 
 // Convenience wrapper: mint a session AND set the cookie in one call.
-export async function setSessionCookie(res: Response, userId: string, req?: Request, mfaMethod?: string | null, accessLinkId?: string | null): Promise<void> {
-  const raw = await issueSession(userId, req, mfaMethod, accessLinkId)
+export async function setSessionCookie(res: Response, userId: string, req?: Request, mfaMethod?: string | null, access?: AccessLinkSession): Promise<void> {
+  const raw = await issueSession(userId, req, mfaMethod, access)
   setSessionCookieRaw(res, raw)
 }
 

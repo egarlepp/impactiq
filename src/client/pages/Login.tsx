@@ -10,6 +10,7 @@ import { LoginWelcome } from '../components/auth/LoginWelcome.js'
 import { PASSWORD_RULES, validatePasswordComplexity } from '../../shared/schemas/password.js'
 import { isSsoErrorReason, type SsoErrorReason } from '../../shared/ssoErrors.js'
 import { accessTokenFromHash } from '../../shared/demoAccessLinks.js'
+import { REVIEWER_PASS_HASH_KEY } from '../../shared/reviewerPass.js'
 
 // A refused Okta or Azure sign-in lands back here as
 // `/?oktaConnect=error&reason=<key>` (`ssoConnect` for Azure). Only reasons on
@@ -195,26 +196,31 @@ export default function Login({ onSuccess, forceChangePassword = false }: { onSu
   // v1.608.0: a personal access link to the Demo Data leader account arrives
   // as `/#demo-access=<token>`. The fragment never reaches the server; read it
   // once, drop it from the address bar (and so from history), then sign in.
+  // v1.609.0: a reviewer opening the app from the website arrives the same way,
+  // with a single-use pass as `/#demo-pass=<pass>`.
   const [accessLink, setAccessLink] = useState<'idle' | 'signing' | 'failed'>('idle')
   const [accessLinkError, setAccessLinkError] = useState<string | null>(null)
+  const [cameWithPass, setCameWithPass] = useState(false)
   const accessLinkTried = useRef(false)
   useEffect(() => {
     if (accessLinkTried.current) return
     accessLinkTried.current = true
     const token = accessTokenFromHash(window.location.hash)
-    if (!token) return
+    const pass = accessTokenFromHash(window.location.hash, REVIEWER_PASS_HASH_KEY)
+    if (!token && !pass) return
+    setCameWithPass(!!pass)
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
     setAccessLink('signing')
-    fetch('/auth/demo-access', {
+    fetch(pass ? '/auth/reviewer-pass' : '/auth/demo-access', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify({ token }),
+      body: JSON.stringify(pass ? { pass } : { token }),
     })
       .then(async (res) => {
         const json = await res.json() as { data: { ok?: boolean } | null; error: string | null }
         if (!res.ok || json.error || !json.data?.ok) {
-          setAccessLinkError(json.error ?? 'errors.demo_access.invalid')
+          setAccessLinkError(json.error ?? (pass ? 'errors.reviewer_access.invalid' : 'errors.demo_access.invalid'))
           setAccessLink('failed')
           return
         }
@@ -433,13 +439,13 @@ export default function Login({ onSuccess, forceChangePassword = false }: { onSu
               {accessLink === 'signing' && (
                 <div role="status" className="mb-4 flex items-start gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-200">
                   <Spinner className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span className="text-xs">{t('login.access_link.signing_in')}</span>
+                  <span className="text-xs">{t(cameWithPass ? 'login.access_link.pass_signing_in' : 'login.access_link.signing_in')}</span>
                 </div>
               )}
               {accessLink === 'failed' && (
                 <div role="alert" className="mb-4 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span className="text-xs">{translateError(accessLinkError)} {t('login.access_link.ask_for_new')}</span>
+                  <span className="text-xs">{translateError(accessLinkError)} {t(cameWithPass ? 'login.access_link.open_again' : 'login.access_link.ask_for_new')}</span>
                 </div>
               )}
 

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { Lock } from 'lucide-react'
 import { useCurrentUser, hasPermission } from '../hooks/useCurrentUser.js'
 import { useDemosEnabled, useDemosSettled } from '../store/demos.js'
 import { PageHeader } from '../components/ui/page-header.js'
@@ -122,6 +123,12 @@ export default function Playbooks() {
             />
             <div className="relative">
               {/* v1.594.0: where this page's content is used in a demo. Demo talk only, so not with Demos off. */}
+              {user.signedInWithAccessLink && (
+                <p role="note" className="mb-4 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  {t('admin.demo_access.playbooks_read_only')}
+                </p>
+              )}
               {enabled && <PlaybookUsedIn section={section} />}
               {section === 'setup_guide' && <PlaybookSetupGuide />}
               {section === 'demo_steps' && <DemoUseCasesConfig />}

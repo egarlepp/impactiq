@@ -2526,13 +2526,22 @@ export const sfObjectOwnerCache = pgTable('sf_object_owner_cache', {
 export const demoAccessLinks = pgTable('demo_access_links', {
   id: uuid('id').primaryKey().defaultRandom(),
   label: text('label').notNull(),
-  tokenHash: text('token_hash').notNull().unique(),
+  // Null for a website reviewer (v1.609.0): they come in with a signed pass, never a stored token.
+  tokenHash: text('token_hash').unique(),
+  // The reviewer's id on the website that keeps the list; null for a link made in Admin.
+  reviewerId: text('reviewer_id').unique(),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   revokedAt: timestamp('revoked_at', { withTimezone: true }),
   lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
   useCount: integer('use_count').default(0).notNull(),
+})
+
+// Reviewer passes already used (v1.609.0, services/demo/reviewerPass.ts). Rows go once the pass would have expired.
+export const demoAccessUsedPasses = pgTable('demo_access_used_passes', {
+  passId: text('pass_id').primaryKey(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 })
 
 // --- Server-side sessions ---

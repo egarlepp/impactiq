@@ -9,6 +9,7 @@ import {
   listAccessLinks,
   revokeAccessLink,
 } from '../../services/demo/accessLinks.js'
+import { getReviewerAccess, readPublicKey, saveReviewerAccess } from '../../services/demo/reviewerPass.js'
 import { ACCESS_LINK_DAY_CHOICES, ACCESS_LINK_LABEL_MAX } from '../../../shared/demoAccessLinks.js'
 
 // Admin → Sample Data → Demo Data: personal access links to the demo leader
@@ -61,4 +62,36 @@ demoAccessLinkRoutes.post('/demo-data/access-links/:id/revoke', requireAppAdmin,
     meta: { label: result.label, sessionsEnded: result.sessionsEnded },
   })
   res.json({ data: { id: id.data, sessionsEnded: result.sessionsEnded }, error: null, meta: {} })
+})
+
+// GET /api/admin/demo-data/reviewer-access — whether passes from the website
+// that keeps the reviewer list open the demo leader (v1.609.0), and its public key.
+demoAccessLinkRoutes.get('/demo-data/reviewer-access', requireAppAdmin, async (_req, res) => {
+  res.json({ data: await getReviewerAccess(), error: null, meta: {} })
+})
+
+const ReviewerAccessSchema = z.object({ enabled: z.boolean(), publicKey: z.string().max(2000) })
+
+// PUT /api/admin/demo-data/reviewer-access — save the key and the switch.
+// Turning it off or changing the key signs out everyone a pass let in.
+demoAccessLinkRoutes.put('/demo-data/reviewer-access', requireAppAdmin, async (req, res) => {
+  const parsed = ReviewerAccessSchema.safeParse(req.body ?? {})
+  if (!parsed.success) { res.status(400).json({ data: null, error: 'errors.reviewer_access.key_invalid', meta: {} }); return }
+  let publicKey: string | null = null
+  if (parsed.data.publicKey.trim().length > 0) {
+    const key = readPublicKey(parsed.data.publicKey)
+    if (!key.ok) { res.status(400).json({ data: null, error: key.code, meta: {} }); return }
+    publicKey = key.pem
+  }
+  if (parsed.data.enabled && !publicKey) { res.status(400).json({ data: null, error: 'errors.reviewer_access.key_required', meta: {} }); return }
+  const before = await getReviewerAccess()
+  const next = { enabled: parsed.data.enabled, publicKey }
+  const { sessionsEnded } = await saveReviewerAccess(next)
+  await logAudit(req, {
+    action: 'demo_data.reviewer_access.update',
+    targetType: 'demo_access_link',
+    targetId: 'reviewer_access',
+    meta: { enabled: next.enabled, keyChanged: before.publicKey !== next.publicKey, sessionsEnded },
+  })
+  res.json({ data: next, error: null, meta: { sessionsEnded } })
 })
