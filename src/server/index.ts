@@ -375,6 +375,14 @@ async function start() {
           ? '[first-run] Setup token: the value of SETUP_TOKEN.'
           : `[first-run] Setup token: ${setup.token}`)
       }
+      // v1.610.0: reviewer access is offered by an environment variable, so a
+      // restart without it must also end sessions reviewers still have open.
+      try {
+        const { endReviewerSessionsIfNotOffered } = await import('./services/demo/reviewerPass.js')
+        await endReviewerSessionsIfNotOffered()
+      } catch (reviewerErr) {
+        console.error('Ending reviewer sessions failed (non-fatal):', reviewerErr)
+      }
       // v1.471.1: stored Outlook Windows timezone names → IANA ids. Non-fatal.
       try {
         const { updated } = await normalizeStoredTimezones()

@@ -15,6 +15,7 @@ vi.mock('../services/email/rule-sender.js', () => ({ sendByRule: vi.fn(async () 
 
 let schema: typeof import('../../../drizzle/schema.js')
 let links: typeof import('../services/demo/accessLinks.js')
+let session: typeof import('../services/auth/session.js')
 let testDb: TestDb
 let app: express.Express
 let adminId = ''
@@ -25,6 +26,9 @@ beforeAll(async () => {
   links = await import('../services/demo/accessLinks.js')
   testDb = (await import('../db/index.js')).db as unknown as TestDb
   const { authRouter } = await import('./auth.js')
+  const { demoAccessLinkRoutes } = await import('./admin/demoAccessLinks.js')
+  const { requireAuth } = await import('../middleware/auth.js')
+  session = await import('../services/auth/session.js')
   const { DEMO_LEADER_EMAIL } = await import('../services/demo/generator.js')
   const [a] = await testDb.insert(schema.users).values({ oktaId: 'okta-admin', email: 'ada@example.com', displayName: 'Ada', isAppAdmin: true }).returning()
   const [l] = await testDb.insert(schema.users).values({ oktaId: 'demo:leader', email: DEMO_LEADER_EMAIL, displayName: 'Lee Leader', authMethod: 'password', passwordHash: 'x' }).returning()
@@ -35,11 +39,13 @@ beforeAll(async () => {
   app.set('trust proxy', true)
   app.use(express.json())
   app.use('/auth', authRouter)
+  app.use('/api/admin', requireAuth, demoAccessLinkRoutes)
 })
 
 beforeEach(async () => {
   await testDb.delete(schema.sessions)
   await testDb.delete(schema.demoAccessLinks)
+  await links.saveAccessLinkSettings({ enabled: true })
 })
 
 async function call(method: string, path: string, opts: { body?: unknown; cookie?: string; ua?: string; host?: string } = {}) {
@@ -155,6 +161,46 @@ describe('demo access links', () => {
       await expect(links.createAccessLink({ label: 'X', days: 7, createdBy: adminId })).rejects.toMatchObject({ code: 'errors.demo_access.no_leader' })
     } finally {
       await testDb.update(schema.users).set({ oktaId: 'demo:leader' }).where(eq(schema.users.id, leaderId))
+    }
+  })
+
+  it('is off until an admin turns it on: no new links, and no link signs in', async () => {
+    const { token } = await links.createAccessLink({ label: 'Ana', days: 7, createdBy: adminId })
+    await testDb.delete(schema.systemSettings)
+    expect(await links.getAccessLinkSettings()).toEqual({ enabled: false })
+    expect(await signIn(token)).toMatchObject({ status: 401, body: { error: 'errors.demo_access.off' } })
+    await expect(links.createAccessLink({ label: 'Bo', days: 7, createdBy: adminId })).rejects.toMatchObject({ code: 'errors.demo_access.off' })
+  })
+
+  it('turning it off signs out link visitors only, and an admin can turn it back on', async () => {
+    const { token } = await links.createAccessLink({ label: 'Ana', days: 7, createdBy: adminId })
+    const visitor = await signIn(token)
+    const admin = `impactiq_session=${await session.issueSession(adminId)}`
+    const path = '/api/admin/demo-data/access-links/settings'
+    expect((await call('PUT', path, { cookie: visitor.cookie!, body: { enabled: false } })).status).toBe(403)
+    expect((await call('PUT', path, { cookie: admin, body: { enabled: 'no' } })).status).toBe(400)
+    expect((await call('PUT', path, { cookie: admin, body: { enabled: false } })).body).toMatchObject({ data: { enabled: false }, meta: { sessionsEnded: 1 } })
+    expect((await call('GET', '/auth/sessions', { cookie: visitor.cookie! })).status).toBe(401)
+    expect((await call('GET', '/auth/sessions', { cookie: admin })).status).toBe(200)
+    expect((await signIn(token)).status).toBe(401)
+    expect((await call('PUT', path, { cookie: admin, body: { enabled: true } })).status).toBe(200)
+    expect((await signIn(token)).status).toBe(200)
+  })
+
+  it('hides website reviewers and their settings where the server does not offer them', async () => {
+    const cookie = `impactiq_session=${await session.issueSession(adminId)}`
+    await testDb.insert(schema.demoAccessLinks).values({ reviewerId: 'rev-1', label: 'Web', expiresAt: new Date(Date.now() + 86_400_000) })
+    const settingsPath = '/api/admin/demo-data/reviewer-access'
+    delete process.env['DEMO_REVIEWER_ACCESS']
+    expect((await call('GET', '/api/admin/demo-data/access-links', { cookie })).body.data).toEqual([])
+    expect((await call('GET', settingsPath, { cookie })).body.data).toBeNull()
+    expect((await call('PUT', settingsPath, { cookie, body: { enabled: false, publicKey: '' } })).status).toBe(404)
+    process.env['DEMO_REVIEWER_ACCESS'] = 'on'
+    try {
+      expect((await call('GET', '/api/admin/demo-data/access-links', { cookie })).body.data).toHaveLength(1)
+      expect((await call('GET', settingsPath, { cookie })).body.data).toEqual({ enabled: false, publicKey: null })
+    } finally {
+      delete process.env['DEMO_REVIEWER_ACCESS']
     }
   })
 

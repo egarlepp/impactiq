@@ -6183,12 +6183,18 @@
       "status": {
         "active": "Active",
         "expired": "Expired",
-        "revoked": "Revoked"
+        "revoked": "Revoked",
+        "paused": "Paused"
       },
       "sign_out": "Sign out",
       "sign_out_confirm": "Sign out {{name}}? They can come back from the website until you remove them there.",
       "from_website": "From your website",
-      "playbooks_read_only": "You can look around Playbooks. Adding and changing content is turned off for demo visitors."
+      "playbooks_read_only": "You can look around Playbooks. Adding and changing content is turned off for demo visitors.",
+      "on": "On",
+      "off": "Off",
+      "enable": "Turn on personal access links",
+      "enable_hint": "Off by default. Turning this off stops every link and signs out anyone who used one. The links stay in the list and work again when you turn it back on, unless they have expired.",
+      "turn_off_confirm": "Turn off personal access links? Everyone signed in with one is signed out."
     },
     "reviewer_access": {
       "title": "Reviewers from your website",
@@ -6934,7 +6940,8 @@
       "days_invalid": "Pick how long the link lasts.",
       "too_many": "You already have 25 open access links. Revoke one first.",
       "not_allowed": "Not available when signed in with an access link.",
-      "read_only": "Read only when signed in with an access link."
+      "read_only": "Read only when signed in with an access link.",
+      "off": "Personal access links are turned off right now. Ask the person who sent you the link."
     },
     "reviewer_access": {
       "invalid": "This sign-in has expired or was already used.",

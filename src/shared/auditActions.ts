@@ -287,6 +287,8 @@ export const AUDIT_ACTIONS = [
   // v1.608.0: personal access links to the demo leader account.
   'demo_data.access_link.create',
   'demo_data.access_link.revoke',
+  // v1.610.0: links turned on or off for the whole install.
+  'demo_data.access_link.settings',
   // v1.609.0: the website whose reviewer passes open the demo leader account.
   'demo_data.reviewer_access.update',
   'job_runs.clear',

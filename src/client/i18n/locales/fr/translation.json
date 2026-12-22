@@ -6163,12 +6163,18 @@
       "status": {
         "active": "Actif",
         "expired": "Expiré",
-        "revoked": "Révoqué"
+        "revoked": "Révoqué",
+        "paused": "En pause"
       },
       "sign_out": "Déconnecter",
       "sign_out_confirm": "Déconnecter {{name}} ? Cette personne peut revenir depuis le site web tant que vous ne l'y avez pas retirée.",
       "from_website": "Depuis votre site web",
-      "playbooks_read_only": "Vous pouvez parcourir les Playbooks. L'ajout et la modification de contenu sont désactivés pour les visiteurs de la démo."
+      "playbooks_read_only": "Vous pouvez parcourir les Playbooks. L'ajout et la modification de contenu sont désactivés pour les visiteurs de la démo.",
+      "on": "Activé",
+      "off": "Désactivé",
+      "enable": "Activer les liens d'accès personnels",
+      "enable_hint": "Désactivé par défaut. La désactivation bloque tous les liens et déconnecte toutes les personnes qui en ont utilisé un. Les liens restent dans la liste et fonctionnent à nouveau après la réactivation, sauf s'ils ont expiré.",
+      "turn_off_confirm": "Désactiver les liens d'accès personnels ? Toutes les personnes connectées avec un lien seront déconnectées."
     },
     "reviewer_access": {
       "title": "Évaluateurs de votre site web",
@@ -6914,7 +6920,8 @@
       "days_invalid": "Choisissez la durée de validité du lien.",
       "too_many": "Vous avez déjà 25 liens d'accès ouverts. Révoquez-en un d'abord.",
       "not_allowed": "Indisponible lorsque vous êtes connecté avec un lien d'accès.",
-      "read_only": "Lecture seule lorsque vous êtes connecté avec un lien d'accès."
+      "read_only": "Lecture seule lorsque vous êtes connecté avec un lien d'accès.",
+      "off": "Les liens d'accès personnels sont désactivés pour le moment. Contactez la personne qui vous a envoyé le lien."
     },
     "reviewer_access": {
       "invalid": "Cette connexion a expiré ou a déjà été utilisée.",

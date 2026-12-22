@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, Check, Copy, FlaskConical, KeyRound, MessageSquareText, MonitorPlay, Presentation, RefreshCw, Sparkles, Trash2, Users } from 'lucide-react'
+import { AlertTriangle, Check, Copy, Database, FlaskConical, KeyRound, MessageSquareText, MonitorPlay, Percent, Presentation, RefreshCw, SlidersHorizontal, Sparkles, Trash2, Users } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { useCurrentUser } from '../../hooks/useCurrentUser.js'
 import { useDemosEnabled } from '../../store/demos.js'
 import { Button } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
+import { THEME_ICON_CLASS } from '../leader/dashboardUi.js'
 import { DemoAccessLinks } from './DemoAccessLinks.js'
 import { ReviewerAccessCard } from './ReviewerAccessCard.js'
 
@@ -214,7 +215,7 @@ export function DemoDataConfig() {
       </div>
 
       <div className="rounded-md border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-        <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.demo_data.current_state')}</p>
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100"><Database className={`h-4 w-4 shrink-0 ${THEME_ICON_CLASS}`} aria-hidden="true" />{t('admin.demo_data.current_state')}</p>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
           {hasDemoData
             ? t('admin.demo_data.state_present', { users: status!.users, activities: status!.activities, groups: status!.capacityGroups })
@@ -246,7 +247,7 @@ export function DemoDataConfig() {
       </div>
 
       <div className="rounded-md border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-        <p className="mb-3 text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.demo_data.config_title')}</p>
+        <p className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100"><SlidersHorizontal className={`h-4 w-4 shrink-0 ${THEME_ICON_CLASS}`} aria-hidden="true" />{t('admin.demo_data.config_title')}</p>
         <p className="mb-3 flex items-start gap-1.5 text-xs text-gray-600 dark:text-gray-400">
           <Users className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>{t('admin.demo_data.team_note', { team: status?.team?.name ?? DEMO_TEAM_NAME })}</span>
@@ -293,7 +294,7 @@ export function DemoDataConfig() {
           </label>
         </div>
 
-        <p className="mb-2 mt-4 text-xs font-semibold text-gray-900 dark:text-gray-100">{t('admin.demo_data.mix_title')}</p>
+        <p className="mb-2 mt-4 flex items-center gap-1.5 text-xs font-semibold text-gray-900 dark:text-gray-100"><Percent className={`h-3.5 w-3.5 shrink-0 ${THEME_ICON_CLASS}`} aria-hidden="true" />{t('admin.demo_data.mix_title')}</p>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {numberField(t('admin.demo_data.approved_label'), t('admin.demo_data.approved_hint'), approvedPct, setApprovedPct, 0, 100)}
           {numberField(t('admin.demo_data.declined_label'), t('admin.demo_data.declined_hint'), declinedPct, setDeclinedPct, 0, 100)}

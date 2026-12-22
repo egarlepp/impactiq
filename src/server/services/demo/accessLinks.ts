@@ -1,13 +1,16 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { and, desc, eq, gt, isNull, like, sql } from 'drizzle-orm'
+import { z } from 'zod'
+import { and, desc, eq, gt, inArray, isNotNull, isNull, like, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
-import { demoAccessLinks, sessions, users } from '../../../../drizzle/schema.js'
+import { demoAccessLinks, sessions, systemSettings, users } from '../../../../drizzle/schema.js'
 import { DEMO_LEADER_EMAIL, DEMO_OKTA_PREFIX } from './generator.js'
 import {
   ACCESS_LINK_DAY_CHOICES,
   ACCESS_LINK_LABEL_MAX,
+  DEFAULT_ACCESS_LINK_SETTINGS,
   MAX_OPEN_ACCESS_LINKS,
   type AccessLinkDays,
+  type AccessLinkSettings,
   type DemoAccessLinkRow,
 } from '../../../shared/demoAccessLinks.js'
 
@@ -38,6 +41,34 @@ export async function findDemoLeader(): Promise<{ id: string; disabledAt: Date |
     .where(and(eq(users.email, DEMO_LEADER_EMAIL), like(users.oktaId, `${DEMO_OKTA_PREFIX}%`)))
     .limit(1)
   return row ?? null
+}
+
+const SETTINGS_KEY = 'demo_access_links'
+
+const settingsSchema = z.object({ enabled: z.boolean() })
+
+/** Read fresh every time, like the reviewer settings: Off must mean off at once. */
+export async function getAccessLinkSettings(): Promise<AccessLinkSettings> {
+  const [row] = await db.select({ value: systemSettings.value }).from(systemSettings).where(eq(systemSettings.key, SETTINGS_KEY)).limit(1)
+  const parsed = settingsSchema.safeParse(row?.value)
+  return parsed.success ? parsed.data : DEFAULT_ACCESS_LINK_SETTINGS
+}
+
+/** End the open sessions of everyone who came in with a personal link, or of every website reviewer. */
+export async function endVisitorSessions(source: DemoAccessLinkRow['source'], now = new Date()): Promise<number> {
+  const visitors = db.select({ id: demoAccessLinks.id }).from(demoAccessLinks)
+    .where(source === 'website' ? isNotNull(demoAccessLinks.reviewerId) : isNull(demoAccessLinks.reviewerId))
+  const ended = await db.update(sessions).set({ revokedAt: now })
+    .where(and(inArray(sessions.demoAccessLinkId, visitors), isNull(sessions.revokedAt)))
+    .returning({ id: sessions.id })
+  return ended.length
+}
+
+/** Turn personal links on or off. Off signs out everyone who used one; the links stay and work again once it is on. */
+export async function saveAccessLinkSettings(next: AccessLinkSettings): Promise<{ sessionsEnded: number }> {
+  await db.insert(systemSettings).values({ key: SETTINGS_KEY, value: next })
+    .onConflictDoUpdate({ target: systemSettings.key, set: { value: next, updatedAt: new Date() } })
+  return { sessionsEnded: next.enabled ? 0 : await endVisitorSessions('link') }
 }
 
 export class AccessLinkError extends Error {
@@ -94,6 +125,7 @@ export async function createAccessLink(args: { label: string; days: number; crea
   const label = args.label.trim()
   if (label.length === 0 || label.length > ACCESS_LINK_LABEL_MAX) throw new AccessLinkError('errors.demo_access.label_invalid', 400)
   if (!(ACCESS_LINK_DAY_CHOICES as readonly number[]).includes(args.days)) throw new AccessLinkError('errors.demo_access.days_invalid', 400)
+  if (!(await getAccessLinkSettings()).enabled) throw new AccessLinkError('errors.demo_access.off', 409)
   const leader = await findDemoLeader()
   if (!leader) throw new AccessLinkError('errors.demo_access.no_leader', 409)
 
@@ -156,6 +188,7 @@ export async function redeemAccessLink(token: string, now = new Date()): Promise
     .where(eq(demoAccessLinks.tokenHash, hashAccessToken(token)))
     .limit(1)
   if (!link || !isOpen(link, now)) return { ok: false, code: 'errors.demo_access.invalid' }
+  if (!(await getAccessLinkSettings()).enabled) return { ok: false, code: 'errors.demo_access.off' }
   const leader = await findDemoLeader()
   if (!leader) return { ok: false, code: 'errors.demo_access.no_leader' }
   if (leader.disabledAt) return { ok: false, code: 'errors.auth.account_disabled' }

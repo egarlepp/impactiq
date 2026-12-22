@@ -49,6 +49,7 @@ beforeEach(async () => {
   await testDb.delete(schema.sessions)
   await testDb.delete(schema.demoAccessLinks)
   await testDb.delete(schema.demoAccessUsedPasses)
+  process.env['DEMO_REVIEWER_ACCESS'] = 'on'
   await svc.saveReviewerAccess({ enabled: true, publicKey: publicPem })
 })
 
@@ -137,6 +138,25 @@ describe('reviewer passes', () => {
     await svc.saveReviewerAccess({ enabled: true, publicKey: publicPem })
     await open(makePass())
     expect(await svc.saveReviewerAccess({ enabled: true, publicKey: nextKey })).toEqual({ sessionsEnded: 1 })
+  })
+
+  it('refuses every pass where the server does not offer reviewer access, and a restart signs reviewers out', async () => {
+    const { cookie } = await open(makePass())
+    expect(await svc.endReviewerSessionsIfNotOffered()).toBe(0)
+    for (const value of [undefined, '', 'off', 'true']) {
+      if (value === undefined) delete process.env['DEMO_REVIEWER_ACCESS']
+      else process.env['DEMO_REVIEWER_ACCESS'] = value
+      expect((await open(makePass())).status).toBe(401)
+    }
+    expect(await svc.endReviewerSessionsIfNotOffered()).toBe(1)
+    expect((await call('GET', '/content', { cookie: cookie! })).status).toBe(401)
+  })
+
+  it('works whether or not personal access links are turned on', async () => {
+    expect(await links.getAccessLinkSettings()).toEqual({ enabled: false })
+    const { cookie } = await open(makePass())
+    await links.saveAccessLinkSettings({ enabled: false })
+    expect((await call('GET', '/content', { cookie: cookie! })).status).toBe(200)
   })
 
   it('signs a reviewer out without blocking them, since the website decides', async () => {

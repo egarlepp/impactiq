@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, CheckCircle2, CircleSlash, Clock, Copy, Globe, Link2, LogOut, Plus, ShieldAlert } from 'lucide-react'
+import { Check, CheckCircle2, CircleSlash, Clock, Copy, Globe, Link2, LogOut, PauseCircle, Plus, ShieldAlert } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Button } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
@@ -10,6 +10,7 @@ import {
   DEFAULT_ACCESS_LINK_DAYS,
   accessLinkUrl,
   type AccessLinkDays,
+  type AccessLinkSettings,
   type AccessLinkStatus,
   type DemoAccessLinkRow,
 } from '../../../shared/demoAccessLinks.js'
@@ -21,15 +22,19 @@ import {
 
 interface Created { label: string; url: string }
 
-const STATUS_PILL: Record<AccessLinkStatus, string> = {
+/** 'paused': a link that would work if personal links were turned on. */
+type ShownStatus = AccessLinkStatus | 'paused'
+
+const STATUS_PILL: Record<ShownStatus, string> = {
   active: 'bg-green-100 text-green-800 dark:bg-green-950/60 dark:text-green-300',
+  paused: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
   expired: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
   revoked: 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300',
 }
 
-function StatusPill({ status }: { status: AccessLinkStatus }) {
+function StatusPill({ status }: { status: ShownStatus }) {
   const { t } = useTranslation()
-  const Icon = status === 'active' ? CheckCircle2 : status === 'expired' ? Clock : CircleSlash
+  const Icon = status === 'active' ? CheckCircle2 : status === 'paused' ? PauseCircle : status === 'expired' ? Clock : CircleSlash
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_PILL[status]}`}>
       <Icon className="h-3 w-3" aria-hidden="true" />
@@ -45,6 +50,7 @@ function when(iso: string | null): string {
 export function DemoAccessLinks() {
   const { t } = useTranslation()
   const [links, setLinks] = useState<DemoAccessLinkRow[] | null>(null)
+  const [enabled, setEnabled] = useState(false)
   const [label, setLabel] = useState('')
   const [days, setDays] = useState<AccessLinkDays>(DEFAULT_ACCESS_LINK_DAYS)
   const [busy, setBusy] = useState<string | null>(null)
@@ -56,13 +62,24 @@ export function DemoAccessLinks() {
     const res = await api.get<DemoAccessLinkRow[]>('/api/admin/demo-data/access-links')
     if (res.error || !res.data) { setError(res.error ?? t('errors.demo_data.request_failed')); return }
     setLinks(res.data)
+    setEnabled(res.meta['enabled'] === true)
   }, [t])
 
   useEffect(() => { void load() }, [load])
 
+  async function toggle(next: boolean) {
+    const signedIn = (links ?? []).some((l) => l.source === 'link' && l.openSessions > 0)
+    if (!next && signedIn && !window.confirm(t('admin.demo_access.turn_off_confirm'))) return
+    setBusy('toggle'); setError(null); setCreated(null)
+    const res = await api.put<AccessLinkSettings>('/api/admin/demo-data/access-links/settings', { enabled: next })
+    setBusy(null)
+    if (res.error || !res.data) { setError(res.error ?? t('errors.demo_data.request_failed')); return }
+    await load()
+  }
+
   async function create() {
     const name = label.trim()
-    if (!name) return
+    if (!name || !enabled) return
     setBusy('create'); setError(null); setCreated(null); setCopied(false)
     const res = await api.post<{ id: string; token: string; expiresAt: string }>('/api/admin/demo-data/access-links', { label: name, days })
     setBusy(null)
@@ -93,14 +110,36 @@ export function DemoAccessLinks() {
   const th = 'px-2 py-1.5 text-left font-medium'
   return (
     <div className="mt-3 rounded-md border border-violet-200 bg-violet-50/60 px-3 py-3 text-xs text-violet-950 dark:border-violet-800 dark:bg-violet-950/30 dark:text-violet-100">
-      <p className="flex items-center gap-1.5 font-semibold"><Link2 className="h-3.5 w-3.5" />{t('admin.demo_access.title')}</p>
+      <p className="flex flex-wrap items-center gap-1.5 font-semibold">
+        <Link2 className="h-3.5 w-3.5" />{t('admin.demo_access.title')}
+        {links !== null && (
+          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${enabled ? STATUS_PILL.active : STATUS_PILL.expired}`}>
+            {enabled ? <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> : <CircleSlash className="h-3 w-3" aria-hidden="true" />}
+            {t(enabled ? 'admin.demo_access.on' : 'admin.demo_access.off')}
+          </span>
+        )}
+      </p>
       <p className="mt-1 text-violet-900/90 dark:text-violet-200/90">{t('admin.demo_access.intro')}</p>
       <p className="mt-1 flex items-start gap-1 text-violet-900/90 dark:text-violet-200/90">
         <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         {t('admin.demo_access.limits')}
       </p>
 
-      <div className="mt-3 flex flex-wrap items-end gap-2">
+      <label className="mt-3 flex items-start gap-2">
+        <input
+          type="checkbox"
+          checked={enabled}
+          disabled={links === null || busy !== null}
+          onChange={(e) => void toggle(e.target.checked)}
+          className="mt-0.5 h-3.5 w-3.5"
+        />
+        <span>
+          <span className="font-medium">{t('admin.demo_access.enable')}</span>
+          <span className="block text-violet-900/80 dark:text-violet-200/80">{t('admin.demo_access.enable_hint')}</span>
+        </span>
+      </label>
+
+      {enabled && <div className="mt-3 flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1">
           <span className="font-medium">{t('admin.demo_access.name_label')}</span>
           <input
@@ -126,7 +165,7 @@ export function DemoAccessLinks() {
           {busy === 'create' ? <Spinner className="mr-1 h-3 w-3" /> : <Plus className="mr-1 h-3.5 w-3.5" />}
           {t('admin.demo_access.create')}
         </Button>
-      </div>
+      </div>}
 
       {created && (
         <div className="mt-3 rounded-md border border-green-300 bg-white px-3 py-2 dark:border-green-800 dark:bg-gray-900">
@@ -144,7 +183,7 @@ export function DemoAccessLinks() {
 
       {links === null ? (
         <p className="mt-3 flex items-center gap-1.5 text-gray-600 dark:text-gray-400"><Spinner className="h-3 w-3" />{t('admin.demo_access.loading')}</p>
-      ) : links.length === 0 ? (
+      ) : links.length === 0 ? enabled && (
         <p className="mt-3 text-gray-600 dark:text-gray-400">{t('admin.demo_access.empty')}</p>
       ) : (
         <div className="mt-3 overflow-x-auto rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
@@ -168,7 +207,7 @@ export function DemoAccessLinks() {
                     {l.source === 'website' && <div className="flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400"><Globe className="h-3 w-3" aria-hidden="true" />{t('admin.demo_access.from_website')}</div>}
                     {l.createdByName && <div className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.demo_access.made_by', { name: l.createdByName, when: when(l.createdAt) })}</div>}
                   </td>
-                  <td className="px-2 py-1.5"><StatusPill status={l.status} /></td>
+                  <td className="px-2 py-1.5"><StatusPill status={!enabled && l.source === 'link' && l.status === 'active' ? 'paused' : l.status} /></td>
                   <td className="px-2 py-1.5 whitespace-nowrap">{when(l.revokedAt ?? l.expiresAt)}</td>
                   <td className="px-2 py-1.5 whitespace-nowrap">{when(l.lastUsedAt)}</td>
                   <td className="px-2 py-1.5">{l.useCount}</td>

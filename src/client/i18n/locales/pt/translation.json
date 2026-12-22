@@ -6163,12 +6163,18 @@
       "status": {
         "active": "Ativo",
         "expired": "Expirado",
-        "revoked": "Revogado"
+        "revoked": "Revogado",
+        "paused": "Pausado"
       },
       "sign_out": "Desconectar",
       "sign_out_confirm": "Desconectar {{name}}? A pessoa pode voltar pelo site até você removê-la de lá.",
       "from_website": "Do seu site",
-      "playbooks_read_only": "Você pode explorar os Playbooks. Adicionar e alterar conteúdo está desativado para visitantes da demonstração."
+      "playbooks_read_only": "Você pode explorar os Playbooks. Adicionar e alterar conteúdo está desativado para visitantes da demonstração.",
+      "on": "Ativado",
+      "off": "Desativado",
+      "enable": "Ativar links de acesso pessoais",
+      "enable_hint": "Desativado por padrão. Ao desativar, nenhum link funciona e quem entrou com um deles é desconectado. Os links continuam na lista e voltam a funcionar quando você reativar, a menos que tenham expirado.",
+      "turn_off_confirm": "Desativar os links de acesso pessoais? Todas as pessoas que entraram com um link serão desconectadas."
     },
     "reviewer_access": {
       "title": "Avaliadores do seu site",
@@ -6914,7 +6920,8 @@
       "days_invalid": "Escolha quanto tempo o link dura.",
       "too_many": "Você já tem 25 links de acesso abertos. Revogue um primeiro.",
       "not_allowed": "Indisponível quando conectado com um link de acesso.",
-      "read_only": "Somente leitura quando conectado com um link de acesso."
+      "read_only": "Somente leitura quando conectado com um link de acesso.",
+      "off": "Os links de acesso pessoais estão desativados no momento. Fale com a pessoa que enviou o link."
     },
     "reviewer_access": {
       "invalid": "Este acesso expirou ou já foi usado.",

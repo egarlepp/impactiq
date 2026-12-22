@@ -6183,12 +6183,18 @@
       "status": {
         "active": "Attivo",
         "expired": "Scaduto",
-        "revoked": "Revocato"
+        "revoked": "Revocato",
+        "paused": "In pausa"
       },
       "sign_out": "Disconnetti",
       "sign_out_confirm": "Disconnettere {{name}}? Potrà rientrare dal sito web finché non la rimuovi da lì.",
       "from_website": "Dal tuo sito web",
-      "playbooks_read_only": "Puoi esplorare i Playbook. L'aggiunta e la modifica dei contenuti sono disattivate per i visitatori della demo."
+      "playbooks_read_only": "Puoi esplorare i Playbook. L'aggiunta e la modifica dei contenuti sono disattivate per i visitatori della demo.",
+      "on": "Attivo",
+      "off": "Disattivato",
+      "enable": "Attiva i link di accesso personali",
+      "enable_hint": "Disattivato per impostazione predefinita. Quando lo disattivi, nessun link funziona e chi ne ha usato uno viene disconnesso. I link restano nell'elenco e tornano a funzionare quando lo riattivi, a meno che non siano scaduti.",
+      "turn_off_confirm": "Disattivare i link di accesso personali? Tutte le persone entrate con un link verranno disconnesse."
     },
     "reviewer_access": {
       "title": "Revisori dal tuo sito web",
@@ -6934,7 +6940,8 @@
       "days_invalid": "Scegli la durata del link.",
       "too_many": "Hai già 25 link di accesso aperti. Revocane prima uno.",
       "not_allowed": "Non disponibile quando hai effettuato l'accesso con un link di accesso.",
-      "read_only": "Sola lettura quando accedi con un link di accesso."
+      "read_only": "Sola lettura quando accedi con un link di accesso.",
+      "off": "I link di accesso personali sono disattivati al momento. Contatta la persona che ti ha inviato il link."
     },
     "reviewer_access": {
       "invalid": "Questo accesso è scaduto o è già stato usato.",
