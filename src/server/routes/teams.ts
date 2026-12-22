@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { db } from '../db/index.js'
+import { refuseAccessLinkWrites } from '../middleware/playbooks.js'
 import { teams, teamActivityTypes, activityTypeTeams, teamMembers, crmFieldMappings, crmFieldMappingTeams, nudgeRules, nudgeRuleTeams, users, subteams, subteamUsers, announcements } from '../../../drizzle/schema.js'
 import { and, eq, desc, inArray } from 'drizzle-orm'
 import { requireAuth } from '../middleware/auth.js'
@@ -304,7 +305,7 @@ teamsRouter.get('/:teamId/announcements', requireRole('leader', 'admin'), async 
   res.json({ data: rows, error: null, meta: {} })
 })
 
-teamsRouter.post('/:teamId/announcements', requireRole('leader', 'admin'), async (req, res) => {
+teamsRouter.post('/:teamId/announcements', refuseAccessLinkWrites, requireRole('leader', 'admin'), async (req, res) => {
   const { teamId } = req.params as { teamId: string }
   const user = req.user!
   const schema = z.object({
@@ -355,7 +356,7 @@ teamsRouter.post('/:teamId/announcements', requireRole('leader', 'admin'), async
   res.status(201).json({ data: inserted, error: null, meta: {} })
 })
 
-teamsRouter.patch('/:teamId/announcements/:id', requireRole('leader', 'admin'), async (req, res) => {
+teamsRouter.patch('/:teamId/announcements/:id', refuseAccessLinkWrites, requireRole('leader', 'admin'), async (req, res) => {
   const { teamId, id } = req.params as { teamId: string; id: string }
   const user = req.user!
   const schema = z.object({
@@ -403,7 +404,7 @@ teamsRouter.patch('/:teamId/announcements/:id', requireRole('leader', 'admin'), 
   res.json({ data: updated, error: null, meta: {} })
 })
 
-teamsRouter.delete('/:teamId/announcements/:id', requireRole('leader', 'admin'), async (req, res) => {
+teamsRouter.delete('/:teamId/announcements/:id', refuseAccessLinkWrites, requireRole('leader', 'admin'), async (req, res) => {
   const { teamId, id } = req.params as { teamId: string; id: string }
   const user = req.user!
   const [existing] = await db.select().from(announcements).where(and(eq(announcements.id, id), eq(announcements.teamId, teamId))).limit(1)

@@ -6189,6 +6189,7 @@
       "sign_out": "Sign out",
       "sign_out_confirm": "Sign out {{name}}? They can come back from the website until you remove them there.",
       "from_website": "From your website",
+      "admin_read_only": "View only. You're signed in as a demo visitor, so you can look around but not change these settings.",
       "playbooks_read_only": "You can look around Playbooks. Adding and changing content is turned off for demo visitors.",
       "on": "On",
       "off": "Off",

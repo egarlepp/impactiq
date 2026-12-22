@@ -55,6 +55,7 @@ export async function requireAppAdmin(
     res.status(401).json({ data: null, error: 'Unauthorized', meta: {} })
     return
   }
+  if (req.adminVisitor) { next(); return }
   if (!(await isAppAdmin(req.user.id))) {
     res.status(403).json({ data: null, error: 'App admin access required', meta: {} })
     return
@@ -107,6 +108,7 @@ export async function requireGlobalAdmin(
     res.status(401).json({ data: null, error: 'Unauthorized', meta: {} })
     return
   }
+  if (req.adminVisitor) { next(); return }
 
   if (await isAppAdmin(req.user.id)) {
     next()
@@ -224,6 +226,9 @@ export function requireRole(...roles: Role[]) {
       res.status(403).json({ data: null, error: 'Forbidden', meta: {} })
       return
     }
+
+    // A visitor's read (middleware/adminVisitor.ts) is on a team they belong to.
+    if (req.adminVisitor) { next(); return }
 
     const userRoleLevel = ROLE_HIERARCHY[membership.role]
     const requiredLevel = Math.min(...roles.map((r) => ROLE_HIERARCHY[r]))

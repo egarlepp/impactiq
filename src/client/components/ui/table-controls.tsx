@@ -114,7 +114,7 @@ export function TablePagination({
   const { t } = useTranslation()
   if (totalPages <= 1) return null
   return (
-    <div className="flex items-center justify-end gap-2 px-3 py-2 text-xs text-gray-600 dark:text-gray-400">
+    <div data-view-control className="flex items-center justify-end gap-2 px-3 py-2 text-xs text-gray-600 dark:text-gray-400">
       <span>{t('common.pagination.page', { page, total: totalPages })}</span>
       <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
         {t('common.pagination.prev')}

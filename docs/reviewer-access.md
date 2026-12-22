@@ -46,4 +46,7 @@ Don't put an email address in the pass; ImpactIQ has no use for it.
 - It doesn't depend on the personal access links switch; each is turned on by itself.
 - Reviewers have the access link limits: no password, MFA or API key changes, no AI requests, only their own sessions,
   and shared demo content (Playbooks, system templates, content added while planning a demo) is read only.
+- Admin is view only (v1.611.0): settings pages are grayed out, show the demo team only, and leave out connection details.
+  Audit Log, Login History, App Health, Backup & Restore, User Management, Role Management, CRM Sync and Demo Data are
+  hidden, and the server refuses them.
 - Someone already signed in to ImpactIQ in that browser stays signed in as they were.

@@ -6169,6 +6169,7 @@
       "sign_out": "Abmelden",
       "sign_out_confirm": "{{name}} abmelden? Die Person kann über die Website zurückkommen, bis Sie sie dort entfernen.",
       "from_website": "Von Ihrer Website",
+      "admin_read_only": "Nur Ansicht. Sie sind als Demo-Besucher angemeldet und können sich diese Einstellungen ansehen, aber nicht ändern.",
       "playbooks_read_only": "Sie können sich in den Playbooks umsehen. Das Hinzufügen und Ändern von Inhalten ist für Demo-Besucher ausgeschaltet.",
       "on": "An",
       "off": "Aus",

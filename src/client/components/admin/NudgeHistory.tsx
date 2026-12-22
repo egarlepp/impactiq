@@ -247,7 +247,7 @@ export function NudgeHistory({ teamId, globalView }: { teamId: string; globalVie
       </div>
 
       {TABS.length > 1 && (
-        <div className="flex items-center gap-0.5 rounded-md border border-gray-200 bg-white p-0.5 text-xs dark:border-gray-700 dark:bg-gray-900">
+        <div data-view-control className="flex items-center gap-0.5 rounded-md border border-gray-200 bg-white p-0.5 text-xs dark:border-gray-700 dark:bg-gray-900">
           {TABS.map((tab) => {
             const Icon = tab.icon
             const active = view === tab.key
@@ -275,7 +275,7 @@ export function NudgeHistory({ teamId, globalView }: { teamId: string; globalVie
         <NudgeDismissals teamId={teamId} />
       ) : (
         <>
-          <div className="flex items-start justify-between gap-3">
+          <div data-view-control className="flex items-start justify-between gap-3">
             <div className="grid flex-1 grid-cols-1 gap-3 rounded-md border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800/50 sm:grid-cols-3">
               <div className="flex flex-col gap-1">
                 <Label>{t('admin.nudge_history.filter_search', 'Search')}</Label>

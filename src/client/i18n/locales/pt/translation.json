@@ -6169,6 +6169,7 @@
       "sign_out": "Desconectar",
       "sign_out_confirm": "Desconectar {{name}}? A pessoa pode voltar pelo site até você removê-la de lá.",
       "from_website": "Do seu site",
+      "admin_read_only": "Somente leitura. Você entrou como visitante da demonstração: pode ver estas configurações, mas não alterá-las.",
       "playbooks_read_only": "Você pode explorar os Playbooks. Adicionar e alterar conteúdo está desativado para visitantes da demonstração.",
       "on": "Ativado",
       "off": "Desativado",

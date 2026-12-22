@@ -207,10 +207,25 @@ export const SECTION_TO_PAGE_KEY: Record<Section, string> = {
   demo_settings: 'admin.demo_settings',
 }
 
+// What a demo visitor (a personal access link or a reviewer pass) sees of
+// Admin, view only. Left out: sign-ins, the audit trail, accounts and roles,
+// backups, server health, the CRM write log and Demo Data. The server holds
+// the matching list of what it answers (server/middleware/adminVisitor.ts).
+export const VISITOR_ADMIN_SECTIONS: Section[] = [
+  'activity_types', 'keyword_rules', 'nudge_rules', 'what_changed', 'ai_assessments', 'sf_mappings', 'sales_stages', 'attach_rate_fields', 'activities_import', 'activity_templates',
+  'teams', 'capacity_groups', 'cost_groups', 'sales_team_alignment',
+  'calendars', 'terminology', 'flight_deck', 'announcements',
+  'integrations', 'ai_assistant', 'event_webhooks', 'email_communications', 'mcp_server', 'historical_import', 'demo_settings',
+  'theming',
+  'nudge_history', 'activity_health', 'scheduling',
+]
+
 /** Whether this user can open an Admin section: App Admins see everything;
  *  others need the section's Role Management page key, and never get an
- *  APP_ADMIN_ONLY section whatever the matrix says. */
+ *  APP_ADMIN_ONLY section whatever the matrix says. A demo visitor gets
+ *  VISITOR_ADMIN_SECTIONS instead. */
 export function canOpenAdminSection(user: CurrentUser | null, key: Section): boolean {
+  if (user?.signedInWithAccessLink) return VISITOR_ADMIN_SECTIONS.includes(key)
   if (user?.isAppAdmin) return true
   if (APP_ADMIN_ONLY.includes(key)) return false
   return hasPermission(user, SECTION_TO_PAGE_KEY[key])

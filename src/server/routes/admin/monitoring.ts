@@ -383,7 +383,7 @@ monitoringRoutes.get('/nudge-history', async (req, res) => {
   } else if (!appAdmin) {
     const [membership] = await db.select({ role: teamMembers.role }).from(teamMembers)
       .where(and(eq(teamMembers.userId, req.user!.id), eq(teamMembers.teamId, requestedTeamId))).limit(1)
-    if (!membership || (membership.role !== 'admin' && membership.role !== 'team_admin')) {
+    if (!membership || (!req.adminVisitor && membership.role !== 'admin' && membership.role !== 'team_admin')) {
       res.status(403).json({ data: null, error: 'errors.forbidden', meta: {} }); return
     }
   }

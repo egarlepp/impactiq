@@ -97,7 +97,7 @@ export function ActivityHealth() {
         {t('admin.activity_health.description', 'Contributors who chose "Meeting" and told us why. Use this to decide whether recurring reasons point at a need for a more specific activity type.')}
       </p>
 
-      <div className="flex flex-wrap items-end gap-3">
+      <div data-view-control className="flex flex-wrap items-end gap-3">
         <div className="min-w-[220px] flex-1">
           <Label>{t('admin.activity_health.filter_label', 'Search')}</Label>
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('admin.activity_health.filter_placeholder', 'Filter by user, team, activity, or reason...')} />

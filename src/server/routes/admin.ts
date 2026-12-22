@@ -2,6 +2,7 @@ import express, { Router } from 'express'
 import { requireAuth } from '../middleware/auth.js'
 import { backupRouter } from './backup.js'
 import { aiAdminRouter } from './aiAdmin.js'
+import { adminVisitorView } from '../middleware/adminVisitor.js'
 import { requireGlobalAdmin } from '../middleware/rbac.js'
 import { monitoringRoutes } from './admin/monitoring.js'
 import { teamsAdminRoutes } from './admin/teams.js'
@@ -75,7 +76,9 @@ adminRouter.get('/maintenance-window', requireAuth, async (_req, res) => {
 
 // Global gate: must be admin on at least one team. Team-scoped routes layer
 // requireRole('admin') on top to enforce admin-on-this-team.
-adminRouter.use(requireAuth, requireGlobalAdmin)
+// A demo visitor's session is read only and gets the listed paths alone
+// (middleware/adminVisitor.ts).
+adminRouter.use(requireAuth, adminVisitorView, requireGlobalAdmin)
 
 // Admin → Monitoring & Audit → Backup & Restore (CLAUDE.md §14d). The sub-
 // router adds its own requireAppAdmin on top of this gate.
