@@ -6169,6 +6169,7 @@
       "sign_out": "Déconnecter",
       "sign_out_confirm": "Déconnecter {{name}} ? Cette personne peut revenir depuis le site web tant que vous ne l'y avez pas retirée.",
       "from_website": "Depuis votre site web",
+      "admin_read_only": "Lecture seule. Vous êtes connecté en tant que visiteur de la démo : vous pouvez consulter ces paramètres, mais pas les modifier.",
       "playbooks_read_only": "Vous pouvez parcourir les Playbooks. L'ajout et la modification de contenu sont désactivés pour les visiteurs de la démo.",
       "on": "Activé",
       "off": "Désactivé",

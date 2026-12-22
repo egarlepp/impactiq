@@ -287,6 +287,7 @@ export function SalesTeamAlignmentConfig({ teamId, globalView }: Props) {
         <button
           type="button"
           onClick={() => toggleSubteam(key)}
+          aria-expanded={isOpen}
           className="flex w-full items-center gap-2 bg-gray-50 px-3 py-2 text-left text-sm font-medium text-gray-800 dark:bg-gray-900 dark:text-gray-200"
         >
           {isOpen ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
@@ -320,13 +321,14 @@ export function SalesTeamAlignmentConfig({ teamId, globalView }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="text"
+          data-view-control
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t('admin.sales_team_alignment.search_placeholder')}
           className="flex-1 min-w-[16rem] rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
         />
         <label className="inline-flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400">
-          <input type="checkbox" checked={unalignedFirst} onChange={(e) => setUnalignedFirst(e.target.checked)} />
+          <input type="checkbox" data-view-control checked={unalignedFirst} onChange={(e) => setUnalignedFirst(e.target.checked)} />
           {t('admin.sales_team_alignment.unaligned_first')}
         </label>
         {/* v1.320.0: the org-wide Salesforce sync is App-Admin-only server-

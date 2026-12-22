@@ -28,6 +28,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { api, localizeError } from '../../../lib/api.js'
+import { useCurrentUser } from '../../../hooks/useCurrentUser.js'
 import { formatDateTimeInTZ } from '../../../lib/tz.js'
 import { Badge } from '../../ui/badge.js'
 import { Button } from '../../ui/button.js'
@@ -162,6 +163,7 @@ function withCatalogPrice(f: FormState, models: AiModelsResult | null): FormStat
 const CARD = 'flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900'
 
 export function AiAssistantConfig() {
+  const { user } = useCurrentUser()
   const { t } = useTranslation()
   const [state, setState] = useState<AiAdminState | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -682,7 +684,7 @@ export function AiAssistantConfig() {
             </table>
           </div>
         )}
-        <AiUsagePanel providersVersion={providers.length} />
+        {!user?.signedInWithAccessLink && <AiUsagePanel providersVersion={providers.length} />}
         <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('ai_assistant.cost_note')}</p>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { useState, useEffect, type ComponentType } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -51,7 +51,13 @@ import { AnnouncementsConfig } from '../components/admin/AnnouncementsConfig.js'
 import { ActivityHealth } from '../components/admin/ActivityHealth.js'
 import { DynamicIcon } from '../components/ui/icon-picker.js'
 import { Spinner } from '../components/ui/spinner.js'
+import { ReadOnlyArea } from '../components/admin/ReadOnlyArea.js'
 import { cn } from '../lib/utils.js'
+
+// Page content; view only for a demo visitor.
+function SectionArea({ readOnly, children }: { readOnly: boolean; children: ReactNode }) {
+  return readOnly ? <ReadOnlyArea>{children}</ReadOnlyArea> : <>{children}</>
+}
 
 export default function Admin() {
   const { t } = useTranslation()
@@ -290,6 +296,9 @@ export default function Admin() {
             }}
           />
           <div className="relative">
+          {/* A section this user can't open is never drawn, not even for
+              the moment before the page moves to one they can. */}
+          {canOpenAdminSection(user, section) && <SectionArea key={section} readOnly={!!user?.signedInWithAccessLink}>
           {section === 'teams' && <TeamsConfig onTeamChange={reloadTeams} />}
           {section === 'theming' && <ThemingConfig />}
           {section === 'integrations' && <IntegrationsStatus />}
@@ -367,6 +376,7 @@ export default function Admin() {
               )}
             </>
           )}
+          </SectionArea>}
           </div>
         </div>
       </div>

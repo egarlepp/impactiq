@@ -6,6 +6,7 @@ import { Badge } from '../ui/badge.js'
 import { Button } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
 import { api } from '../../lib/api.js'
+import { useCurrentUser } from '../../hooks/useCurrentUser.js'
 import { GithubUpdatesForm } from './GithubUpdatesForm.js'
 import { CrmFeaturesCard } from './CrmFeaturesCard.js'
 import { CrmLockedOutNote, CrmProviderCard, InactiveCrmNote, useCrmLockedOut } from './CrmProviderCard.js'
@@ -106,6 +107,11 @@ const INTEGRATIONS: IntegrationDef[] = [
 type PageCardKey = Exclude<IntegrationKey, 'salesforce'> | 'crm' | 'projects' | 'gong' | 'rateLimit'
 const PAGE_CARD_ORDER: PageCardKey[] = ['okta', 'azureSso', 'microsoft', 'smtp', 'crm', 'projects', 'gong', 'slack', 'github', 'rateLimit']
 
+// Not shown to a demo visitor: who can sign in, the update token and the
+// limits that protect the app. The server doesn't send them either
+// (server/middleware/adminVisitor.ts).
+const HIDDEN_FROM_VISITORS: PageCardKey[] = ['okta', 'azureSso', 'github', 'rateLimit']
+
 // What decides whether a card counts as active, read once when the page
 // opens. The self-fetching cards (CRM, Projects, Gong, Rate Limiting) answer
 // from the same endpoints they load themselves; a failed read counts as not
@@ -117,24 +123,24 @@ interface GroupingSignals {
   rateLimitEnabled: boolean
 }
 
-async function loadGroupingSignals(): Promise<GroupingSignals> {
+async function loadGroupingSignals(isVisitor: boolean): Promise<GroupingSignals> {
   const [crmRes, evalRes, gongRes, rateRes] = await Promise.all([
     api.get<{ provider: string }>('/api/admin/integrations/crm-provider'),
     api.get<{ primary: string }>('/api/admin/integrations/evaluation-source'),
     api.get<{ provider: string; configured: Record<string, boolean> }>('/api/admin/integrations/transcripts'),
-    api.get<{ enabled: boolean }>('/api/admin/rate-limit'),
+    isVisitor ? null : api.get<{ enabled: boolean }>('/api/admin/rate-limit'),
   ])
   return {
     crmProvider: crmRes.data?.provider ?? null,
     evaluationPrimary: evalRes.data?.primary ?? null,
     gongConfigured: !!gongRes.data && gongRes.data.configured[gongRes.data.provider] === true,
-    rateLimitEnabled: rateRes.data?.enabled === true,
+    rateLimitEnabled: rateRes?.data?.enabled === true,
   }
 }
 
-function activePageCards(statuses: IntegrationStatuses, signals: GroupingSignals): Set<PageCardKey> {
+function activePageCards(cards: PageCardKey[], statuses: IntegrationStatuses, signals: GroupingSignals): Set<PageCardKey> {
   const active = new Set<PageCardKey>()
-  for (const key of PAGE_CARD_ORDER) {
+  for (const key of cards) {
     switch (key) {
       case 'crm':
         if (signals.crmProvider !== null && signals.crmProvider !== 'none') active.add(key)
@@ -1186,6 +1192,9 @@ function IntegrationCard({
 
 export function IntegrationsStatus() {
   const { t } = useTranslation()
+  const { user } = useCurrentUser()
+  const isVisitor = !!user?.signedInWithAccessLink
+  const pageCards = isVisitor ? PAGE_CARD_ORDER.filter((key) => !HIDDEN_FROM_VISITORS.includes(key)) : PAGE_CARD_ORDER
   // Every CRM's connection card is always listed, so a CRM can be set up
   // before or after it's chosen. The admin Salesforce connection only shows
   // while Salesforce is the CRM: its OAuth routes refuse otherwise.
@@ -1209,17 +1218,17 @@ export function IntegrationsStatus() {
     const [statusRes, cfgRes, sfRes, signals] = await Promise.all([
       api.get<IntegrationStatuses>('/api/admin/integrations/status'),
       api.get<IntegrationConfigSummary>('/api/admin/integrations/config'),
-      api.get<AdminSfStatus>('/auth/salesforce-admin/status'),
-      activeCards ? Promise.resolve(null) : loadGroupingSignals(),
+      isVisitor ? null : api.get<AdminSfStatus>('/auth/salesforce-admin/status'),
+      activeCards ? Promise.resolve(null) : loadGroupingSignals(isVisitor),
     ])
     if (statusRes.error) setError(statusRes.error)
     else setStatuses(statusRes.data ?? null)
     const loadedStatuses = statusRes.data
     if (signals && loadedStatuses) {
-      setActiveCards((prev) => prev ?? activePageCards(loadedStatuses, signals))
+      setActiveCards((prev) => prev ?? activePageCards(pageCards, loadedStatuses, signals))
     }
     setConfig(cfgRes.data ?? null)
-    setAdminSf(sfRes.data ?? null)
+    setAdminSf(sfRes?.data ?? null)
     setLoading(false)
     setCrmConfigVersion((v) => v + 1)
   }
@@ -1270,7 +1279,7 @@ export function IntegrationsStatus() {
       {card(salesforceDef)}
       <HubspotConnectionCard onChanged={() => setCrmConfigVersion((v) => v + 1)} />
       {/* Admin Salesforce connection — metadata introspection for config dropdowns */}
-      {sfIsCrm && statuses.salesforce.configured && (
+      {!isVisitor && sfIsCrm && statuses.salesforce.configured && (
         <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
           {/* v1.73.0: token-health banner. When the stored admin SF
               token can no longer describe (revoked, expired), SF-backed
@@ -1352,8 +1361,8 @@ export function IntegrationsStatus() {
       default: return card(INTEGRATIONS.find((d) => d.key === key)!)
     }
   }
-  const activeKeys = PAGE_CARD_ORDER.filter((key) => activeCards.has(key))
-  const inactiveKeys = PAGE_CARD_ORDER.filter((key) => !activeCards.has(key))
+  const activeKeys = pageCards.filter((key) => activeCards.has(key))
+  const inactiveKeys = pageCards.filter((key) => !activeCards.has(key))
 
   return (
     <div className="flex flex-col gap-6">

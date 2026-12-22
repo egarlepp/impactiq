@@ -6189,6 +6189,7 @@
       "sign_out": "Disconnetti",
       "sign_out_confirm": "Disconnettere {{name}}? Potrà rientrare dal sito web finché non la rimuovi da lì.",
       "from_website": "Dal tuo sito web",
+      "admin_read_only": "Sola lettura. Hai effettuato l'accesso come visitatore della demo: puoi consultare queste impostazioni, ma non modificarle.",
       "playbooks_read_only": "Puoi esplorare i Playbook. L'aggiunta e la modifica dei contenuti sono disattivate per i visitatori della demo.",
       "on": "Attivo",
       "off": "Disattivato",

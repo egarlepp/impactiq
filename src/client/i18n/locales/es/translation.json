@@ -6169,6 +6169,7 @@
       "sign_out": "Cerrar sesión",
       "sign_out_confirm": "¿Cerrar la sesión de {{name}}? Puede volver desde el sitio web hasta que la quites de allí.",
       "from_website": "Desde tu sitio web",
+      "admin_read_only": "Solo lectura. Has iniciado sesión como visitante de la demostración: puedes ver estos ajustes, pero no cambiarlos.",
       "playbooks_read_only": "Puedes explorar los Playbooks. Añadir y cambiar contenido está desactivado para los visitantes de la demostración.",
       "on": "Activado",
       "off": "Desactivado",

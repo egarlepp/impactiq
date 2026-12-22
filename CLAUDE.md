@@ -186,6 +186,11 @@ route that adds install-wide content uses `refuseAccessLinkWrites` (`middleware/
 where the server sets `DEMO_REVIEWER_ACCESS=on` (`reviewerAccessOffered()`); elsewhere the card is hidden and every pass
 and settings change is refused. Check it in any new reviewer route or screen.
 
+*(v1.611+)* **Admin for an access link session is view only** (`middleware/adminVisitor.ts`): the server answers only the
+GETs in `VISITOR_READS`, for the demo team, and refuses every write. A new Admin route a visitor may read goes on that list
+with connection details and real people taken out (`shape` / `answer`); a new section goes in `VISITOR_ADMIN_SECTIONS`
+unless it is a security page. A control that only changes the view (filter, paging) takes `data-view-control`.
+
 ### Sign-in Method (`users.auth_method`) *(v1.323+)*
 Four values: `password` | `okta` | `azure` | `both`. Exactly one of `password`/`okta`/`azure`
 means that IdP (or local password) is the account's ONLY valid sign-in path — the other two are

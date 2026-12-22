@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Copy, Power, PowerOff, KeyRound, ChevronDown, ChevronRight, Plug } from 'lucide-react'
 import { api } from '../../lib/api.js'
+import { useCurrentUser } from '../../hooks/useCurrentUser.js'
 import { Spinner } from '../ui/spinner.js'
 import { McpActivity } from './McpActivity.js'
 
 export function McpServerConfig() {
+  const { user } = useCurrentUser()
   const { t } = useTranslation()
   const [enabled, setEnabled] = useState<boolean | null>(null)
   const [saving, setSaving] = useState(false)
@@ -131,7 +133,7 @@ export function McpServerConfig() {
       </div>
 
       {/* MCP activity (KPIs + log) now lives here rather than a separate page. */}
-      <McpActivity />
+      {!user?.signedInWithAccessLink && <McpActivity />}
     </div>
   )
 }

@@ -547,7 +547,7 @@ export function SfFieldMappings({ teamId }: { teamId: string }) {
           point is to run it before trusting what the table says. */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-medium text-gray-600 dark:text-gray-300" title={t('admin.sf_mappings.crm_toggle_hint')}>{t('admin.sf_mappings.crm_toggle_label')}</span>
-        <div className="inline-flex overflow-hidden rounded-md border border-gray-200 dark:border-gray-700" role="group" aria-label={t('admin.sf_mappings.crm_toggle_label')}>
+        <div data-view-control className="inline-flex overflow-hidden rounded-md border border-gray-200 dark:border-gray-700" role="group" aria-label={t('admin.sf_mappings.crm_toggle_label')}>
           {MAPPABLE_CRMS.map(({ id, icon: Icon }) => (
             <button
               key={id}
@@ -617,6 +617,7 @@ export function SfFieldMappings({ teamId }: { teamId: string }) {
               <button
                 type="button"
                 onClick={() => toggleGroup(g.obj)}
+                aria-expanded={isOpen(g.obj)}
                 className="mb-1 flex w-full items-center justify-between gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-left hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800/50 dark:hover:bg-gray-800"
               >
                 <div className="flex items-center gap-2">

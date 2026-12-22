@@ -385,7 +385,7 @@ export function SchedulingConfig() {
       </div>
 
       <div className="space-y-2">
-        <div className="flex items-center">
+        <div data-view-control className="flex items-center">
           <button
             type="button"
             onClick={toggleAll}
@@ -485,13 +485,15 @@ export function SchedulingConfig() {
             {t('admin.scheduling.recent_title_paged', { n: recentTotal })}
           </h3>
           <div className="flex items-center gap-2">
-            <SingleSelect
-              label={t('admin.scheduling.recent_show')}
-              labelIcon={ListFilter}
-              options={RECENT_RUN_LIMITS.map((n) => ({ value: String(n), label: t('admin.scheduling.recent_per_page', { n }) }))}
-              value={String(recentLimit)}
-              onChange={(v) => { setRecentLimit(Number(v) as RecentRunLimit); setRecentPage(1) }}
-            />
+            <div data-view-control>
+              <SingleSelect
+                label={t('admin.scheduling.recent_show')}
+                labelIcon={ListFilter}
+                options={RECENT_RUN_LIMITS.map((n) => ({ value: String(n), label: t('admin.scheduling.recent_per_page', { n }) }))}
+                value={String(recentLimit)}
+                onChange={(v) => { setRecentLimit(Number(v) as RecentRunLimit); setRecentPage(1) }}
+              />
+            </div>
             <button
               type="button"
               onClick={() => void clearRecentRuns()}

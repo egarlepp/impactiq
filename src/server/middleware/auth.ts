@@ -31,6 +31,9 @@ declare global {
       // v1.608.0: the demo access link the session came from, if any. Such a
       // session never used the password, so it can't change it or mint keys.
       accessLinkId?: string | null
+      // Set by adminVisitorView for a demo visitor's allowed read of the admin
+      // API: the demo team and its people. The role checks let it through.
+      adminVisitor?: import('./adminVisitor.js').AdminVisitor
     }
   }
 }
