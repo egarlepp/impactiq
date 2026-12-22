@@ -6164,7 +6164,23 @@
         "active": "Aktiv",
         "expired": "Abgelaufen",
         "revoked": "Widerrufen"
-      }
+      },
+      "sign_out": "Abmelden",
+      "sign_out_confirm": "{{name}} abmelden? Die Person kann über die Website zurückkommen, bis Sie sie dort entfernen.",
+      "from_website": "Von Ihrer Website",
+      "playbooks_read_only": "Sie können sich in den Playbooks umsehen. Das Hinzufügen und Ändern von Inhalten ist für Demo-Besucher ausgeschaltet."
+    },
+    "reviewer_access": {
+      "title": "Prüfer von Ihrer Website",
+      "on": "Ein",
+      "off": "Aus",
+      "intro": "Lassen Sie die Personen auf der Prüferliste Ihrer Website das Demo-Leiterkonto von dort öffnen. Die Website entscheidet, wer Zugriff hat und wie lange. Jede Person erscheint namentlich in der Liste oben und im Anmeldeverlauf und wird nach spätestens 8 Stunden abgemeldet.",
+      "key_label": "Öffentlicher Schlüssel der Website",
+      "key_help": "Fügen Sie nur den öffentlichen Schlüssel ein. Der private Schlüssel bleibt auf der Website und kommt nie hierher.",
+      "enable": "Prüfer von der Website zulassen",
+      "off_note": "Wenn Sie dies ausschalten oder den Schlüssel ändern, werden alle abgemeldet, die über die Website gekommen sind.",
+      "save": "Speichern",
+      "saved": "Gespeichert"
     }
   },
   "nudge": {
@@ -6258,7 +6274,9 @@
     "mfa_verify_title": "Zwei-Faktor-Code eingeben",
     "access_link": {
       "signing_in": "Sie werden mit Ihrem Zugangslink angemeldet…",
-      "ask_for_new": "Bitten Sie die Person, die ihn gesendet hat, um einen neuen Link."
+      "ask_for_new": "Bitten Sie die Person, die ihn gesendet hat, um einen neuen Link.",
+      "pass_signing_in": "Sie werden angemeldet…",
+      "open_again": "Gehen Sie zurück zur Website und öffnen Sie die App erneut."
     }
   },
   "setup": {
@@ -6895,7 +6913,14 @@
       "label_invalid": "Geben Sie einen Namen mit bis zu 80 Zeichen für die Person ein, für die der Link ist.",
       "days_invalid": "Wählen Sie, wie lange der Link gültig ist.",
       "too_many": "Es gibt bereits 25 offene Zugangslinks. Widerrufen Sie zuerst einen.",
-      "not_allowed": "Nicht verfügbar, wenn Sie mit einem Zugangslink angemeldet sind."
+      "not_allowed": "Nicht verfügbar, wenn Sie mit einem Zugangslink angemeldet sind.",
+      "read_only": "Nur Lesezugriff, wenn Sie mit einem Zugangslink angemeldet sind."
+    },
+    "reviewer_access": {
+      "invalid": "Diese Anmeldung ist abgelaufen oder wurde bereits verwendet.",
+      "private_key": "Das ist der private Schlüssel. Lassen Sie ihn auf der Website und fügen Sie hier den öffentlichen Schlüssel ein.",
+      "key_invalid": "Das ist kein öffentlicher Ed25519-Schlüssel.",
+      "key_required": "Fügen Sie den öffentlichen Schlüssel der Website ein, bevor Sie dies einschalten."
     }
   },
   "updates": {

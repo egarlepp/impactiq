@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, CheckCircle2, CircleSlash, Clock, Copy, Link2, Plus, ShieldAlert } from 'lucide-react'
+import { Check, CheckCircle2, CircleSlash, Clock, Copy, Globe, Link2, LogOut, Plus, ShieldAlert } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Button } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
@@ -73,7 +73,7 @@ export function DemoAccessLinks() {
   }
 
   async function revoke(link: DemoAccessLinkRow) {
-    if (!window.confirm(t('admin.demo_access.revoke_confirm', { name: link.label }))) return
+    if (!window.confirm(t(link.source === 'website' ? 'admin.demo_access.sign_out_confirm' : 'admin.demo_access.revoke_confirm', { name: link.label }))) return
     setBusy(link.id); setError(null)
     const res = await api.post<{ id: string; sessionsEnded: number }>(`/api/admin/demo-data/access-links/${link.id}/revoke`, {})
     setBusy(null)
@@ -165,6 +165,7 @@ export function DemoAccessLinks() {
                 <tr key={l.id} className="border-b border-gray-100 last:border-b-0 dark:border-gray-800">
                   <td className="px-2 py-1.5">
                     <div className="font-medium">{l.label}</div>
+                    {l.source === 'website' && <div className="flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400"><Globe className="h-3 w-3" aria-hidden="true" />{t('admin.demo_access.from_website')}</div>}
                     {l.createdByName && <div className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.demo_access.made_by', { name: l.createdByName, when: when(l.createdAt) })}</div>}
                   </td>
                   <td className="px-2 py-1.5"><StatusPill status={l.status} /></td>
@@ -173,16 +174,16 @@ export function DemoAccessLinks() {
                   <td className="px-2 py-1.5">{l.useCount}</td>
                   <td className="px-2 py-1.5">{l.openSessions}</td>
                   <td className="px-2 py-1.5 text-right">
-                    {l.status === 'active' && (
+                    {(l.source === 'website' ? l.openSessions > 0 : l.status === 'active') && (
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() => void revoke(l)}
                         disabled={busy !== null}
-                        className="text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                        className="whitespace-nowrap text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
                       >
-                        {busy === l.id ? <Spinner className="mr-1 h-3 w-3" /> : <CircleSlash className="mr-1 h-3.5 w-3.5" />}
-                        {t('admin.demo_access.revoke')}
+                        {busy === l.id ? <Spinner className="mr-1 h-3 w-3" /> : l.source === 'website' ? <LogOut className="mr-1 h-3.5 w-3.5" /> : <CircleSlash className="mr-1 h-3.5 w-3.5" />}
+                        {t(l.source === 'website' ? 'admin.demo_access.sign_out' : 'admin.demo_access.revoke')}
                       </Button>
                     )}
                   </td>

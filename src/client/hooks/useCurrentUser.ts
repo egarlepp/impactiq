@@ -35,6 +35,8 @@ export interface CurrentUser {
   // sidebar user-pill's hover tooltip. Same reduction as the admin roster's
   // "Last Logged In" column (v1.318.0), just scoped to this one user.
   lastLoginAt?: string | null
+  // v1.608.0: signed in with a demo access link or a reviewer pass.
+  signedInWithAccessLink?: boolean
 }
 
 export function clearCurrentUserCache() {

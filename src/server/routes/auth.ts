@@ -142,7 +142,25 @@ authRouter.post('/demo-access', demoAccessLimiter, async (req, res) => {
     res.status(401).json({ data: null, error: result.code, meta: {} })
     return
   }
-  await setSessionCookie(res, result.userId, req, 'access_link', result.linkId)
+  await setSessionCookie(res, result.userId, req, 'access_link', { linkId: result.linkId, endsAt: result.sessionEndsAt })
+  void recordLoginEvent({ userId: result.userId, method: 'access_link', req, accessLink: { id: result.linkId, label: result.label } })
+  res.json({ data: { ok: true }, error: null, meta: {} })
+})
+
+// POST /auth/reviewer-pass — sign in with a pass from the website that keeps
+// the reviewer list (v1.609.0, services/demo/reviewerPass.ts): signed, good for
+// a minute or two, and used once. Opens the demo leader account only.
+authRouter.post('/reviewer-pass', demoAccessLimiter, async (req, res) => {
+  const parsed = z.object({ pass: z.string().min(20).max(4000) }).safeParse(req.body)
+  if (!parsed.success) { res.status(400).json({ data: null, error: 'errors.reviewer_access.invalid', meta: {} }); return }
+  const { redeemReviewerPass } = await import('../services/demo/reviewerPass.js')
+  const result = await redeemReviewerPass(parsed.data.pass)
+  if (!result.ok) {
+    void recordLoginFailure({ userId: null, attemptedEmail: 'reviewer pass', reason: 'other', method: 'access_link', req })
+    res.status(401).json({ data: null, error: result.code, meta: {} })
+    return
+  }
+  await setSessionCookie(res, result.userId, req, 'access_link', { linkId: result.linkId, endsAt: result.sessionEndsAt })
   void recordLoginEvent({ userId: result.userId, method: 'access_link', req, accessLink: { id: result.linkId, label: result.label } })
   res.json({ data: { ok: true }, error: null, meta: {} })
 })

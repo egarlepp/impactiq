@@ -176,6 +176,13 @@ carries `req.accessLinkId`: it may not change the password or MFA or mint API ke
 and sign-ins; check `req.accessLinkId` in any new route that changes the account's credentials. Demo Data accounts never
 reach an AI provider (`isDemoAccount()` in `runAi()` / `aiAvailability()`).
 
+*(v1.609+)* **Reviewer passes** (`services/demo/reviewerPass.ts`, contract in `docs/reviewer-access.md`): a website that
+keeps the reviewer list signs a single-use Ed25519 pass (`POST /auth/reviewer-pass`); ImpactIQ holds only its public key.
+A reviewer is a `demo_access_links` row with `reviewer_id` and no token, so every access link rule covers them; their
+session ends after 8 hours or at their end date. The website alone gives and removes access: never add a second list here.
+An access link session reads shared demo content and never writes it: `requirePlaybooks` refuses its writes, and any other
+route that adds install-wide content uses `refuseAccessLinkWrites` (`middleware/playbooks.ts`).
+
 ### Sign-in Method (`users.auth_method`) *(v1.323+)*
 Four values: `password` | `okta` | `azure` | `both`. Exactly one of `password`/`okta`/`azure`
 means that IdP (or local password) is the account's ONLY valid sign-in path — the other two are

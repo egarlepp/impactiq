@@ -36,7 +36,7 @@ type DemosRequest = Request & { demosAccess?: DemosAccess }
 type TemplateAccess = DemosAccess & { managesSystem: boolean }
 demoTemplatesRouter.use(async (req, _res, next) => {
   const access = (req as DemosRequest).demosAccess!
-  const managesSystem = access.isAppAdmin || await hasPlaybooksAccess(req.user!.id)
+  const managesSystem = !req.accessLinkId && (access.isAppAdmin || await hasPlaybooksAccess(req.user!.id))
   ;(req as unknown as { templateAccess: TemplateAccess }).templateAccess = { ...access, managesSystem }
   next()
 })

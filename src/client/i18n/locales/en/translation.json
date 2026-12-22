@@ -6184,7 +6184,23 @@
         "active": "Active",
         "expired": "Expired",
         "revoked": "Revoked"
-      }
+      },
+      "sign_out": "Sign out",
+      "sign_out_confirm": "Sign out {{name}}? They can come back from the website until you remove them there.",
+      "from_website": "From your website",
+      "playbooks_read_only": "You can look around Playbooks. Adding and changing content is turned off for demo visitors."
+    },
+    "reviewer_access": {
+      "title": "Reviewers from your website",
+      "on": "On",
+      "off": "Off",
+      "intro": "Let the people on your website's reviewer list open the demo leader account from there. The website decides who has access and until when; each person shows up by name in the list above and in Login History, and is signed out after 8 hours at most.",
+      "key_label": "Website public key",
+      "key_help": "Paste the public key only. The private key stays on the website and never comes here.",
+      "enable": "Let reviewers from the website in",
+      "off_note": "Turning this off or changing the key signs out everyone who came in from the website.",
+      "save": "Save",
+      "saved": "Saved"
     }
   },
   "nudge": {
@@ -6278,7 +6294,9 @@
     "forgot_password": "Forgot password?",
     "access_link": {
       "signing_in": "Signing you in with your access link…",
-      "ask_for_new": "Ask the person who sent it for a new link."
+      "ask_for_new": "Ask the person who sent it for a new link.",
+      "pass_signing_in": "Signing you in…",
+      "open_again": "Go back to the website and open the app again."
     }
   },
   "setup": {
@@ -6915,7 +6933,14 @@
       "label_invalid": "Enter a name of up to 80 characters for the person this link is for.",
       "days_invalid": "Pick how long the link lasts.",
       "too_many": "You already have 25 open access links. Revoke one first.",
-      "not_allowed": "Not available when signed in with an access link."
+      "not_allowed": "Not available when signed in with an access link.",
+      "read_only": "Read only when signed in with an access link."
+    },
+    "reviewer_access": {
+      "invalid": "This sign-in has expired or was already used.",
+      "private_key": "That is the private key. Keep it on the website and paste the public key here.",
+      "key_invalid": "That is not an Ed25519 public key.",
+      "key_required": "Paste the website's public key before you turn this on."
     }
   },
   "changelog": {

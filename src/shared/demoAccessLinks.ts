@@ -22,6 +22,8 @@ export type AccessLinkStatus = 'active' | 'expired' | 'revoked'
 
 export interface DemoAccessLinkRow {
   id: string
+  /** `link` was made in Admin; `website` is a reviewer who came in with a signed pass (shared/reviewerPass.ts). */
+  source: 'link' | 'website'
   label: string
   createdAt: string
   createdByName: string | null
@@ -43,13 +45,13 @@ export function accessLinkUrl(origin: string, token: string): string {
   return `${origin}/#${ACCESS_LINK_HASH_KEY}=${encodeURIComponent(token)}`
 }
 
-/** The token in a location hash (`#demo-access=...`), or null. */
-export function accessTokenFromHash(hash: string): string | null {
+/** The value of `key` in a location hash (`#demo-access=...`), or null. */
+export function accessTokenFromHash(hash: string, key: string = ACCESS_LINK_HASH_KEY): string | null {
   const body = hash.startsWith('#') ? hash.slice(1) : hash
   for (const part of body.split('&')) {
     const eq = part.indexOf('=')
     if (eq <= 0) continue
-    if (part.slice(0, eq) !== ACCESS_LINK_HASH_KEY) continue
+    if (part.slice(0, eq) !== key) continue
     try {
       const value = decodeURIComponent(part.slice(eq + 1))
       return value.length > 0 ? value : null

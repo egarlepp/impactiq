@@ -6184,7 +6184,23 @@
         "active": "Attivo",
         "expired": "Scaduto",
         "revoked": "Revocato"
-      }
+      },
+      "sign_out": "Disconnetti",
+      "sign_out_confirm": "Disconnettere {{name}}? Potrà rientrare dal sito web finché non la rimuovi da lì.",
+      "from_website": "Dal tuo sito web",
+      "playbooks_read_only": "Puoi esplorare i Playbook. L'aggiunta e la modifica dei contenuti sono disattivate per i visitatori della demo."
+    },
+    "reviewer_access": {
+      "title": "Revisori dal tuo sito web",
+      "on": "Attivo",
+      "off": "Disattivato",
+      "intro": "Consenti alle persone nell'elenco dei revisori del tuo sito web di aprire da lì l'account leader demo. È il sito a decidere chi ha accesso e fino a quando; ogni persona compare per nome nell'elenco qui sopra e nella cronologia degli accessi e viene disconnessa al massimo dopo 8 ore.",
+      "key_label": "Chiave pubblica del sito web",
+      "key_help": "Incolla solo la chiave pubblica. La chiave privata resta sul sito web e non arriva mai qui.",
+      "enable": "Consenti l'accesso ai revisori del sito web",
+      "off_note": "Se disattivi questa opzione o cambi la chiave, tutti quelli entrati dal sito web vengono disconnessi.",
+      "save": "Salva",
+      "saved": "Salvato"
     }
   },
   "nudge": {
@@ -6278,7 +6294,9 @@
     "mfa_verify_title": "Inserisci il tuo codice a due fattori",
     "access_link": {
       "signing_in": "Accesso in corso con il tuo link di accesso…",
-      "ask_for_new": "Chiedi un nuovo link a chi te lo ha inviato."
+      "ask_for_new": "Chiedi un nuovo link a chi te lo ha inviato.",
+      "pass_signing_in": "Accesso in corso…",
+      "open_again": "Torna al sito web e apri di nuovo l'app."
     }
   },
   "setup": {
@@ -6915,7 +6933,14 @@
       "label_invalid": "Inserisci un nome di massimo 80 caratteri per la persona a cui è destinato il link.",
       "days_invalid": "Scegli la durata del link.",
       "too_many": "Hai già 25 link di accesso aperti. Revocane prima uno.",
-      "not_allowed": "Non disponibile quando hai effettuato l'accesso con un link di accesso."
+      "not_allowed": "Non disponibile quando hai effettuato l'accesso con un link di accesso.",
+      "read_only": "Sola lettura quando accedi con un link di accesso."
+    },
+    "reviewer_access": {
+      "invalid": "Questo accesso è scaduto o è già stato usato.",
+      "private_key": "Questa è la chiave privata. Lasciala sul sito web e incolla qui la chiave pubblica.",
+      "key_invalid": "Questa non è una chiave pubblica Ed25519.",
+      "key_required": "Incolla la chiave pubblica del sito web prima di attivare questa opzione."
     }
   },
   "updates": {

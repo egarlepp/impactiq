@@ -47,6 +47,7 @@ import { demoTranscriptRouter } from './demoTranscript.js'
 import { demoBriefRouter } from './demoBrief.js'
 import { demoProjectsRouter } from './demoProjects.js'
 import { demoContentAddRouter } from './demoContentAdd.js'
+import { refuseAccessLinkWrites } from '../middleware/playbooks.js'
 import { stampShaped } from '../services/playbooks/approval.js'
 import {
   activitiesOnMeetings, demoCalendarMeta, demosOnMeetings, findDemoMeeting, listDemoMeetings, meetingChoice, removeDemoCalendarBlock, saveDemoCalendarBlock,
@@ -84,7 +85,7 @@ demosRouter.use('/templates', demoTemplatesRouter)
 // The Demo Library: the same switch and page key, also ahead of /:id.
 demosRouter.use('/library', demoLibraryRouter)
 // Adding a question or a pain from Plan a Demo (v1.536.0), also ahead of /:id.
-demosRouter.use('/content', demoContentAddRouter)
+demosRouter.use('/content', refuseAccessLinkWrites, demoContentAddRouter)
 // Running a demo (phase 4): /:id/run and what is under it.
 demosRouter.use('/:id/run', demoRunRouter)
 demosRouter.use('/:id/wrapup', demoWrapupRouter)
@@ -982,6 +983,8 @@ demosRouter.patch('/:id/review', async (req, res) => {
     const input = inputs[kind]
     if (input === undefined) { picks[kind] = current; continue }
     if (input === null) { picks[kind] = null; continue }
+    // A write-in adds an item to the install's list, which an access link session may not do (v1.609.0).
+    if ('writeIn' in input && req.accessLinkId) { res.status(403).json({ data: null, error: 'errors.demo_access.read_only', meta: {} }); return }
     const pick = await resolveReviewPick(req, kind, input, productIds, current)
     if (pick === 'invalid') { res.status(400).json(reviewInvalid); return }
     picks[kind] = pick

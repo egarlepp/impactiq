@@ -6164,7 +6164,23 @@
         "active": "Actif",
         "expired": "Expiré",
         "revoked": "Révoqué"
-      }
+      },
+      "sign_out": "Déconnecter",
+      "sign_out_confirm": "Déconnecter {{name}} ? Cette personne peut revenir depuis le site web tant que vous ne l'y avez pas retirée.",
+      "from_website": "Depuis votre site web",
+      "playbooks_read_only": "Vous pouvez parcourir les Playbooks. L'ajout et la modification de contenu sont désactivés pour les visiteurs de la démo."
+    },
+    "reviewer_access": {
+      "title": "Évaluateurs de votre site web",
+      "on": "Activé",
+      "off": "Désactivé",
+      "intro": "Permettez aux personnes de la liste d'évaluateurs de votre site web d'ouvrir le compte de responsable de démo depuis celui-ci. Le site décide qui a accès et jusqu'à quand ; chaque personne apparaît par son nom dans la liste ci-dessus et dans l'historique des connexions, et est déconnectée au bout de 8 heures au plus.",
+      "key_label": "Clé publique du site web",
+      "key_help": "Collez uniquement la clé publique. La clé privée reste sur le site web et ne vient jamais ici.",
+      "enable": "Laisser entrer les évaluateurs du site web",
+      "off_note": "Désactiver cette option ou changer la clé déconnecte toutes les personnes venues du site web.",
+      "save": "Enregistrer",
+      "saved": "Enregistré"
     }
   },
   "nudge": {
@@ -6258,7 +6274,9 @@
     "mfa_verify_title": "Saisissez votre code à deux facteurs",
     "access_link": {
       "signing_in": "Connexion avec votre lien d'accès…",
-      "ask_for_new": "Demandez un nouveau lien à la personne qui vous l'a envoyé."
+      "ask_for_new": "Demandez un nouveau lien à la personne qui vous l'a envoyé.",
+      "pass_signing_in": "Connexion en cours…",
+      "open_again": "Retournez sur le site web et ouvrez de nouveau l'application."
     }
   },
   "setup": {
@@ -6895,7 +6913,14 @@
       "label_invalid": "Saisissez un nom de 80 caractères maximum pour la personne à qui ce lien est destiné.",
       "days_invalid": "Choisissez la durée de validité du lien.",
       "too_many": "Vous avez déjà 25 liens d'accès ouverts. Révoquez-en un d'abord.",
-      "not_allowed": "Indisponible lorsque vous êtes connecté avec un lien d'accès."
+      "not_allowed": "Indisponible lorsque vous êtes connecté avec un lien d'accès.",
+      "read_only": "Lecture seule lorsque vous êtes connecté avec un lien d'accès."
+    },
+    "reviewer_access": {
+      "invalid": "Cette connexion a expiré ou a déjà été utilisée.",
+      "private_key": "C'est la clé privée. Gardez-la sur le site web et collez ici la clé publique.",
+      "key_invalid": "Ce n'est pas une clé publique Ed25519.",
+      "key_required": "Collez la clé publique du site web avant d'activer cette option."
     }
   },
   "updates": {
