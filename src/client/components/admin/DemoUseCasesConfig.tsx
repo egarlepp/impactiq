@@ -329,7 +329,7 @@ export function DemoUseCasesConfig() {
       )
     }
     return (
-      <li key={useCase.id} className="rounded-lg border border-gray-200 bg-gray-50/60 dark:border-gray-700 dark:bg-gray-800/40">
+      <li key={useCase.id} className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
         <div className="flex flex-wrap items-start gap-3 p-3 sm:flex-nowrap">
           <button type="button" onClick={() => toggle(useCase.id)} aria-expanded={open} className="flex min-w-0 flex-1 items-start gap-2 text-left">
             <Chevron className="mt-1 h-4 w-4 shrink-0 text-gray-400" />
@@ -522,7 +522,7 @@ export function DemoUseCasesConfig() {
                 {approved.map((useCase, index) => useCaseCard(useCase, index))}
               </ol>
               {looseSteps.length > 0 && (
-                <div className="mt-4 rounded-lg border border-dashed border-gray-300 p-3 dark:border-gray-600">
+                <div className="mt-4 rounded-lg border border-dashed border-gray-300 bg-white p-3 dark:border-gray-600 dark:bg-gray-800">
                   <p className={cn(PART_LABEL, 'mb-1')}><ListOrdered className="h-3.5 w-3.5" />{t('admin.demo_use_cases.loose_title')}</p>
                   <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">{t('admin.demo_use_cases.loose_hint')}</p>
                   {stepList(looseSteps)}
