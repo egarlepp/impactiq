@@ -383,7 +383,7 @@ function ProductForm({
 }) {
   const { t } = useTranslation()
   return (
-    <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800/50">
+    <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800">
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">{title}</p>
         <button onClick={onCancel} className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">

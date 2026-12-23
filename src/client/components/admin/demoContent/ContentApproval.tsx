@@ -101,7 +101,7 @@ export function UserCreatedGroup({ count, children }: { count: number; children:
   if (count === 0) return null
   const Chevron = open ? ChevronDown : ChevronRight
   return (
-    <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/20">
+    <div className="mt-4 rounded-lg border border-amber-200 bg-white dark:border-amber-900 dark:bg-gray-900">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2 text-left">
         <Chevron className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" />
         <UsersRound className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
