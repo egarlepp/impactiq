@@ -31,9 +31,9 @@ Its business case should answer five leadership questions:
 
 ![Presenter view with the current step, the run timeline and the Objections and Rescue Me panels pinned](docs/screenshots/09-presenter-view.png)
 
-**Team Dashboard**: capacity heatmap by person and week with the "What changed" panel, one of 20+ leader dashboards.
+**Team Dashboard**: capacity heatmap by person and week, one of 36 leader dashboards. The radar icon above the dashboard list opens What Changed.
 
-![Team Dashboard showing the What changed panel and the capacity heatmap](docs/screenshots/04-team-heatmap.png)
+![Team Dashboard showing the dashboard list and the capacity heatmap](docs/screenshots/04-team-heatmap.png)
 
 More screenshots (App Health, the Guide, My Notes, a demo's review, the Demo Library, Plan a Demo's script builder and Playbooks → Use Cases) are in [docs/screenshots/](docs/screenshots/).
 
@@ -48,7 +48,7 @@ More screenshots (App Health, the Guide, My Notes, a demo's review, the Demo Lib
 
 ### Contributor (My Settings + Activities)
 - Weekly activity log with Outlook calendar side-panel
-- Auto-suggested activity types (keyword + GPT-4o)
+- Auto-suggested activity types (keyword rules, then the AI provider your admin set up)
 - Meeting warnings: all-day / recurring / multi-day events
 - Attendee-based Account/Opportunity (Company/Deal) suggestions via a CRM Contact lookup
 - Activity templates + "New from template" quick-log + "Approve with template" one-click
@@ -93,16 +93,13 @@ Guided demos, built into ImpactIQ. An App Admin turns the feature on or off unde
 - **Demo Outcomes** (v1.596+) — Dashboard → Demos → Demo Outcomes: what the deals behind held demos did next (open, Closed Won, Closed Lost), by the Technical Assessment and Next Step of each deal's latest demo, with Influenced Pipeline and Impacted ACV. Team level only, no AI call
 - **Demo Follow-Through** (v1.598+) — Dashboard → Demos → Demo Follow-Through: one list of what is still open after the team's demos (overdue and upcoming follow-ups, demos waiting for their review, held demos with no call transcript), each row linking to the demo. No AI call
 - **Playbook Usage** (v1.599+) — Dashboard → Demos → Playbook Usage: how Playbooks content behaved in real demos (use cases scripted and shown, steps skipped or running long against their planned time, competitors raised). About the content, never a person. No AI call
-- **Product Fit and Revenue** (v1.600+) — Dashboard → Products → Product Fit and Revenue: per product, SE hours, how its demos were assessed (Fit and Gap share, top competitor) and the deals it was part of (Influenced Pipeline, Impacted ACV, Closed Lost). Team level only, no AI call
-- **Pipeline Coverage Gaps** (v1.601+) — Dashboard → Coverage → Pipeline Coverage Gaps: the open deals of the reps a team covers that have no SE activity or went quiet for 30 days, the ones closing soon, the wait for a first SE activity and the gaps by Sales Stage. No date range, no AI call
-- **SE Engagement and Win Rate** (v1.602+) — Dashboard → Revenue → SE Engagement and Win Rate: deals that closed in the range, split by whether the team logged activity on them before the close: win rate, Impacted ACV and Closed Lost with and without SE, by SE hours and by fiscal quarter. Carries a note that the gap is not proof of cause. Team level only, no AI call
 - **Orphaned Demos** (v1.545+) — Dashboard → Demos → Orphaned Demos: demos whose activity was deleted and not replaced, or whose Opportunity, Account, Deal or Company the nightly check found deleted in the CRM, including the Account behind a demo's Opportunity (v1.549+)
 - **Demo Library** (v1.499+) — under Learn: every published product's steps, discovery questions, objections, competitor cards and Rescue Me answers, with a search that runs in the browser and, since v1.512, can be carried into the documentation copied for a product (word search, no AI call)
 - **Playbooks** (v1.504+, sidebar, after Demos) — the demo content, open to anyone given the Playbooks page in Role Management: Use Cases (v1.547+: a product's demo written goal first, each use case with its goal, value statements, the steps that show it, a story and questions; Demo Steps before; v1.586+: a use case can be for All products and is then told in every demo), Discovery Questions, Objections, Competitor Cards, Rescue Me Answers, Demo Personas (each with goals, context and frustrations; every install starts with 11, v1.540+), Pains and Expected Next Steps (v1.537+, added beside the built-in list; named Outcomes before v1.579) per product, plus Value Statements (business or technology, tied to pains and expected next steps), Stories and Open-Ended Questions (v1.543+) that a demo script draws on. Each item shows who added it and whether it is approved: content added by App Admins, Team Admins and Leaders is approved, anyone else's waits in a collapsed User Created group until one of them approves it. Discovery questions, pains and expected next steps can also be added while planning a demo (v1.536+), under the same rule; a product has a demo status (draft / published / retired) and only published products can be planned. The product catalog itself lives here too, under Playbooks → Products with Documentation Sources (v1.562+; it is the only section shown while Demos is off). Products can be imported from CriteriaIQ
 - **Setup Guide** (v1.591+, Playbooks → Start Here) — what to write before a demo can be planned and run, in order (two Admin settings, then the two required steps: a published product on a team and Use Cases with steps, then recommended and optional content), with live counts across the install or walked through one product; only the section with the next step opens, and a bar shows the percentage done (v1.593+). Playbooks → Products (the menu's second group, v1.595+) shows a **Demo Readiness** table per product; every other Playbooks page opens with a **Used in** strip saying where its content shows up in a demo and how the guide counts it
 - **Documentation Sources** (v1.509+, Playbooks) — point ImpactIQ at a GitHub repository of product documentation, or (v1.522+) at a website that publishes `llms.txt` / `llms-full.txt`: its Markdown pages are copied on a schedule and searched by word (Postgres full-text search, no AI call). A source is for every product or the ones you pick; a private repository's token is stored encrypted
 - **After The Demo** (v1.580+, Playbooks) — the lists a demo's review picks from: What Came of It holds Technical Assessment (Strong Fit, Partial Fit, Gap Identified, Not a Fit), Technical Sentiment (Champion Engaged, Neutral/Passive, Skeptical, Hostile/Blocked) and Next Steps (Deep Dive Demo, the evaluation request in your Terminology, Stalled and more); Follow-Ups holds the follow-up tasks offered after a demo. Each choice has an icon and color, is for every product or chosen ones, and follows the same approval rule; Assessment and Sentiment choices say what they count as for the Demos dashboard
-- **Demo access for visitors** (v1.608+, Admin → Demo Data) — a personal, expiring link per person to the demo leader account (off until an App Admin turns it on, v1.610+). An install whose own website keeps a reviewer list can let them in with a signed single-use pass, offered only when the server sets `DEMO_REVIEWER_ACCESS=on` ([docs/reviewer-access.md](docs/reviewer-access.md)). Login History shows who came in; visitors read Playbooks but can't change them, and never use AI
+- **Demo access for visitors** (v1.608+, Admin → Demo Data) — a personal, expiring link per person to the demo leader account (off until an App Admin turns it on, v1.610+). An install whose own website keeps a reviewer list can let them in with a signed single-use pass, offered only when the server sets `DEMO_REVIEWER_ACCESS=on` ([docs/reviewer-access.md](docs/reviewer-access.md)). Login History shows who came in; visitors read Playbooks but can't change them, and never use AI. They see most Admin pages view only, with the demo team's data; security pages such as Audit Log, Login History and User Management stay hidden (v1.611+)
 - **Sample content** — Demo Data seeds four fictional products with full demos, templates and planned demos
 - **Wrap-up into the activity** (v1.507+) — after a demo, Add to the Activity puts a summary into the activity's notes and can set its hours to the time presented. Fill it in by hand (a ticked part opens its field, filled in from your review and the run) or from the call's transcript: tick the fields and one AI read of the demo's attached transcript drafts them for you to edit. Nothing is added until you click.
 - **Presenter view in its own window** (v1.506+) — Own Window moves the presenter view to a browser window of its own for a second monitor; Floating Window keeps the current step and the clock in a small always-on-top window for one monitor (Chrome and Edge); a privacy key (H or Esc, v1.530+) covers both with a blank screen at once
@@ -112,16 +109,17 @@ Guided demos, built into ImpactIQ. An App Admin turns the feature on or off unde
 - **Phone companion** — a phone page paired to a running demo (QR code) that shows the current step, the talk track and the clock, with Next, Back and Rescue Me, so the presenter's notes stay off the shared screen when there is one monitor. Needs live sync between phone and laptop and a secure way to pair the phone
 - **Offline queue** — step ticks, notes and timing kept in the browser when the connection drops during a demo and sent when it returns. Rescue Me search and Ask AI would still need the network
 
-### Leader Dashboards (10 groups, 20+ tabs)
+### Leader Dashboards (11 groups, 36 dashboards)
 - **Capacity**: team heatmap, this-week capacity, capacity trend
 - **Activity**: activity breakdown, activity mix, plan vs actual, **activity subtype breakdown** (v1.267+, for teams with Subtypes enabled), **activities disconnected from SF** (v1.344+, every submitted activity whose linked What/Who/Related Salesforce record has been deleted, one row per activity with a link to the last-known record), **activities disconnected from Outlook** (v1.362+, read-only mirror for the other side: an approved activity whose Outlook meeting was deleted, still sitting in the owner's own Keep/Delete queue)
 - **Accounts**: account/opportunity burn, concentration, **most expensive** (top-25 by cost of effort — Accounts / Opps / Campaigns / Leads toggle, with Account rollup)
-- **Health**: logging compliance, logging lag, week-over-week delta
-- **Products**: products breakdown
-- **Revenue**: opportunity ROI (ACV × hours), cost-per-$-of-ACV
-- **Manager**: team-of-teams rollup with 6 colored KPI cards, sales-team breakdown, **user leaderboard** (Total ACV / Closed ACV / Net Deal Margin / Efficiency Ratio), **team activity deep-dive** (v1.245+, single-team 3-tier tree with a subteam/user-first view toggle), **won without POC** (v1.268+, live SF read for Closed-Won Opps with no linked Evaluation), **closed lost — needs review** (v1.345+, Closed-Lost/Duplicate Opps that still have ImpactIQ activity, with a one-click Relink action that bulk-moves every activity to the real, live Opportunity and re-queues its Salesforce write-back)
-- **Projects**: project-specific costing (cost/hours/ACV by Project, Opportunity, Account, or Team/Subteam) and deals won without a Project
-- **Coverage**: attach rate (pipeline coverage by rep, with SE-credit resolution for both User-lookup and picklist-shaped Salesforce fields)
+- **Health & Trend**: logging compliance, logging lag, week-over-week delta, **AI assessment scores** (v1.463+, submitted activities only, never the viewer's own)
+- **Demos** (while Demos is on): demos, demo outcomes, demo follow-through, playbook usage and orphaned demos, described under [Demos](#demos-v1483)
+- **Products**: product breakdown, and **Product Fit and Revenue** (v1.600+): per product, SE hours, how its demos were assessed (Fit and Gap share, top competitor) and the deals it was part of (Influenced Pipeline, Impacted ACV, Closed Lost). Team level only, no AI call
+- **Revenue**: opportunity ROI (ACV × hours), total cost of engagement (cost per $ of ACV), and **SE Engagement and Win Rate** (v1.602+): deals that closed in the range, split by whether the team logged activity on them before the close: win rate, Impacted ACV and Closed Lost with and without SE, by SE hours and by fiscal quarter. Carries a note that the gap is not proof of cause. Team level only, no AI call
+- **Manager**: team-of-teams rollup with 6 colored KPI cards, sales-team breakdown, **user leaderboard** (Total ACV / Closed ACV / Net Deal Margin / Efficiency Ratio), **team activity deep-dive** (v1.245+, single-team 3-tier tree with a subteam/user-first view toggle), **closed lost — needs review** (v1.345+, Closed-Lost/Duplicate Opps that still have ImpactIQ activity, with a one-click Relink action that bulk-moves every activity to the real, live Opportunity and re-queues its Salesforce write-back)
+- **Projects**: project-specific costing (cost/hours/ACV by Project, Opportunity, Account, or Team/Subteam) and **won without POC** (v1.268+, live SF read for Closed-Won Opps with no linked Evaluation)
+- **Coverage**: attach rate (pipeline coverage by rep, with SE-credit resolution for both User-lookup and picklist-shaped Salesforce fields), and **Pipeline Coverage Gaps** (v1.601+): the open deals of the reps a team covers that have no SE activity or went quiet for 30 days, the ones closing soon, the wait for a first SE activity and the gaps by Sales Stage. No date range, no AI call
 - **History** (v1.214+): pre-ImpactIQ Salesforce activity — volume by year, top accounts, account coverage over time. Estimated hours only; excluded from all cost and capacity math
 - **Influenced Pipeline vs Impacted ACV** (v1.575+) — Admin → Sales Stages lines up each CRM stage as Pipeline, Closed Won, Closed Lost, Cancelled or Duplicate. Open deals count as Influenced Pipeline, won ones as Impacted ACV and lost ones as Impacted ACV (Closed Lost), kept apart on the weekly ACV tiles, Demos, Team-of-Teams and the User Leaderboard; Opportunity ROI, Cost per ACV and Project Costing show the split with a stage pill per deal (v1.577+). Cancelled and Duplicate deals add no ACV anywhere
 - **Global filters on Manager / Revenue / Accounts groups**: Sales Stage + Forecast Category multi-select chips (v1.137+), plus a manual "Refresh from Salesforce" button
@@ -149,6 +147,9 @@ Guided demos, built into ImpactIQ. An App Admin turns the feature on or off unde
 - **Sales Stages** (v1.575+) — how each CRM sales stage counts for ACV: Pipeline, Closed Won, Closed Lost, Cancelled or Duplicate
 - **Monitoring** (App Admin): **App Health** (v1.146+: live DB size, per-table row/size/scan stats with missing-index flags, slowest queries, connections, uptime/memory — default section on opening Admin) · Audit Log · Login History · Sync Issues · Sync History (tenant-wide SF write-back attempts) · **Nudge History** (v1.324+: team-scoped like every other Nudge Rules screen — App Admins can still switch to All Teams for the old tenant-wide view — with a History/Dismissals tab switcher and a 4-KPI row: Top Nudge, Top User, Most Snoozed Nudge, Top Snoozing User) · **Scheduling** (v1.138+: read-only status table for every registered background job, per-job "Email admins on error" toggle deduped to one email per job per day, with a **Run now** button per job — v1.283+). Admin submenu categories are collapsible; Monitoring & Audit is expanded by default. Login History, Audit Log, and Scheduling each carry a 5-stat KPI row (v1.330+)
 - **Workplace**: **Flight Deck** (v1.249+) — a team-configurable login onboarding checklist shown in a post-login welcome modal, reopenable anytime from the header. **Announcements** (v1.349+) — team broadcast messages targeted at a team, a subteam, or one person, shown in the header banner and notification bell until dismissed, with an optional custom icon and light/dark color
+- **AI Notes** (v1.457+) — on an activity with a linked call, its owner can generate notes (summary, next steps, risks and the sections your team picks) from the transcript and their own notes, then keep, copy or delete each item. My Notes has an AI view of them. Off per team until an admin turns it on, with a monthly limit
+- **AI Assessments** (v1.461+) — scored rubrics (weighted criteria with 1 to 5 anchors) a team assigns to its activity types or subtypes and runs on a call's transcript. Scores are for leaders only, never shown to the activity's owner
+- **Event Webhooks** (v1.428+, App Admin) — signed outbound POSTs when, for example, an activity is submitted, a CRM sync or job fails, a nudge is sent or a demo is reviewed, filtered by team and person ([docs/event-webhooks.md](docs/event-webhooks.md))
 - User management with MFA-required onboarding. **Connections column** (v1.348+) shows live-vs-stale Salesforce/Outlook status per user with an admin-triggered **Verify** probe
 - Bulk CSV activity import (by team, with `user_email` column for team-wide imports)
 - Slack bot user sync via `users.lookupByEmail`
@@ -184,7 +185,7 @@ Highlights from the audit-driven hardening pass:
 
 - **MFA required** for every password login (TOTP RFC 6238 + backup codes). Okta/Azure SSO users continue to rely on IdP-level MFA.
 - **Password reuse + 90-day expiry policy** *(v1.323+)* — scoped to password-only accounts (Okta/Azure SSO and "All Login Options" accounts are exempt, since the expiry gate would also block their SSO login). Rejects a new password matching the current hash or any of the last 4 rows in `password_history`; a daily job flags any password-only account past 90 days via the same forced-change flow first login already uses.
-- **Server-side session table** with active-sessions listing + force-revoke; legacy HMAC cookies upgrade to server-side rows on next request.
+- **Server-side session table** with active-sessions listing + force-revoke; session cookies are opaque random tokens, and nothing else is accepted.
 - **PKCE + JWKS** for Okta id_token verification; `email_verified` gate on JIT provisioning (admin can opt-out per deployment). The PKCE verifier + OIDC nonce cookie itself is AES-256-GCM encrypted (v1.256.1), not just signed.
 - **Azure/Entra SSO** as a fourth, mutually-exclusive Sign-in Method choice alongside Okta-only, password-only, and "All Login Options" *(v1.323+)*.
 - **CSRF** double-submit cookie on every non-GET.
@@ -309,8 +310,21 @@ DASH_MAX_WINDOW_DAYS=1095         # cap "All time" dashboard ranges (~3 years)
 # Retention culls (run in the 6h housekeeping sweep)
 AUDIT_EVENTS_RETENTION_DAYS=1095
 JOB_RUNS_RETENTION_DAYS=90
+AI_REQUESTS_RETENTION_DAYS=395              # AI Assistant usage log
+EVENT_WEBHOOK_DELIVERIES_RETENTION_DAYS=30  # event webhook delivery log
+EMAIL_DELIVERIES_RETENTION_DAYS=30          # outbound email delivery log
+LOGIN_EVENTS_RETENTION_DAYS=60              # Login History
 ATTACH_RATE_HISTORY_RETENTION_DAYS=1095
 # ACTIVITIES_ARCHIVE_DAYS=       # off by default; soft-archive only (is_archived=true), never hard-deletes
+
+# Optional
+# SUPPORT_EMAIL=support@example.com  # support contact shown in the app; Admin → Integrations overrides it
+BACKUP_MAX_UPLOAD_MB=2048            # largest file Backup & Restore accepts
+# TRUSTED_PROXY_HOPS=1               # proxies in front of the app (0-3)
+# SETUP_TOKEN=                       # 16+ chars; choose the setup token instead of a random one
+# DEMO_REVIEWER_ACCESS=on            # offer website reviewer access on Demo Data
+# SENTRY_DSN=                        # error tracking (Sentry or GlitchTip), off unless set
+# SENTRY_ENVIRONMENT=production
 ```
 
 Most integrations can also be configured **through the admin UI** (Admin → Integrations); env vars are the fallback / bootstrap path. Slack, HubSpot, the CRM choice and CRM features, Outlook forward-window/retention, SF internal-domain filter, and Okta email-verified override live only in the admin UI (they persist to the `system_settings` table).
@@ -383,7 +397,7 @@ users, Opportunities, and Accounts: Salesforce Events, or HubSpot meetings linke
 Company or Project. The details below describe Salesforce; HubSpot uses the same tables,
 exclusions, Relink and screens (see [docs/crm.md](docs/crm.md)).
 
-- Admin → Monitoring → **Historical Import** triggers a **resumable** backfill that walks backwards in 90-day slices, advancing
+- Admin → Integrations → **CRM Historical Import** triggers a **resumable** backfill that walks backwards in 90-day slices, advancing
   its cursor only after each slice commits. Replay is idempotent (keyed on the SF Event Id).
   `?dryRun=true` runs one slice without writing so match rates can be checked first.
 - Scope is Events linked to an Opportunity / Account / `Evaluations__c` over a 3-year lookback.
@@ -468,7 +482,7 @@ impactiq/
 │   │   │   ├── activities/    # Activity logging, suggestions, templates
 │   │   │   ├── calendar/      # Outlook calendar panel
 │   │   │   ├── salesforce/    # CRM lookup, drill-downs (Salesforce and HubSpot)
-│   │   │   ├── leader/        # Leader dashboards (15 tabs)
+│   │   │   ├── leader/        # Leader dashboards (36)
 │   │   │   ├── demos/         # Demos page, plan form, run sheet, templates, coaching
 │   │   │   ├── admin/         # Admin sections (audit, login history, slack, import…)
 │   │   │   └── settings/      # My Settings sections (templates, api keys, sessions…)
