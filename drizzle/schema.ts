@@ -1304,6 +1304,18 @@ export const teamWhatChangedSettings = pgTable('team_what_changed_settings', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
+// v1.617.0: the saved AI summary of a team's What Changed findings, one per
+// completed week (services/dashboards/whatChangedSummary.ts).
+export const whatChangedSummaries = pgTable('what_changed_summaries', {
+  teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
+  weekStart: date('week_start').notNull(),
+  sentences: jsonb('sentences').notNull(),
+  findingsHash: text('findings_hash').notNull(),
+  model: text('model'),
+  writtenBy: uuid('written_by').references(() => users.id, { onDelete: 'set null' }),
+  writtenAt: timestamp('written_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [primaryKey({ columns: [t.teamId, t.weekStart] })])
+
 // v1.450.0: accepted CriteriaIQ live-refresh webhooks, keyed by signature,
 // so a replay inside the signature's five-minute window is refused on every
 // replica (routes/criteriaiqWebhook.ts).

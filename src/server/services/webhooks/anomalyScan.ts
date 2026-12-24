@@ -35,7 +35,7 @@ const MESSAGES: Record<string, string> = {
   logging_lag: 'Activities logged this week came {{days}} days after they ended on average, against a usual {{usual}} days.',
 }
 
-const CRM_NAMES: Record<CrmProviderId, string> = { salesforce: 'Salesforce', hubspot: 'HubSpot', none: 'CRM' }
+export const CRM_NAMES: Record<CrmProviderId, string> = { salesforce: 'Salesforce', hubspot: 'HubSpot', none: 'CRM' }
 
 export function anomalyMessage(a: Anomaly, crmName: string): string {
   const template = MESSAGES[a.code]

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { format, parseISO } from 'date-fns'
 import {
   AlertTriangle, Building2, Briefcase, CheckCircle2, ChevronDown, ChevronRight, Clock, FilePen, Hourglass,
-  Info, MonitorPlay, Package, PowerOff, Radar, SlidersHorizontal, Tag, UserRound, Users, X, XCircle,
+  Info, Loader2, MonitorPlay, Package, PowerOff, Radar, RefreshCw, SlidersHorizontal, Sparkles, Tag, UserRound, Users, X, XCircle,
 } from 'lucide-react'
 import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
@@ -11,6 +11,9 @@ import { THEME_ICON_CLASS } from './dashboardUi.js'
 import { cn } from '../../lib/utils.js'
 import { InfoPopover } from '../ui/info-popover.js'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
+import { Button } from '../ui/button.js'
+import { demoBriefLanguage } from '../../../shared/demoBrief.js'
+import { findingKey, type WhatChangedSummaryView } from '../../../shared/whatChangedSummary.js'
 import { DEFAULT_WHAT_CHANGED, type WhatChangedCheck, type WhatChangedSummary } from '../../../shared/whatChanged.js'
 
 // v1.220.0: anomaly callouts on the leader dashboards. v1.603.0: a card on
@@ -49,6 +52,8 @@ interface AnomalyPayload {
   suppressed: number
   insufficientHistory: boolean
   settings: WhatChangedSummary
+  /** v1.617.0: the saved AI summary; null when there is none and none can be asked for. */
+  summary?: WhatChangedSummaryView | null
 }
 
 const STORAGE_KEY = 'leader.anomalies.collapsed'
@@ -66,6 +71,7 @@ export interface AnomalyState {
   productCount: number
   data: AnomalyPayload | null
   loading: boolean
+  setSummary: (teamId: string, summary: WhatChangedSummaryView) => void
 }
 
 /**
@@ -89,7 +95,13 @@ export function useAnomalies(teamId: string | null, productIds: string[]): Anoma
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [teamId, productKey])
-  return { teamId, productCount: productIds.length, data, loading }
+  // A summary that arrives after the team changed belongs to the other team.
+  const shown = useRef(teamId)
+  useEffect(() => { shown.current = teamId }, [teamId])
+  const setSummary = useCallback((forTeam: string, summary: WhatChangedSummaryView) => {
+    if (shown.current === forTeam) setData((d) => d && { ...d, summary })
+  }, [])
+  return { teamId, productCount: productIds.length, data, loading, setSummary }
 }
 
 function highestSeverity(data: AnomalyPayload | null): Severity | null {
@@ -147,11 +159,92 @@ function AnomalySummary({ state }: { state: AnomalyState }) {
   )
 }
 
-function AnomalyFindings({ data }: { data: AnomalyPayload }) {
+/** v1.617.0: the AI summary above the findings. Each sentence links to the findings it restates. */
+function AnomalyAiSummary({ state, onPoint }: { state: AnomalyState; onPoint: (key: string) => void }) {
+  const { t, i18n } = useTranslation()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => { setBusy(false); setError(null) }, [state.teamId])
+  const view = state.data?.summary
+  if (!view || !state.data) return null
+  const keys = state.data.anomalies.map(findingKey)
+  const canAsk = view.canWrite || view.blockedReason !== null
+
+  async function write() {
+    const teamId = state.teamId
+    if (!teamId) return
+    setBusy(true); setError(null)
+    const res = await api.post<WhatChangedSummaryView>('/api/dashboards/anomalies/summary', { teamId, language: demoBriefLanguage(i18n.language) })
+    setBusy(false)
+    if (res.data) state.setSummary(teamId, res.data)
+    else setError(res.error ?? 'errors.dashboards.summary_failed')
+  }
+
+  return (
+    <div className="mb-2 flex flex-col gap-1.5 border-b border-gray-200 pb-2 dark:border-gray-800">
+      {view.summary && (
+        <>
+          <p className="text-sm leading-relaxed text-gray-900 dark:text-gray-100">
+            {view.summary.sentences.map((s, i) => (
+              <span key={i}>
+                {s.text}
+                {s.findings.map((k) => {
+                  const at = keys.indexOf(k)
+                  if (at < 0) return null
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => onPoint(k)}
+                      title={t('leader.anomalies.summary.point', { n: at + 1 })}
+                      aria-label={t('leader.anomalies.summary.point', { n: at + 1 })}
+                      className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-gray-200 px-1 align-text-top text-[10px] font-medium text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
+                    >
+                      {at + 1}
+                    </button>
+                  )
+                })}{' '}
+              </span>
+            ))}
+          </p>
+          <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-gray-500 dark:text-gray-400">
+            <span className="inline-flex items-center gap-1"><Sparkles className="h-3 w-3" />{t('leader.anomalies.summary.by_ai', { when: format(parseISO(view.summary.writtenAt), 'MMM d') })}</span>
+            {view.peopleLeftOut > 0 && <span>{t('leader.anomalies.summary.people_left_out')}</span>}
+          </p>
+          {view.summary.outdated && (
+            <p className="flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-400">
+              <AlertTriangle className="h-3 w-3 shrink-0" />{t('leader.anomalies.summary.outdated')}
+            </p>
+          )}
+        </>
+      )}
+      {canAsk && (
+        <span title={view.blockedReason ? t(`activity.form.draft_blocked.${view.blockedReason}`) : t('leader.anomalies.summary.tip')} className="self-start">
+          <Button type="button" size="sm" variant="outline" className="h-7 text-xs" disabled={busy || !view.canWrite} onClick={() => void write()}>
+            {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : view.summary ? <RefreshCw className="mr-1 h-3.5 w-3.5" /> : <Sparkles className="mr-1 h-3.5 w-3.5" />}
+            {busy ? t('leader.anomalies.summary.busy') : view.summary ? t('leader.anomalies.summary.rewrite') : t('leader.anomalies.summary.write')}
+          </Button>
+        </span>
+      )}
+      {error && (
+        <p role="alert" className="flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
+          <XCircle className="h-3.5 w-3.5 shrink-0" />{t(error)}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function AnomalyFindings({ state }: { state: AnomalyState }) {
   const { t } = useTranslation()
   const crmCtx = useCrmLabelContext()
+  const [pointed, setPointed] = useState<string | null>(null)
+  const { data } = state
+  if (!data) return null
+  const numbered = !!data.summary?.summary
   return (
     <>
+      <AnomalyAiSummary state={state} onPoint={setPointed} />
       {data.insufficientHistory && (
         // Say this rather than silently running fewer checks — otherwise a
         // new team sees an empty panel and concludes everything is fine.
@@ -168,7 +261,7 @@ function AnomalyFindings({ data }: { data: AnomalyPayload }) {
       ) : (
         <ul className="flex flex-col gap-1">
           {data.anomalies.map((a, i) => (
-            <AnomalyRow key={`${a.code}-${a.subjectId ?? a.subjectName ?? i}`} a={a} />
+            <AnomalyRow key={`${a.code}-${a.subjectId ?? a.subjectName ?? i}`} a={a} n={numbered ? i + 1 : null} pointed={pointed === findingKey(a)} />
           ))}
         </ul>
       )}
@@ -220,7 +313,7 @@ export function AnomalyCallouts({ state }: { state: AnomalyState }) {
 
       {!collapsed && data && (
         <div className="border-t border-gray-100 px-3 py-2 dark:border-gray-800">
-          <AnomalyFindings data={data} />
+          <AnomalyFindings state={state} />
         </div>
       )}
     </div>
@@ -261,7 +354,7 @@ export function AnomalyHeaderPanel({ state, onClose }: { state: AnomalyState; on
       </div>
       {state.data && (
         <div className="mt-1.5 max-h-60 overflow-y-auto pl-6">
-          <AnomalyFindings data={state.data} />
+          <AnomalyFindings state={state} />
         </div>
       )}
     </section>
@@ -431,7 +524,9 @@ function AnomalyHelp({ settings }: { settings?: WhatChangedSummary }) {
   )
 }
 
-function AnomalyRow({ a }: { a: Anomaly }) {
+function AnomalyRow({ a, n, pointed }: { a: Anomaly; n: number | null; pointed: boolean }) {
+  const row = useRef<HTMLLIElement>(null)
+  useEffect(() => { if (pointed) row.current?.scrollIntoView({ block: 'nearest' }) }, [pointed])
   const { t } = useTranslation()
   const crmCtx = useCrmLabelContext()
   const Icon = SUBJECT_ICON[a.subjectType] ?? Info
@@ -442,7 +537,8 @@ function AnomalyRow({ a }: { a: Anomaly }) {
     : 'text-gray-600 dark:text-gray-400'
   const Sev = a.severity === 'high' ? XCircle : a.severity === 'medium' ? AlertTriangle : Info
   return (
-    <li className={cn('flex items-start gap-1.5 text-xs', tone)}>
+    <li ref={row} className={cn('flex items-start gap-1.5 rounded px-1 text-xs', tone, pointed && 'bg-blue-100 dark:bg-blue-950/60')}>
+      {n !== null && <span className="w-4 shrink-0 text-right tabular-nums text-gray-500 dark:text-gray-400">{n}</span>}
       <Sev className="mt-0.5 h-3.5 w-3.5 shrink-0" />
       <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-60" />
       <span className="min-w-0 flex-1">{t(`leader.anomalies.codes.${a.code}`, { ...a.params, context: crmCtx })}</span>
