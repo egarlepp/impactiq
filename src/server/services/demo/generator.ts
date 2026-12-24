@@ -43,6 +43,8 @@ import { DEMO_CRM_ID_PREFIX, DEMO_TEAM_SLUG } from './ids.js'
 import { applyExceptionStates, DEMO_NON_ACTIVITY_SUBJECTS } from './exceptionStates.js'
 import { applyHubspotVocabulary, campaignColumns, DEMO_CAMPAIGNS, DEMO_LEADS, demoForecast, demoStage, leadColumns, type CampaignFixture, type DemoCrm, type LeadFixture } from './crmFixtures.js'
 import { seedDemoAnnouncements, seedDemoNudgeHistory } from './engagement.js'
+import { DEFAULT_WHAT_CHANGED } from '../../../shared/whatChanged.js'
+import { saveTeamWhatChanged } from '../config/whatChangedSettings.js'
 import { buildLostDealNotes, seedDemoAiResults } from './aiResultFixtures.js'
 import { buildDemoGong, DEMO_GONG_MODEL, removeDemoGong, seedDemoGong } from './gongFixtures.js'
 import { buildDemoAssessmentScores, removeDemoAssessments, seedDemoAssessments, seedDemoAssessmentScores, type DemoScoreTarget } from './assessmentFixtures.js'
@@ -1162,6 +1164,15 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
       demosTurnedOn = true
     }
   }
+
+  // What Changed runs the skill check on the sample team (v1.622.0) in place of one that has nothing to say
+  // here, with room for its line. Before the saved summary, which is written from these findings.
+  await saveTeamWhatChanged(teamId, {
+    ...DEFAULT_WHAT_CHANGED,
+    maxFindings: 8,
+    skillMinScored: 3,
+    checks: { ...DEFAULT_WHAT_CHANGED.checks, unlinked_spike: false, skill_slipped: true },
+  }, adminUserId)
 
   // 11. Saved AI results on the dashboards (v1.620.0). Last, because each is
   // stored with a fingerprint of what it was written from.

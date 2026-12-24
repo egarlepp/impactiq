@@ -13,6 +13,7 @@ import {
   type AiAssessmentAnchors,
   type AiAssessmentCriterionResult,
 } from '../../../shared/aiAssessments.js'
+import { comparisonWindow } from '../dashboards/anomalies.js'
 import type { AiNoteCitation } from '../../../shared/aiNotes.js'
 
 // Demo AI Assessments (v1.464.0): three sample rubrics on the demo team,
@@ -99,6 +100,8 @@ const CRITERION_LEAN: Record<string, { lean: number; perMonth: number }> = {
   'Risks raised early': { lean: -0.8, perMonth: 0 },
 }
 const OTHER_LEAN = { lean: 0.4, perMonth: 0 }
+/** v1.622.0: slipped in the last full week, for the skill check on What Changed. */
+const SLIPPED = { criterion: 'Clear next step', lean: -1.6 }
 const MONTH_MS = 30 * 86_400_000
 
 export interface DemoAssessmentRubric {
@@ -168,6 +171,7 @@ export interface DemoScoreTarget {
   callId: string
   // Transcript offsets (ms) the citations can point at.
   citeMs: number[]
+  heldAt: Date
   // The owner when AI Notes scored it, else the Leader who clicked Run.
   runBy: string
   runAt: Date
@@ -190,6 +194,7 @@ export function buildDemoAssessmentScores(opts: {
   const { rnd } = opts
   const skill = new Map<string, number>()
   const rows: DemoScoreRow[] = []
+  const lastWeek = comparisonWindow(0, 1)
   const newest = Math.max(...opts.targets.map((t) => t.runAt.getTime()))
   for (const t of opts.targets) {
     const rubric = opts.rubrics.find((r) => r.typeNames.includes(t.typeName))
@@ -198,8 +203,9 @@ export function buildDemoAssessmentScores(opts: {
     const bias = skill.get(t.userId)!
     const monthsAgo = Math.min(2, (newest - t.runAt.getTime()) / MONTH_MS)
     const criteria: AiAssessmentCriterionResult[] = rubric.criteria.map((c) => {
-      const observed = rnd() >= 0.12
-      const { lean, perMonth } = CRITERION_LEAN[c.name] ?? OTHER_LEAN
+      const slipped = c.name === SLIPPED.criterion && t.heldAt >= lastWeek.weekStart && t.heldAt <= lastWeek.weekEnd
+      const observed = rnd() >= 0.12 || slipped
+      const { lean, perMonth } = slipped ? { lean: SLIPPED.lean, perMonth: 0 } : CRITERION_LEAN[c.name] ?? OTHER_LEAN
       const level = observed
         ? Math.min(AI_ASSESSMENT_MAX_LEVEL, Math.max(1, Math.round(3.2 + lean - perMonth * monthsAgo + bias * 0.9 + (rnd() * 2 - 1))))
         : null

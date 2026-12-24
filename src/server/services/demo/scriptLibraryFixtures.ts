@@ -34,7 +34,7 @@ export const DEMO_VALUE_STATEMENT_FIXTURES: { kind: ValueKind; statement: string
   },
   {
     kind: 'business', products: ['Core Platform'],
-    statement: 'Every request has a named owner and a due date, so nothing waits in a shared inbox.',
+    statement: 'Every request has one owner and a deadline, so nothing waits in a shared inbox.',
     pains: ['No clear owner for requests'], outcomes: ['evaluation'], addedOutcomes: ['Agreement on success criteria'],
   },
   {

@@ -10,6 +10,7 @@ import {
 } from '../../../../drizzle/schema.js'
 import type { GongLinkMethod, GongParty, GongTranscriptMonologue } from '../../../shared/gong.js'
 import type { AiNoteCitation, AiNoteMeddpiccKey, AiNoteSection, AiNoteSectionMeta, AiNoteVerdict } from '../../../shared/aiNotes.js'
+import { comparisonWindow } from '../dashboards/anomalies.js'
 import { DEMO_GONG_CALL_PREFIX } from '../gong/demo.js'
 import type { DemoCrm } from './crmFixtures.js'
 import type { DemoScoreTarget } from './assessmentFixtures.js'
@@ -290,6 +291,7 @@ export function buildDemoGong(input: DemoGongInput): DemoGongBuild {
 
   let seq = 0
   let linkedCount = 0
+  const lastWeek = comparisonWindow(0, 1)
   const suggestions = { admin: 0, others: 0 }
   const systemName = input.crm === 'hubspot' ? 'HubSpot' : 'Salesforce'
 
@@ -299,7 +301,9 @@ export function buildDemoGong(input: DemoGongInput): DemoGongBuild {
     const isAdmin = act.userId === input.adminUserId
     const roll = rnd()
     // Linked to the activity, or left unlinked so the tab suggests it.
-    const linked = roll < (isAdmin ? 0.6 : 0.2) && linkedCount < MAX_LINKED_CALLS
+    // Every evaluation call of the last full week is recorded, so What Changed has a scored week to compare (v1.622.0).
+    const scoredWeek = act.typeName === input.evalWork && act.start >= lastWeek.weekStart && act.start <= lastWeek.weekEnd
+    const linked = scoredWeek || (roll < (isAdmin ? 0.6 : 0.2) && linkedCount < MAX_LINKED_CALLS)
     const group = isAdmin ? 'admin' : 'others'
     if (linked) linkedCount += 1
     else if (suggestions[group] < MAX_SUGGESTIONS_PER_GROUP && rnd() < 0.25) suggestions[group] += 1
@@ -394,6 +398,7 @@ export function buildDemoGong(input: DemoGongInput): DemoGongBuild {
       typeName: act.typeName,
       callId,
       citeMs: lineStart,
+      heldAt: act.start,
       runBy: hasAiNote ? act.userId : input.adminUserId,
       runAt: hasAiNote ? generatedAt : new Date(Math.min(callEnd + (2 + Math.floor(rnd() * 5 * 24)) * 60 * MIN_MS, now.getTime())),
     })

@@ -18,6 +18,8 @@ export const WHAT_CHANGED_CHECKS = [
   'contributor_under_capacity',
   'demo_trouble',
   'logging_lag',
+  // v1.622.0: added per reader (services/dashboards/skillSlip.ts), since it reads assessment scores.
+  'skill_slipped',
 ] as const
 
 export type WhatChangedCheck = (typeof WHAT_CHANGED_CHECKS)[number]
@@ -28,7 +30,7 @@ export type WhatChangedCheck = (typeof WHAT_CHANGED_CHECKS)[number]
  */
 export const WHAT_CHANGED_CATEGORIES = [
   { key: 'workload', checks: ['contributor_over_capacity', 'contributor_under_capacity', 'contributor_logging_stopped', 'activity_type_shift'] },
-  { key: 'deals', checks: ['account_burn_spike', 'deal_gone_quiet', 'demo_trouble'] },
+  { key: 'deals', checks: ['account_burn_spike', 'deal_gone_quiet', 'demo_trouble', 'skill_slipped'] },
   { key: 'data', checks: ['unlinked_spike', 'sync_failures', 'drafts_piling_up', 'logging_lag'] },
 ] as const satisfies readonly { key: string; checks: readonly WhatChangedCheck[] }[]
 
@@ -42,7 +44,7 @@ export function checksOnFirst(checks: readonly WhatChangedCheck[], on: Partial<R
 /** v1.604.0: at most this many checks can be on at once, so the panel doesn't become noise. */
 export const MAX_CHECKS_ON = 6
 
-/** Checks that read activities, so they can ignore chosen activity types (demo_trouble reads demos). */
+/** Checks that read activities, so they can ignore chosen activity types (demo_trouble reads demos, skill_slipped scores). */
 export const TYPE_FILTER_CHECKS: readonly WhatChangedCheck[] = [
   'account_burn_spike', 'contributor_over_capacity', 'contributor_logging_stopped', 'activity_type_shift',
   'unlinked_spike', 'sync_failures', 'deal_gone_quiet', 'drafts_piling_up', 'contributor_under_capacity', 'logging_lag',
@@ -88,6 +90,10 @@ export interface WhatChangedSettings {
   lagMinDays: number
   lagRatio: number
   lagMinCount: number
+  /** Skill slipped: scored calls and demos last week that showed the criterion. */
+  skillMinScored: number
+  /** Skill slipped: levels (of 5) it fell below its usual average. */
+  skillMinDrop: number
   /** Activity type names (any case) each check leaves out; only TYPE_FILTER_CHECKS read it. */
   ignoredTypes: Partial<Record<WhatChangedCheck, string[]>>
 }
@@ -110,6 +116,7 @@ export const DEFAULT_WHAT_CHANGED: WhatChangedSettings = {
     contributor_under_capacity: false,
     demo_trouble: false,
     logging_lag: false,
+    skill_slipped: false,
   },
   accountMinWeekHours: 8,
   accountMinActiveWeeks: 3,
@@ -134,6 +141,8 @@ export const DEFAULT_WHAT_CHANGED: WhatChangedSettings = {
   lagMinDays: 3,
   lagRatio: 2,
   lagMinCount: 5,
+  skillMinScored: 5,
+  skillMinDrop: 1,
   ignoredTypes: {},
 }
 
@@ -165,6 +174,9 @@ export const WHAT_CHANGED_BOUNDS: Record<WhatChangedNumberField, { min: number; 
   lagMinDays: { min: 1, max: 60, step: 1 },
   lagRatio: { min: 1.5, max: 10, step: 0.5 },
   lagMinCount: { min: 1, max: 500, step: 1 },
+  // Three people have to be scored in the week, so fewer scores could never count.
+  skillMinScored: { min: 3, max: 100, step: 1 },
+  skillMinDrop: { min: 0.5, max: 4, step: 0.5 },
 }
 
 /** Number fields that count baseline weeks, so they can't exceed baselineWeeks. */
@@ -183,6 +195,7 @@ export const CHECK_FIELDS: Record<WhatChangedCheck, readonly WhatChangedNumberFi
   contributor_under_capacity: ['capacityUnderPct'],
   demo_trouble: ['demoNoShowMin', 'demoReviewMin', 'demoReviewDays'],
   logging_lag: ['lagMinDays', 'lagRatio', 'lagMinCount'],
+  skill_slipped: ['skillMinDrop', 'skillMinScored'],
 }
 
 const NUMBER_FIELDS = Object.keys(WHAT_CHANGED_BOUNDS) as WhatChangedNumberField[]

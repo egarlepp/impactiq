@@ -7,7 +7,7 @@ import { and, eq } from 'drizzle-orm'
 import type { AddressInfo } from 'node:net'
 import type { TestDb } from '../../db/testDb.js'
 import type { AiAssessmentDashboardAssessment } from '../../../shared/aiAssessments.js'
-import type { TeamSkillGaps } from '../../../shared/skillGaps.js'
+import type { OneToOnePrep, TeamSkillGaps } from '../../../shared/skillGaps.js'
 
 vi.mock('../../db/index.js', async () => {
   const actual = await vi.importActual<typeof import('../../db/index.js')>('../../db/index.js')
@@ -94,8 +94,8 @@ describe('AI Assessment Scores dashboard', () => {
       avgZeroed: 66, avgObserved: 73, avgNotObserved: 0.3, olderVersionCount: 1,
     })
     expect(a.people).toEqual([
-      { userId: ann.id, name: 'Ann', scoredCount: 2, avgZeroed: 79, avgObserved: 90, avgNotObserved: 0.5 },
-      { userId: bob.id, name: 'Bob', scoredCount: 1, avgZeroed: 40, avgObserved: 40, avgNotObserved: 0 },
+      { userId: ann.id, name: 'Ann', scoredCount: 2, avgZeroed: 79, avgObserved: 90, avgNotObserved: 0.5, canPrep: true },
+      { userId: bob.id, name: 'Bob', scoredCount: 1, avgZeroed: 40, avgObserved: 40, avgNotObserved: 0, canPrep: true },
     ])
     expect(a.criteria.map((c) => [c.name, c.scoredCount, c.observedCount, c.avgLevel])).toEqual([
       ['Pain quantified', 3, 3, 3.7],
@@ -187,6 +187,64 @@ describe('AI Assessment Scores dashboard', () => {
         expect((await get(`teamId=${team.id}&weeks=0`)).status).toBe(200)
       } finally {
         await setGrant(true)
+      }
+    })
+  })
+
+  describe('1:1 Prep (v1.622.0)', () => {
+    const prep = async (teamId: string, userId: string) => {
+      const res = await fetch(`${base}/api/dashboards/one-to-one-prep?teamId=${teamId}&userId=${userId}`)
+      return { status: res.status, data: (await res.json() as { data: OneToOnePrep | null }).data }
+    }
+    const canPrep = async (teamId: string) => (await get(`teamId=${teamId}&weeks=0`)).json.data![0]!.people.map((p) => p.canPrep)
+
+    it('opens for a leader of the person’s team, and says so on the By Person rows', async () => {
+      const { team, bob, cal, lee, score } = await seed()
+      for (let i = 0; i < 2; i += 1) await score(bob, { zeroed: 40, observed: 40, levels: [2, 5] })
+      currentUserId = lee.id
+      const { status, data } = await prep(team.id, bob.id)
+      expect(status).toBe(200)
+      expect(data).toMatchObject({ name: 'Bob', enough: true, calls: 3, demos: 0, workOn: [{ name: 'Pain quantified', levels: [2, 2, 2] }] })
+      // Nothing scored yet, and an id that is no id.
+      expect((await prep(team.id, cal.id)).status).toBe(404)
+      expect((await prep(team.id, 'nope')).status).toBe(400)
+    })
+
+    it('never opens for the person themselves, a teammate or a leader of another team', async () => {
+      const { team, ann, bob, lee } = await seed()
+      const other = await seed()
+      currentUserId = lee.id
+      expect((await prep(team.id, lee.id)).status).toBe(403)
+      currentUserId = ann.id
+      expect((await prep(team.id, ann.id)).status).toBe(403)
+      expect((await prep(team.id, bob.id)).status).toBe(403)
+      currentUserId = other.lee.id
+      expect((await prep(team.id, bob.id)).status).not.toBe(200)
+      // Naming their own team does not reach someone outside it.
+      expect((await prep(other.team.id, bob.id)).status).toBe(404)
+    })
+
+    it('a leader who only sees every team reads scores but opens no prep; an App Admin does', async () => {
+      const { team, bob } = await seed()
+      const elsewhere = await seed()
+      await testDb.update(schema.users).set({ canSeeAllTeams: true }).where(eq(schema.users.id, elsewhere.lee.id))
+      currentUserId = elsewhere.lee.id
+      expect((await prep(team.id, bob.id)).status).toBe(403)
+      await testDb.update(schema.users).set({ isAppAdmin: true }).where(eq(schema.users.id, elsewhere.lee.id))
+      expect((await prep(team.id, bob.id)).status).toBe(200)
+    })
+
+    it('needs its Role Management row', async () => {
+      const { team, bob, lee } = await seed()
+      const row = and(eq(schema.rolePermissions.role, 'leader'), eq(schema.rolePermissions.pageKey, 'assessments.one_to_one'))
+      currentUserId = lee.id
+      expect(await canPrep(team.id)).toEqual([true, true])
+      await testDb.update(schema.rolePermissions).set({ hasAccess: false }).where(row)
+      try {
+        expect((await prep(team.id, bob.id)).status).toBe(403)
+        expect(await canPrep(team.id)).toEqual([false, false])
+      } finally {
+        await testDb.update(schema.rolePermissions).set({ hasAccess: true }).where(row)
       }
     })
   })

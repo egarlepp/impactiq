@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import {
-  AlertTriangle, Building2, Briefcase, CheckCircle2, ChevronDown, ChevronRight, Clock, FilePen, Hourglass,
+  AlertTriangle, ArrowUpRight, Building2, Briefcase, CheckCircle2, ChevronDown, ChevronRight, Clock, FilePen, GraduationCap, Hourglass,
   Info, Loader2, MonitorPlay, Package, PowerOff, Radar, RefreshCw, SlidersHorizontal, Sparkles, Tag, UserRound, Users, X, XCircle,
 } from 'lucide-react'
 import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
 import { THEME_ICON_CLASS } from './dashboardUi.js'
 import { cn } from '../../lib/utils.js'
+import { hasPermission, useCurrentUser } from '../../hooks/useCurrentUser.js'
 import { InfoPopover } from '../ui/info-popover.js'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
 import { Button } from '../ui/button.js'
@@ -31,7 +33,7 @@ import { DEFAULT_WHAT_CHANGED, type WhatChangedCheck, type WhatChangedSummary } 
 // for it, and "nothing unusual" is genuinely useful information on a Monday.
 
 type Severity = 'high' | 'medium' | 'low'
-type SubjectType = 'account' | 'opportunity' | 'user' | 'activity_type' | 'team'
+type SubjectType = 'account' | 'opportunity' | 'user' | 'activity_type' | 'team' | 'skill'
 
 interface Anomaly {
   code: string
@@ -64,6 +66,7 @@ const SUBJECT_ICON: Record<SubjectType, typeof Building2> = {
   user: UserRound,
   activity_type: Tag,
   team: Users,
+  skill: GraduationCap,
 }
 
 export interface AnomalyState {
@@ -421,6 +424,7 @@ const HELP_CHECKS: Array<{ code: WhatChangedCheck; icon: typeof Building2 }> = [
   { code: 'contributor_under_capacity', icon: UserRound },
   { code: 'demo_trouble', icon: MonitorPlay },
   { code: 'logging_lag', icon: Clock },
+  { code: 'skill_slipped', icon: GraduationCap },
 ]
 
 const FALLBACK_SUMMARY: WhatChangedSummary = {
@@ -529,6 +533,7 @@ function AnomalyRow({ a, n, pointed }: { a: Anomaly; n: number | null; pointed: 
   useEffect(() => { if (pointed) row.current?.scrollIntoView({ block: 'nearest' }) }, [pointed])
   const { t } = useTranslation()
   const crmCtx = useCrmLabelContext()
+  const { user } = useCurrentUser()
   const Icon = SUBJECT_ICON[a.subjectType] ?? Info
   const tone = a.severity === 'high'
     ? 'text-red-700 dark:text-red-400'
@@ -541,7 +546,14 @@ function AnomalyRow({ a, n, pointed }: { a: Anomaly; n: number | null; pointed: 
       {n !== null && <span className="w-4 shrink-0 text-right tabular-nums text-gray-500 dark:text-gray-400">{n}</span>}
       <Sev className="mt-0.5 h-3.5 w-3.5 shrink-0" />
       <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-60" />
-      <span className="min-w-0 flex-1">{t(`leader.anomalies.codes.${a.code}`, { ...a.params, context: crmCtx })}</span>
+      <span className="min-w-0 flex-1">
+        {t(`leader.anomalies.codes.${a.code}`, { ...a.params, context: crmCtx })}
+        {a.subjectType === 'skill' && hasPermission(user, 'dashboard.aiAssessments') && (
+          <Link to="/dashboard?tab=aiAssessments" className="ml-1.5 inline-flex items-center gap-0.5 font-medium text-blue-600 hover:underline dark:text-blue-400">
+            {t('leader.anomalies.open_scores')}<ArrowUpRight className="h-3 w-3 shrink-0" />
+          </Link>
+        )}
+      </span>
     </li>
   )
 }

@@ -46,6 +46,14 @@ describe('What Changed settings', () => {
     expect(normalizeWhatChanged(seven).checks.logging_lag).toBe(false)
   })
 
+  it('keeps the skill check off until someone turns it on (v1.622.0)', () => {
+    expect(DEFAULT_WHAT_CHANGED.checks.skill_slipped).toBe(false)
+    expect(fitsBounds('skillMinDrop', 1.5)).toBe(true)
+    expect(fitsBounds('skillMinDrop', 0)).toBe(false)
+    // Fewer than three scores can't come from three people.
+    expect(fitsBounds('skillMinScored', 2)).toBe(false)
+  })
+
   it('ignored types: only activity checks, cleaned on read', () => {
     expect(whatChangedProblems({ ...DEFAULT_WHAT_CHANGED, ignoredTypes: { demo_trouble: ['Demo'] } })).toEqual(['ignoredTypes'])
     expect(whatChangedProblems({ ...DEFAULT_WHAT_CHANGED, ignoredTypes: { activity_type_shift: [' '] } })).toEqual(['ignoredTypes'])

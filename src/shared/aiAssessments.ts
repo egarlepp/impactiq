@@ -269,6 +269,8 @@ export interface AiAssessmentDashboardPerson {
   avgZeroed: number | null
   avgObserved: number | null
   avgNotObserved: number
+  /** The reader may open 1:1 Prep for them: they lead the person's team (v1.622.0). */
+  canPrep?: boolean
 }
 
 export interface AiAssessmentDashboardCriterion {

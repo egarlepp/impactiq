@@ -18,6 +18,7 @@ import { getStageOutcomeMap } from '../../services/crm/stageOutcomes.js'
 import { stageOutcomeOf } from '../../../shared/stageOutcomes.js'
 import { getFiscalConfig, type FiscalConfig } from '../../services/config/fiscal.js'
 import { detectAnomalies } from '../../services/dashboards/anomalies.js'
+import { withSkillSlip } from '../../services/dashboards/skillSlip.js'
 import { whatChangedSummaryView, writeWhatChangedSummary } from '../../services/dashboards/whatChangedSummary.js'
 import { isDemoBriefLanguage } from '../../../shared/demoBrief.js'
 import { requireRole, requireAnyLeaderOrAdmin } from '../../middleware/rbac.js'
@@ -123,7 +124,9 @@ opportunityDataDashRoutes.get('/anomalies', requireRole('leader', 'admin'), asyn
     const summary = teamIds.length === 1 && productIds.length === 0 && weekShift === 0
       ? await whatChangedSummaryView(req.user!.id, teamIds[0]!, data)
       : null
-    res.json({ data: { ...data, summary }, error: null, meta: {} })
+    // The skill check reads assessment scores, so it is added only for a reader who may see them.
+    const shown = await withSkillSlip(data, req.user!.id, { teamIds, productIds, weekShift })
+    res.json({ data: { ...shown, summary }, error: null, meta: {} })
   } catch (err) {
     console.error('[/api/dashboards/anomalies] failed:', err instanceof Error ? err.message : String(err))
     res.status(500).json({ data: null, error: 'errors.dashboards.anomalies_failed', meta: {} })

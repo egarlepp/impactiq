@@ -9,10 +9,18 @@ import { flagWords } from './demoPlanPage.js'
 //   criteria. Team level only, never a person.
 // - Across Your Demos (a demo's Coaching tab): what keeps coming up for one
 //   presenter. They read the themes and tips; only their leaders read levels.
+// - Skill Coverage (Playbooks, Products; v1.622.0): the team's weak criteria
+//   that have nothing in Playbooks to practice with.
+// - 1:1 Prep (AI Assessment Scores, By Person; v1.622.0): one person's newest
+//   scored work, for the leaders of their own team only.
+// - The skill check on What Changed (v1.622.0): a criterion that slipped last
+//   week against its usual level.
 
 /** Role Management keys (src/client/lib/roleAreas.ts lists them). */
 export const SKILL_GAPS_PAGE_KEY = 'assessments.skill_gaps'
 export const COACHING_PATTERNS_PAGE_KEY = 'demos.coaching_patterns'
+export const SKILL_COVERAGE_PAGE_KEY = 'playbooks.skill_coverage'
+export const ONE_TO_ONE_PAGE_KEY = 'assessments.one_to_one'
 
 /** A criterion is a gap when its average level is under this (levels run 1 to 5). */
 export const SKILL_GAP_BELOW_LEVEL = 3
@@ -31,6 +39,10 @@ export interface SkillCriterion {
   weight: number
   /** null = the call showed no evidence either way. */
   level: number | null
+  /** The tip written for the presenter; coached demos only. */
+  coaching?: string | null
+  /** Why the level was given. */
+  rationale?: string | null
 }
 
 /** One AI Assessment scored on one call or one coached demo. */
@@ -147,7 +159,7 @@ export interface TeamSkillGaps extends TeamSkillGapsSummary {
  * floor is what keeps the card about the team: with fewer, an average is
  * someone's own score under another name.
  */
-export function judgedSkills(scores: readonly SkillScore[]): SkillAverage[] {
+export function judgedSkills(scores: readonly SkillScore[], minScored = SKILL_GAP_MIN_SCORED): SkillAverage[] {
   const byKey = new Map<string, { name: string; assessmentName: string; weight: number; levels: number[]; people: Set<string>; calls: number; demos: number }>()
   // Newest first, so a renamed criterion shows its latest name and weight.
   for (const s of [...scores].sort((a, b) => b.at - a.at)) {
@@ -165,7 +177,7 @@ export function judgedSkills(scores: readonly SkillScore[]): SkillAverage[] {
     }
   }
   return [...byKey.entries()]
-    .filter(([, e]) => e.levels.length >= SKILL_GAP_MIN_SCORED && e.people.size >= SKILL_GAP_MIN_PEOPLE)
+    .filter(([, e]) => e.levels.length >= minScored && e.people.size >= SKILL_GAP_MIN_PEOPLE)
     .map(([key, e]) => ({ key, name: e.name, assessmentName: e.assessmentName, weight: e.weight, avgLevel: round1(mean(e.levels)), calls: e.calls, demos: e.demos }))
 }
 
@@ -193,6 +205,75 @@ export function summarizeSkillGaps(current: readonly SkillScore[], previous: rea
   }
 }
 
+// ---- Skill Coverage ---------------------------------------------------------
+
+export const SKILL_COVERAGE_WEEKS = 12
+const SKILL_COVERAGE_MAX = 12
+
+export interface SkillCoverageRow {
+  key: string
+  name: string
+  assessmentName: string
+  avgLevel: number
+  counts: SkillContentCounts
+}
+
+export interface SkillCoverage {
+  /** false: nothing is drawn (no score access, no grant, or Demos is off). */
+  visible: boolean
+  /** At least one criterion has enough scores to be judged. */
+  enough: boolean
+  /** Every weak skill, the ones with nothing written first. */
+  rows: SkillCoverageRow[]
+}
+
+export const HIDDEN_SKILL_COVERAGE: SkillCoverage = { visible: false, enough: false, rows: [] }
+
+/** The criteria under SKILL_GAP_BELOW_LEVEL, weakest first. */
+export function weakSkills(scores: readonly SkillScore[]): { enough: boolean; weak: SkillAverage[] } {
+  const judged = judgedSkills(scores)
+  return {
+    enough: judged.length > 0,
+    weak: judged.filter((s) => s.avgLevel < SKILL_GAP_BELOW_LEVEL)
+      .sort((a, b) => a.avgLevel - b.avgLevel || b.weight - a.weight || a.name.localeCompare(b.name))
+      .slice(0, SKILL_COVERAGE_MAX),
+  }
+}
+
+/** Weak skills with their Playbooks content, the ones with nothing to practice with first. */
+export function skillCoverageRows(weak: readonly SkillAverage[], content: Record<string, SkillContentCounts>): SkillCoverageRow[] {
+  const rows = weak.map((s) => ({ key: s.key, name: s.name, assessmentName: s.assessmentName, avgLevel: s.avgLevel, counts: content[s.key] ?? { ...EMPTY_COUNTS } }))
+  const covered = (r: SkillCoverageRow): number => (totalSkillContent(r.counts) > 0 ? 1 : 0)
+  return rows.sort((a, b) => covered(a) - covered(b))
+}
+
+// ---- The skill check on What Changed ----------------------------------------
+
+export interface SkillSlip {
+  name: string
+  level: number
+  usual: number
+  /** Scored calls and demos last week that showed this criterion. */
+  scored: number
+}
+
+/**
+ * The criterion that fell the most last week against its usual level, or null.
+ * Team level: last week needs scores from SKILL_GAP_MIN_PEOPLE people as well
+ * as `minScored` of them, and the usual level needs what judgedSkills() asks.
+ */
+export function findSkillSlip(week: readonly SkillScore[], before: readonly SkillScore[], opts: { minScored: number; minDrop: number }): SkillSlip | null {
+  const usual = new Map(judgedSkills(before).map((s) => [s.key, s]))
+  const now = judgedSkills(week, opts.minScored)
+  const slips = now.flatMap((s) => {
+    const was = usual.get(s.key)
+    const drop = was ? round1(was.avgLevel - s.avgLevel) : 0
+    return was && drop >= opts.minDrop ? [{ drop, weight: s.weight, slip: { name: s.name, level: s.avgLevel, usual: was.avgLevel, scored: s.calls + s.demos } }] : []
+  })
+  slips.sort((a, b) => b.drop - a.drop || b.weight - a.weight || a.slip.name.localeCompare(b.slip.name))
+  return slips[0]?.slip ?? null
+}
+
 // ---- Across Your Demos ------------------------------------------------------
 
 /** Patterns are read over the presenter's newest coached demos, and only from the third on. */
@@ -200,13 +281,61 @@ export const COACHING_PATTERN_DEMOS = 6
 export const COACHING_PATTERN_MIN_DEMOS = 3
 export const COACHING_PATTERN_MAX = 4
 /** An observed level this low, or no evidence at all, counts as "came up". */
-const COACHING_HIT_LEVEL = 2
+export const SKILL_LOW_LEVEL = 2
 /** "Getting better" needs this many clear demos in a row at the end. */
 const COACHING_CLEAR_RUN = 3
 
 /** One coached demo of the presenter, as stored. */
 export interface CoachedDemo {
-  criteria: (SkillCriterion & { coaching: string | null })[]
+  criteria: SkillCriterion[]
+}
+
+/** One criterion over several scored pieces of work, oldest first. */
+interface CriterionRun {
+  key: string
+  name: string
+  weight: number
+  levels: (number | null)[]
+  /** Whether it came up each time: a low level, or no evidence at all. */
+  cameUp: boolean[]
+  hits: number
+  /** How many in a row at the end it did not come up in. */
+  since: number
+  /** The same positions as `levels`. */
+  seen: SkillCriterion[]
+}
+
+/** Every criterion of the work given (oldest first), over its newest `last` times. */
+function criterionRuns(work: readonly { criteria: readonly SkillCriterion[] }[], last = Infinity): CriterionRun[] {
+  const byKey = new Map<string, SkillCriterion[]>()
+  for (const w of work) {
+    for (const c of w.criteria) {
+      const list = byKey.get(c.key)
+      if (list) list.push(c)
+      else byKey.set(c.key, [c])
+    }
+  }
+  return [...byKey].map(([key, all]) => {
+    const seen = all.slice(-last)
+    const levels = seen.map((c) => c.level)
+    const cameUp = levels.map((l) => l === null || l <= SKILL_LOW_LEVEL)
+    const newest = seen[seen.length - 1]!
+    return {
+      key, name: newest.name, weight: newest.weight, levels, cameUp, seen,
+      hits: cameUp.filter(Boolean).length, since: levels.length - 1 - cameUp.lastIndexOf(true),
+    }
+  })
+}
+
+/** Low or never seen in at least two of them and at least half. */
+const keepsComingUp = (r: CriterionRun): boolean => r.hits >= 2 && r.hits * 2 >= r.levels.length
+/** It came up before, and not once in the newest ones. */
+const gotBetter = (r: CriterionRun): boolean => r.hits > 0 && r.since >= COACHING_CLEAR_RUN
+const byHowOften = (a: CriterionRun, b: CriterionRun): number =>
+  b.hits / b.levels.length - a.hits / a.levels.length || b.weight - a.weight || a.name.localeCompare(b.name)
+const averageOf = (levels: readonly (number | null)[]): number | null => {
+  const observed = levels.filter((l): l is number => l !== null)
+  return observed.length === 0 ? null : round1(mean(observed))
 }
 
 export interface CoachingTheme {
@@ -249,43 +378,81 @@ export const HIDDEN_COACHING_PATTERNS: CoachingPatterns = {
  */
 export function findCoachingPatterns(demos: readonly CoachedDemo[], seesLevels: boolean): Pick<CoachingPatterns, 'coached' | 'themes' | 'improving'> {
   if (demos.length < COACHING_PATTERN_MIN_DEMOS) return { coached: demos.length, themes: [], improving: [] }
-  const seen = new Map<string, { name: string; weight: number; levels: (number | null)[]; tips: (string | null)[] }>()
-  for (const demo of demos) {
-    for (const c of demo.criteria) {
-      let entry = seen.get(c.key)
-      if (!entry) {
-        entry = { name: c.name, weight: c.weight, levels: [], tips: [] }
-        seen.set(c.key, entry)
-      }
-      entry.name = c.name
-      entry.weight = c.weight
-      entry.levels.push(c.level)
-      entry.tips.push(c.coaching)
-    }
-  }
-  const themes: (CoachingTheme & { weight: number })[] = []
-  const improving: CoachingPatterns['improving'] = []
-  for (const [key, e] of seen) {
-    const of = e.levels.length
-    if (of < COACHING_PATTERN_MIN_DEMOS) continue
-    const cameUp = e.levels.map((l) => l === null || l <= COACHING_HIT_LEVEL)
-    const hits = cameUp.filter(Boolean).length
-    if (hits === 0) continue
-    // Clear in every one of the newest demos: say so, and don't call it a theme.
-    const since = of - 1 - cameUp.lastIndexOf(true)
-    if (since >= COACHING_CLEAR_RUN) { improving.push({ name: e.name, before: hits, since }); continue }
-    if (hits < 2 || hits * 2 < of) continue
-    const observed = e.levels.filter((l): l is number => l !== null)
-    themes.push({
-      key, name: e.name, hits, of, cameUp, weight: e.weight,
-      tip: e.tips[cameUp.lastIndexOf(true)] ?? null,
-      ...(seesLevels ? { levels: e.levels, avgLevel: observed.length === 0 ? null : round1(mean(observed)) } : {}),
-    })
-  }
-  themes.sort((a, b) => b.hits / b.of - a.hits / a.of || b.weight - a.weight || a.name.localeCompare(b.name))
+  const runs = criterionRuns(demos).filter((r) => r.levels.length >= COACHING_PATTERN_MIN_DEMOS)
   return {
     coached: demos.length,
-    themes: themes.slice(0, COACHING_PATTERN_MAX).map(({ weight: _weight, ...theme }) => theme),
-    improving,
+    themes: runs.filter((r) => !gotBetter(r) && keepsComingUp(r)).sort(byHowOften).slice(0, COACHING_PATTERN_MAX).map((r) => ({
+      key: r.key, name: r.name, hits: r.hits, of: r.levels.length, cameUp: r.cameUp,
+      tip: r.seen[r.cameUp.lastIndexOf(true)]?.coaching ?? null,
+      ...(seesLevels ? { levels: r.levels, avgLevel: averageOf(r.levels) } : {}),
+    })),
+    improving: runs.filter(gotBetter).map((r) => ({ name: r.name, before: r.hits, since: r.since })),
+  }
+}
+
+// ---- 1:1 Prep ---------------------------------------------------------------
+
+/** The newest scored calls and demos read for one person, how far back, and how many are needed. */
+export const ONE_TO_ONE_WORK = 12
+export const ONE_TO_ONE_WEEKS = 26
+export const ONE_TO_ONE_MIN_WORK = 3
+/** Per criterion, its newest levels. */
+const ONE_TO_ONE_LEVELS = 6
+const ONE_TO_ONE_MAX = 3
+const PRAISE_FROM_LEVEL = 4
+
+export interface OneToOneSkill {
+  key: string
+  name: string
+  /** Oldest to newest; null = not observed. */
+  levels: (number | null)[]
+}
+
+export interface OneToOnePrep {
+  name: string
+  calls: number
+  demos: number
+  /** false: too few scored to show a pattern. */
+  enough: boolean
+  praise: (OneToOneSkill & { improving: boolean })[]
+  workOn: (OneToOneSkill & {
+    /** The newest tip already written for them, else why the newest low level was given. */
+    tip: string | null
+    why: string | null
+  })[]
+  /** Their newest coached demo, for a link to its Coaching tab. */
+  latestDemoId: string | null
+}
+
+/**
+ * One person's newest scored work, calls and coached demos together: what to
+ * start with (steadily good and seen the last time, or got better), then what to work on, by the
+ * same rule as Across Your Demos. Fewer than three scored says nothing.
+ */
+export function buildOneToOnePrep(scores: readonly SkillScore[]): Omit<OneToOnePrep, 'name'> {
+  const newest = [...scores].sort((a, b) => b.at - a.at)
+  // One call can carry several assessments: count the work, not the scores.
+  const work = [...new Set(newest.map((s) => `${s.source}:${s.sourceId}`))].slice(0, ONE_TO_ONE_WORK)
+  const read = newest.filter((s) => work.includes(`${s.source}:${s.sourceId}`)).reverse()
+  const count = (source: SkillScore['source']): number => work.filter((w) => w.startsWith(`${source}:`)).length
+  const base = { calls: count('call'), demos: count('demo'), latestDemoId: newest.find((s) => s.source === 'demo')?.sourceId ?? null }
+  if (work.length < ONE_TO_ONE_MIN_WORK) return { ...base, enough: false, praise: [], workOn: [] }
+  const runs = criterionRuns(read, ONE_TO_ONE_LEVELS).filter((r) => r.levels.length >= ONE_TO_ONE_MIN_WORK)
+  const good = runs.filter((r) => gotBetter(r) || (!keepsComingUp(r) && r.since > 0 && (averageOf(r.levels) ?? 0) >= PRAISE_FROM_LEVEL))
+  return {
+    ...base,
+    enough: true,
+    praise: good
+      .sort((a, b) => Number(gotBetter(b)) - Number(gotBetter(a)) || (averageOf(b.levels) ?? 0) - (averageOf(a.levels) ?? 0) || b.weight - a.weight)
+      .slice(0, ONE_TO_ONE_MAX)
+      .map((r) => ({ key: r.key, name: r.name, levels: r.levels, improving: gotBetter(r) })),
+    workOn: runs.filter((r) => !gotBetter(r) && keepsComingUp(r)).sort(byHowOften).slice(0, ONE_TO_ONE_MAX).map((r) => {
+      const low = r.seen.filter((_, i) => r.cameUp[i]).reverse()
+      return {
+        key: r.key, name: r.name, levels: r.levels,
+        tip: low.find((c) => c.coaching)?.coaching ?? null,
+        why: low.find((c) => c.rationale)?.rationale ?? null,
+      }
+    }),
   }
 }

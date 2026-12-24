@@ -7,6 +7,7 @@ import { AI_ASSESSMENT_MAX_LEVEL } from '../../../shared/aiAssessments.js'
 import { COACHING_PATTERN_MIN_DEMOS, type CoachingPatterns, type CoachingTheme } from '../../../shared/skillGaps.js'
 import { CardBar } from '../ui/card-bar.js'
 import { SkillContentPills } from '../skills/SkillContentPills.js'
+import { SkillLevelBoxes } from '../skills/SkillLevelBoxes.js'
 import { CARD } from './demoUi.js'
 import { SECTION_TITLE } from './DemoTabs.js'
 
@@ -22,22 +23,7 @@ function Marks({ theme }: { theme: CoachingTheme }) {
   if (theme.levels) {
     return (
       <div>
-        <div className="flex flex-wrap gap-1">
-          {theme.levels.map((level, i) => (
-            <span
-              key={i}
-              title={level === null ? t('demos.coaching.not_observed') : t('demos.coaching.level', { level })}
-              className={cn(
-                'inline-flex h-6 w-6 items-center justify-center rounded border text-xs font-semibold tabular-nums',
-                theme.cameUp[i]
-                  ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
-                  : 'border-gray-200 bg-gray-50 text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300',
-              )}
-            >
-              {level ?? '–'}
-            </span>
-          ))}
-        </div>
+        <SkillLevelBoxes levels={theme.levels} />
         <p className={cn(MUTED, 'mt-1')}>
           {theme.avgLevel == null ? t('demos.patterns.average_none') : t('demos.patterns.average', { level: theme.avgLevel, max: AI_ASSESSMENT_MAX_LEVEL })}
         </p>
