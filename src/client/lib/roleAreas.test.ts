@@ -113,6 +113,8 @@ describe('derivedParentGrants', () => {
     expect(derivedParentGrants(sections, () => false)).toEqual({ [DASHBOARD_PARENT_KEY]: false, [ADMIN_PARENT_KEY]: false })
     expect(derivedParentGrants(sections, (k) => k === aDashboard)).toEqual({ [DASHBOARD_PARENT_KEY]: true, [ADMIN_PARENT_KEY]: false })
     expect(derivedParentGrants(sections, (k) => k === 'activities')).toEqual({ [DASHBOARD_PARENT_KEY]: false, [ADMIN_PARENT_KEY]: false })
+    // A card on a dashboard doesn't open the Dashboard page by itself.
+    expect(derivedParentGrants(sections, (k) => k === 'assessments.skill_gaps')).toEqual({ [DASHBOARD_PARENT_KEY]: false, [ADMIN_PARENT_KEY]: false })
     expect(derivedParentGrants(sections, () => true)).toEqual({ [DASHBOARD_PARENT_KEY]: true, [ADMIN_PARENT_KEY]: true })
   })
 })
@@ -141,7 +143,7 @@ describe('visibleRoleSections', () => {
   it('leaves out the Demos page and the Demos dashboards while Demos is off, and nothing else', () => {
     const shown = allRolePages(visibleRoleSections(sections, false)).map((p) => p.key)
     const hidden = keys.filter((k) => !shown.includes(k))
-    expect(hidden.sort()).toEqual(['dashboard.demoFollowThrough', 'dashboard.demoOutcomes', 'dashboard.demos', 'dashboard.demosOrphaned', 'dashboard.playbookUsage', 'demos'])
+    expect(hidden.sort()).toEqual(['dashboard.demoFollowThrough', 'dashboard.demoOutcomes', 'dashboard.demos', 'dashboard.demosOrphaned', 'dashboard.playbookUsage', 'demos', 'demos.coaching_patterns'])
     // Playbooks keeps its Products section with Demos off.
     expect(shown).toContain('playbooks')
   })

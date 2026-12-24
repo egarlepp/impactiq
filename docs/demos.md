@@ -434,6 +434,13 @@ plus levels, scores and a place for their own overall score.
   runs in the background.
 - **Demo Data** (`services/demo/demoCoachingFixtures.ts`): each Completed sample demo gets coaching that fits its Technical Assessment's category,
   scored against whatever assessment is assigned to the demo team's Demo type; a few carry a leader score.
+- **Across Your Demos** *(v1.621+)*, the tab's top card: `GET /:id/coaching-patterns`
+  (`services/demos/coachingPatterns.ts`, rules in `src/shared/skillGaps.ts` `findCoachingPatterns()`), over the presenter's
+  newest 6 coached demos on the demo's team. A criterion is a theme when it was at level 2 or lower, or not seen, in at
+  least two demos and at least half; "Getting better" needs the newest three clear. Nothing before the third coached demo.
+  Same split as above: levels and averages go in the response only for a leader, a teammate gets `visible: false`. It has
+  its own Role Management row (`demos.coaching_patterns`), shows the Playbooks content that fits by matching words
+  (`services/skills/content.ts`), and makes no AI call. Demo Data gives the admin and a teammate enough coached demos.
 - **Not built**: leaders cannot run it or score before a run exists; the dashboard over demo scores came in v1.525.0 (see "Demos dashboard"); other
   transcript providers come with Call Transcripts (phase 6).
 

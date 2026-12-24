@@ -11,32 +11,32 @@ export type DefaultRole = 'contributor' | 'leader' | 'team_admin'
 
 export const ROLE_PERMISSION_DEFAULTS: Record<DefaultRole, readonly string[]> = {
   contributor: [
-    'activities', 'activities.ai_notes', 'activities.transcripts', 'demos', 'guide', 'my_history', 'notes',
+    'activities', 'activities.ai_notes', 'activities.transcripts', 'demos', 'demos.coaching_patterns', 'guide', 'my_history', 'notes',
     'scheduling', 'settings',
   ],
   leader: [
     'activities', 'activities.ai_assessments', 'activities.ai_notes', 'activities.transcripts',
-    'admin.announcements', 'dashboard', 'dashboard.aiAssessments', 'dashboard.attachRate', 'dashboard.breakdown',
+    'admin.announcements', 'assessments.skill_gaps', 'dashboard', 'dashboard.aiAssessments', 'dashboard.attachRate', 'dashboard.breakdown',
     'dashboard.burn', 'dashboard.capacityTrend', 'dashboard.compliance', 'dashboard.concentration',
     'dashboard.costPerAcv', 'dashboard.coverageGaps', 'dashboard.demoFollowThrough', 'dashboard.demoOutcomes', 'dashboard.demos', 'dashboard.demosOrphaned', 'dashboard.heatmap',
     'dashboard.historyOverview', 'dashboard.lag', 'dashboard.managerRollup', 'dashboard.mix',
     'dashboard.mostExpensive', 'dashboard.oppRoi', 'dashboard.planVsActual', 'dashboard.playbookUsage', 'dashboard.productFit', 'dashboard.productsBreakdown',
     'dashboard.projectCosting', 'dashboard.sales_team_breakdown', 'dashboard.seWinRate', 'dashboard.subtypeBreakdown',
     'dashboard.teamActivityDeepDive', 'dashboard.thisWeek', 'dashboard.userLeaderboard', 'dashboard.wonWithoutPoc',
-    'dashboard.wow', 'demos', 'guide', 'my_history', 'notes', 'playbooks', 'scheduling', 'settings',
+    'dashboard.wow', 'demos', 'demos.coaching_patterns', 'guide', 'my_history', 'notes', 'playbooks', 'scheduling', 'settings',
   ],
   team_admin: [
     'activities', 'activities.ai_assessments', 'activities.ai_notes', 'activities.transcripts', 'admin',
     'admin.activities_import', 'admin.activity_templates', 'admin.activity_types', 'admin.ai_notes',
     'admin.announcements', 'admin.capacity', 'admin.cost_groups', 'admin.flight_deck', 'admin.keyword_rules',
-    'admin.nudge_history', 'admin.nudge_rules', 'admin.teams', 'admin.users', 'admin.what_changed', 'dashboard',
+    'admin.nudge_history', 'admin.nudge_rules', 'admin.teams', 'admin.users', 'admin.what_changed', 'assessments.skill_gaps', 'dashboard',
     'dashboard.aiAssessments', 'dashboard.attachRate', 'dashboard.breakdown', 'dashboard.burn',
     'dashboard.capacityTrend', 'dashboard.compliance', 'dashboard.concentration', 'dashboard.costPerAcv', 'dashboard.coverageGaps',
     'dashboard.demoFollowThrough', 'dashboard.demoOutcomes', 'dashboard.demos', 'dashboard.demosOrphaned', 'dashboard.heatmap', 'dashboard.historyOverview', 'dashboard.lag',
     'dashboard.managerRollup', 'dashboard.mix', 'dashboard.mostExpensive', 'dashboard.oppRoi',
     'dashboard.planVsActual', 'dashboard.playbookUsage', 'dashboard.productFit', 'dashboard.productsBreakdown', 'dashboard.projectCosting',
     'dashboard.sales_team_breakdown', 'dashboard.seWinRate', 'dashboard.subtypeBreakdown', 'dashboard.teamActivityDeepDive',
-    'dashboard.thisWeek', 'dashboard.userLeaderboard', 'dashboard.wonWithoutPoc', 'dashboard.wow', 'demos', 'guide',
+    'dashboard.thisWeek', 'dashboard.userLeaderboard', 'dashboard.wonWithoutPoc', 'dashboard.wow', 'demos', 'demos.coaching_patterns', 'guide',
     'my_history', 'notes', 'playbooks', 'scheduling', 'settings',
   ],
 }

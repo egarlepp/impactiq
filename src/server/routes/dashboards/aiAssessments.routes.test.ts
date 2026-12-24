@@ -7,6 +7,7 @@ import { and, eq } from 'drizzle-orm'
 import type { AddressInfo } from 'node:net'
 import type { TestDb } from '../../db/testDb.js'
 import type { AiAssessmentDashboardAssessment } from '../../../shared/aiAssessments.js'
+import type { TeamSkillGaps } from '../../../shared/skillGaps.js'
 
 vi.mock('../../db/index.js', async () => {
   const actual = await vi.importActual<typeof import('../../db/index.js')>('../../db/index.js')
@@ -44,6 +45,7 @@ async function seed() {
   }
   const ann = await mkUser('Ann', 'contributor')
   const bob = await mkUser('Bob', 'contributor')
+  const cal = await mkUser('Cal', 'contributor')
   const lee = await mkUser('Lee Leader', 'leader')
   const [type] = await testDb.insert(schema.teamActivityTypes).values({ teamId: team!.id, name: 'Discovery', sortOrder: 1 }).returning()
   const [assessment] = await testDb.insert(schema.aiAssessments).values({ teamId: team!.id, name: 'Technical Discovery', version: 2 }).returning()
@@ -70,12 +72,12 @@ async function seed() {
     })
     return act!
   }
-  await score(ann, { zeroed: 57, observed: 80, levels: [4, null], version: 1 })
+  const act = await score(ann, { zeroed: 57, observed: 80, levels: [4, null], version: 1 })
   await score(ann, { zeroed: 100, observed: 100, levels: [5, 5] })
   await score(bob, { zeroed: 40, observed: 40, levels: [2, 2] })
   await score(ann, { zeroed: 0, observed: null, levels: [null, null], status: 'draft' })
   await score(lee, { zeroed: 90, observed: 90, levels: [5, 4] })
-  return { team: team!, ann, bob, lee }
+  return { team: team!, ann, bob, cal, lee, score, act, assessment: assessment!, criterionIds: [k1!.id, k2!.id] }
 }
 
 describe('AI Assessment Scores dashboard', () => {
@@ -120,5 +122,72 @@ describe('AI Assessment Scores dashboard', () => {
     } finally {
       await testDb.update(schema.rolePermissions).set({ hasAccess: true }).where(grant)
     }
+  })
+
+  describe('Team Skill Gaps (v1.621.0)', () => {
+    const gaps = async (teamId: string) => {
+      const res = await fetch(`${base}/api/dashboards/skill-gaps?teamId=${teamId}&weeks=0`)
+      return { status: res.status, json: await res.json() as { data: TeamSkillGaps | null; error: string | null } }
+    }
+    const setGrant = async (hasAccess: boolean) => {
+      await testDb.update(schema.rolePermissions).set({ hasAccess })
+        .where(and(eq(schema.rolePermissions.role, 'leader'), eq(schema.rolePermissions.pageKey, 'assessments.skill_gaps')))
+    }
+
+    it('reads the team, without naming anyone, and never the reader\'s own calls', async () => {
+      const { team, ann, bob, lee, cal, score } = await seed()
+      currentUserId = lee.id
+      // Two people are too few to call it the team's.
+      expect((await gaps(team.id)).json.data).toMatchObject({ enough: false, gaps: [], people: 2, calls: 3 })
+      for (const owner of [ann, bob, cal, ann, bob, cal]) await score(owner, { zeroed: 40, observed: 40, levels: [2, 4] })
+      const { json } = await gaps(team.id)
+      // Nine submitted calls; Lee's own is not among them.
+      expect(json.data).toMatchObject({ enough: true, calls: 9, demos: 0, people: 3, strongest: { name: 'Next step' }, content: null })
+      expect(json.data!.gaps.map((g) => [g.name, g.avgLevel, g.calls])).toEqual([['Pain quantified', 2.6, 9]])
+      const sent = JSON.stringify(json.data)
+      for (const u of [ann, bob, cal, lee]) {
+        expect(sent).not.toContain(u.id)
+        expect(sent).not.toContain(u.displayName!)
+      }
+    })
+
+    it('counts coached demos while Demos is on, once per meeting', async () => {
+      const { team, cal, lee, assessment, criterionIds, act } = await seed()
+      const { setDemosSettings } = await import('../../services/demos/settings.js')
+      const coach = async (activityId: string | null) => {
+        const [demo] = await testDb.insert(schema.demos).values({
+          userId: cal.id, teamId: team.id, title: 'Hooli', painLabel: 'Slow', activityId, scheduledStart: new Date('2026-10-20T15:00:00Z'),
+        }).returning()
+        await testDb.insert(schema.demoAssessments).values({
+          demoId: demo!.id, teamId: team.id, source: 'upload', sourceChars: 10, analysis: {}, model: 'm', runBy: cal.id,
+          rubrics: [{ assessmentId: assessment.id, name: 'Technical Discovery', version: 2, criteria: [{ criterionId: criterionIds[0], name: 'Pain quantified', weight: 25, level: 2, rationale: null, coaching: null, quotes: [] }] }],
+        })
+      }
+      await coach(null)
+      // This one's meeting is already scored on its activity.
+      await coach(act.id)
+      currentUserId = lee.id
+      expect((await gaps(team.id)).json.data).toMatchObject({ demos: 0, calls: 3 })
+      await setDemosSettings({ enabled: true })
+      try {
+        expect((await gaps(team.id)).json.data).toMatchObject({ demos: 1, calls: 3, content: {} })
+      } finally {
+        await setDemosSettings({ enabled: false })
+      }
+    })
+
+    it('needs its own Role Management grant as well as the scores', async () => {
+      const { team, ann, lee } = await seed()
+      currentUserId = ann.id
+      expect((await gaps(team.id)).status).toBe(403)
+      currentUserId = lee.id
+      await setGrant(false)
+      try {
+        expect((await gaps(team.id)).status).toBe(403)
+        expect((await get(`teamId=${team.id}&weeks=0`)).status).toBe(200)
+      } finally {
+        await setGrant(true)
+      }
+    })
   })
 })

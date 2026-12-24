@@ -1,7 +1,8 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '../../db/index.js'
-import { rolePermissions, teamMembers, teams, users } from '../../../../drizzle/schema.js'
+import { teamMembers, teams, users } from '../../../../drizzle/schema.js'
 import { canViewActivity } from '../activities/access.js'
+import { hasPageGrant } from '../auth/pageGrant.js'
 import { getGongIdentities, isOnCall } from './identity.js'
 
 // Who may read a Gong transcript linked to an activity (Gong plan, decided
@@ -60,15 +61,5 @@ const TRANSCRIPT_PAGE_KEY = 'activities.transcripts'
 
 // Role Management grant for transcripts (App Admins and team "admin" members always have it).
 export async function hasTranscriptsPage(userId: string): Promise<boolean> {
-  const [u] = await db.select({ isAppAdmin: users.isAppAdmin }).from(users).where(eq(users.id, userId)).limit(1)
-  if (u?.isAppAdmin) return true
-  const roles = [...new Set((await db.select({ role: teamMembers.role }).from(teamMembers).where(eq(teamMembers.userId, userId))).map((r) => r.role))]
-  if (roles.includes('admin')) return true
-  if (roles.length === 0) return false
-  const [grant] = await db
-    .select({ role: rolePermissions.role })
-    .from(rolePermissions)
-    .where(and(inArray(rolePermissions.role, roles), eq(rolePermissions.pageKey, TRANSCRIPT_PAGE_KEY), eq(rolePermissions.hasAccess, true)))
-    .limit(1)
-  return !!grant
+  return hasPageGrant(userId, TRANSCRIPT_PAGE_KEY)
 }

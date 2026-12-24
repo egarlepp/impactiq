@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { demoAssessments, demos } from '../../../../drizzle/schema.js'
 import { scoreDemoRubric, type DemoAnalysis, type DemoCriterionResult, type DemoRubricResult } from '../../../shared/demoAssessment.js'
@@ -57,7 +57,7 @@ export const DEMO_COACHING_FIXTURES: Record<'landed_well' | 'mixed' | 'did_not_l
         { text: 'The export step was planned and never shown.', quote: null },
       ],
     },
-    levels: [3, 3, 2, null],
+    levels: [3, 2, 3, null],
     leader: null,
   },
   did_not_land: {
@@ -98,6 +98,12 @@ const COACHING: Record<number, string> = {
 const NOT_SEEN = 'The transcript shows nothing either way for this one.'
 const NOT_SEEN_COACHING = 'Make room for it next time, even for a minute, so it can be seen.'
 
+/**
+ * v1.621.0: Across Your Demos needs something that got better. In a presenter's older sample demos this
+ * criterion was low; their newest ones keep the fixture's level, which is never that low.
+ */
+const GOT_BETTER = { criterionIndex: 2, newestDemos: 3, olderLevel: 2 }
+
 /** Coaching that fits the review: a fit coached as having landed, a partial fit as mixed, anything else as not landing. */
 const fixtureFor = (category: string | null): DemoCoachingFixture =>
   DEMO_COACHING_FIXTURES[category === 'fit' ? 'landed_well' : category === 'partial' ? 'mixed' : 'did_not_land']
@@ -108,14 +114,20 @@ const fixtureFor = (category: string | null): DemoCoachingFixture =>
  */
 export async function seedDemoCoaching(opts: { teamId: string; adminUserId: string }): Promise<number> {
   const rows = await db.select().from(demos).where(and(eq(demos.teamId, opts.teamId), eq(demos.status, 'completed')))
+    // Newest first, so a presenter's older demos are the ones after the first few.
+    .orderBy(desc(demos.scheduledStart), demos.id)
+  const coachedBy = new Map<string, number>()
   let made = 0
   for (const demo of rows) {
     // A demo nobody showed up to, or one that was cancelled, has no transcript to coach from.
     if (demo.disposition !== 'completed') continue
     const fixture = fixtureFor(cleanReviewPick(demo.reviewAssessment)?.category ?? null)
+    const newerDemos = coachedBy.get(demo.userId) ?? 0
+    coachedBy.set(demo.userId, newerDemos + 1)
     const rubrics: DemoRubricResult[] = (await rubricsForDemo(demo)).map((rubric) => {
       const criteria: DemoCriterionResult[] = rubric.criteria.map((c, i) => {
-        const level = fixture.levels[i % fixture.levels.length] ?? null
+        const wasLow = i === GOT_BETTER.criterionIndex && newerDemos >= GOT_BETTER.newestDemos
+        const level = wasLow ? GOT_BETTER.olderLevel : fixture.levels[i % fixture.levels.length] ?? null
         return {
           criterionId: c.id, name: c.name, weight: c.weight, level,
           rationale: level === null ? NOT_SEEN : RATIONALE[level]!,
