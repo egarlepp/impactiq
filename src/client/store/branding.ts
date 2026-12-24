@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { readableTextOn } from '../../shared/readableText.js'
 import { demoPhasePalette, type DemoPhaseColorSet } from '../../shared/demoPhaseColors.js'
+import { DEFAULT_CARD_BAR_LOOK, cardBarLookOf, type CardBarLook } from '../../shared/cardBar.js'
 
 export interface BrandLogos {
   logoLight: string | null
@@ -70,6 +71,8 @@ export interface ActiveThemeColors {
   pageHeaderIconDark?: string
   // v1.612.0 — which color set Plan a Demo's four phases use.
   demoPhaseColors?: DemoPhaseColorSet
+  // v1.614.0 — how the title bar of every card looks.
+  cardBarLook?: CardBarLook
 }
 
 let current: BrandLogos = { logoLight: null, logoDark: null }
@@ -109,6 +112,26 @@ export function setSupportEmail(next: string | null) {
 
 export function useSupportEmail(): string | null {
   return useSyncExternalStore(subscribeSupportEmail, () => currentSupportEmail, () => currentSupportEmail)
+}
+
+// v1.614.0: the active theme's card title bar look. Set by applyThemeColors(),
+// so a theme switch, Preview and Cancel all change the bars on screen.
+let currentCardBarLook: CardBarLook = DEFAULT_CARD_BAR_LOOK
+const cardBarLookListeners = new Set<() => void>()
+
+function subscribeCardBarLook(cb: () => void) {
+  cardBarLookListeners.add(cb)
+  return () => { cardBarLookListeners.delete(cb) }
+}
+
+function setCardBarLook(next: CardBarLook) {
+  if (next === currentCardBarLook) return
+  currentCardBarLook = next
+  cardBarLookListeners.forEach((cb) => { cb() })
+}
+
+export function useCardBarLook(): CardBarLook {
+  return useSyncExternalStore(subscribeCardBarLook, () => currentCardBarLook, () => currentCardBarLook)
 }
 
 // Track the last-applied signature so debounced/repeated calls with
@@ -195,6 +218,7 @@ export function applyThemeColors(colors: ActiveThemeColors) {
   else root.removeProperty('--color-page-header-icon-light')
   if (colors.pageHeaderIconDark) root.setProperty('--color-page-header-icon-dark', colors.pageHeaderIconDark)
   else root.removeProperty('--color-page-header-icon-dark')
+  setCardBarLook(cardBarLookOf(colors.cardBarLook))
   demoPhasePalette(colors.demoPhaseColors, colors.primaryLight, colors.primaryDark).forEach((c, i) => {
     root.setProperty(`--demo-phase-${i + 1}-light`, c.light)
     root.setProperty(`--demo-phase-${i + 1}-dark`, c.dark)

@@ -1,5 +1,5 @@
-// Admin → Themes (v1.612.0), against pglite: the demo phase color set is kept
-// with the theme's colors, and an unknown set is refused.
+// Admin → Themes, against pglite: the demo phase color set and the card title bar
+// look are kept with the theme's colors, and an unknown one is refused.
 import { describe, it, expect, beforeAll, vi } from 'vitest'
 import express from 'express'
 import type { AddressInfo } from 'node:net'
@@ -49,6 +49,22 @@ describe('theme demo phase colors', () => {
 
   it('refuses a set that does not exist', async () => {
     const res = await call('POST', '/themes', { name: 'B', colors: { ...colors, demoPhaseColors: 'neon' } })
+    expect(res.status).toBe(400)
+  })
+})
+
+describe('theme card title bar look', () => {
+  it('saves the chosen look on create, change and clone', async () => {
+    const made = await call('POST', '/themes', { name: 'C', colors: { ...colors, cardBarLook: 'solid' } })
+    expect(made.json.data.colors['cardBarLook']).toBe('solid')
+    const changed = await call('PATCH', `/themes/${made.json.data.id}`, { colors: { ...colors, cardBarLook: 'plain' } })
+    expect(changed.json.data.colors['cardBarLook']).toBe('plain')
+    const copy = await call('POST', `/themes/${made.json.data.id}/clone`, {})
+    expect(copy.json.data.colors['cardBarLook']).toBe('plain')
+  })
+
+  it('refuses a look that does not exist', async () => {
+    const res = await call('POST', '/themes', { name: 'D', colors: { ...colors, cardBarLook: 'neon' } })
     expect(res.status).toBe(400)
   })
 })
