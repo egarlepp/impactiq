@@ -75,7 +75,7 @@ export interface DemoGongBuild {
 }
 
 type Role = 'se' | 'ae' | 'c1' | 'c2'
-type ScriptKind = 'discovery' | 'demo' | 'eval' | 'exec' | 'check_in'
+export type ScriptKind = 'discovery' | 'demo' | 'eval' | 'exec' | 'check_in'
 
 interface ScriptItem {
   section: AiNoteSection | DemoCustomSectionKey
@@ -248,7 +248,7 @@ const CONTACTS: Array<{ name: string; title: string }> = [
   { name: 'Omar Haddad', title: 'Procurement Manager' },
 ]
 
-function scriptKindFor(typeName: string, evalWork: string): ScriptKind {
+export function scriptKindFor(typeName: string, evalWork: string): ScriptKind {
   if (typeName === 'Discovery') return 'discovery'
   if (typeName === 'Demo') return 'demo'
   if (typeName === evalWork || typeName === 'Eval Work') return 'eval'

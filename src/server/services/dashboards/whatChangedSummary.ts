@@ -18,7 +18,7 @@ import type { Anomaly, AnomalyResult } from './anomalies.js'
 // on. It restates findings and never explains them, and findings about a
 // person are never sent to the AI.
 
-interface PromptFinding { key: string; message: string }
+export interface PromptFinding { key: string; message: string }
 
 /** The findings the summary may cover: never one about a person. */
 export function summarizable(anomalies: readonly Anomaly[]): Anomaly[] {
@@ -38,6 +38,24 @@ async function stored(teamId: string, weekStart: string) {
   const [row] = await db.select().from(whatChangedSummaries)
     .where(and(eq(whatChangedSummaries.teamId, teamId), eq(whatChangedSummaries.weekStart, weekStart))).limit(1)
   return row ?? null
+}
+
+interface Written { model: string; writtenBy: string; writtenAt: Date }
+
+async function save(teamId: string, weekStart: string, sentences: WhatChangedSummarySentence[], findingsHash: string, by: Written): Promise<void> {
+  const values = { sentences, findingsHash, ...by }
+  await db.insert(whatChangedSummaries).values({ teamId, weekStart, ...values })
+    .onConflictDoUpdate({ target: [whatChangedSummaries.teamId, whatChangedSummaries.weekStart], set: values })
+}
+
+/** Saves a ready-made summary without an AI call: Demo Data's sample (services/demo/aiResultFixtures.ts). */
+export async function saveSampleSummary(
+  teamId: string, result: AnomalyResult, write: (anomalies: Anomaly[], findings: PromptFinding[]) => WhatChangedSummarySentence[], by: Written,
+): Promise<void> {
+  const findings = await promptFindings(result.anomalies)
+  if (findings.length < SUMMARY_MIN_FINDINGS) return
+  const sentences = write(summarizable(result.anomalies), findings)
+  if (sentences.length > 0) await save(teamId, result.weekStart, sentences, hashOf(findings), by)
 }
 
 /** What the panel shows. Null when there is nothing to show or offer. No provider call. */
@@ -115,8 +133,6 @@ export async function writeWhatChangedSummary(
   if (!answer.ok) return { ok: false, ...aiFailure(answer, 'errors.dashboards.summary_failed') }
   const sentences = parseSummaryAnswer(answer.text, findings)
   if (!sentences) return { ok: false, status: 502, error: 'errors.dashboards.summary_failed' }
-  const values = { sentences, findingsHash, model: answer.model, writtenBy: callerId, writtenAt: new Date() }
-  await db.insert(whatChangedSummaries).values({ teamId, weekStart: result.weekStart, ...values })
-    .onConflictDoUpdate({ target: [whatChangedSummaries.teamId, whatChangedSummaries.weekStart], set: values })
+  await save(teamId, result.weekStart, sentences, findingsHash, { model: answer.model, writtenBy: callerId, writtenAt: new Date() })
   return { ok: true }
 }

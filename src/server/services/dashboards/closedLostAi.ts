@@ -119,6 +119,20 @@ async function stored(teamId: string, oppId: string) {
   return row ?? null
 }
 
+interface Written { model: string; writtenBy: string; writtenAt: Date }
+
+async function save(teamId: string, oppId: string, points: LostReviewPoints, sourcesHash: string, by: Written): Promise<void> {
+  const values = { points, sourcesHash, ...by }
+  await db.insert(closedLostAiReviews).values({ teamId, crmOppId: oppId, ...values })
+    .onConflictDoUpdate({ target: [closedLostAiReviews.teamId, closedLostAiReviews.crmOppId], set: values })
+}
+
+/** Saves a ready-made review without an AI call: Demo Data's samples (services/demo/aiResultFixtures.ts). */
+export async function saveSampleLostReview(teamId: string, oppId: string, points: LostReviewPoints, by: Written): Promise<void> {
+  const sources = await lostDealSources(teamId, oppId)
+  if (sources) await save(teamId, oppId, points, hashOf(sources), by)
+}
+
 /** Whether the action shows for this team, and which deals have a review. No provider call. */
 export async function closedLostAiStatus(callerId: string, teamId: string): Promise<ClosedLostAiStatus> {
   const rows = await db.select({ id: closedLostAiReviews.crmOppId }).from(closedLostAiReviews).where(eq(closedLostAiReviews.teamId, teamId))
@@ -218,8 +232,6 @@ export async function writeClosedLostAiReview(
   if (!answer.ok) return { ok: false, ...aiFailure(answer, 'errors.dashboards.lost_review_failed') }
   const points = parseLostReview(answer.text, numbered)
   if (!points) return { ok: false, status: 502, error: 'errors.dashboards.lost_review_failed' }
-  const values = { points, sourcesHash, model: answer.model, writtenBy: callerId, writtenAt: new Date() }
-  await db.insert(closedLostAiReviews).values({ teamId, crmOppId: oppId, ...values })
-    .onConflictDoUpdate({ target: [closedLostAiReviews.teamId, closedLostAiReviews.crmOppId], set: values })
+  await save(teamId, oppId, points, sourcesHash, { model: answer.model, writtenBy: callerId, writtenAt: new Date() })
   return { ok: true }
 }
