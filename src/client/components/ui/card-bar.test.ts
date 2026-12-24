@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { CARD_BAR_LOOK_KEYS, CARD_BAR_LOOKS, DEFAULT_CARD_BAR_LOOK, cardBarLookOf } from '../../../shared/cardBar.js'
 import { cardBarClass } from './card-bar.js'
@@ -29,5 +31,24 @@ describe('card title bar looks', () => {
       expect(themes[`card_bar_${look}`]).toBeTruthy()
       expect(themes[`card_bar_${look}_about`]).toBeTruthy()
     }
+  })
+})
+
+describe('card title bar height', () => {
+  const root = fileURLToPath(new URL('../../', import.meta.url))
+  const bars = readdirSync(root, { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.tsx') && !f.endsWith('card-bar.tsx'))
+    .flatMap((f) => [...readFileSync(join(root, f), 'utf8').matchAll(/<CardBar\s[\s\S]*?<\/CardBar>|<CardBar>[\s\S]*?<\/CardBar>/g)].map((m) => ({ file: f.replaceAll('\\', '/'), bar: m[0] })))
+  // Today on Activities is the one taller bar; CollapsibleCard is taller only while folded.
+  const TALLER = ['pages/WeeklyView.tsx', 'components/admin/CollapsibleCard.tsx']
+
+  it('finds the bars', () => expect(bars.length).toBeGreaterThan(40))
+
+  it('no bar sets its own height or holds a second line of text', () => {
+    const wrong = bars.filter(({ file, bar }) => {
+      const tag = bar.slice(0, bar.indexOf('>')).replace('p-0', '')
+      return !TALLER.includes(file) && (/className=.*[\s"'](?:p|py|pt|pb|h|min-h)-\d/.test(tag) || /<p[\s>]/.test(bar))
+    })
+    expect(wrong.map((w) => w.file)).toEqual([])
   })
 })

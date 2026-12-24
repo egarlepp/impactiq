@@ -292,7 +292,7 @@ export function AnomalyCallouts({ state }: { state: AnomalyState }) {
     <div className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
       {/* The header is a row, not one big button: the help popover needs its
           own trigger, and a <button> can't nest inside a <button>. */}
-      <CardBar pad="none" active={!collapsed} className="flex-nowrap justify-start gap-2 px-3 py-2">
+      <CardBar pad="none" active={!collapsed} className="flex-nowrap justify-start gap-2 px-3">
         <button
           type="button"
           onClick={() => setCollapsed((c) => !c)}

@@ -178,7 +178,7 @@ export function DemoRolesConfig() {
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {groups.map((g) => (
             <div key={g.group} className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
-              <CardBar pad="none" className="justify-start gap-2 px-3 py-2">
+              <CardBar pad="none" className="justify-start gap-2 px-3">
                 <FolderOpen className="h-3.5 w-3.5 text-gray-400 dark:text-gray-500" />
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">{g.group || t('admin.demo_roles.no_group')}</h3>
                 <span className="text-xs text-gray-400 dark:text-gray-500">{g.roles.length}</span>

@@ -10,7 +10,7 @@ import {
   SortableContext, arrayMove, verticalListSortingStrategy, sortableKeyboardCoordinates, useSortable,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { CardBar } from '../ui/card-bar.js'
+import { CardBar, CardBarNote } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
 import { Button } from '../ui/button.js'
 import { Input } from '../ui/input.js'
@@ -336,13 +336,10 @@ export function AiNoteProfilesConfig({ teamId }: { teamId: string }) {
   return (
     <section className={`${CARD} max-w-2xl p-4`}>
       <CardBar>
-        <div className="min-w-0 flex-1">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <Layers className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('admin.ai_note_profiles.title')}
-          </h3>
-          <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-400">{t('admin.ai_note_profiles.hint')}</p>
-        </div>
+        <h3 className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
+          <Layers className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+          {t('admin.ai_note_profiles.title')}
+        </h3>
         <Button
           type="button"
           size="sm"
@@ -353,6 +350,7 @@ export function AiNoteProfilesConfig({ teamId }: { teamId: string }) {
           {t('admin.ai_note_profiles.new')}
         </Button>
       </CardBar>
+      <CardBarNote className="mb-0">{t('admin.ai_note_profiles.hint')}</CardBarNote>
 
       {error ? <p className="mt-3 text-sm text-red-600 dark:text-red-400">{t(error)}</p> : null}
       {profiles && !profiles.some((p) => p.isDefault) ? (

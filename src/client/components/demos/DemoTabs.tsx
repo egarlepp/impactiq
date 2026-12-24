@@ -1,4 +1,4 @@
-import { CardBar } from '../ui/card-bar.js'
+import { CardBar, CardBarNote } from '../ui/card-bar.js'
 import { groupStepsByUseCase, hasNamedGroup } from '../../../shared/demoUseCases.js'
 import { UseCaseGroupHead } from './UseCaseGroupHead.js'
 import { ScriptLeftOut, ScriptPlanPills } from './DemoScriptMarks.js'
@@ -165,8 +165,8 @@ export function DemoLifecycleTab({ demo, onTab }: { demo: DemoDetail; onTab: (ta
           {(() => { const I = icon; return <I className={ACCENT} /> })()}{title}
           {phase === key && <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2 py-0.5 text-[11px] font-medium text-white"><PlayCircle className="h-3 w-3" />{t('demos.lifecycle.now')}</span>}
         </h3>
-        <p className="text-xs text-gray-500 dark:text-gray-400">{hint}</p>
       </CardBar>
+      <CardBarNote className="mb-0">{hint}</CardBarNote>
       <ul className="flex flex-col gap-1.5">{items}</ul>
       <div className="mt-auto">{action}</div>
     </section>
