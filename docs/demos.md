@@ -1207,6 +1207,7 @@ from `components/demos/plan/`:
 - Run timeline marks (`discoveryStepFlags()`): ★ on a step whose title shares a word of 5+ letters with the picked answer's impact text, ? on a step an unanswered question of the same product could change, X on a step cut for time. Opening Quick discovery lights the marked steps. Plain word matching, no AI call.
 - Back is an icon at the start of the deal bar. From the Activities page it returns to that week (`returnTo`, checked by `readPlanReturnTo()`: Activities paths only); else to the demo or Demos. The deal bar always shows. With nothing linked and no activity, its company and deal slots are "Pick a company" / "Pick a deal" buttons (the Log Activity search, opened on Accounts or Opportunities) and Stage, Forecast, Amount and Close read "—". From an activity with no record they read "—": link the record on the activity.
 - Demo Data: customer meetings carry the suggested record (`suggestedCrmColumns()`), and upcoming sample demos keep an open Opportunity's snapshot (`demoRecordDeals()`).
+- **Phase colors** (v1.612.0): each phase has its own color on the stepper and the Plan steps cards. The phase being worked in is full color, finished ones fade, ones not started have a dashed outline (`phaseTone()`, `planUi.tsx`). Each theme picks a set (Bright, Ocean, Sunset or Match the theme) on Admin → Appearance → Theming (`src/shared/demoPhaseColors.ts`, `app_themes.colors.demoPhaseColors`).
 
 ### Company, deal and meeting (v1.576.0, enforced on the server since v1.578.0)
 

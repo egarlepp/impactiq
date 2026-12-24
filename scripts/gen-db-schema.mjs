@@ -1,117 +1,69 @@
 #!/usr/bin/env node
-// Parses drizzle/schema.ts and emits a markdown section per table plus an enums
-// summary. The schema is Drizzle-idiomatic enough that simple regex parsing is
-// reliable here — switching to ts-morph would be overkill for one doc.
+// Writes the enum and table reference in docs/db-schema.md from
+// drizzle/schema.ts. It loads the schema and asks Drizzle for each table's
+// columns and keys, so a new way of writing a table can't drop columns.
 //
-// Run on demand: `node scripts/gen-db-schema.mjs > /tmp/db-schema.md`.
-//
-// Output is meant to be inlined into docs/db-schema.md.
+// Print it:                 npx tsx scripts/gen-db-schema.mjs
+// Update docs/db-schema.md: npx tsx scripts/gen-db-schema.mjs --write
 
 import fs from 'node:fs'
+import { is } from 'drizzle-orm'
+import { PgTable, getTableConfig, isPgEnum } from 'drizzle-orm/pg-core'
+import * as schema from '../drizzle/schema.ts'
 
-const SCHEMA = fs.readFileSync('drizzle/schema.ts', 'utf8')
+const DOC = 'docs/db-schema.md'
+const BEGIN = '<!-- BEGIN AUTOGEN -->'
+const END = '<!-- END AUTOGEN -->'
 
-// --- Enums --------------------------------------------------------------
-const enums = []
-{
-  const re = /export const (\w+Enum)\s*=\s*pgEnum\(\s*['"]([^'"]+)['"]\s*,\s*\[([\s\S]*?)\]\s*\)/g
-  let m
-  while ((m = re.exec(SCHEMA)) !== null) {
-    const values = m[3].split(',').map((v) => v.trim().replace(/['"`]/g, '')).filter(Boolean)
-    enums.push({ tsName: m[1], sqlName: m[2], values })
+const enums = Object.values(schema).filter((v) => isPgEnum(v))
+const tables = Object.values(schema).filter((v) => is(v, PgTable)).map((t) => getTableConfig(t))
+
+const code = (s) => `\`${s}\``
+const list = (cols) => cols.map((c) => code(c.name)).join(', ')
+const same = (a, b) => a.length === b.length && a.every((c, i) => c.name === b[i].name)
+
+function renderTable(t) {
+  const fks = t.foreignKeys.map((fk) => {
+    const ref = fk.reference()
+    return { columns: ref.columns, table: getTableConfig(ref.foreignTable).name, foreign: ref.foreignColumns, onDelete: fk.onDelete }
+  })
+  const out = [`### ${code(t.name)}`, '', '| Column | Type | Nullable | Default | FK | Notes |', '|--------|------|----------|---------|----|----|']
+  for (const c of t.columns) {
+    const fk = fks.find((f) => f.columns.length === 1 && f.columns[0].name === c.name)
+    const onDelete = fk?.onDelete && fk.onDelete !== 'no action' ? ` (on delete: ${fk.onDelete})` : ''
+    const notes = [c.primary && 'PK', c.isUnique && 'unique'].filter(Boolean).join(', ')
+    out.push(`| ${code(c.name)} | ${code(c.getSQLType())} | ${c.notNull ? '—' : '✓'} | ${c.hasDefault ? '✓' : '—'} | ${fk ? code(`${fk.table}.${fk.foreign[0].name}`) + onDelete : ''} | ${notes} |`)
   }
+  const keys = []
+  for (const pk of t.primaryKeys) keys.push(`**Composite PK:** ${list(pk.columns)}`)
+  for (const u of t.uniqueConstraints) keys.push(`**Unique:** ${list(u.columns)}`)
+  for (const i of t.indexes) {
+    const cols = i.config.columns
+    if (!i.config.unique || !cols.every((c) => c.name) || t.uniqueConstraints.some((u) => same(u.columns, cols))) continue
+    keys.push(`**Unique${i.config.where ? ' (some rows only)' : ''}:** ${list(cols)}`)
+  }
+  for (const k of keys) out.push('', k)
+  return [...out, ''].join('\n')
 }
 
-// --- Tables -------------------------------------------------------------
-// Matches `export const xxx = pgTable('sql_name', { ... }, optional-extras)`
-// We greedily match through the first balanced `}` of the column literal.
-const tables = []
-{
-  const re = /export const (\w+)\s*=\s*pgTable\(\s*['"]([^'"]+)['"]\s*,\s*\{([\s\S]*?)\}\s*(?:,\s*\([^)]*\)\s*=>\s*\[([\s\S]*?)\]\s*)?\)/g
-  let m
-  while ((m = re.exec(SCHEMA)) !== null) {
-    const cols = parseColumns(m[3])
-    const extras = m[4] ? parseExtras(m[4]) : { primaryKey: null, uniques: [] }
-    tables.push({ tsName: m[1], sqlName: m[2], cols, ...extras })
-  }
-}
+const body = [
+  `Tables: **${tables.length}** · Enums: **${enums.length}**.`,
+  '',
+  '## Enums',
+  '',
+  ...enums.map((e) => `### ${code(e.enumName)}\n\nValues: ${e.enumValues.map(code).join(', ')}\n`),
+  '## Tables',
+  '',
+  ...tables.map(renderTable),
+].join('\n')
 
-function parseColumns(body) {
-  // Each column line: `tsName: type('sql_name', ...)...` with optional chained calls.
-  // We capture: tsName, type, sqlName, plus the chained text for flags.
-  const cols = []
-  const re = /(\w+):\s*(\w+)\(\s*['"]([^'"]+)['"](?:,\s*(\{[^}]*\}|[^\)]*))?\)([\s\S]*?)(?=,\s*\n\s*\w+:|\s*$)/g
-  let m
-  while ((m = re.exec(body)) !== null) {
-    const tsName = m[1]
-    const type = m[2]
-    const sqlName = m[3]
-    const chained = m[5] || ''
-    const isPk = /\.primaryKey\(/.test(chained)
-    const isUnique = /\.unique\(/.test(chained)
-    const notNull = /\.notNull\(/.test(chained)
-    const hasDefault = /\.default(?:Random|Now)?\(/.test(chained)
-    const fkMatch = chained.match(/\.references\(\(\)\s*=>\s*(\w+)\.(\w+)/)
-    const fk = fkMatch ? `${fkMatch[1]}.${fkMatch[2]}` : null
-    const onDeleteMatch = chained.match(/onDelete:\s*['"]([^'"]+)['"]/)
-    const onDelete = onDeleteMatch ? onDeleteMatch[1] : null
-    cols.push({ tsName, type, sqlName, isPk, isUnique, notNull, hasDefault, fk, onDelete })
-  }
-  return cols
-}
-
-function parseExtras(body) {
-  let primaryKey = null
-  const uniques = []
-  const pkMatch = body.match(/primaryKey\(\{\s*columns:\s*\[([^\]]+)\]\s*\}\)/)
-  if (pkMatch) primaryKey = pkMatch[1].split(',').map((c) => c.trim().replace(/^t\./, ''))
-  const uRe = /unique\(\)\.on\(([^)]+)\)/g
-  let u
-  while ((u = uRe.exec(body)) !== null) {
-    uniques.push(u[1].split(',').map((c) => c.trim().replace(/^t\./, '')))
-  }
-  return { primaryKey, uniques }
-}
-
-// --- Render -------------------------------------------------------------
-console.log('# Auto-generated schema reference')
-console.log()
-console.log(`Source: \`drizzle/schema.ts\` · Generated by \`node scripts/gen-db-schema.mjs\`.`)
-console.log(`Tables: **${tables.length}** · Enums: **${enums.length}**.`)
-console.log()
-
-console.log('## Enums')
-console.log()
-for (const e of enums) {
-  console.log(`### \`${e.sqlName}\``)
-  console.log()
-  console.log('Values: ' + e.values.map((v) => `\`${v}\``).join(', '))
-  console.log()
-}
-
-console.log('## Tables')
-console.log()
-for (const t of tables) {
-  console.log(`### \`${t.sqlName}\``)
-  console.log()
-  console.log('| Column | Type | Nullable | Default | FK | Notes |')
-  console.log('|--------|------|----------|---------|----|----|')
-  for (const c of t.cols) {
-    const nullable = c.notNull ? '—' : '✓'
-    const def = c.hasDefault ? '✓' : '—'
-    const fk = c.fk ? `\`${c.fk}\`${c.onDelete ? ` (on delete: ${c.onDelete})` : ''}` : ''
-    const notes = []
-    if (c.isPk) notes.push('PK')
-    if (c.isUnique) notes.push('unique')
-    console.log(`| \`${c.sqlName}\` | \`${c.type}\` | ${nullable} | ${def} | ${fk} | ${notes.join(', ')} |`)
-  }
-  if (t.primaryKey) {
-    console.log()
-    console.log(`**Composite PK:** ${t.primaryKey.map((p) => `\`${p}\``).join(', ')}`)
-  }
-  if (t.uniques.length > 0) {
-    console.log()
-    for (const u of t.uniques) console.log(`**Unique:** ${u.map((p) => `\`${p}\``).join(', ')}`)
-  }
-  console.log()
+if (process.argv.includes('--write')) {
+  const doc = fs.readFileSync(DOC, 'utf8')
+  const from = doc.indexOf(BEGIN)
+  const to = doc.indexOf(END)
+  if (from < 0 || to < from) throw new Error(`${DOC}: AUTOGEN markers not found`)
+  fs.writeFileSync(DOC, `${doc.slice(0, from + BEGIN.length)}\n\n${body}\n${doc.slice(to)}`)
+  console.log(`${DOC}: ${tables.length} tables, ${enums.length} enums`)
+} else {
+  console.log(body)
 }
