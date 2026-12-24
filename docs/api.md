@@ -142,7 +142,7 @@ The API is **unversioned**. Breaking changes will be communicated via the CHANGE
 
 <!-- BEGIN AUTOGEN -->
 
-Total endpoints: **771**. Source: `node scripts/gen-api-routes.mjs --write`.
+Total endpoints: **794**. Source: `node scripts/gen-api-routes.mjs --write`.
 
 ## `index.ts` (3 endpoints)
 
@@ -323,6 +323,17 @@ Total endpoints: **771**. Source: `node scripts/gen-api-routes.mjs --write`.
 | GET | `/api/admin/sf/users` | app-admin | own records |
 | GET | `/api/admin/users/:userId/sf-details` | app-admin | own records |
 | GET | `/api/admin/users/by-sf/:crmUserId` | app-admin | own records |
+
+## `routes/admin/demoAccessLinks.ts` (6 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| GET | `/api/admin/demo-data/access-links` | app-admin |  |
+| POST | `/api/admin/demo-data/access-links` | app-admin | caller's own data |
+| POST | `/api/admin/demo-data/access-links/:id/revoke` | app-admin |  |
+| PUT | `/api/admin/demo-data/access-links/settings` | app-admin |  |
+| GET | `/api/admin/demo-data/reviewer-access` | app-admin |  |
+| PUT | `/api/admin/demo-data/reviewer-access` | app-admin |  |
 
 ## `routes/admin/demos.ts` (2 endpoints)
 
@@ -625,6 +636,18 @@ Total endpoints: **771**. Source: `node scripts/gen-api-routes.mjs --write`.
 | POST | `/api/admin/users/:userId/reset-password` | app-admin |  |
 | POST | `/api/admin/users/:userId/verify-connection` | admin | own records, canManageUserAlignment() |
 
+## `routes/admin/whatChanged.ts` (7 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| DELETE | `/api/admin/teams/:teamId/what-changed` | admin | team scope, own records, page permission |
+| GET | `/api/admin/teams/:teamId/what-changed` | admin | team scope, own records, page permission |
+| PUT | `/api/admin/teams/:teamId/what-changed` | admin | team scope, own records, page permission |
+| GET | `/api/admin/teams/:teamId/what-changed/activity-types` | admin | team scope, own records, page permission |
+| GET | `/api/admin/what-changed/activity-types` | admin |  |
+| GET | `/api/admin/what-changed/settings` | admin |  |
+| PUT | `/api/admin/what-changed/settings` | app-admin |  |
+
 ## `routes/admin/workWeek.ts` (3 endpoints)
 
 | Method | Path | Auth | Also checks |
@@ -633,12 +656,14 @@ Total endpoints: **771**. Source: `node scripts/gen-api-routes.mjs --write`.
 | POST | `/api/admin/work-week-requests/:id/approve` | app-admin | caller's own data |
 | POST | `/api/admin/work-week-requests/:id/reject` | app-admin | caller's own data |
 
-## `routes/ai.ts` (5 endpoints)
+## `routes/ai.ts` (7 endpoints)
 
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
 | POST | `/api/ai/classify` | session | rate limit, caller's own data |
-| GET | `/api/ai/features` | session | rate limit |
+| GET | `/api/ai/draft-description` | session | rate limit, team scope, own records |
+| POST | `/api/ai/draft-description` | session | rate limit, team scope, own records |
+| GET | `/api/ai/features` | session | rate limit, team scope, own records |
 | POST | `/api/ai/link-suggestions` | session | rate limit, own records, app admin rule |
 | POST | `/api/ai/notes-chat` | session | rate limit, own records |
 | POST | `/api/ai/organize-note` | session | rate limit, own records, app admin rule |
@@ -679,11 +704,12 @@ Total endpoints: **771**. Source: `node scripts/gen-api-routes.mjs --write`.
 | GET | `/api/ai-notes/settings` | session | own records |
 | PUT | `/api/ai-notes/settings` | session | caller's own data |
 
-## `routes/auth.ts` (14 endpoints)
+## `routes/auth.ts` (16 endpoints)
 
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
 | POST | `/auth/change-password` | session | caller's own data |
+| POST | `/auth/demo-access` | public | rate limit, own records |
 | POST | `/auth/forgot-password` | public | rate limit |
 | POST | `/auth/login` | public | rate limit |
 | POST | `/auth/logout` | public | own records |
@@ -694,6 +720,7 @@ Total endpoints: **771**. Source: `node scripts/gen-api-routes.mjs --write`.
 | POST | `/auth/mfa/verify-enrollment` | public | rate limit, own records |
 | POST | `/auth/reset-password` | public | own records |
 | POST | `/auth/reset-password/verify` | public |  |
+| POST | `/auth/reviewer-pass` | public | rate limit, own records |
 | DELETE | `/auth/sessions` | session | own records |
 | GET | `/auth/sessions` | session | own records |
 | DELETE | `/auth/sessions/:id` | session | own records |
@@ -898,6 +925,13 @@ Total endpoints: **771**. Source: `node scripts/gen-api-routes.mjs --write`.
 |--------|------|------|-------------|
 | GET | `/api/dashboards/coverage-gaps` | dashboard: coverageGaps | own records, team scope |
 
+## `routes/dashboards/dealDiscovery.ts` (2 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| GET | `/api/dashboards/deal-discovery` | role: leader,admin | team scope, own records, page permission |
+| POST | `/api/dashboards/deal-discovery` | role: leader,admin | team scope, own records, page permission |
+
 ## `routes/dashboards/demoFollowThrough.ts` (1 endpoints)
 
 | Method | Path | Auth | Also checks |
@@ -935,22 +969,26 @@ Total endpoints: **771**. Source: `node scripts/gen-api-routes.mjs --write`.
 | GET | `/api/dashboards/history-coverage` | session | team scope |
 | GET | `/api/dashboards/history-overview` | session | team scope |
 
-## `routes/dashboards/manager.ts` (6 endpoints)
+## `routes/dashboards/manager.ts` (9 endpoints)
 
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
 | GET | `/api/dashboards/closed-lost-review` | dashboard: closedLostReview | team scope, own records |
+| GET | `/api/dashboards/closed-lost-review/ai` | role: leader,admin | team scope, own records, page permission |
+| POST | `/api/dashboards/closed-lost-review/ai` | role: leader,admin | team scope, own records, page permission |
+| GET | `/api/dashboards/closed-lost-review/ai-status` | role: leader,admin | team scope, own records, page permission |
 | DELETE | `/api/dashboards/closed-lost-review/dismiss` | role: leader,admin | team scope, own records, page permission |
 | POST | `/api/dashboards/closed-lost-review/dismiss` | role: leader,admin | team scope, own records, page permission |
 | GET | `/api/dashboards/manager-rollup` | session | app admin rule, own records |
 | GET | `/api/dashboards/team-activity-deep-dive` | dashboard: teamActivityDeepDive | team scope, own records |
 | GET | `/api/dashboards/won-without-poc` | dashboard: wonWithoutPoc | team scope, own records |
 
-## `routes/dashboards/opportunityData.ts` (5 endpoints)
+## `routes/dashboards/opportunityData.ts` (6 endpoints)
 
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
 | GET | `/api/dashboards/anomalies` | role: leader,admin | team scope, own records, page permission |
+| POST | `/api/dashboards/anomalies/summary` | role: leader,admin | team scope, own records, page permission |
 | GET | `/api/dashboards/my-acv-impact` | session |  |
 | POST | `/api/dashboards/refresh-opp-snapshots` | session | caller's own data |
 | GET | `/api/dashboards/refresh-opp-snapshots/status` | session | caller's own data |
@@ -1114,8 +1152,8 @@ Total endpoints: **771**. Source: `node scripts/gen-api-routes.mjs --write`.
 | GET | `/api/gong/activities/:id/calls/:callId/transcript` | session | canReadTranscript(), canViewActivity() |
 | GET | `/api/gong/activities/:id/search` | session | canViewActivity() |
 | GET | `/api/gong/activities/:id/suggestions` | session | canViewActivity() |
-| GET | `/api/gong/provider` | session | canViewActivity(), own records, app admin rule |
-| GET | `/api/gong/status` | session | own records, app admin rule |
+| GET | `/api/gong/provider` | session | canViewActivity(), own records |
+| GET | `/api/gong/status` | session | own records |
 | GET | `/api/gong/week` | session | own records |
 
 ## `routes/gongWebhook.ts` (1 endpoints)
