@@ -291,3 +291,65 @@
 @keyframes dash-slosh { 0%, 100% { transform: rotate(0); } 33% { transform: rotate(-10deg); } 66% { transform: rotate(10deg); } }
 @keyframes dash-tick { 0% { stroke-dashoffset: 12; } 45%, 100% { stroke-dashoffset: 0; } }
 @keyframes dash-rewind { 0% { transform: rotate(0) scale(1.06); } 60%, 100% { transform: rotate(-360deg) scale(1.06); } }
+
+/* Plan a Demo's phase cards (v1.612.0). `demo-phase-N` picks the phase's color (from the active theme, see
+   shared/demoPhaseColors.ts) and `phase-<tone>` says how strongly it shows: `current` the phase being worked on,
+   `partial` started, `done` finished and quieter, `todo` not started. Components read the --phase-* values. */
+.demo-phase-1 { --phase: var(--demo-phase-1-light, #0369a1); }
+.demo-phase-2 { --phase: var(--demo-phase-2-light, #6d28d9); }
+.demo-phase-3 { --phase: var(--demo-phase-3-light, #be185d); }
+.demo-phase-4 { --phase: var(--demo-phase-4-light, #b45309); }
+.dark .demo-phase-1 { --phase: var(--demo-phase-1-dark, #38bdf8); }
+.dark .demo-phase-2 { --phase: var(--demo-phase-2-dark, #a78bfa); }
+.dark .demo-phase-3 { --phase: var(--demo-phase-3-dark, #f472b6); }
+.dark .demo-phase-4 { --phase: var(--demo-phase-4-dark, #fbbf24); }
+
+.phase-current, .phase-partial, .phase-done, .phase-todo {
+  --phase-icon: var(--phase);
+  --phase-bar: var(--phase);
+  --phase-chip: var(--phase);
+  --phase-chip-text: #ffffff;
+  --phase-track: color-mix(in srgb, var(--phase) 25%, white);
+  --phase-dash: color-mix(in srgb, var(--phase) 35%, white);
+  --phase-body: color-mix(in srgb, var(--phase) 5%, white);
+}
+.dark :is(.phase-current, .phase-partial, .phase-done, .phase-todo) {
+  --phase-chip-text: #0b1220;
+  --phase-track: color-mix(in srgb, var(--phase) 25%, #1f2937);
+  --phase-dash: color-mix(in srgb, var(--phase) 35%, #1f2937);
+  --phase-body: color-mix(in srgb, var(--phase) 7%, #1f2937);
+}
+.phase-current { --phase-bg: color-mix(in srgb, var(--phase) 17%, white); --phase-line: var(--phase); }
+.dark .phase-current { --phase-bg: color-mix(in srgb, var(--phase) 28%, #1f2937); }
+.phase-partial { --phase-bg: color-mix(in srgb, var(--phase) 9%, white); --phase-line: color-mix(in srgb, var(--phase) 35%, white); }
+.dark .phase-partial { --phase-bg: color-mix(in srgb, var(--phase) 15%, #1f2937); --phase-line: color-mix(in srgb, var(--phase) 35%, #1f2937); }
+.phase-done {
+  --phase-bg: color-mix(in srgb, var(--phase) 4.5%, white);
+  --phase-line: color-mix(in srgb, var(--phase) 20%, white);
+  --phase-bar: color-mix(in srgb, var(--phase) 32%, white);
+  --phase-chip: color-mix(in srgb, var(--phase) 15%, white);
+  --phase-chip-text: var(--phase);
+  --phase-icon: color-mix(in srgb, var(--phase) 62%, white);
+}
+.dark .phase-done {
+  --phase-bg: color-mix(in srgb, var(--phase) 7%, #1f2937);
+  --phase-line: color-mix(in srgb, var(--phase) 24%, #1f2937);
+  --phase-bar: color-mix(in srgb, var(--phase) 38%, #1f2937);
+  --phase-chip: color-mix(in srgb, var(--phase) 23%, #1f2937);
+  --phase-chip-text: var(--phase);
+  --phase-icon: color-mix(in srgb, var(--phase) 62%, #1f2937);
+}
+.phase-todo {
+  --phase-bg: #ffffff;
+  --phase-line: color-mix(in srgb, var(--phase) 60%, white);
+  --phase-chip: color-mix(in srgb, var(--phase) 12%, white);
+  --phase-chip-text: var(--phase);
+  --phase-track: color-mix(in srgb, var(--phase) 20%, white);
+}
+.dark .phase-todo {
+  --phase-bg: #1f2937;
+  --phase-line: color-mix(in srgb, var(--phase) 60%, #1f2937);
+  --phase-chip: color-mix(in srgb, var(--phase) 20%, #1f2937);
+  --phase-chip-text: var(--phase);
+  --phase-track: color-mix(in srgb, var(--phase) 20%, #1f2937);
+}

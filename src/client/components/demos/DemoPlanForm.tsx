@@ -32,8 +32,8 @@ import type { PlanMeetingType } from './plan/PlanMeetingPicker.js'
 import type { SfSelection } from '../salesforce/SfSearch.js'
 import { CARD, ERROR_BOX, OK_PILL, fromLocalInput, toLocalInput } from './demoUi.js'
 import { DynamicIcon } from '../ui/icon-picker.js'
-import { PlanCard, PlanPhase, PlanToolbar, THEME_TEXT, usePlanOpen, type PlanStepState } from './plan/planUi.js'
-import { PHASE_ICON, PLAN_PHASES, PLAN_STEP_ORDER, PlanStepper, phaseOf } from './plan/PlanStepper.js'
+import { PlanCard, PlanPhase, PlanToolbar, THEME_TEXT, phaseTone, usePlanOpen, type PlanStepState } from './plan/planUi.js'
+import { PHASE_ICON, PLAN_PHASES, PLAN_STEP_ORDER, PlanStepper, phaseOf, type PlanPhaseKey } from './plan/PlanStepper.js'
 import { PlanDealBar, type PlanDealInfo } from './plan/PlanDealBar.js'
 import { PlanActivityPanel } from './plan/PlanActivityPanel.js'
 import { DeletedActivityCard } from './DeletedActivityCard.js'
@@ -208,8 +208,10 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   const open = usePlanOpen()
   const openedOnce = useRef(false)
   const statesRef = useRef<Record<DemoPlanSectionKey, PlanStepState> | null>(null)
-  // The card opened last: ringed in the stepper and lighting up the timeline.
+  // The card opened last: it lights up the timeline.
   const [focus, setFocus] = useState<DemoPlanSectionKey | null>(null)
+  // The phase last opened or worked in, shown in full color while it is open.
+  const [lastPhase, setLastPhase] = useState<PlanPhaseKey | null>(null)
 
   useEffect(() => {
     if (lockedActivity) return
@@ -309,6 +311,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
     const states = statesRef.current
     const first = isNew ? 'meeting' : PLAN_STEP_ORDER.find((st) => states[st] !== 'done') ?? 'meeting'
     open.only([`phase:${phaseOf(first)}`, `step:${first}`])
+    setLastPhase(phaseOf(first))
     if (!isNew) setFocus(first)
     // open is a new object each render; this runs once, when the form first has its options.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -627,13 +630,20 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
   function pickStep(step: DemoPlanSectionKey) {
     open.open([`phase:${phaseOf(step)}`, `step:${step}`])
     setFocus(step)
+    setLastPhase(phaseOf(step))
     requestAnimationFrame(() => document.getElementById(`demo-plan-${step}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
   function toggleStep(step: DemoPlanSectionKey) {
     const wasOpen = open.isOpen(`step:${step}`)
     open.toggle(`step:${step}`)
     setFocus(wasOpen ? (focus === step ? null : focus) : step)
+    setLastPhase(phaseOf(step))
   }
+  function togglePhase(phase: PlanPhaseKey) {
+    if (!open.isOpen(`phase:${phase}`)) setLastPhase(phase)
+    open.toggle(`phase:${phase}`)
+  }
+  const currentPhase = lastPhase && open.isOpen(`phase:${lastPhase}`) ? lastPhase : null
   const allKeys = [...PLAN_PHASES.map((p) => `phase:${p.key}`), ...PLAN_STEP_ORDER.map((s) => `step:${s}`)]
 
   async function save() {
@@ -814,7 +824,7 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
         }}
         {...(fromActivity ? { emptyText: t('demos.plan_page.deal_none_activity') } : {})}
       />
-      <PlanStepper states={states} focus={focus} onPick={pickStep} />
+      <PlanStepper states={states} focus={focus} current={currentPhase} onPick={pickStep} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)_minmax(15rem,1fr)]">
         <div className="flex min-w-0 flex-col gap-3">
@@ -920,9 +930,9 @@ function PlanForm({ teamId, demo, activity: activityProp, isNew, fromMeeting, te
             const reqLeft = phase.steps.some((s) => REQUIRED_STEPS.has(s) && states[s] !== 'done' && (s !== 'people' || noRole.length > 0))
             return (
               <PlanPhase
-                key={phase.key} id={phase.key} n={p + 1} icon={PHASE_ICON[phase.key]} title={t(`demos.plan_page.phase_${phase.key}`)} summary={phaseSummary[phase.key]}
+                key={phase.key} id={phase.key} n={p + 1} tone={phaseTone(phase.steps.map((s) => states[s]), phase.key === currentPhase)} icon={PHASE_ICON[phase.key]} title={t(`demos.plan_page.phase_${phase.key}`)} summary={phaseSummary[phase.key]}
                 status={reqLeft ? { kind: 'missing', label: t('demos.plan_page.phase_required_missing') } : { kind: doneN === phase.steps.length ? 'done' : 'muted', label: t('demos.plan_page.phase_count', { done: doneN, total: phase.steps.length }) }}
-                open={open.isOpen(`phase:${phase.key}`)} onToggle={() => open.toggle(`phase:${phase.key}`)}
+                open={open.isOpen(`phase:${phase.key}`)} onToggle={() => togglePhase(phase.key)}
               >
                 {phase.steps.map((step) => (
                   <PlanCard

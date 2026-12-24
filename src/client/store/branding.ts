@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { readableTextOn } from '../../shared/readableText.js'
+import { demoPhasePalette, type DemoPhaseColorSet } from '../../shared/demoPhaseColors.js'
 
 export interface BrandLogos {
   logoLight: string | null
@@ -67,6 +68,8 @@ export interface ActiveThemeColors {
   appNameDark?: string
   pageHeaderIconLight?: string
   pageHeaderIconDark?: string
+  // v1.612.0 — which color set Plan a Demo's four phases use.
+  demoPhaseColors?: DemoPhaseColorSet
 }
 
 let current: BrandLogos = { logoLight: null, logoDark: null }
@@ -192,4 +195,8 @@ export function applyThemeColors(colors: ActiveThemeColors) {
   else root.removeProperty('--color-page-header-icon-light')
   if (colors.pageHeaderIconDark) root.setProperty('--color-page-header-icon-dark', colors.pageHeaderIconDark)
   else root.removeProperty('--color-page-header-icon-dark')
+  demoPhasePalette(colors.demoPhaseColors, colors.primaryLight, colors.primaryDark).forEach((c, i) => {
+    root.setProperty(`--demo-phase-${i + 1}-light`, c.light)
+    root.setProperty(`--demo-phase-${i + 1}-dark`, c.dark)
+  })
 }

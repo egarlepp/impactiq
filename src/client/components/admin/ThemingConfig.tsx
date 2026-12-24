@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo, memo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, Trash2, Check, Pencil, X, Save, Upload, Image, Eye, Star, Copy, RotateCcw } from 'lucide-react'
+import { Plus, Trash2, Check, Pencil, X, Save, Upload, Image, Eye, Star, Copy, RotateCcw, Shapes } from 'lucide-react'
 import { Button } from '../ui/button.js'
 import { Input } from '../ui/input.js'
 import { Label } from '../ui/label.js'
@@ -10,8 +10,11 @@ import { ColorPicker } from '../ui/color-picker.js'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
 import { setBrandLogos, applyThemeColors, type ActiveThemeColors } from '../../store/branding.js'
+import { THEME_BORDER, THEME_TEXT } from '../demos/plan/planUi.js'
 import { PRESET_THEMES } from './theme-presets.js'
 import { defaultLoginLogoSize, LOGIN_LOGO_SIZE_MIN, LOGIN_LOGO_SIZE_MAX } from '../../../shared/loginLogoSize.js'
+import { DEFAULT_DEMO_PHASE_COLORS, DEMO_PHASE_COLOR_SETS, PHASE_INK, demoPhasePalette, type DemoPhaseColorSet } from '../../../shared/demoPhaseColors.js'
+import { useDemosEnabled } from '../../store/demos.js'
 import { trimImageDataUrl } from '../../lib/trimImage.js'
 
 interface ThemeColors {
@@ -66,6 +69,8 @@ interface ThemeColors {
   // v1.380 — page title icon in the header bar (VectorIQ parity).
   pageHeaderIconLight: string
   pageHeaderIconDark: string
+  // v1.612.0 — Plan a Demo's phase colors: a set's name, not a color.
+  demoPhaseColors: DemoPhaseColorSet
 }
 
 interface AppTheme {
@@ -129,6 +134,7 @@ const HARD_DEFAULTS: ThemeColors = {
   appNameDark: '#60A5FA',
   pageHeaderIconLight: '#2563EB',
   pageHeaderIconDark: '#60A5FA',
+  demoPhaseColors: DEFAULT_DEMO_PHASE_COLORS,
 }
 
 // Legacy themes may have a solid `sidebarBg*` but no gradient stops yet.
@@ -471,8 +477,52 @@ function ColorGrid({
   )
 }
 
+/** Which color set the four phases on Plan a Demo use under this theme. */
+function PhaseColorPicker({ colors, onChange }: { colors: ThemeColors; onChange: (set: DemoPhaseColorSet) => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="mt-4 border-t border-gray-200 pt-4 dark:border-gray-700">
+      <p className="flex items-center gap-1.5 text-xs font-medium text-gray-700 dark:text-gray-300"><Shapes className="h-3.5 w-3.5" />{t('admin.themes.phase_colors_title')}</p>
+      <p className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">{t('admin.themes.phase_colors_hint')}</p>
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        {DEMO_PHASE_COLOR_SETS.map((set) => {
+          const on = colors.demoPhaseColors === set
+          const palette = demoPhasePalette(set, colors.primaryLight, colors.primaryDark)
+          return (
+            <button
+              key={set}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onChange(set)}
+              className={cn(
+                'flex flex-col gap-1.5 rounded-md border bg-white px-3 py-2 text-left transition-colors hover:bg-gray-50 dark:bg-gray-900 dark:hover:bg-gray-800',
+                on ? cn(THEME_BORDER, 'ring-1 ring-[var(--color-primary-light,#2563eb)] dark:ring-[var(--color-primary-dark,#3b82f6)]') : 'border-gray-300 dark:border-gray-600',
+              )}
+            >
+              <span className="flex w-full items-center justify-between text-xs font-semibold text-gray-800 dark:text-gray-200">
+                {t(`admin.themes.phase_colors_${set}`)}
+                {on && <Check className={cn('h-3.5 w-3.5', THEME_TEXT)} />}
+              </span>
+              <span className="flex gap-1" aria-hidden="true">
+                {palette.map((c, i) => (
+                  <span key={i} className="flex h-5 flex-1 overflow-hidden rounded text-[10px] font-bold">
+                    <span className="flex flex-1 items-center justify-center text-white" style={{ backgroundColor: c.light }}>{i + 1}</span>
+                    <span className="flex flex-1 items-center justify-center" style={{ backgroundColor: c.dark, color: PHASE_INK }}>{i + 1}</span>
+                  </span>
+                ))}
+              </span>
+              <span className="text-[11px] text-gray-500 dark:text-gray-400">{t(`admin.themes.phase_colors_${set}_about`)}</span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export function ThemingConfig() {
   const { t } = useTranslation()
+  const demosOn = useDemosEnabled()
   const [themes, setThemes] = useState<AppTheme[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState<string | null>(null)
@@ -592,6 +642,8 @@ export function ThemingConfig() {
         const res = await api.patch<AppTheme>(`/api/admin/themes/${editingId}`, { name: name.trim(), colors: safeColors, logoLight, logoDark, ...emailFields })
         if (res.error) { setFormError(res.error); return }
         setEditingId(null)
+        // The saved theme may be the one in use: show it without a page reload.
+        void restoreActiveTheme()
         await reload()
         return
       }
@@ -688,6 +740,7 @@ export function ThemingConfig() {
             colors={colors}
             onFieldChange={onColorsFieldChange}
           />
+          {demosOn && <PhaseColorPicker colors={colors} onChange={(set) => setColors((prev) => ({ ...prev, demoPhaseColors: set }))} />}
 
           {/* Logo uploads */}
           <div className="mt-4 grid grid-cols-1 gap-4 border-t border-gray-200 pt-4 dark:border-gray-700 sm:grid-cols-2">
@@ -744,7 +797,7 @@ export function ThemingConfig() {
                 {theme.isActive && <Badge variant="success">{t('admin.themes.active')}</Badge>}
               </div>
               <div className="flex flex-wrap items-center gap-1">
-                {Object.values(theme.colors).map((val, i) => (
+                {Object.entries(theme.colors).filter(([key]) => key !== 'demoPhaseColors').map(([, val], i) => (
                   <span key={i} className="inline-block h-4 w-4 rounded-full border border-gray-300 dark:border-gray-600" style={{ backgroundColor: val }} />
                 ))}
                 {(theme.logoLight || theme.logoDark) && (
