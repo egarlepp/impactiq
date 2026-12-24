@@ -1500,6 +1500,11 @@ All team-scoped screens require an active team; global sections live under Globa
   private note is owner + App Admins only. Never part of the CRM payload
   *(v1.458+)* My Notes has a Written / AI switch (`GET /api/ai-notes/mine`: the caller's own activities, teams with the
   switch on); its right pane is `AiNotesTab` itself, so both views act on one table
+  *(v1.619+)* **Discovery Check** on an Opportunity's activity window (`services/dashboards/dealDiscovery.ts`,
+  `src/shared/dealDiscovery.ts`, table `deal_discovery_reads`, AI feature `deal_discovery`): Leaders only, on a click. Each call is
+  read once, for the MEDDPICC topics and approved Open-Ended Questions it wasn't checked for yet; what is shown is worked out per
+  request from calls the caller may read now (`mayReadTranscripts()`: grant plus the team's leader switch). Transcripts only,
+  never written notes, never about a person, and the card keeps saying how many meetings have no call linked
   *(v1.616+)* **Draft With AI** on the activity form's Event description (`services/ai/draftDescription.ts`, feature
   `activity_description`): owner only, one call per click, never stored. The description goes to the CRM, so its prompt never
   holds a private note, an AI Note with `used_private_notes` or a private meeting's title. Keep that in any change. A new

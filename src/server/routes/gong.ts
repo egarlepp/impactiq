@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { and, desc, eq, gte, ilike, inArray, lte, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../db/index.js'
-import { activities, activityGongCalls, gongCalls, gongLinkDismissals, outlookEvents, rolePermissions, teamMembers, users } from '../../../drizzle/schema.js'
+import { activities, activityGongCalls, gongCalls, gongLinkDismissals, outlookEvents, users } from '../../../drizzle/schema.js'
 import {
   GONG_INDEX_LOOKBACK_DAYS,
   GONG_SUGGESTION_LIMIT,
@@ -18,7 +18,7 @@ import {
 } from '../../shared/gong.js'
 import { logAudit } from '../services/audit/log.js'
 import { canViewActivity } from '../services/activities/access.js'
-import { canLinkGongCalls, canReadTranscript } from '../services/gong/access.js'
+import { canLinkGongCalls, canReadTranscript, hasTranscriptsPage } from '../services/gong/access.js'
 import { GongError } from '../services/gong/client.js'
 import { callScopeFor, DEMO_GONG_CALL_ID_RX, gongReadinessForTeam, isGongAvailable } from '../services/gong/demo.js'
 import { callSourceOf, isLinkableCallId, type TranscriptProviderId } from '../../shared/transcriptProvider.js'
@@ -41,22 +41,7 @@ import { textArray } from '../services/gong/sqlArray.js'
 
 export const gongRouter = Router()
 
-const TRANSCRIPT_PAGE_KEY = 'activities.transcripts'
 const DAY_MS = 24 * 60 * 60 * 1000
-
-async function hasTranscriptsPage(userId: string): Promise<boolean> {
-  const [u] = await db.select({ isAppAdmin: users.isAppAdmin }).from(users).where(eq(users.id, userId)).limit(1)
-  if (u?.isAppAdmin) return true
-  const roles = [...new Set((await db.select({ role: teamMembers.role }).from(teamMembers).where(eq(teamMembers.userId, userId))).map((r) => r.role))]
-  if (roles.includes('admin')) return true
-  if (roles.length === 0) return false
-  const [grant] = await db
-    .select({ role: rolePermissions.role })
-    .from(rolePermissions)
-    .where(and(inArray(rolePermissions.role, roles), eq(rolePermissions.pageKey, TRANSCRIPT_PAGE_KEY), eq(rolePermissions.hasAccess, true)))
-    .limit(1)
-  return !!grant
-}
 
 // Whether the tab shows for this person at all. With ?activityId=, for that
 // activity: a demo-team activity shows the tab when demo Gong calls exist

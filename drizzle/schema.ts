@@ -1408,6 +1408,20 @@ export const gongCalls = pgTable('gong_calls', {
   indexedAt: timestamp('indexed_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
+// v1.619.0: Deal Discovery Check. One row per deal and call: for each checklist
+// item asked about, where the call covered it, or null when it didn't
+// (src/shared/dealDiscovery.ts). Nothing here is shown unless the call is
+// still linked to the deal and its transcript may still be read.
+export const dealDiscoveryReads = pgTable('deal_discovery_reads', {
+  teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
+  crmOppId: text('crm_opp_id').notNull(),
+  gongCallId: text('gong_call_id').notNull().references(() => gongCalls.id, { onDelete: 'cascade' }),
+  hasTranscript: boolean('has_transcript').notNull(),
+  items: jsonb('items').notNull().default({}),
+  readBy: uuid('read_by').references(() => users.id, { onDelete: 'set null' }),
+  readAt: timestamp('read_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [primaryKey({ columns: [t.teamId, t.crmOppId, t.gongCallId] })])
+
 // Which Gong calls an activity links to. The title/start/duration snapshot
 // keeps the link readable after the call drops out of the index.
 export const activityGongCalls = pgTable('activity_gong_calls', {

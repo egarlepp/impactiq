@@ -9,6 +9,7 @@ import { healthDashRoutes } from './dashboards/health.js'
 import { activityDashRoutes } from './dashboards/activity.js'
 import { revenueDashRoutes } from './dashboards/revenue.js'
 import { managerDashRoutes } from './dashboards/manager.js'
+import { dealDiscoveryRoutes } from './dashboards/dealDiscovery.js'
 import { salesTeamDashRoutes } from './dashboards/salesTeam.js'
 import { costsDashRoutes } from './dashboards/costs.js'
 import { opportunityDataDashRoutes } from './dashboards/opportunityData.js'
@@ -147,6 +148,7 @@ dashboardsRouter.use(healthDashRoutes)
 dashboardsRouter.use(activityDashRoutes)
 dashboardsRouter.use(revenueDashRoutes)
 dashboardsRouter.use(managerDashRoutes)
+dashboardsRouter.use(dealDiscoveryRoutes)
 dashboardsRouter.use(salesTeamDashRoutes)
 dashboardsRouter.use(costsDashRoutes)
 dashboardsRouter.use(opportunityDataDashRoutes)

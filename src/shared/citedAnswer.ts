@@ -9,6 +9,12 @@ export interface CitedText { text: string; keys: string[] }
 const numbersIn = (s: string): string[] =>
   (s.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/,/g, '.').replace(/^0+(?=\d)/, ''))
 
+/** Whether every figure in `text` is somewhere in `source`. */
+export function figuresHeld(text: string, source: string): boolean {
+  const known = new Set(numbersIn(source))
+  return numbersIn(text).every((n) => known.has(n))
+}
+
 /** The JSON object in a model's answer, with or without a code fence; null when it isn't one. */
 export function parseJsonAnswer(raw: string): Record<string, unknown> | null {
   try {
