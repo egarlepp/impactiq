@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CardBar } from '../ui/card-bar.js'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
 import {
   Play,
@@ -192,8 +193,8 @@ export function HistoricalImport() {
 
       {/* Control card */}
       <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-          <div>
+        <CardBar>
+          <div className="min-w-0 flex-1">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
               <History className="h-4 w-4" />
               {t('admin.historical_import.title', { context: crmCtx })}
@@ -214,7 +215,7 @@ export function HistoricalImport() {
             {running ? <Spinner className="h-3 w-3" /> : complete ? <CheckCircle2 className="h-3 w-3" /> : state?.status === 'error' ? <XCircle className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
             {t(`admin.historical_import.status.${state?.status ?? 'idle'}`)}
           </span>
-        </div>
+        </CardBar>
 
         {/* Progress */}
         <div className="mb-3">
@@ -325,14 +326,14 @@ export function HistoricalImport() {
       {/* Unmapped SF Types — the input an admin needs before adding overrides. */}
       {unmapped.length > 0 && (
         <div className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
-          <div className="border-b border-gray-200 px-4 py-3 dark:border-gray-700">
+          <CardBar pad="none" className="block">
             <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
               {t('admin.historical_import.unmapped_title', { context: crmCtx })}
             </h4>
             <p className="text-xs text-gray-500 dark:text-gray-400">
               {t('admin.historical_import.unmapped_hint', { context: crmCtx })}
             </p>
-          </div>
+          </CardBar>
           <ul className="divide-y divide-gray-100 text-xs dark:divide-gray-800">
             {unmapped.slice(0, 25).map((u, i) => (
               <li key={`${u.crmType}-${u.teamId}-${i}`} className="flex justify-between px-4 py-1.5">
@@ -346,12 +347,12 @@ export function HistoricalImport() {
 
       {/* Run history */}
       <div className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
-        <div className="border-b border-gray-200 px-4 py-3 dark:border-gray-700">
+        <CardBar pad="none">
           <h4 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
             <ListChecks className="h-4 w-4" />
             {t('admin.historical_import.runs_title')}
           </h4>
-        </div>
+        </CardBar>
         {runs.length === 0 ? (
           <p className="px-4 py-6 text-center text-xs text-gray-500 dark:text-gray-400">
             {t('admin.historical_import.runs_empty')}

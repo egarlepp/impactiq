@@ -1,5 +1,6 @@
 import { useMemo, useState, type ComponentType, type ReactNode, type ThHTMLAttributes } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { cn } from '../../lib/utils.js'
 
 // v1.526.0: the one look every leader dashboard shares. KPI metric cards
@@ -79,7 +80,7 @@ export function KpiGrid({ children, className }: { children: ReactNode; classNam
 
 // The theme's primary color (Admin → Themes), with the default blues as the
 // fallback before branding loads.
-export const THEME_ICON_CLASS = 'text-[var(--color-primary-light,#4f46e5)] dark:text-[var(--color-primary-dark,#818cf8)]'
+export const THEME_ICON_CLASS = 'theme-icon text-[var(--color-primary-light,#4f46e5)] dark:text-[var(--color-primary-dark,#818cf8)]'
 
 export function DashCardTitle({ icon: Icon, children, sub, className }: { icon: IconType; children: ReactNode; sub?: ReactNode; className?: string }) {
   return (
@@ -113,10 +114,10 @@ export function DashCard({
   return (
     <div className={cn('rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900', className)}>
       {title != null && icon && (
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <DashCardTitle icon={icon} sub={sub}>{title}</DashCardTitle>
+        <CardBar pad="lg">
+          <DashCardTitle icon={icon} sub={sub} className="min-w-0 flex-1">{title}</DashCardTitle>
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
-        </div>
+        </CardBar>
       )}
       <div className={bodyClassName}>{children}</div>
     </div>

@@ -15,6 +15,7 @@ import {
   Users,
   Loader2,
 } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { Button } from '../ui/button.js'
 import { Input } from '../ui/input.js'
 import { Dialog } from '../ui/dialog.js'
@@ -193,7 +194,7 @@ export function HistoricalExclusions({
       {/* Discovery: what the imported data says, so nobody has to hunt for
           User Ids in Salesforce. */}
       <div className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
-        <div className="border-b border-gray-200 px-4 py-3 dark:border-gray-700">
+        <CardBar pad="none" className="block">
           <h4 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
             <Users className="h-4 w-4" />
             {t('admin.historical_import.discovery.title')}
@@ -201,7 +202,7 @@ export function HistoricalExclusions({
           <p className="text-xs text-gray-500 dark:text-gray-400">
             {t('admin.historical_import.discovery.subtitle', { context: crmCtx })}
           </p>
-        </div>
+        </CardBar>
         {topCreators.length === 0 ? (
           <p className="px-4 py-6 text-center text-xs text-gray-500 dark:text-gray-400">
             {t('admin.historical_import.discovery.empty')}
@@ -431,13 +432,13 @@ function ExclusionCard({
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
-      <div className="border-b border-gray-200 px-4 py-3 dark:border-gray-700">
+      <CardBar pad="none" className="block">
         <h4 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
           <Icon className="h-4 w-4" />
           {title}
         </h4>
         <p className="text-xs text-gray-500 dark:text-gray-400">{help}</p>
-      </div>
+      </CardBar>
 
       {rules.length === 0 ? (
         <p className="px-4 py-4 text-center text-xs text-gray-500 dark:text-gray-400">

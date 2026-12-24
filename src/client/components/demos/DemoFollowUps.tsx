@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, ListTodo, PenLine, Plus, Save, X } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
 import { Button } from '../ui/button.js'
 import { Input } from '../ui/input.js'
@@ -76,7 +77,7 @@ export function FollowUpAddMenu({ items, onPick, onWriteIn, disabled, size = 'sm
 }
 
 const RAIL_CARD = `rounded-lg border p-3 ${SIDE_CARD_TONE}`
-const RAIL_TITLE = 'mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'
+const RAIL_TITLE = 'flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-200'
 const MUTED = 'text-xs text-gray-500 dark:text-gray-400'
 const GROUP_LOOK: Record<FollowUpGroup, string> = {
   overdue: 'text-rose-700 dark:text-rose-300',
@@ -141,7 +142,9 @@ export function DemoFollowUpsCard({ demo, onSaved }: { demo: DemoDetail; onSaved
 
   return (
     <section className={RAIL_CARD} aria-label={t('demos.follow_ups.title')}>
-      <h3 className={RAIL_TITLE}><ListTodo className="h-3.5 w-3.5" />{t('demos.follow_ups.title')}</h3>
+      <CardBar pad="sm">
+        <h3 className={RAIL_TITLE}><ListTodo className="h-3.5 w-3.5" />{t('demos.follow_ups.title')}</h3>
+      </CardBar>
       {progress.total > 0 ? (
         <div className="mb-2">
           <div className="flex items-center justify-between">

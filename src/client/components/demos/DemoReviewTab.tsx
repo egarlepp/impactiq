@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, CheckCircle2, ClipboardCheck, ListTodo, Save, Trash2 } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
 import { Button } from '../ui/button.js'
 import { Input } from '../ui/input.js'
@@ -46,7 +47,9 @@ function ReadOnly({ demo }: { demo: DemoDetail }) {
   const look = demo.disposition ? DISPOSITION_LOOK[demo.disposition] : null
   return (
     <section className={CARD}>
-      <h3 className={SECTION_TITLE}><ClipboardCheck className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.review.title')}</h3>
+      <CardBar>
+        <h3 className={SECTION_TITLE}><ClipboardCheck className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.review.title')}</h3>
+      </CardBar>
       <dl className="flex flex-col gap-3">
         <div>
           <dt className={LABEL}>{t('demos.review.disposition_label')}</dt>
@@ -144,7 +147,9 @@ function ReviewForm({ demo, onSaved }: { demo: DemoDetail; onSaved: (saved: Demo
         </div>
       )}
       <section className={CARD}>
-        <h3 className={SECTION_TITLE}><ClipboardCheck className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.review.title')}</h3>
+        <CardBar>
+          <h3 className={SECTION_TITLE}><ClipboardCheck className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.review.title')}</h3>
+        </CardBar>
         <div className="flex flex-col gap-4">
           <div>
             <span className={FIELD_LABEL} id="demo-review-disposition">{t('demos.review.disposition_label')} <span className="text-rose-600 dark:text-rose-400">*</span></span>
@@ -190,7 +195,9 @@ function ReviewForm({ demo, onSaved }: { demo: DemoDetail; onSaved: (saved: Demo
       </section>
 
       <section className={CARD}>
-        <h3 className={SECTION_TITLE}><ListTodo className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.review.follow_ups_label')}</h3>
+        <CardBar>
+          <h3 className={SECTION_TITLE}><ListTodo className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.review.follow_ups_label')}</h3>
+        </CardBar>
         {followUps.length === 0 && <p className="mb-2 text-sm text-gray-500 dark:text-gray-400">{t('demos.review.follow_ups_empty')}</p>}
         <ul className="flex flex-col gap-2">
           {followUps.map((f) => (

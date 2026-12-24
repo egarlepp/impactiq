@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import {
   DatabaseBackup, Download, Upload, BellRing, History, AlertTriangle, XCircle, CheckCircle2, ShieldAlert, X, RotateCcw, Info, KeyRound, LogIn, FileX2,
 } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { api, localizeError, readCsrfCookie, type ApiResponse } from '../../lib/api.js'
 import { Button } from '../ui/button.js'
 import { Input } from '../ui/input.js'
@@ -171,10 +172,12 @@ export function BackupRestore() {
 
       {/* Export */}
       <section className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-        <h3 className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100">
-          <Download className="h-4 w-4" />
-          {t('admin.backup.export_title')}
-        </h3>
+        <CardBar pad="lg" className="mb-0">
+          <h3 className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100">
+            <Download className="h-4 w-4" />
+            {t('admin.backup.export_title')}
+          </h3>
+        </CardBar>
         <p className="text-sm text-gray-600 dark:text-gray-400">{t('admin.backup.export_body')}</p>
         {infoError && <p className="text-sm text-red-600 dark:text-red-400">{infoError}</p>}
         {info && (
@@ -225,10 +228,12 @@ export function BackupRestore() {
 
       {/* Import */}
       <section className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-        <h3 className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100">
-          <Upload className="h-4 w-4" />
-          {t('admin.backup.import_title')}
-        </h3>
+        <CardBar pad="lg" className="mb-0">
+          <h3 className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100">
+            <Upload className="h-4 w-4" />
+            {t('admin.backup.import_title')}
+          </h3>
+        </CardBar>
         <p className="text-sm text-gray-600 dark:text-gray-400">{t('admin.backup.import_body')}</p>
         {info && <p className="text-xs text-gray-500 dark:text-gray-400">{t('admin.backup.import_limit', { mb: fmt(info.maxUploadMb) })}</p>}
         <input

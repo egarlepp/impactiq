@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, LibraryBig, Search } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
 import { Button } from '../ui/button.js'
@@ -57,7 +58,7 @@ export function LibraryDocs({ teamId, productId, productName, query, trigger }: 
 
   return (
     <section className={cn(CARD, 'flex flex-col gap-3')} aria-live="polite">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <CardBar className="mb-0">
         <h3 className="flex items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
           <LibraryBig className="h-4 w-4 text-sky-600 dark:text-sky-400" />{t('demos.library.docs_title')}
         </h3>
@@ -65,7 +66,7 @@ export function LibraryDocs({ teamId, productId, productName, query, trigger }: 
           {found.state === 'loading' ? <Spinner className="h-3.5 w-3.5" /> : <Search className="h-3.5 w-3.5" />}
           {t(found.state === 'loading' ? 'demos.run.rescue_docs_loading' : 'demos.library.docs_search')}
         </Button>
-      </div>
+      </CardBar>
       {found.state === 'idle' && (
         <p className="text-sm text-gray-500 dark:text-gray-400">
           {productName ? t('demos.library.docs_hint', { query: q, product: productName }) : t('demos.library.docs_hint_all', { query: q })}

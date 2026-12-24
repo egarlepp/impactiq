@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { format, addDays, isSameDay } from 'date-fns'
+import { CardBar } from '../components/ui/card-bar.js'
 import { weekOffsetForDate } from '../../shared/weekNav.js'
 import { Plus, ChevronLeft, ChevronRight, Info, CalendarDays, AlertCircle, Clock, Bell, BellOff, ChevronDown, Palmtree, PanelRightOpen, Check, Globe, CalendarOff, ChevronsDownUp, ChevronsUpDown, ListChevronsDownUp, CalendarArrowUp, CalendarArrowDown, TrendingUp, User, UserPlus, UserLock, MapPin, List } from 'lucide-react'
 import { Button } from '../components/ui/button.js'
@@ -1110,13 +1111,13 @@ export default function WeeklyView() {
                   return (
                     <section
                       key={iso}
-                      className={cn(
-                        'overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900',
-                        isToday && 'border-blue-300 dark:border-blue-800',
-                      )}
+                      className="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
                     >
-                      {/* A div, not a button: the PTO button sits inside it, and a button cannot hold another button. */}
-                      <div
+                      {/* Only today gets the title bar, so it stands out in the week.
+                          A div, not a button: the PTO button sits inside it, and a button cannot hold another button. */}
+                      <CardBar
+                        pad="none"
+                        active={isToday}
                         role="button"
                         tabIndex={0}
                         aria-expanded={!collapsed}
@@ -1126,17 +1127,11 @@ export default function WeeklyView() {
                           e.preventDefault()
                           toggleDay(iso)
                         }}
-                        className={cn(
-                          'flex w-full cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-gray-200 bg-gray-50 px-3 py-2.5 text-left md:flex-nowrap md:px-4 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800/60 dark:hover:bg-gray-800',
-                          isToday && 'bg-blue-50 dark:bg-blue-950/30',
-                        )}
+                        className="w-full cursor-pointer border-b border-gray-200 bg-gray-50 px-3 text-left transition-colors hover:bg-gray-100 md:flex-nowrap md:px-4 dark:border-gray-700 dark:bg-gray-800/60 dark:hover:bg-gray-800"
                       >
                         <span className="flex items-center gap-2">
                           {collapsed ? <ChevronRight className="h-4 w-4 text-gray-500 dark:text-gray-400" /> : <ChevronDown className="h-4 w-4 text-gray-500 dark:text-gray-400" />}
-                          <span className={cn(
-                            'whitespace-nowrap text-base font-semibold',
-                            isToday ? 'text-blue-700 dark:text-blue-300' : 'text-gray-800 dark:text-gray-100',
-                          )}>
+                          <span className="whitespace-nowrap text-base font-semibold text-gray-800 dark:text-gray-100">
                             {format(day, 'EEEE, MMM d')}
                           </span>
                           {isToday && (
@@ -1168,7 +1163,7 @@ export default function WeeklyView() {
                             {totalHours.toFixed(1)}h
                           </span>
                         </span>
-                      </div>
+                      </CardBar>
                       {!collapsed && (
                         <div className="p-3">
                           {items.length === 0 && daySuggestions.length === 0 ? (

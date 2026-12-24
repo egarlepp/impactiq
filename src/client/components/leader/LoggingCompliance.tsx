@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { addDays, startOfWeek, startOfMonth, endOfMonth, addMonths, format, isSameMonth } from 'date-fns'
 import { ChevronLeft, ChevronRight, CalendarRange, CheckCircle2, Users, UserX, CalendarCheck, BarChart3 } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
 import { Spinner } from '../ui/spinner.js'
 import { TrendChip } from '../ui/trend-chip.js'
@@ -169,7 +170,7 @@ function EntryHeatmap({ teamId, productIds, userId, memberIds }: { teamId: strin
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-      <DashCardTitle icon={CalendarRange} className="mb-3">{t('leader.compliance.entry_heatmap_title', 'When activities are entered')}</DashCardTitle>
+      <CardBar pad="lg"><DashCardTitle icon={CalendarRange}>{t('leader.compliance.entry_heatmap_title', 'When activities are entered')}</DashCardTitle></CardBar>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100">{format(monthStart, 'MMMM yyyy', { locale: dateFnsLocale })}</h3>
         <div className="flex items-center gap-1">

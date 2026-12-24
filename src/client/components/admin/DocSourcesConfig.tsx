@@ -4,6 +4,7 @@ import {
   AlertCircle, AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, CircleSlash, Clock, ExternalLink, FileText, FlaskConical,
   FolderGit2, Globe, KeyRound, LibraryBig, Package, Pencil, Plus, RefreshCw, Save, Search, Trash2, X, XCircle,
 } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
 import { formatDateTimeInTZ } from '../../lib/tz.js'
 import { Button } from '../ui/button.js'
@@ -383,10 +384,10 @@ export function DocSourcesConfig() {
       )}
 
       <div className="mt-5 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
-        <div className="mb-1 flex items-center gap-2">
+        <CardBar pad="sm" className="mb-2 justify-start gap-2">
           <Search className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
           <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.doc_sources.try_title')}</h3>
-        </div>
+        </CardBar>
         <p className="mb-2 max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.doc_sources.try_hint')}</p>
         <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void runSearch() }}>
           <Input

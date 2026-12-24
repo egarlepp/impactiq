@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import {
   AlertCircle, BellRing, Check, ClipboardPaste, FileText, Link2, MessageSquareText, PhoneCall, RefreshCw, Trash2, Upload, X,
 } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
 import { Button } from '../ui/button.js'
@@ -321,7 +322,7 @@ function TranscriptBody({ demoId, view, reminder, compact }: { demoId: string; v
 }
 
 const RAIL_CARD = `rounded-lg border p-3 ${SIDE_CARD_TONE}`
-const RAIL_TITLE = 'mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide'
+const RAIL_TITLE = 'flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide'
 
 /** The rail's Call transcript card: owner only, once the demo has ended; a reminder while nothing is attached. */
 export function DemoTranscriptRailCard({ demo }: { demo: { id: string; isOwner: boolean; runEndedAt: string | null; disposition: string | null } }) {
@@ -336,9 +337,11 @@ export function DemoTranscriptRailCard({ demo }: { demo: { id: string; isOwner: 
       className={cn(RAIL_CARD, reminder && 'border-indigo-400 shadow-[inset_3px_0_0_0] shadow-indigo-500 dark:border-indigo-500 dark:shadow-indigo-400')}
       aria-label={t('demos.transcript.title')}
     >
-      <h3 className={cn(RAIL_TITLE, reminder ? 'text-indigo-700 dark:text-indigo-300' : 'text-gray-500 dark:text-gray-400')}>
-        {reminder ? <BellRing className="h-3.5 w-3.5" /> : <MessageSquareText className="h-3.5 w-3.5" />}{t('demos.transcript.title')}
-      </h3>
+      <CardBar pad="sm">
+        <h3 className={cn(RAIL_TITLE, reminder ? 'text-indigo-700 dark:text-indigo-300' : 'text-gray-500 dark:text-gray-200')}>
+          {reminder ? <BellRing className="h-3.5 w-3.5" /> : <MessageSquareText className="h-3.5 w-3.5" />}{t('demos.transcript.title')}
+        </h3>
+      </CardBar>
       <TranscriptBody demoId={demo.id} view={view} reminder={reminder} compact />
     </section>
   )
@@ -349,9 +352,11 @@ export function DemoTranscriptCard({ demoId, view, className }: { demoId: string
   const { t } = useTranslation()
   return (
     <section className={className}>
-      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-        <MessageSquareText className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.transcript.title')}
-      </h3>
+      <CardBar>
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
+          <MessageSquareText className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.transcript.title')}
+        </h3>
+      </CardBar>
       <TranscriptBody demoId={demoId} view={view} reminder={false} compact={false} />
     </section>
   )

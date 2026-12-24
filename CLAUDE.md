@@ -2200,6 +2200,15 @@ When adding a new pill, wire the icon at the same time — never in a
 follow-up PR. When you see a label-only pill during an edit, add the
 leading icon in the same PR.
 
+## 19d. Card title bars *(v1.613+)*
+
+A card with its title inside it puts that title in `<CardBar>` (`components/ui/card-bar.tsx`); a dashboard gets it from
+`DashCard`. Never hand-write a title strip or its colors. The look of every bar is one constant, `CARD_BAR_LOOK`; a look is a
+key in `CARD_BAR_LOOKS` plus its `.card-bar-<key>` rule in `index.css`, mixed from the theme's primary color. A folded card
+passes `active={false}`, and on Activities only today is active. A dark look puts the `dark` class on the bar, so what sits
+in it needs its normal `dark:` colors and nothing else. Not used on Plan a Demo (phase colors), the presenter view, drawers,
+dialogs or KPI cards.
+
 ## 20c. Brand assets (MANDATORY — never regenerate)
 
 Both the ImpactIQ brand mark and any tenant/theme logo already exist as files in the repo. Never hand-draw or synthesize a replacement.

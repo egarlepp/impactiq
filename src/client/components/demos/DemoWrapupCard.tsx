@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, CheckCircle2, ClipboardPaste, Info, MessageSquareText, PencilLine, RefreshCw, Sparkles } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
 import { Button } from '../ui/button.js'
@@ -175,10 +176,10 @@ export function DemoWrapupCard({ demo, onSaved }: { demo: DemoDetail; onSaved: (
 
   return (
     <section className={CARD}>
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className={cn(SECTION_TITLE, 'mb-0 min-w-0 flex-1')}><ClipboardPaste className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.wrapup.title')}</h3>
+      <CardBar className="justify-start gap-2">
+        <h3 className={cn(SECTION_TITLE, 'flex-1')}><ClipboardPaste className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.wrapup.title')}</h3>
         {demo.wrappedUpAt && <span className={OK_PILL}><CheckCircle2 className="h-3 w-3" />{t('demos.wrapup.added', { when: formatDemoTime(demo.wrappedUpAt, i18n.language) })}</span>}
-      </div>
+      </CardBar>
       {!demo.activityId ? (
         <p className="mt-2 flex items-start gap-2 text-sm text-gray-500 dark:text-gray-400"><Info className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.wrapup.no_activity')}</span></p>
       ) : (

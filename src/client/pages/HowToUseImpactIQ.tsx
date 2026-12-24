@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { BookOpenCheck, ArrowLeft, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
+import { CardBar } from '../components/ui/card-bar.js'
 import { PageHeader } from '../components/ui/page-header.js'
 import { MarkdownProse } from '../components/ui/markdown-prose.js'
 import { howToUseSections, type HowToUseSectionId } from '../lib/howToUse.js'
@@ -111,9 +112,11 @@ export default function HowToUseImpactIQ() {
 
           {/* Table of contents */}
           <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-            <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
-              {t('how_to_use.toc_title', 'On this page')}
-            </h2>
+            <CardBar>
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-200">
+                {t('how_to_use.toc_title', 'On this page')}
+              </h2>
+            </CardBar>
             <nav className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {sections.map(({ id, icon: Icon }) => (
                 <a
@@ -137,22 +140,24 @@ export default function HowToUseImpactIQ() {
                 id={`howto-${id}`}
                 className="scroll-mt-6 rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
               >
-                <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-                  <button
-                    type="button"
-                    onClick={() => toggleSection(id)}
-                    aria-expanded={isOpen}
-                    aria-controls={`howto-${id}-body`}
-                    className="flex w-full items-center gap-2 rounded-lg p-5 text-left hover:bg-gray-50 dark:hover:bg-gray-800/60"
-                  >
-                    <Icon className="h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" />
-                    <span className="flex-1">{t(`how_to_use.${id}_title`)}</span>
-                    {isOpen
-                      ? <ChevronDown className="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" />
-                      : <ChevronRight className="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" />}
-                  </button>
-                </h2>
-                <div id={`howto-${id}-body`} hidden={!isOpen} className="px-5 pb-5">
+                <CardBar pad="none" active={isOpen} className="p-0">
+                  <h2 className="w-full text-base font-semibold text-gray-900 dark:text-gray-100">
+                    <button
+                      type="button"
+                      onClick={() => toggleSection(id)}
+                      aria-expanded={isOpen}
+                      aria-controls={`howto-${id}-body`}
+                      className={`flex w-full items-center gap-2 rounded-lg px-5 text-left hover:bg-gray-50 dark:hover:bg-white/5 ${isOpen ? 'py-3' : 'py-5'}`}
+                    >
+                      <Icon className="theme-icon h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" />
+                      <span className="flex-1">{t(`how_to_use.${id}_title`)}</span>
+                      {isOpen
+                        ? <ChevronDown className="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" />
+                        : <ChevronRight className="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" />}
+                    </button>
+                  </h2>
+                </CardBar>
+                <div id={`howto-${id}-body`} hidden={!isOpen} className="p-5">
                   <MarkdownProse className="text-sm text-gray-700 dark:text-gray-300">
                     {t(`how_to_use.${id}_body`)}
                   </MarkdownProse>
