@@ -38,7 +38,7 @@ export const DEMO_USE_CASE_FIXTURES: DemoUseCaseFixture[] = [
     steps: ['Set the scene', 'A request from intake to done'],
     values: ['Every request has a named owner and a due date, so nothing waits in a shared inbox.', 'One place to work means less time lost moving between tools and fewer things dropped on the way.'],
     stories: ['No more requests lost in a shared inbox'],
-    questions: ['How is this better or worse than what you do today?', 'How would this impact your team?'],
+    questions: ['How is this better or worse than what you do today?', 'How would this impact your team or organization?'],
   },
   {
     product: 'Core Platform', title: 'Change the process yourself',
@@ -48,7 +48,7 @@ export const DEMO_USE_CASE_FIXTURES: DemoUseCaseFixture[] = [
     steps: ['Change a workflow without a developer', 'Audit trail and permissions', 'Recap and next step'],
     values: ['Process changes are made in a visual editor by the team that owns the process, with no code release.'],
     stories: ['Starting small and proving it'],
-    questions: ['Anything you would want to change?'],
+    questions: ['Is there anything you would want to change?'],
   },
   {
     product: 'Analytics', title: 'Know why a number moved',
@@ -68,7 +68,7 @@ export const DEMO_USE_CASE_FIXTURES: DemoUseCaseFixture[] = [
     steps: ['Build a view in a few minutes', 'Scheduled reports', 'Recap and next step'],
     values: ['The monthly report builds itself, so the reporting team spends the first week of the month on answers instead of spreadsheets.'],
     stories: ['Month-end in two days instead of eight'],
-    questions: ['How would you use this, and how often?'],
+    questions: ['How would you use this feature, and how often?'],
   },
   {
     product: 'Integrations Hub', title: 'Stop re-keying between systems',
@@ -89,7 +89,7 @@ export const DEMO_USE_CASE_FIXTURES: DemoUseCaseFixture[] = [
     values: ['A failed sync raises an alert with the record and the reason, before a customer notices.'],
     // No story yet, so the page shows what a use case with a gap looks like.
     stories: [],
-    questions: ['What problem would this solve for you?'],
+    questions: ['What problem or problems would this solve?'],
   },
   {
     product: 'Security Add-on', title: 'Access ends when someone leaves',
@@ -130,7 +130,7 @@ export const DEMO_SHARED_USE_CASE = {
   title: 'Agree what a good outcome looks like',
   goal: 'Before any screen is shown, the room agrees what they want to walk away with today.',
   successSignal: 'Someone on their side restates the goal in their own words.',
-  questions: ['What problem would this solve for you?'],
+  questions: ['What problem or problems would this solve?'],
   steps: [{
     title: 'Confirm the goal for today', minutes: 3, icon: 'Target',
     talk: ['Before I show anything: here is what I heard you want to get out of today.', 'Did I get that right, and has anything changed since we last spoke?'],

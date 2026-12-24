@@ -59,9 +59,9 @@ interface Deal {
 }
 
 /** The fixed topics, then the approved Open-Ended Questions: the deal's products first, then those for every product. */
-async function checklistFor(activityIds: string[]): Promise<ChecklistEntry[]> {
+async function checklistFor(activityIds: string[], withQuestions: boolean): Promise<ChecklistEntry[]> {
   const topics: ChecklistEntry[] = DISCOVERY_TOPICS.map((t) => ({ key: `topic:${t}`, topic: t, question: null }))
-  if (!(await isDemosEnabled())) return topics
+  if (!withQuestions) return topics
   const [linked, rows] = await Promise.all([
     db.selectDistinct({ id: activityProducts.productId }).from(activityProducts).where(inArray(activityProducts.activityId, activityIds)),
     db.select().from(demoOpenQuestions).where(isNotNull(demoOpenQuestions.approvedAt))
@@ -74,7 +74,7 @@ async function checklistFor(activityIds: string[]): Promise<ChecklistEntry[]> {
   }))]
 }
 
-async function loadDeal(teamId: string, oppId: string): Promise<Deal> {
+async function loadDeal(teamId: string, oppId: string, withQuestions?: boolean): Promise<Deal> {
   const acts = await db.select({ id: activities.id, title: activities.title }).from(activities).where(and(
     eq(activities.teamId, teamId), eq(activities.crmWhatType, 'Opportunity'), eq(activities.crmWhatId, oppId),
     eq(activities.status, 'submitted'), eq(activities.isArchived, false), eq(activities.isPrivateMeeting, false),
@@ -91,7 +91,7 @@ async function loadDeal(teamId: string, oppId: string): Promise<Deal> {
 
   const unique = [...new Map(linked.map((l) => [l.callId, l])).values()]
   const [checklist, rows] = await Promise.all([
-    checklistFor([...titleOf.keys()]),
+    checklistFor([...titleOf.keys()], withQuestions ?? await isDemosEnabled()),
     db.select().from(dealDiscoveryReads).where(and(eq(dealDiscoveryReads.teamId, teamId), eq(dealDiscoveryReads.crmOppId, oppId))),
   ])
   const reads: Deal['reads'] = new Map(rows.map((r) => [r.gongCallId, { hasTranscript: r.hasTranscript, items: r.items as DiscoveryReadItems, readAt: r.readAt }]))
@@ -197,15 +197,33 @@ export function parseDiscoveryAnswer(raw: string, checklist: readonly ChecklistE
   return out
 }
 
+interface Read { hasTranscript: boolean; items: DiscoveryReadItems; readBy: string; readAt: Date }
+
+async function saveRead(teamId: string, oppId: string, callId: string, values: Read): Promise<void> {
+  await db.insert(dealDiscoveryReads).values({ teamId, crmOppId: oppId, gongCallId: callId, ...values })
+    .onConflictDoUpdate({ target: [dealDiscoveryReads.teamId, dealDiscoveryReads.crmOppId, dealDiscoveryReads.gongCallId], set: values })
+}
+
+/**
+ * Saves ready-made results for a deal's calls without an AI call: Demo Data's
+ * samples (services/demo/aiResultFixtures.ts). The questions are covered even
+ * while Demos is off, so turning it on later leaves no call half read.
+ */
+export async function saveSampleDiscovery(
+  teamId: string, oppId: string, find: (callId: string, entry: ChecklistEntry) => DiscoveryFind | null, by: { readBy: string; readAt: Date },
+): Promise<void> {
+  const deal = await loadDeal(teamId, oppId, true)
+  for (const call of deal.calls) {
+    await saveRead(teamId, oppId, call.callId, { hasTranscript: true, items: Object.fromEntries(deal.checklist.map((c) => [c.key, find(call.callId, c)])), ...by })
+  }
+}
+
 const FAILED = 'errors.dashboards.deal_discovery_failed'
 
 /** Reads one call for the items it hasn't been checked for, and saves the result. Null when it worked. */
 async function readCall(callerId: string, teamId: string, oppId: string, deal: Deal, call: DealCall, language: DemoBriefLanguage): Promise<AiRefusal | null> {
-  const save = async (hasTranscript: boolean, items: DiscoveryReadItems) => {
-    const values = { hasTranscript, items, readBy: callerId, readAt: new Date() }
-    await db.insert(dealDiscoveryReads).values({ teamId, crmOppId: oppId, gongCallId: call.callId, ...values })
-      .onConflictDoUpdate({ target: [dealDiscoveryReads.teamId, dealDiscoveryReads.crmOppId, dealDiscoveryReads.gongCallId], set: values })
-  }
+  const save = (hasTranscript: boolean, items: DiscoveryReadItems) =>
+    saveRead(teamId, oppId, call.callId, { hasTranscript, items, readBy: callerId, readAt: new Date() })
   let transcript: Awaited<ReturnType<typeof getGongTranscript>>
   try {
     transcript = await getGongTranscript(call.callId)

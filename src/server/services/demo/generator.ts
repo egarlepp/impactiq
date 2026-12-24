@@ -43,8 +43,9 @@ import { DEMO_CRM_ID_PREFIX, DEMO_TEAM_SLUG } from './ids.js'
 import { applyExceptionStates, DEMO_NON_ACTIVITY_SUBJECTS } from './exceptionStates.js'
 import { applyHubspotVocabulary, campaignColumns, DEMO_CAMPAIGNS, DEMO_LEADS, demoForecast, demoStage, leadColumns, type CampaignFixture, type DemoCrm, type LeadFixture } from './crmFixtures.js'
 import { seedDemoAnnouncements, seedDemoNudgeHistory } from './engagement.js'
+import { buildLostDealNotes, seedDemoAiResults } from './aiResultFixtures.js'
 import { buildDemoGong, DEMO_GONG_MODEL, removeDemoGong, seedDemoGong } from './gongFixtures.js'
-import { buildDemoAssessmentScores, removeDemoAssessments, seedDemoAssessments, seedDemoAssessmentScores } from './assessmentFixtures.js'
+import { buildDemoAssessmentScores, removeDemoAssessments, seedDemoAssessments, seedDemoAssessmentScores, type DemoScoreTarget } from './assessmentFixtures.js'
 import { seedDemoNoteProfiles } from './profileFixtures.js'
 import { removeDemoContent, seedDemoContent } from './demoContentFixtures.js'
 import { attachDemoRecordNotes, seedDemoRecords, seedDemoTemplates, type DemoRecordDeal } from './demoRecordFixtures.js'
@@ -1006,12 +1007,17 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
   // 5c. Notes on about a quarter of the demo people's linked activities and
   // most of the admin's, so My Notes has something for "mine" and for the
   // whole team. They go with their activities on Remove.
-  const noteRows = buildDemoNotes(activityRows, insertedActivityIds, adminUserId, now)
+  // The lost deals also get notes that say what happened, for the sample
+  // Closed Lost reviews to point at (v1.620.0).
+  const lostNotes = buildLostDealNotes(activityRows, insertedActivityIds, now)
+  const noteRows = [...buildDemoNotes(activityRows, insertedActivityIds, adminUserId, now), ...lostNotes.map((n) => n.row)]
   const insertedNotes: Array<{ id: string; activityId: string; isPrivate: boolean }> = []
   for (let i = 0; i < noteRows.length; i += 500) {
     insertedNotes.push(...await db.insert(activityNotes).values(noteRows.slice(i, i + 500))
       .returning({ id: activityNotes.id, activityId: activityNotes.activityId, isPrivate: activityNotes.isPrivate }))
   }
+
+  const lostNoteIds = insertedNotes.slice(insertedNotes.length - lostNotes.length).map((n) => n.id)
 
   // The sample demos get a couple of their owner's notes attached (v1.493.0).
   await attachDemoRecordNotes(teamId, now)
@@ -1019,6 +1025,7 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
   // 5d. Sample Gong calls "imported" for recent customer meetings, with
   // transcripts and AI Notes in mixed review states. Never sent to Gong or
   // the AI (services/demo/gongFixtures.ts).
+  let linkedCalls: DemoScoreTarget[]
   {
     const typeNameById = new Map(types.map((t) => [t.id, t.name]))
     const [adminUser] = await db.select({ name: users.displayName, email: users.email }).from(users).where(eq(users.id, adminUserId)).limit(1)
@@ -1052,6 +1059,7 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
       rnd: seededRandom(DEMO_SEED ^ 0x606e),
     })
     await seedDemoGong(gong)
+    linkedCalls = gong.scoreTargets
     // AI Assessments assigned to Discovery, Demo and the evaluation type,
     // scored on the activities with a linked call (v1.464.0).
     // Settings Profiles: a starred Default plus one per assessment (v1.473.0).
@@ -1132,6 +1140,18 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
       demosTurnedOn = true
     }
   }
+
+  // 11. Saved AI results on the dashboards (v1.620.0). Last, because each is
+  // stored with a fingerprint of what it was written from.
+  await seedDemoAiResults({
+    teamId,
+    adminUserId,
+    now,
+    evalWork,
+    lostNotes: lostNotes.map((n, i) => ({ oppId: n.oppId, n: n.n, noteId: lostNoteIds[i]! })),
+    oppIds: OPPS.map((o) => o.id),
+    linkedCalls,
+  })
 
   return {
     teamId,

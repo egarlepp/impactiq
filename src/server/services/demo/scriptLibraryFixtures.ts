@@ -17,11 +17,11 @@ type Products = string[] | 'all'
 
 export const DEMO_OPEN_QUESTION_FIXTURES: { group: string; question: string; products: Products }[] = [
   { group: 'First reactions', question: 'What stands out the most so far?', products: 'all' },
-  { group: 'First reactions', question: 'Anything you would want to change?', products: 'all' },
+  { group: 'First reactions', question: 'Is there anything you would want to change?', products: 'all' },
   { group: 'Compared with today', question: 'How is this better or worse than what you do today?', products: 'all' },
-  { group: 'Compared with today', question: 'What problem would this solve for you?', products: 'all' },
-  { group: 'Use and impact', question: 'How would this impact your team?', products: 'all' },
-  { group: 'Use and impact', question: 'How would you use this, and how often?', products: 'all' },
+  { group: 'Compared with today', question: 'What problem or problems would this solve?', products: 'all' },
+  { group: 'Use and impact', question: 'How would this impact your team or organization?', products: 'all' },
+  { group: 'Use and impact', question: 'How would you use this feature, and how often?', products: 'all' },
   { group: 'Use and impact', question: 'What could you do with this data that you cannot do now?', products: ['Analytics'] },
   { group: 'Use and impact', question: 'Which of your systems would you connect first?', products: ['Integrations Hub'] },
 ]

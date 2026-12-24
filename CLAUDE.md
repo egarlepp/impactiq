@@ -1289,6 +1289,8 @@ Read-only. All data from submitted activities only. Grouped by section (Capacity
   source it names can still be read that way; any new source follows both rules. It repeats what is written, says so when
   nothing states why the deal was lost, and is never about a person. Answers with sources go through `keepCited()`
   (`src/shared/citedAnswer.ts`), here and in What Changed.
+  *(v1.620.0+)* A saved AI result on a dashboard gets a sample in Demo Data (`services/demo/aiResultFixtures.ts`), since the demo
+  team never calls an AI: save it through the service's own `saveSample…()`, so its fingerprint matches, and seed it last.
 
 ### Projects *(Infrastructure before v1.594; also holds Won w/o POC)*
 - **Project-Specific Costing** — cost, hours, and ACV of Project (Evaluation)-linked activity,
