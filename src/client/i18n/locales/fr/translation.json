@@ -568,7 +568,25 @@
       "assigned_se_not_named_on_deal": "Lecture seule : vous n'êtes pas nommé sur cette transaction, vous ne pouvez donc pas modifier son Assigned SE.",
       "tab_transcripts": "Transcriptions",
       "tab_ai_notes": "Notes IA",
-      "tab_assessments": "Évaluations"
+      "tab_assessments": "Évaluations",
+      "draft_button": "Rédiger avec l'IA",
+      "draft_busy": "Rédaction…",
+      "draft_tip": "Rédige un brouillon à partir de vos notes sur cette activité. Les notes privées sont exclues. Rien n'est enregistré avant que vous enregistriez l'activité.",
+      "draft_needs_notes": "Écrivez d'abord quelque chose dans Notes : le brouillon s'en sert.",
+      "draft_title": "Brouillon de description",
+      "draft_sources": "Notes lues : {{notes}} · Éléments de la note IA : {{aiNotes}}",
+      "draft_private_skipped": "Les notes privées ont été exclues, car la description est envoyée à {{crm}}.",
+      "draft_truncated": "Vos notes étaient trop longues pour être lues en entier : vérifiez qu'il ne manque rien.",
+      "draft_use": "Utiliser le brouillon",
+      "draft_replace": "Remplacer la description",
+      "draft_add_below": "Ajouter en dessous",
+      "draft_discard": "Ignorer",
+      "draft_blocked": {
+        "demo_account": "L'IA est désactivée pour le compte de démo partagé.",
+        "demo_data": "Ce sont des données de démo : aucune IA n'est utilisée.",
+        "over_budget": "L'assistant IA a atteint le budget de ce mois.",
+        "team_over_budget": "Votre équipe a atteint sa limite d'IA pour ce mois."
+      }
     },
     "suggestion": {
       "suggested": "Suggéré",
@@ -6950,6 +6968,15 @@
       "private_key": "C'est la clé privée. Gardez-la sur le site web et collez ici la clé publique.",
       "key_invalid": "Ce n'est pas une clé publique Ed25519.",
       "key_required": "Collez la clé publique du site web avant d'activer cette option."
+    },
+    "draft_description": {
+      "nothing_to_read": "Il n'y a encore rien à lire. Ajoutez d'abord une note à cette activité.",
+      "only_private": "Cette activité n'a que des notes privées. Elles sont exclues, car la description est envoyée à {{crm}}.",
+      "failed": "L'IA n'a pas pu rédiger de brouillon. Réessayez."
+    },
+    "team_ai": {
+      "demo_data": "Ce sont des données de démo : aucune IA n'est utilisée.",
+      "unavailable": "L'assistant IA ou l'option IA de votre équipe est désactivé."
     }
   },
   "updates": {
@@ -7345,7 +7372,7 @@
     "salesforce_title": "Lier à {{crm}}",
     "salesforce_body": "Chaque activité peut (et devrait en général) être liée à un enregistrement {{crm}} pour que les heures apparaissent sur la bonne affaire.\n\n#### Façons de lier\nLa recherche {{crm}} comporte des onglets **Opportunité** et **Compte**, plus **Piste** et **Campagne** si votre administrateur les a activés. L'onglet dans lequel vous cherchez détermine exactement ce à quoi l'activité est liée ; ImpactIQ ne devine jamais. Par défaut, la recherche d'opportunités liste les affaires dont vous êtes propriétaire ou dans lesquelles vous figurez dans un champ choisi par votre administrateur (comme un champ Assigned SE) ; cliquez sur **Recherche ouverte** pour chercher au-delà. Les campagnes se rattachent à un compte via leur opportunité liée ; les pistes seulement après leur conversion.\n\n#### Aperçu de l'enregistrement\nSurvolez (ou sélectionnez au clavier) le nom d'une opportunité ou d'un compte sur une carte d'activité pour voir son état actuel dans {{crm}} (étape, prévision, montant, date de clôture, propriétaire) sans quitter la page.\n\n#### Projets\nSi votre équipe suit les évaluations sous forme de projets, le formulaire d'activité peut aussi en lier un. Les projets viennent d'un objet {{crm}} ou de CriteriaIQ, selon le choix de votre App Admin ; voir **Connecter CriteriaIQ**.\n\n#### Tickets de support\nSi votre équipe l'a activé, le formulaire d'activité permet de joindre un ou plusieurs tickets de support {{crm}}, cherchés par défaut sur le compte lié. C'est un lien en lecture seule ; rien n'est écrit dans {{crm}}.\n\n#### Notes → {{crm}}\nUne note écrite sur une activité peut être envoyée vers {{crm}} comme note sur l'opportunité ou le compte lié et, pour un projet lié, ajoutée comme mise à jour datée sans effacer ce qui existe déjà. Toutes les écritures vers {{crm}} se font en arrière-plan ; vous n'attendez jamais une synchronisation, et une synchronisation échouée propose de réessayer.\n\n#### Quand un lien {{crm}} se casse\n- **L'enregistrement lié a été supprimé dans {{crm}}** (l'opportunité, le compte, la piste ou le projet choisi) : ImpactIQ le détecte par une vérification nocturne et une vérification en direct à l'ouverture de l'activité, et affiche un badge **« Lien {{crmShort}} rompu »** sur la carte. Rien n'est bloqué ; liez à nouveau l'activité si elle doit désormais pointer ailleurs.\n- **La réunion ou la tâche créée par ImpactIQ a été supprimée dans {{crm}}** : à la prochaine synchronisation de l'activité (par exemple après une modification), l'écriture échoue et apparaît comme problème de synchronisation que votre administrateur voit dans Administration → Synchronisation CRM. Si une synchronisation échoue sans cesse sans raison apparente, demandez-lui de vérifier à cet endroit.",
     "transcripts_title": "Transcriptions d'appels et notes IA",
-    "transcripts_body": "Si votre App Admin a connecté un service d'enregistrement d'appels ({{transcriptProvider}}), le panneau d'une activité gagne trois onglets. Sans service connecté, ils restent vides et tout le reste fonctionne normalement.\n\n#### Transcriptions\nListe les appels enregistrés liés à l'activité. ImpactIQ lie un appel de lui-même quand il a été enregistré depuis la même réunion du calendrier, ou quand un appel correspond clairement ; sinon il propose des appels que vous liez d'un clic. **Dissocier** retire un mauvais appel, qui ne sera plus lié. C'est ImpactIQ, et non le service d'enregistrement, qui décide qui peut lire une transcription : le propriétaire de l'activité, les personnes présentes à l'appel et les App Admins, et les Leaders seulement si un administrateur l'a permis.\n\n#### Notes IA\nSur votre propre activité, **Générer** demande à l'Assistant IA de rédiger des notes à partir de la transcription et de vos propres notes, dans les sections définies par votre équipe. Relisez ce qu'il a écrit avant de vous y fier. Cela ne se lance que sur votre clic, et votre équipe peut avoir une limite mensuelle. Dans Mes notes, le sélecteur **Écrites / IA** réunit toutes vos notes IA au même endroit.\n\n#### Évaluations\nSi votre équipe note les appels selon une **évaluation IA** (une grille choisie par type d'activité), les scores apparaissent dans l'onglet **Évaluations** pour vos Leaders seulement, jamais pour vous en tant que propriétaire de l'activité. Les Leaders les voient pour toute l'équipe dans Tableau de bord → Santé et tendance → **Scores des évaluations IA**.",
+    "transcripts_body": "Si votre App Admin a connecté un service d'enregistrement d'appels ({{transcriptProvider}}), le panneau d'une activité gagne trois onglets. Sans service connecté, ils restent vides et tout le reste fonctionne normalement.\n\n#### Transcriptions\nListe les appels enregistrés liés à l'activité. ImpactIQ lie un appel de lui-même quand il a été enregistré depuis la même réunion du calendrier, ou quand un appel correspond clairement ; sinon il propose des appels que vous liez d'un clic. **Dissocier** retire un mauvais appel, qui ne sera plus lié. C'est ImpactIQ, et non le service d'enregistrement, qui décide qui peut lire une transcription : le propriétaire de l'activité, les personnes présentes à l'appel et les App Admins, et les Leaders seulement si un administrateur l'a permis.\n\n#### Notes IA\nSur votre propre activité, **Générer** demande à l'Assistant IA de rédiger des notes à partir de la transcription et de vos propres notes, dans les sections définies par votre équipe. Relisez ce qu'il a écrit avant de vous y fier. Cela ne se lance que sur votre clic, et votre équipe peut avoir une limite mensuelle. Dans Mes notes, le sélecteur **Écrites / IA** réunit toutes vos notes IA au même endroit.\n\n#### Rédiger la description\nÀ côté de **Description de l'événement** dans le formulaire d'activité, **Rédiger avec l'IA** écrit une courte description à partir de vos propres notes et des éléments de la note IA que vous avez conservés. Les notes privées sont exclues, car la description est envoyée à {{crm}}. Utilisez le brouillon, ajoutez-le sous le texte existant ou ignorez-le ; rien n'est enregistré avant que vous enregistriez l'activité.\n\n#### Évaluations\nSi votre équipe note les appels selon une **évaluation IA** (une grille choisie par type d'activité), les scores apparaissent dans l'onglet **Évaluations** pour vos Leaders seulement, jamais pour vous en tant que propriétaire de l'activité. Les Leaders les voient pour toute l'équipe dans Tableau de bord → Santé et tendance → **Scores des évaluations IA**.",
     "nudges_title": "Rappels et notifications",
     "nudges_body": "Un **rappel** (nudge) est un pense-bête amical configuré par votre Team Admin, par exemple « rien d'enregistré cette semaine » ou « aucun {{evalWork}} enregistré pour cette opportunité depuis 14 jours ». Les rappels apparaissent à trois endroits toujours synchronisés : la **cloche** de notifications, une carte sur votre page Activités et un toast en bas de l'écran.\n\nTrois actions sont possibles :\n- **Marquer comme lu** (coche) : le masque pour aujourd'hui ; il peut revenir demain si la condition est toujours vraie.\n- **Reporter** (icône de cloche) : choisissez 1, 7 ou 30 jours de silence.\n- **Clôturer** (X, cloche uniquement) : arrête définitivement ce rappel précis. Cette option n'existe volontairement que sur la cloche, pas sur la carte ni le toast, pour qu'un rappel ne puisse pas être réduit au silence pour toujours par un clic malheureux.\n\nUn rappel peut aussi arriver par e-mail ou Slack. Sur Slack, il arrive en message direct du bot ImpactIQ, une fois votre compte Slack lié et **M'envoyer des messages directs Slack** activé dans Mes paramètres.\n\nLes **annonces** de vos responsables et administrateurs apparaissent dans une bannière en haut de la page et dans la cloche.",
     "leader_title": "Tableaux de bord des Leaders",
@@ -7509,7 +7536,8 @@
       "demo_assessment": "Coaching de démo",
       "demo_wrapup": "Bilan de démo",
       "demo_rescue": "Secours, Demander à l'IA",
-      "demo_brief": "Brief de préparation de démo"
+      "demo_brief": "Brief de préparation de démo",
+      "activity_description": "Brouillons de description"
     },
     "statuses": {
       "ok": "OK",
@@ -7546,7 +7574,8 @@
       "demo_assessment": "Lit la transcription d'une démo et rédige un coaching pour la personne qui présente, ainsi que des niveaux et des scores pour ses responsables, selon les évaluations attribuées aux types de démo. L'onglet Coaching de la page Démos.",
       "demo_wrapup": "Lit une fois la transcription d'une démo et rédige les champs du bilan cochés par le présentateur (résultat, résumé, prochaine étape, suivis, concurrents). Ajouter à l'activité dans l'onglet Revue d'une démo, Depuis la transcription.",
       "demo_rescue": "Rédige une réponse courte à une question posée pendant une démo, à partir des réponses Secours enregistrées et des passages de documentation trouvés. Une requête par clic sur Demander à l'IA dans la vue présentateur.",
-      "demo_brief": "Rédige un brief de préparation court pour une démo planifiée à partir de ce qu'ImpactIQ détient déjà : le plan, les participants, les informations CRM de l'activité liée, les activités et démos précédentes chez le client et les notes jointes par le présentateur. Une requête par clic sur Rédiger le brief dans l'Aperçu d'une démo ; le brief est enregistré, le relire ne coûte rien."
+      "demo_brief": "Rédige un brief de préparation court pour une démo planifiée à partir de ce qu'ImpactIQ détient déjà : le plan, les participants, les informations CRM de l'activité liée, les activités et démos précédentes chez le client et les notes jointes par le présentateur. Une requête par clic sur Rédiger le brief dans l'Aperçu d'une démo ; le brief est enregistré, le relire ne coûte rien.",
+      "activity_description": "Rédige un brouillon de la description d'une activité à partir des notes de son propriétaire et des éléments de la note IA qu'il a conservés, sans les notes privées. Bouton Rédiger avec l'IA du formulaire d'activité. Une requête par clic, et rien n'est enregistré avant l'enregistrement de l'activité."
     },
     "feature_off_effect": {
       "activity_classify": "Désactivé : les réunions sont typées par les règles de mots-clés, les mots-clés Non-activité de chaque personne et le type par défaut de l'équipe ; le reste affiche Aucune correspondance.",
@@ -7558,7 +7587,8 @@
       "demo_assessment": "Désactivé : aucun nouveau coaching de démo ne peut être lancé ; le coaching déjà rédigé reste lisible.",
       "demo_wrapup": "Désactivé : le bilan se remplit uniquement à la main ; Depuis la transcription n'est pas proposé.",
       "demo_rescue": "Désactivé : Secours trouve toujours les réponses enregistrées et les passages de documentation ; Demander à l'IA n'est pas proposé.",
-      "demo_brief": "Si désactivé : Rédiger le brief n'est pas proposé. Les briefs déjà rédigés restent lisibles."
+      "demo_brief": "Si désactivé : Rédiger le brief n'est pas proposé. Les briefs déjà rédigés restent lisibles.",
+      "activity_description": "Si désactivé : Rédiger avec l'IA n'est pas proposé et la description s'écrit à la main."
     },
     "define_assessments": "Définir les évaluations",
     "define_assessments_hint": "Les critères, les pondérations et les types d'activité de chaque évaluation se définissent dans Activités et règles → Évaluations IA."

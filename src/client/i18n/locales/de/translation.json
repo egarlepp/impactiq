@@ -568,7 +568,25 @@
       "assigned_se_not_named_on_deal": "Nur Lesezugriff: Sie sind in diesem Deal nicht genannt und können seinen Assigned SE daher nicht ändern.",
       "tab_transcripts": "Transkripte",
       "tab_ai_notes": "KI-Notizen",
-      "tab_assessments": "Bewertungen"
+      "tab_assessments": "Bewertungen",
+      "draft_button": "Mit KI entwerfen",
+      "draft_busy": "Entwurf läuft…",
+      "draft_tip": "Schreibt einen Entwurf aus Ihren Notizen zu dieser Aktivität. Private Notizen bleiben außen vor. Nichts wird gespeichert, bis Sie die Aktivität speichern.",
+      "draft_needs_notes": "Schreiben Sie zuerst etwas unter Notizen: Daraus entsteht der Entwurf.",
+      "draft_title": "Entwurf der Beschreibung",
+      "draft_sources": "Gelesene Notizen: {{notes}} · Punkte der KI-Notiz: {{aiNotes}}",
+      "draft_private_skipped": "Private Notizen wurden ausgelassen, weil die Beschreibung an {{crm}} geht.",
+      "draft_truncated": "Ihre Notizen waren zu lang, um sie ganz zu lesen. Prüfen Sie den Entwurf auf Lücken.",
+      "draft_use": "Entwurf übernehmen",
+      "draft_replace": "Beschreibung ersetzen",
+      "draft_add_below": "Darunter einfügen",
+      "draft_discard": "Verwerfen",
+      "draft_blocked": {
+        "demo_account": "KI ist für das gemeinsame Demokonto ausgeschaltet.",
+        "demo_data": "Das sind Demodaten, daher wird keine KI verwendet.",
+        "over_budget": "Der KI-Assistent hat das Budget dieses Monats erreicht.",
+        "team_over_budget": "Ihr Team hat sein KI-Limit für diesen Monat erreicht."
+      }
     },
     "suggestion": {
       "suggested": "Vorgeschlagen",
@@ -6950,6 +6968,15 @@
       "private_key": "Das ist der private Schlüssel. Lassen Sie ihn auf der Website und fügen Sie hier den öffentlichen Schlüssel ein.",
       "key_invalid": "Das ist kein öffentlicher Ed25519-Schlüssel.",
       "key_required": "Fügen Sie den öffentlichen Schlüssel der Website ein, bevor Sie dies einschalten."
+    },
+    "draft_description": {
+      "nothing_to_read": "Es gibt noch nichts zu lesen. Fügen Sie dieser Aktivität zuerst eine Notiz hinzu.",
+      "only_private": "Diese Aktivität hat nur private Notizen. Sie bleiben außen vor, weil die Beschreibung an {{crm}} geht.",
+      "failed": "Die KI konnte keinen Entwurf schreiben. Versuchen Sie es erneut."
+    },
+    "team_ai": {
+      "demo_data": "Das sind Demodaten, daher wird keine KI verwendet.",
+      "unavailable": "Der KI-Assistent oder der KI-Schalter Ihres Teams ist aus."
     }
   },
   "updates": {
@@ -7345,7 +7372,7 @@
     "salesforce_title": "Verknüpfung mit {{crm}}",
     "salesforce_body": "Jede Aktivität kann (und sollte meist) mit einem {{crm}}-Datensatz verknüpft sein, damit die Stunden beim richtigen Deal erscheinen.\n\n#### Arten der Verknüpfung\nDie {{crm}}-Suche hat Reiter für **Chance** und **Konto**, dazu **Lead** und **Kampagne**, sofern Ihr Admin sie eingeschaltet hat. Der Reiter, in dem Sie suchen, bestimmt genau, womit die Aktivität verknüpft wird; ImpactIQ rät nie. Standardmäßig listet die Opportunity-Suche die Deals, deren Owner Sie sind oder in denen Sie in einem von Ihrem Admin gewählten Feld stehen (etwa einem Assigned-SE-Feld); mit **Offene Suche** suchen Sie darüber hinaus. Kampagnen werden über ihre verknüpfte Opportunity einem Account zugeordnet; Leads erst nach ihrer Konvertierung.\n\n#### Datensatz-Vorschau\nFahren Sie mit der Maus über den Namen einer Opportunity oder eines Accounts auf einer Aktivitätskarte (oder fokussieren Sie ihn per Tastatur), um seinen aktuellen Stand in {{crm}} zu sehen (Phase, Forecast, Betrag, Abschlussdatum, Owner), ohne die Seite zu verlassen.\n\n#### Projekte\nVerfolgt Ihr Team Evaluierungen als Projekte, kann das Aktivitätsformular auch ein Projekt verknüpfen. Projekte kommen aus einem {{crm}}-Objekt oder aus CriteriaIQ, je nachdem, was Ihr App Admin gewählt hat; siehe **CriteriaIQ verbinden**.\n\n#### Support-Tickets\nHat Ihr Team es eingeschaltet, können Sie im Aktivitätsformular ein oder mehrere {{crm}}-Support-Tickets anhängen, standardmäßig gesucht beim verknüpften Account. Das ist eine reine Leseverknüpfung; nach {{crm}} wird nichts geschrieben.\n\n#### Notizen → {{crm}}\nEine Notiz zu einer Aktivität kann als Notiz an die verknüpfte Opportunity oder den Account in {{crm}} übertragen werden und bei einem verknüpften Projekt als datiertes Update angehängt werden, ohne Vorhandenes zu löschen. Alle Schreibvorgänge nach {{crm}} laufen im Hintergrund; Sie warten nie auf eine Synchronisierung, und eine fehlgeschlagene zeigt eine Option zum erneuten Versuch.\n\n#### Wenn eine {{crm}}-Verknüpfung bricht\n- **Der verknüpfte Datensatz wurde in {{crm}} gelöscht** (die gewählte Opportunity, der Account, Lead oder das Projekt): ImpactIQ erkennt das mit einer nächtlichen Prüfung und einer Live-Prüfung beim Öffnen der Aktivität und zeigt das Abzeichen **„{{crmShort}}-Verknüpfung defekt“** auf der Karte. Nichts wird gesperrt; verknüpfen Sie die Aktivität neu, wenn sie jetzt woanders hingehört.\n- **Der von ImpactIQ angelegte Termin oder die Aufgabe wurde in {{crm}} gelöscht**: Bei der nächsten Synchronisierung der Aktivität (etwa nach einer Bearbeitung) schlägt das Schreiben fehl und erscheint als Synchronisierungsproblem, das Ihr Admin unter Admin → CRM-Synchronisierung sieht. Schlägt eine Synchronisierung ohne erkennbaren Grund immer wieder fehl, bitten Sie Ihren Admin, dort nachzusehen.",
     "transcripts_title": "Gesprächstranskripte & KI-Notizen",
-    "transcripts_body": "Hat Ihr App Admin einen Dienst für Gesprächsaufzeichnungen verbunden ({{transcriptProvider}}), bekommt der Aktivitätsbereich drei zusätzliche Reiter. Ohne einen solchen Dienst bleiben sie leer, und alles andere funktioniert wie gewohnt.\n\n#### Transkripte\nListet die mit der Aktivität verknüpften Gesprächsaufzeichnungen. ImpactIQ verknüpft ein Gespräch selbst, wenn es aus demselben Kalendertermin aufgezeichnet wurde oder ein Gespräch eindeutig passt; sonst schlägt es Gespräche vor, die Sie mit einem Klick verknüpfen. **Verknüpfung lösen** entfernt ein falsches, und es wird nicht erneut verknüpft. Wer ein Transkript lesen darf, entscheidet ImpactIQ, nicht der Aufzeichnungsdienst: der Owner der Aktivität, die Personen im Gespräch und App Admins, Leader nur dort, wo ein Admin es erlaubt hat.\n\n#### KI-Notizen\nBei Ihrer eigenen Aktivität lässt **Erstellen** den KI-Assistenten Notizen aus dem Transkript und Ihren eigenen Notizen schreiben, gegliedert in die Abschnitte, die Ihr Team festgelegt hat. Prüfen Sie, was er geschrieben hat, bevor Sie sich darauf verlassen. Es läuft nur auf Ihren Klick, und Ihr Team kann ein Monatslimit haben. In Meine Notizen zeigt der Schalter **Geschrieben / KI** alle Ihre KI-Notizen an einer Stelle.\n\n#### Bewertungen\nBewertet Ihr Team Gespräche anhand einer **KI-Bewertung** (ein Kriterienkatalog je Aktivitätstyp), sehen nur Ihre Leader die Ergebnisse im Reiter **Bewertungen**, nie Sie als Owner der Aktivität. Teamweit sehen Leader sie unter Dashboard → Status & Trend → **KI-Bewertungsergebnisse**.",
+    "transcripts_body": "Hat Ihr App Admin einen Dienst für Gesprächsaufzeichnungen verbunden ({{transcriptProvider}}), bekommt der Aktivitätsbereich drei zusätzliche Reiter. Ohne einen solchen Dienst bleiben sie leer, und alles andere funktioniert wie gewohnt.\n\n#### Transkripte\nListet die mit der Aktivität verknüpften Gesprächsaufzeichnungen. ImpactIQ verknüpft ein Gespräch selbst, wenn es aus demselben Kalendertermin aufgezeichnet wurde oder ein Gespräch eindeutig passt; sonst schlägt es Gespräche vor, die Sie mit einem Klick verknüpfen. **Verknüpfung lösen** entfernt ein falsches, und es wird nicht erneut verknüpft. Wer ein Transkript lesen darf, entscheidet ImpactIQ, nicht der Aufzeichnungsdienst: der Owner der Aktivität, die Personen im Gespräch und App Admins, Leader nur dort, wo ein Admin es erlaubt hat.\n\n#### KI-Notizen\nBei Ihrer eigenen Aktivität lässt **Erstellen** den KI-Assistenten Notizen aus dem Transkript und Ihren eigenen Notizen schreiben, gegliedert in die Abschnitte, die Ihr Team festgelegt hat. Prüfen Sie, was er geschrieben hat, bevor Sie sich darauf verlassen. Es läuft nur auf Ihren Klick, und Ihr Team kann ein Monatslimit haben. In Meine Notizen zeigt der Schalter **Geschrieben / KI** alle Ihre KI-Notizen an einer Stelle.\n\n#### Beschreibung entwerfen\nNeben **Ereignisbeschreibung** im Aktivitätsformular schreibt **Mit KI entwerfen** eine kurze Beschreibung aus Ihren eigenen Notizen und den behaltenen Punkten der KI-Notiz. Private Notizen bleiben außen vor, weil die Beschreibung an {{crm}} geht. Übernehmen Sie den Entwurf, fügen Sie ihn unter dem vorhandenen Text ein oder verwerfen Sie ihn; nichts wird gespeichert, bis Sie die Aktivität speichern.\n\n#### Bewertungen\nBewertet Ihr Team Gespräche anhand einer **KI-Bewertung** (ein Kriterienkatalog je Aktivitätstyp), sehen nur Ihre Leader die Ergebnisse im Reiter **Bewertungen**, nie Sie als Owner der Aktivität. Teamweit sehen Leader sie unter Dashboard → Status & Trend → **KI-Bewertungsergebnisse**.",
     "nudges_title": "Erinnerungen & Benachrichtigungen",
     "nudges_body": "Ein **Hinweis** (Nudge) ist eine freundliche Erinnerung, die Ihr Team Admin eingerichtet hat, zum Beispiel „diese Woche noch nichts erfasst“ oder „seit 14 Tagen keine {{evalWork}} für diese Opportunity erfasst“. Hinweise erscheinen an drei Stellen, die immer synchron sind: an der **Glocke**, als Karte auf Ihrer Seite Aktivitäten und als Einblendung unten am Bildschirm.\n\nEs gibt drei Aktionen:\n- **Als gelesen markieren** (Häkchen): blendet ihn für heute aus; er kann morgen wiederkommen, wenn die Bedingung noch zutrifft.\n- **Schlummern** (Glockensymbol): 1, 7 oder 30 Tage Ruhe.\n- **Abschließen** (X, nur an der Glocke): stoppt genau diesen Hinweis dauerhaft. Diese Option gibt es bewusst nur an der Glocke, nicht auf der Karte oder der Einblendung, damit eine Erinnerung nicht durch einen versehentlichen Klick für immer verstummt.\n\nEin Hinweis kann auch per E-Mail oder Slack kommen. Slack-Nachrichten kommen als Direktnachricht vom ImpactIQ-Bot, sobald Ihr Slack-Konto verknüpft ist und **Slack-Direktnachrichten an mich senden** in Meine Einstellungen eingeschaltet ist.\n\n**Ankündigungen** Ihrer Leader und Admins erscheinen in einem Banner oben auf der Seite und an der Glocke.",
     "leader_title": "Leiter-Dashboards",
@@ -7509,7 +7536,8 @@
       "demo_assessment": "Demo-Coaching",
       "demo_wrapup": "Demo-Nachbereitung",
       "demo_rescue": "Rettungsanker, KI fragen",
-      "demo_brief": "Demo-Vorbereitungs-Briefing"
+      "demo_brief": "Demo-Vorbereitungs-Briefing",
+      "activity_description": "Beschreibungsentwürfe"
     },
     "statuses": {
       "ok": "OK",
@@ -7546,7 +7574,8 @@
       "demo_assessment": "Liest das Transkript einer Demo und schreibt Coaching für die vortragende Person sowie Stufen und Bewertungen für deren Leiter, anhand der Assessments, die Demo-Typen zugewiesen sind. Der Tab „Coaching“ auf der Seite „Demos“.",
       "demo_wrapup": "Liest das Transkript einer Demo einmal und entwirft die vom Präsentierenden angehakten Felder der Nachbereitung (Ergebnis, Zusammenfassung, nächster Schritt, Folgeaufgaben, Wettbewerber). Zur Aktivität hinzufügen auf der Registerkarte Überprüfung einer Demo, Aus Transkript.",
       "demo_rescue": "Schreibt eine kurze Antwort auf eine Frage, die während einer Demo gestellt wurde, aus den gespeicherten Rettungsanker-Antworten und den dazu gefundenen Dokumentationsstellen. Eine Anfrage pro Klick auf „KI fragen“ in der Präsentationsansicht.",
-      "demo_brief": "Schreibt ein kurzes Vorbereitungs-Briefing für eine geplante Demo aus dem, was ImpactIQ bereits hat: dem Plan, den Teilnehmenden, den CRM-Angaben der verknüpften Aktivität, früheren Aktivitäten und Demos beim Kunden und den angehängten Notizen. Eine Anfrage pro Klick auf Briefing schreiben in der Übersicht einer Demo; das Briefing wird gespeichert, erneutes Lesen kostet nichts."
+      "demo_brief": "Schreibt ein kurzes Vorbereitungs-Briefing für eine geplante Demo aus dem, was ImpactIQ bereits hat: dem Plan, den Teilnehmenden, den CRM-Angaben der verknüpften Aktivität, früheren Aktivitäten und Demos beim Kunden und den angehängten Notizen. Eine Anfrage pro Klick auf Briefing schreiben in der Übersicht einer Demo; das Briefing wird gespeichert, erneutes Lesen kostet nichts.",
+      "activity_description": "Entwirft die Beschreibung einer Aktivität aus den eigenen Notizen der Person und den behaltenen Punkten der KI-Notiz; private Notizen bleiben außen vor. „Mit KI entwerfen“ im Aktivitätsformular. Eine Anfrage pro Klick, und nichts wird gespeichert, bis die Person die Aktivität speichert."
     },
     "feature_off_effect": {
       "activity_classify": "Wenn aus: Termine werden über Schlüsselwortregeln, die Nicht-Aktivitäts-Schlüsselwörter jeder Person und den Standardtyp des Teams typisiert; alles andere zeigt „Keine Übereinstimmung“.",
@@ -7558,7 +7587,8 @@
       "demo_assessment": "Wenn aus: Es kann kein neues Demo-Coaching gestartet werden; bereits geschriebenes Coaching bleibt lesbar.",
       "demo_wrapup": "Wenn aus: Die Nachbereitung wird nur von Hand ausgefüllt; Aus Transkript wird nicht angeboten.",
       "demo_rescue": "Wenn aus: Rettungsanker findet weiterhin gespeicherte Antworten und Dokumentationsstellen; „KI fragen“ wird nicht angeboten.",
-      "demo_brief": "Wenn aus: Briefing schreiben wird nicht angeboten. Bereits geschriebene Briefings bleiben lesbar."
+      "demo_brief": "Wenn aus: Briefing schreiben wird nicht angeboten. Bereits geschriebene Briefings bleiben lesbar.",
+      "activity_description": "Wenn aus: „Mit KI entwerfen“ wird nicht angeboten, die Beschreibung wird von Hand geschrieben."
     },
     "define_assessments": "Bewertungen definieren",
     "define_assessments_hint": "Kriterien, Gewichtungen und die Aktivitätstypen jeder Bewertung werden unter Aktivitäten & Regeln → KI-Bewertungen festgelegt."

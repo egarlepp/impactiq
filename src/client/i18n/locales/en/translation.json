@@ -568,7 +568,25 @@
       "assigned_se_not_named_on_deal": "Read only: you aren't named on this Deal, so you can't change its Assigned SE.",
       "tab_transcripts": "Transcripts",
       "tab_ai_notes": "AI Notes",
-      "tab_assessments": "Assessments"
+      "tab_assessments": "Assessments",
+      "draft_button": "Draft With AI",
+      "draft_busy": "Drafting…",
+      "draft_tip": "Writes a draft from your notes on this activity. Private notes are left out. Nothing is saved until you save the activity.",
+      "draft_needs_notes": "Write something in Notes first: the draft is written from it.",
+      "draft_title": "Draft description",
+      "draft_sources": "Notes read: {{notes}} · AI Note items: {{aiNotes}}",
+      "draft_private_skipped": "Private notes were left out, because the description goes to {{crm}}.",
+      "draft_truncated": "Your notes were too long to read in full, so check the draft for gaps.",
+      "draft_use": "Use Draft",
+      "draft_replace": "Replace Description",
+      "draft_add_below": "Add Below",
+      "draft_discard": "Discard",
+      "draft_blocked": {
+        "demo_account": "AI is off for the shared demo account.",
+        "demo_data": "This is Demo Data, so no AI is used.",
+        "over_budget": "The AI Assistant has reached this month's budget.",
+        "team_over_budget": "Your team has reached its AI limit for this month."
+      }
     },
     "warnings": {
       "all_day": "This is an all-day event — logging its full duration would inflate capacity.",
@@ -6970,6 +6988,15 @@
       "private_key": "That is the private key. Keep it on the website and paste the public key here.",
       "key_invalid": "That is not an Ed25519 public key.",
       "key_required": "Paste the website's public key before you turn this on."
+    },
+    "draft_description": {
+      "nothing_to_read": "There is nothing to read yet. Add a note to this activity first.",
+      "only_private": "This activity only has private notes. They are left out, because the description goes to {{crm}}.",
+      "failed": "The AI could not write a draft. Try again."
+    },
+    "team_ai": {
+      "demo_data": "This is Demo Data, so no AI is used.",
+      "unavailable": "The AI Assistant or your team's AI switch is off."
     }
   },
   "changelog": {
@@ -7345,7 +7372,7 @@
     "salesforce_title": "Linking to {{crm}}",
     "salesforce_body": "Every activity can (and usually should) link to a {{crm}} record so the hours show up against the right deal.\n\n#### Ways to link\nThe {{crm}} Link search has tabs for **Opportunity** and **Account**, plus **Lead** and **Campaign** where your admin has them turned on. Which tab you search from decides exactly what the activity links to; ImpactIQ never guesses. By default, Opportunity search lists the deals you own or where you're named in a field your admin chose (such as an Assigned SE field); click **Open Search** to search beyond that. Campaigns roll up to an Account through their linked Opportunity; Leads roll up to an Account only after they're converted.\n\n#### Record preview\nHover (or keyboard-focus) an Opportunity or Account name on an activity card to see its current {{crm}} state (stage, forecast, amount, close date, owner) without leaving the page.\n\n#### Projects\nWhere your team tracks evaluations as Projects, the activity form can link one too. Projects come from a {{crm}} object or from CriteriaIQ, whichever your App Admin chose; see **Connecting CriteriaIQ**.\n\n#### Support Tickets\nIf your team has it turned on, the activity form lets you attach one or more {{crm}} support tickets, searched by default against the linked Account. This is a read-only link; it never writes anything to {{crm}}.\n\n#### Notes → {{crm}}\nA note you write on an activity can be pushed to {{crm}} as a note on the linked Opportunity or Account, and, for a linked Project record, appended as a dated update without erasing what's already there. All {{crm}} writes happen in the background; you're never blocked waiting on a sync, and a failed sync shows a retry option.\n\n#### When a {{crm}} link breaks\n- **The linked record was deleted in {{crm}}** (the Opportunity, Account, Lead, or Project you picked): ImpactIQ detects this with a nightly check and a live check when you open the activity, and shows an **\"{{crmShort}} link broken\"** badge on the card. Nothing is locked; re-link the activity if it should point somewhere else now.\n- **The {{crm}} meeting or task ImpactIQ created was deleted in {{crm}}**: the next time that activity syncs (for example, after you edit it), the write fails and shows up as a Sync Issue your admin can see on Admin → CRM Sync. If a sync keeps failing for no reason you can explain, ask your admin to check there.",
     "transcripts_title": "Call transcripts & AI Notes",
-    "transcripts_body": "Where your App Admin has connected a call recording service ({{transcriptProvider}}), an activity's drawer gains three tabs. Without one, they stay empty and everything else works as usual.\n\n#### Transcripts\nLists the recorded calls linked to the activity. ImpactIQ links a call on its own when it was recorded from the same calendar meeting, or when one call is a clear match; otherwise it suggests calls you can link with a click. **Unlink** removes a wrong one, and it isn't linked again. ImpactIQ, not the recording service, decides who can read a transcript: the activity's owner, the people who were on the call and App Admins, and Leaders only where an admin allowed it.\n\n#### AI Notes\nOn your own activity, **Generate** asks the AI Assistant to write notes from the call transcript and your own notes, in the sections your team set up. You review what it wrote before relying on it. It runs only when you click, and your team may have a monthly limit. My Notes has a **Written / AI** switch to see all your AI Notes in one place.\n\n#### Assessments\nWhere your team scores calls against an **AI Assessment** (a rubric chosen per activity type), the scores show on the **Assessments** tab to your Leaders only, never to you as the activity's owner. Leaders see them across the team on Dashboard → Health → **AI Assessment Scores**.",
+    "transcripts_body": "Where your App Admin has connected a call recording service ({{transcriptProvider}}), an activity's drawer gains three tabs. Without one, they stay empty and everything else works as usual.\n\n#### Transcripts\nLists the recorded calls linked to the activity. ImpactIQ links a call on its own when it was recorded from the same calendar meeting, or when one call is a clear match; otherwise it suggests calls you can link with a click. **Unlink** removes a wrong one, and it isn't linked again. ImpactIQ, not the recording service, decides who can read a transcript: the activity's owner, the people who were on the call and App Admins, and Leaders only where an admin allowed it.\n\n#### AI Notes\nOn your own activity, **Generate** asks the AI Assistant to write notes from the call transcript and your own notes, in the sections your team set up. You review what it wrote before relying on it. It runs only when you click, and your team may have a monthly limit. My Notes has a **Written / AI** switch to see all your AI Notes in one place.\n\n#### Draft the description\nBeside **Event description** on the activity form, **Draft With AI** writes a short description from your own notes and the AI Note items you kept. Private notes are left out, because the description goes to {{crm}}. Take the draft, add it below what is there or discard it; nothing is saved until you save the activity.\n\n#### Assessments\nWhere your team scores calls against an **AI Assessment** (a rubric chosen per activity type), the scores show on the **Assessments** tab to your Leaders only, never to you as the activity's owner. Leaders see them across the team on Dashboard → Health → **AI Assessment Scores**.",
     "nudges_title": "Nudges & notifications",
     "nudges_body": "A **nudge** is a friendly reminder your Team Admin configured, for example, \"nothing logged this week yet\" or \"no {{evalWork}} logged for this Opportunity in 14 days.\" Nudges show up in three places that all stay in sync: the notification **bell**, a card on your Activities page, and a toast at the bottom of the screen.\n\nThere are three actions:\n- **Mark read** (checkmark): clears it for today; it can come back tomorrow if the underlying condition is still true.\n- **Snooze** (bell icon): pick 1, 7, or 30 days to silence it.\n- **Close out** (X, bell only): permanently stops that specific nudge. This option is deliberately only on the notification bell, not the quick-glance card or toast, so a reminder can't be silenced forever by a stray click.\n\nA nudge can also arrive by email or Slack. Slack messages come as a direct message from the ImpactIQ bot once your Slack account is linked and **Send me Slack DMs** is on in My Settings.\n\n**Announcements** from your leaders and admins show in a banner at the top of the page and in the bell.",
     "leader_title": "Leader dashboards",
@@ -7509,7 +7536,8 @@
       "demo_assessment": "Demo coaching",
       "demo_wrapup": "Demo wrap-up",
       "demo_rescue": "Rescue Me, Ask AI",
-      "demo_brief": "Demo prep brief"
+      "demo_brief": "Demo prep brief",
+      "activity_description": "Description drafts"
     },
     "statuses": {
       "ok": "OK",
@@ -7546,7 +7574,8 @@
       "demo_assessment": "Reads a demo's transcript and writes coaching for the presenter, plus levels and scores for their leaders, against the assessments assigned to demo types. The Coaching tab on the Demos page.",
       "demo_wrapup": "Reads a demo's transcript once and drafts the wrap-up fields the presenter ticked (outcome, summary, next step, follow-ups, competitors). Add to the Activity on a demo's Review tab, From Transcript.",
       "demo_rescue": "Writes a short answer to a question a presenter was asked during a demo, from the saved Rescue Me answers and the documentation passages found for it. One request per click of Ask AI in the presenter view.",
-      "demo_brief": "Writes a short prep brief for a planned demo from what ImpactIQ already holds: the plan, who is on the call, the linked activity's CRM details, earlier activities and demos with the customer, and the presenter's attached notes. One request per click of Write Prep Brief on a demo's Overview; the brief is saved, so reading it again costs nothing."
+      "demo_brief": "Writes a short prep brief for a planned demo from what ImpactIQ already holds: the plan, who is on the call, the linked activity's CRM details, earlier activities and demos with the customer, and the presenter's attached notes. One request per click of Write Prep Brief on a demo's Overview; the brief is saved, so reading it again costs nothing.",
+      "activity_description": "Drafts an activity's description from the owner's own notes and the AI Note items they kept, leaving private notes out. Draft With AI on the activity form. One request per click, and nothing is saved until the owner saves the activity."
     },
     "feature_off_effect": {
       "activity_classify": "When off: meetings are typed by keyword rules, each person's Non-Activity keywords and the team's default type; anything else shows No Match.",
@@ -7558,7 +7587,8 @@
       "demo_assessment": "When off: no new demo coaching can be run; coaching already written stays readable.",
       "demo_wrapup": "When off: the wrap-up is filled in by hand only; From Transcript is not offered.",
       "demo_rescue": "When off: Rescue Me still finds saved answers and documentation passages; Ask AI is not offered.",
-      "demo_brief": "When off: Write Prep Brief is not offered. Briefs already written stay readable."
+      "demo_brief": "When off: Write Prep Brief is not offered. Briefs already written stay readable.",
+      "activity_description": "When off: Draft With AI is not offered and the description is written by hand."
     },
     "define_assessments": "Define Assessments",
     "define_assessments_hint": "Criteria, weights and which activity types each assessment runs on are set under Activities & Rules → AI Assessments."
