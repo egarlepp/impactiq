@@ -312,7 +312,7 @@ export default function WeeklyView() {
       window.history.replaceState({}, '', `${window.location.pathname}${q ? '?' + q : ''}`)
     }
   }, [activities])
-  const [prefill, setPrefill] = useState<{ outlookEventId: string; title: string; startDatetime: string; endDatetime: string; activityTypeId?: string | null; descriptionBody?: string; meetingOwner?: string; meetingOwnerEmail?: string | null; attendees?: { name?: string; email?: string }[]; isAllDay?: boolean; eventType?: string; seriesMasterId?: string; isPrivate?: boolean } | null>(null)
+  const [prefill, setPrefill] = useState<{ outlookEventId: string; title: string; startDatetime: string; endDatetime: string; activityTypeId?: string | null; subtypeId?: string | null; suggestionSource?: string; descriptionBody?: string; meetingOwner?: string; meetingOwnerEmail?: string | null; attendees?: { name?: string; email?: string }[]; isAllDay?: boolean; eventType?: string; seriesMasterId?: string; isPrivate?: boolean } | null>(null)
   const [nudges, setNudges] = useState<NudgeNotification[]>([])
   // Which nudge the stacked card shows (clamped at render when the list shrinks).
   const [nudgeIndex, setNudgeIndex] = useState(0)
@@ -1198,6 +1198,8 @@ export default function WeeklyView() {
                                       startDatetime: pre.startDatetime,
                                       endDatetime: pre.endDatetime,
                                       activityTypeId: pre.activityTypeId ?? null,
+                                      subtypeId: pre.subtypeId ?? null,
+                                      suggestionSource: pre.suggestionSource,
                                       descriptionBody: pre.descriptionBody,
                                       meetingOwner: pre.meetingOwner,
                                       meetingOwnerEmail: pre.meetingOwnerEmail,

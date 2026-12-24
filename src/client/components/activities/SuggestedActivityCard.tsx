@@ -25,7 +25,7 @@ interface Props {
   suggestion: Suggestion
   teamId: string
   onApproved: () => void
-  onEdit: (prefill: { outlookEventId: string; title: string; startDatetime: string; endDatetime: string; activityTypeId: string | null; descriptionBody?: string; meetingOwner?: string; meetingOwnerEmail?: string | null; attendees?: { name?: string; email?: string; response?: string; type?: string }[]; isPrivate?: boolean }) => void
+  onEdit: (prefill: { outlookEventId: string; title: string; startDatetime: string; endDatetime: string; activityTypeId: string | null; subtypeId?: string | null; suggestionSource?: string; descriptionBody?: string; meetingOwner?: string; meetingOwnerEmail?: string | null; attendees?: { name?: string; email?: string; response?: string; type?: string }[]; isPrivate?: boolean }) => void
   onMarkNonActivity?: (outlookEventId: string) => void
   onUnmarkNonActivity?: (outlookEventId: string) => void
   isNonActivity?: boolean
@@ -207,7 +207,7 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
     // incidentals — those live in the drawer, so we prompt to review them).
     const reviewLines = [
       suggestion.suggestedActivityTypeName
-        ? t('activity.approve_check.confirm_type', 'Activity type: {{type}}', { type: suggestion.suggestedActivityTypeName })
+        ? t('activity.approve_check.confirm_type', 'Activity type: {{type}}', { type: suggestion.suggestedSubtypeName ? `${suggestion.suggestedActivityTypeName} · ${suggestion.suggestedSubtypeName}` : suggestion.suggestedActivityTypeName })
         : '',
       t('activity.approve_check.confirm_reviews', 'Please confirm you reviewed the Assigned SE, and (for on-site meetings) any travel/incidental costs. Open Edit to change them.'),
     ].filter(Boolean)
@@ -271,6 +271,9 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
     // carry through unconditionally here — no separate mismatch case to
     // guard against.
     if (tpl?.subtypeId) payload['subtypeId'] = tpl.subtypeId
+    // v1.615.0: the AI's Subtype belongs to its own type, so it only goes along
+    // when that type is the one being approved.
+    else if (suggestion.suggestedSubtypeId && activityTypeId === suggestion.suggestedActivityTypeId) payload['subtypeId'] = suggestion.suggestedSubtypeId
     const res = await api.post<Activity>('/api/activities', payload)
     if (res.data) await api.patch(`/api/activities/${res.data.id}`, { status: 'submitted' })
     setBusy(false)
@@ -289,6 +292,8 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
       startDatetime: suggestion.start,
       endDatetime: suggestion.end,
       activityTypeId: suggestion.suggestedActivityTypeId,
+      subtypeId: suggestion.suggestedSubtypeId ?? null,
+      suggestionSource: suggestion.suggestionSource,
       descriptionBody: suggestion.bodyPreview ?? undefined,
       meetingOwner: suggestion.meetingOwner ?? undefined,
       meetingOwnerEmail: suggestion.meetingOwner ? (suggestion.organizerEmail ?? undefined) : undefined,
@@ -404,7 +409,7 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
               variant="secondary"
               style={color ? { backgroundColor: color, color: '#fff', borderColor: color } : undefined}
             >
-              {suggestion.suggestedActivityTypeName}
+              {suggestion.suggestedActivityTypeName}{suggestion.suggestedSubtypeName ? ` · ${suggestion.suggestedSubtypeName}` : ''}
             </Badge>
           ) : (
             // v1.241.0: nothing matched and no default is configured. Distinct

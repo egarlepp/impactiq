@@ -956,8 +956,9 @@ than not explaining it at all.
 - Answers are cached per event in `ai_classification_cache` (v1.392+), "nothing fits" included
 - *(v1.473+)* A calendar sync sends all of a person's unmatched meetings in one request (`classifyManyWithAI()`, 40 per
   request at most); `ai_requests.item_count` records how many items a request covered (Usage → Requests, Items column)
-- Prompt includes team name and team's active activity type list as context
-- Returns suggested type + confidence score
+- Prompt (`services/ai/classifyPrompt.ts`, v1.615+) carries the active types (own and shared) with their Guide text, the
+  team's Distinctions, and Subtypes while `subtypes_enabled`; the whole reference is part of the cache hash
+- Returns suggested type (and Subtype, only one listed under that type) + confidence score
 - Always a suggestion — contributor must confirm
 - Never auto-selects without contributor confirmation
 

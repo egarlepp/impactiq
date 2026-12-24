@@ -89,6 +89,9 @@ export interface CalendarEventPrefill {
   // could disagree on activity type (card shows Discovery from keyword,
   // form shows Executive Briefing from a title-based rule match).
   activityTypeId?: string | null
+  /** v1.615.0: the AI's Subtype for activityTypeId, and what suggested the type. */
+  subtypeId?: string | null
+  suggestionSource?: string
   descriptionBody?: string
   meetingOwner?: string
   meetingOwnerEmail?: string | null
@@ -861,9 +864,8 @@ export function ActivityForm({
       setForm({
         title: prefill.title,
         activityTypeId: seededTypeId,
-        // Calendar prefills never carry an ImpactIQ Subtype — Outlook has
-        // no concept of one.
-        subtypeId: null,
+        // v1.615.0: only the AI suggests a Subtype, and only with its own type.
+        subtypeId: seededTypeId === prefill.activityTypeId ? prefill.subtypeId ?? null : null,
         meetingTypeReason: '',
         marketingEventName: '',
         isPrivateMeeting: prefill.isPrivate ?? false,
@@ -905,7 +907,7 @@ export function ActivityForm({
         suggestActivityType(prefill.title)
       } else {
         setTypeSuggested(true)
-        setSuggestionSource('keyword')
+        setSuggestionSource(prefill.suggestionSource === 'ai' ? 'ai' : 'keyword')
       }
     } else {
       if (sameInit) return // don't clobber user edits when weekEvents refetches
@@ -959,6 +961,7 @@ export function ActivityForm({
     const res = await api.post<{
       activityTypeId: string | null
       activityTypeName: string | null
+      subtypeId?: string | null
       confidence: number
       source: 'keyword' | 'ai' | 'none'
     }>('/api/ai/classify', { teamId, subject: title, body })
@@ -966,7 +969,7 @@ export function ActivityForm({
     if (!suggestion || !suggestion.activityTypeId || suggestion.source === 'none') return
     const match = activityTypes.find((t) => t.id === suggestion.activityTypeId)
     if (!match) return
-    setForm((f) => ({ ...f, activityTypeId: match.id }))
+    setForm((f) => ({ ...f, activityTypeId: match.id, subtypeId: suggestion.subtypeId ?? null }))
     setTypeSuggested(true)
     setSuggestionSource(suggestion.source === 'ai' ? 'ai' : 'keyword')
   }

@@ -10,6 +10,7 @@ import { isOutlookAppOnlyEnabled, getOutlookSyncSettings } from '../services/con
 import { syncUserCalendar } from '../services/outlook/sync.js'
 import { isDemosEnabled } from '../services/demos/settings.js'
 import { demoStateOnMeetings } from '../services/demos/meetings.js'
+import { activeTypeRowsForTeam } from '../services/keywordRules/scope.js'
 import { matchKeywords, classifyManyWithAI, matchUserNonActivity, matchPrivateSensitivity, type ClassificationResult } from '../services/ai/classify.js'
 
 export const outlookRouter = Router()
@@ -366,7 +367,8 @@ outlookRouter.get('/suggestions', async (req, res) => {
   }
 
   // Look up activity type meta for coloring the suggested cards.
-  const types = await db.select().from(teamActivityTypes).where(and(eq(teamActivityTypes.teamId, teamId), eq(teamActivityTypes.isActive, true)))
+  // v1.615.0: types shared to this team too, since a suggestion can be one of them.
+  const types = await activeTypeRowsForTeam(teamId)
   const typeById = new Map(types.map((t) => [t.id, t]))
   // v1.240.0: the type the "nothing matched" fallback uses — ONLY when an
   // admin has explicitly set one. Previously this fell back to the lowest
@@ -374,7 +376,7 @@ outlookRouter.get('/suggestions', async (req, res) => {
   // just replaced one accidental default — "Demo", from an unordered query —
   // with another). When no default is configured the event stays UNTYPED and
   // the card renders a "No Match" pill.
-  const defaultType = types.find((t) => t.isDefaultSuggestion) ?? null
+  const defaultType = types.find((t) => t.isDefaultSuggestion && t.teamId === teamId) ?? null
 
   // v1.262.0: the seeded inactive "None" row (CLAUDE.md §7 — is_active=false,
   // sort_order=999) is the Non-Activity display anchor; its color drives the
@@ -470,6 +472,8 @@ outlookRouter.get('/suggestions', async (req, res) => {
       bodyPreview: e.bodyPreview ?? null,
       suggestedActivityTypeId: result?.activityTypeId ?? null,
       suggestedActivityTypeName: result?.activityTypeName ?? null,
+      suggestedSubtypeId: result?.subtypeId ?? null,
+      suggestedSubtypeName: result?.subtypeName ?? null,
       suggestedActivityTypeColor: type?.color ?? null,
       suggestedActivityTypeIcon: type?.icon ?? null,
       suggestedActivityTypeIsDemo: type?.isDemoType ?? false,

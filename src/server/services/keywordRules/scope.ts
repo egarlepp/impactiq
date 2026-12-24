@@ -17,7 +17,7 @@
 //    match field covered). Nothing is lost: every meeting the replaced rule
 //    matched, the saved rule still matches with the same result. A rule that
 //    isn't fully covered is left alone.
-import { and, eq, inArray, ne, or } from 'drizzle-orm'
+import { and, asc, eq, exists, inArray, ne, or } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { activityTypeTeams, keywordRules, keywordRuleTeams, teamActivityTypes, teams } from '../../../../drizzle/schema.js'
 
@@ -34,6 +34,15 @@ export async function typesVisibleToTeam(teamId: string, q: Db = db): Promise<Vi
     .leftJoin(activityTypeTeams, and(eq(activityTypeTeams.activityTypeId, teamActivityTypes.id), eq(activityTypeTeams.teamId, teamId)))
     .where(or(eq(teamActivityTypes.teamId, teamId), eq(activityTypeTeams.teamId, teamId)))
   return rows
+}
+
+/** Full rows of the active types a team can see (its own and shared to it), in the admin's order. */
+export async function activeTypeRowsForTeam(teamId: string): Promise<Array<typeof teamActivityTypes.$inferSelect>> {
+  const shared = db.select({ id: activityTypeTeams.activityTypeId }).from(activityTypeTeams)
+    .where(and(eq(activityTypeTeams.activityTypeId, teamActivityTypes.id), eq(activityTypeTeams.teamId, teamId)))
+  return db.select().from(teamActivityTypes)
+    .where(and(eq(teamActivityTypes.isActive, true), or(eq(teamActivityTypes.teamId, teamId), exists(shared))))
+    .orderBy(asc(teamActivityTypes.sortOrder), asc(teamActivityTypes.name))
 }
 
 /** Names of the given activity type ids, whatever team owns them. */
