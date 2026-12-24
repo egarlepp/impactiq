@@ -393,7 +393,8 @@ describe('demo data', () => {
     expect(stored.some((e) => / — (Acme Inc\.|BetaCo|CtrlCo|Delta Health|Echo Industries|Foxtrot Logistics|India Pharma|Golf Bank)$/.test(e.subject ?? ""))).toBe(true)
     // Cleaned and kept for Reseed; live calendars use them too.
     expect((await gen.demoDataStatus()).settings.activityNames).toEqual(['Zero Trust workshop', 'Quarterly architecture review'])
-    const person = acts.find((a) => a.outlookEventId && a.title.includes('workshop'))
+    // Not the planted deleted meeting: it is missing from the live calendar on purpose, and rows come back in no set order.
+    const person = acts.find((a) => a.outlookEventId && !a.outlookDeletedAt && a.title.includes('workshop'))
     if (person) {
       const live = await gen.demoCalendarFor(person.userId, '2026-09-01T00:00:00Z', '2026-10-22T00:00:00Z')
       expect(live!.some((e) => e.id === person.outlookEventId && e.subject === person.title)).toBe(true)
