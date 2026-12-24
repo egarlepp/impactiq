@@ -22,6 +22,8 @@ import { getEvaluationSourceSetting, requireProjectsOn } from '../../services/cr
 import { opportunitiesWithCriteriaIqProject } from '../../services/criteriaiq/primaryProjects.js'
 import { CriteriaIqError } from '../../services/criteriaiq/client.js'
 import { getStageOutcomeMap } from '../../services/crm/stageOutcomes.js'
+import { closedLostAiStatus, closedLostAiView, writeClosedLostAiReview } from '../../services/dashboards/closedLostAi.js'
+import { isDemoBriefLanguage } from '../../../shared/demoBrief.js'
 import { addToAcvSplit, emptyAcvSplit, isExcludedOutcome, stageOutcomeOf } from '../../../shared/stageOutcomes.js'
 
 import {
@@ -1292,6 +1294,31 @@ managerDashRoutes.post('/closed-lost-review/dismiss', requireRole('leader', 'adm
       set: { crmOppName, dismissedBy: req.user!.id, dismissedAt: new Date() },
     })
   res.json({ data: { ok: true }, error: null, meta: {} })
+})
+
+// The AI review of one lost deal (v1.618.0, services/dashboards/closedLostAi.ts).
+// Leaders of the team only, whoever else was given the dashboard.
+// GET /closed-lost-review/ai-status?teamId= — whether the action shows, and the deals that have a review.
+managerDashRoutes.get('/closed-lost-review/ai-status', requireRole('leader', 'admin'), async (req, res) => {
+  res.json({ data: await closedLostAiStatus(req.user!.id, String(req.query['teamId'])), error: null, meta: {} })
+})
+
+// GET /closed-lost-review/ai?teamId=&oppId= — the saved review. No AI call.
+managerDashRoutes.get('/closed-lost-review/ai', requireRole('leader', 'admin'), async (req, res) => {
+  const oppId = typeof req.query['oppId'] === 'string' ? req.query['oppId'] : ''
+  const data = oppId ? await closedLostAiView(req.user!.id, String(req.query['teamId']), oppId) : null
+  if (!data) { res.status(404).json({ data: null, error: 'errors.not_found', meta: {} }); return }
+  res.json({ data, error: null, meta: {} })
+})
+
+// POST /closed-lost-review/ai { teamId, oppId, language } — one AI call, or none when nothing changed since the last one.
+managerDashRoutes.post('/closed-lost-review/ai', requireRole('leader', 'admin'), async (req, res) => {
+  const parsed = z.object({ teamId: z.string().uuid(), oppId: z.string().min(1).max(100), language: z.unknown() }).safeParse(req.body)
+  if (!parsed.success) { res.status(400).json({ data: null, error: 'errors.validation.team_id_required', meta: {} }); return }
+  const { teamId, oppId, language } = parsed.data
+  const result = await writeClosedLostAiReview(req.user!.id, teamId, oppId, isDemoBriefLanguage(language) ? language : 'en')
+  if (!result.ok) { res.status(result.status).json({ data: null, error: result.error, meta: {} }); return }
+  res.json({ data: await closedLostAiView(req.user!.id, teamId, oppId), error: null, meta: {} })
 })
 
 // DELETE /api/dashboards/closed-lost-review/dismiss { teamId, crmOppId }

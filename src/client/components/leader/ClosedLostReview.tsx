@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Briefcase, ExternalLink, EyeOff, Eye, X, Undo2, DollarSign, ListChecks, Building2, SearchX } from 'lucide-react'
+import { Briefcase, ExternalLink, EyeOff, Eye, X, Undo2, DollarSign, ListChecks, Building2, SearchX, Sparkles } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { Spinner } from '../ui/spinner.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
 import { useDisplayCurrency } from '../../lib/displayCurrency.js'
 import { SfActivitiesModal } from '../salesforce/SfActivitiesModal.js'
+import { ClosedLostAiReview } from './ClosedLostAiReview.js'
+import type { ClosedLostAiStatus } from '../../../shared/closedLostAi.js'
 import { format } from 'date-fns'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
 import { KpiCard, KpiGrid, DashCard, DASH_TABLE_WRAP, DASH_TABLE, DASH_THEAD, DASH_TR, SortTh, useSort } from './dashboardUi.js'
@@ -48,7 +50,18 @@ export function ClosedLostReview({ teamId, weeksBack, productIds = [], memberIds
   const [showDismissed, setShowDismissed] = useState(false)
   const [drillOpp, setDrillOpp] = useState<{ id: string; name: string } | null>(null)
 
+  const [aiOpp, setAiOpp] = useState<{ id: string; name: string } | null>(null)
+  const [ai, setAi] = useState<ClosedLostAiStatus | null>(null)
+
   const isAllTeams = !teamId || teamId === 'all'
+  // v1.618.0: leaders of the team only; anyone else is refused and sees no AI action.
+  useEffect(() => {
+    setAi(null)
+    if (isAllTeams) return
+    let current = true
+    void api.get<ClosedLostAiStatus>(`/api/dashboards/closed-lost-review/ai-status?teamId=${encodeURIComponent(teamId)}`).then((res) => { if (current) setAi(res.data ?? null) })
+    return () => { current = false }
+  }, [teamId, isAllTeams])
   const sort = useSort(rows ?? [], {
     opp: (r) => r.oppName,
     account: (r) => r.accountName ?? '',
@@ -164,7 +177,18 @@ export function ClosedLostReview({ teamId, weeksBack, productIds = [], memberIds
                   <td className="px-3 py-2 text-gray-700 dark:text-gray-200">{r.ownerName ?? '—'}</td>
                   <td className="px-3 py-2 text-center tabular-nums">{r.activityCount}</td>
                   <td className="px-3 py-2 text-gray-500 dark:text-gray-400">{format(new Date(r.lastActivityAt), 'MMM d, yyyy')}</td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="whitespace-nowrap px-3 py-2 text-right">
+                    {ai && (ai.visible || ai.written.includes(r.oppId)) && (
+                      <button
+                        type="button"
+                        onClick={() => setAiOpp({ id: r.oppId, name: r.oppName })}
+                        className="mr-1.5 inline-flex items-center gap-1 rounded-md border border-gray-200 px-2 py-1 text-xs text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                        title={t(ai.written.includes(r.oppId) ? 'leader.lost_review.open_saved' : 'leader.lost_review.open_new')}
+                        aria-label={t(ai.written.includes(r.oppId) ? 'leader.lost_review.open_saved' : 'leader.lost_review.open_new')}
+                      >
+                        <Sparkles className={ai.written.includes(r.oppId) ? 'h-4 w-4 text-blue-600 dark:text-blue-400' : 'h-4 w-4'} />
+                      </button>
+                    )}
                     {r.dismissed ? (
                       <button
                         type="button"
@@ -198,6 +222,15 @@ export function ClosedLostReview({ teamId, weeksBack, productIds = [], memberIds
 
       {/* The Relink action lives inside this same, unmodified modal — see
           CLAUDE.md §7 — so there is exactly one Relink UI in the app. */}
+      {aiOpp && (
+        <ClosedLostAiReview
+          key={aiOpp.id}
+          teamId={teamId}
+          opp={aiOpp}
+          onClose={() => setAiOpp(null)}
+          onWritten={() => setAi((prev) => prev && { ...prev, written: [...new Set([...prev.written, aiOpp.id])] })}
+        />
+      )}
       {drillOpp && (
         <SfActivitiesModal
           open={!!drillOpp}
