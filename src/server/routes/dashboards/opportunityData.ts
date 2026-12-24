@@ -18,6 +18,8 @@ import { getStageOutcomeMap } from '../../services/crm/stageOutcomes.js'
 import { stageOutcomeOf } from '../../../shared/stageOutcomes.js'
 import { getFiscalConfig, type FiscalConfig } from '../../services/config/fiscal.js'
 import { detectAnomalies } from '../../services/dashboards/anomalies.js'
+import { whatChangedSummaryView, writeWhatChangedSummary } from '../../services/dashboards/whatChangedSummary.js'
+import { isDemoBriefLanguage } from '../../../shared/demoBrief.js'
 import { requireRole, requireAnyLeaderOrAdmin } from '../../middleware/rbac.js'
 
 import { resolveTeamScope, parseWeekShift, parseProductIds, productFilterCond } from './shared.js'
@@ -116,11 +118,29 @@ opportunityDataDashRoutes.get('/anomalies', requireRole('leader', 'admin'), asyn
       productIds,
       weekShift,
     })
-    res.json({ data, error: null, meta: {} })
+    // The saved AI summary covers one team's findings with no Products filter,
+    // so it is left out whenever the list is something else.
+    const summary = teamIds.length === 1 && productIds.length === 0 && weekShift === 0
+      ? await whatChangedSummaryView(req.user!.id, teamIds[0]!, data)
+      : null
+    res.json({ data: { ...data, summary }, error: null, meta: {} })
   } catch (err) {
     console.error('[/api/dashboards/anomalies] failed:', err instanceof Error ? err.message : String(err))
     res.status(500).json({ data: null, error: 'errors.dashboards.anomalies_failed', meta: {} })
   }
+})
+
+// POST /api/dashboards/anomalies/summary { teamId, language }
+// Writes the week's AI summary for one team, on a leader's click. One AI call,
+// saved for the whole team; none when these findings already have one.
+opportunityDataDashRoutes.post('/anomalies/summary', requireRole('leader', 'admin'), async (req, res) => {
+  const { teamId, language } = (req.body ?? {}) as { teamId?: unknown; language?: unknown }
+  const teamIds = typeof teamId === 'string' ? (await resolveTeamScope(req, teamId)) ?? [] : []
+  if (teamIds.length !== 1) { res.status(400).json({ data: null, error: 'errors.validation.team_id_required', meta: {} }); return }
+  const data = await detectAnomalies({ teamIds, productCond: null })
+  const result = await writeWhatChangedSummary(req.user!.id, teamIds[0]!, data, isDemoBriefLanguage(language) ? language : 'en')
+  if (!result.ok) { res.status(result.status).json({ data: null, error: result.error, meta: {} }); return }
+  res.json({ data: await whatChangedSummaryView(req.user!.id, teamIds[0]!, data), error: null, meta: {} })
 })
 
 opportunityDataDashRoutes.get('/stage-forecast-options', async (req, res) => {

@@ -1367,6 +1367,11 @@ making a leader sweep every tab to find out.
   are enforced on the server and keep every floor above zero; severity levels are not settings. *(v1.604+)* Eleven checks, at most `MAX_CHECKS_ON` (6) on at once (server refuses more, `errors.what_changed.too_many_checks`); the five added (deal gone quiet, drafts piling up, under capacity, demo trouble, logging lag) start off. `ignoredTypes` (activity type names, any case) leaves types out of one check's queries (`typeCond()`, only `TYPE_FILTER_CHECKS`). Drafts piling up is the one place the panel reads drafts: a count per person only, never a draft's title, hours or record; keep it that way. Demo trouble runs only while Demos is on and reports team counts only. The settings GET answers `meta.archiveDays` (`ACTIVITIES_ARCHIVE_DAYS`) so the page warns when the window reaches past archiving. *(v1.605+)* The admin page groups checks by `WHAT_CHANGED_CATEGORIES` (on ones first, by saved state). A new detector adds a
   check to `WHAT_CHANGED_CHECKS` and one category, its fields to `CHECK_FIELDS`, and its help text. The payload's `settings` feeds the
   panel's ? help, so the help never states a number the scan didn't use.
+- *(v1.617.0+)* **AI summary** (`services/dashboards/whatChangedSummary.ts`, `src/shared/whatChangedSummary.ts`, table
+  `what_changed_summaries`, AI feature `what_changed_summary`): on a leader's click, one saved text per team and week, written
+  again only when the findings changed (`findings_hash`). One team, no Products filter. It restates findings and never gives a
+  cause; findings about a person (`subjectType: 'user'`) are never sent. `parseSummaryAnswer()` drops a sentence that names no
+  finding or holds a figure its findings don't. A new detector about a person must use `subjectType: 'user'`.
 
 ### Global filters (Manager / Revenue / Accounts groups only)
 - **Sales Stage** + **Forecast Category** — multi-select chips, filter every dashboard in those groups. Values come from `activities.sales_stage` / `forecast_category` snapshot columns kept fresh by the nightly `refresh_opp_snapshots` job (v1.137+)
