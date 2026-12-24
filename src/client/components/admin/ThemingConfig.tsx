@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef, useCallback, useMemo, memo } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo, memo, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, Trash2, Check, Pencil, X, Save, Upload, Image, Eye, Star, Copy, RotateCcw, Shapes } from 'lucide-react'
+import { Plus, Trash2, Check, Pencil, X, Save, Upload, Image, Eye, Star, Copy, RotateCcw, Shapes, PanelTop } from 'lucide-react'
 import { Button } from '../ui/button.js'
 import { Input } from '../ui/input.js'
 import { Label } from '../ui/label.js'
@@ -10,10 +10,13 @@ import { ColorPicker } from '../ui/color-picker.js'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
 import { setBrandLogos, applyThemeColors, type ActiveThemeColors } from '../../store/branding.js'
+import { THEME_ICON_CLASS } from '../leader/dashboardUi.js'
 import { THEME_BORDER, THEME_TEXT } from '../demos/plan/planUi.js'
 import { PRESET_THEMES } from './theme-presets.js'
 import { defaultLoginLogoSize, LOGIN_LOGO_SIZE_MIN, LOGIN_LOGO_SIZE_MAX } from '../../../shared/loginLogoSize.js'
 import { DEFAULT_DEMO_PHASE_COLORS, DEMO_PHASE_COLOR_SETS, PHASE_INK, demoPhasePalette, type DemoPhaseColorSet } from '../../../shared/demoPhaseColors.js'
+import { CARD_BAR_LOOK_KEYS, DEFAULT_CARD_BAR_LOOK, cardBarLookOf, type CardBarLook } from '../../../shared/cardBar.js'
+import { cardBarClass } from '../ui/card-bar.js'
 import { useDemosEnabled } from '../../store/demos.js'
 import { trimImageDataUrl } from '../../lib/trimImage.js'
 
@@ -71,7 +74,12 @@ interface ThemeColors {
   pageHeaderIconDark: string
   // v1.612.0 — Plan a Demo's phase colors: a set's name, not a color.
   demoPhaseColors: DemoPhaseColorSet
+  // v1.614.0 — how card title bars look: a look's name, not a color.
+  cardBarLook: CardBarLook
 }
+
+/** Theme choices kept beside the colors that aren't colors themselves. */
+const CHOICE_KEYS: readonly string[] = ['demoPhaseColors', 'cardBarLook'] satisfies (keyof ThemeColors)[]
 
 interface AppTheme {
   id: string
@@ -135,6 +143,7 @@ const HARD_DEFAULTS: ThemeColors = {
   pageHeaderIconLight: '#2563EB',
   pageHeaderIconDark: '#60A5FA',
   demoPhaseColors: DEFAULT_DEMO_PHASE_COLORS,
+  cardBarLook: DEFAULT_CARD_BAR_LOOK,
 }
 
 // Legacy themes may have a solid `sidebarBg*` but no gradient stops yet.
@@ -477,6 +486,51 @@ function ColorGrid({
   )
 }
 
+/** The choice cards both pickers below use: the chosen one is outlined in the theme color. */
+function choiceClass(on: boolean): string {
+  return cn(
+    'flex flex-col gap-1.5 rounded-md border bg-white px-3 py-2 text-left transition-colors hover:bg-gray-50 dark:bg-gray-900 dark:hover:bg-gray-800',
+    on ? cn(THEME_BORDER, 'ring-1 ring-[var(--color-primary-light,#2563eb)] dark:ring-[var(--color-primary-dark,#3b82f6)]') : 'border-gray-300 dark:border-gray-600',
+  )
+}
+
+/** How card title bars look under this theme. Each sample is drawn in the primary color on the form, saved or not. */
+function CardBarPicker({ colors, onChange }: { colors: ThemeColors; onChange: (look: CardBarLook) => void }) {
+  const { t } = useTranslation()
+  const chosen = cardBarLookOf(colors.cardBarLook)
+  const sampleColors = { '--color-primary-light': colors.primaryLight, '--color-primary-dark': colors.primaryDark } as CSSProperties
+  return (
+    <div className="mt-4 border-t border-gray-200 pt-4 dark:border-gray-700">
+      <p className="flex items-center gap-1.5 text-xs font-medium text-gray-700 dark:text-gray-300"><PanelTop className="h-3.5 w-3.5" />{t('admin.themes.card_bar_title')}</p>
+      <p className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">{t('admin.themes.card_bar_hint')}</p>
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        {CARD_BAR_LOOK_KEYS.map((look) => {
+          const on = chosen === look
+          return (
+            <button key={look} type="button" aria-pressed={on} onClick={() => onChange(look)} className={choiceClass(on)}>
+              <span className="flex w-full items-center justify-between text-xs font-semibold text-gray-800 dark:text-gray-200">
+                {t(`admin.themes.card_bar_${look}`)}
+                {on && <Check className={cn('h-3.5 w-3.5', THEME_TEXT)} />}
+              </span>
+              <span className="block w-full overflow-hidden rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900" style={sampleColors} aria-hidden="true">
+                <span className={cn('flex items-center gap-1.5 px-2.5 py-2', cardBarClass(look))}>
+                  <PanelTop className={THEME_ICON_CLASS} />
+                  <span className="text-xs font-semibold text-gray-900 dark:text-gray-100">{t('admin.themes.card_bar_sample')}</span>
+                </span>
+                <span className="flex flex-col gap-1.5 px-2.5 py-2.5">
+                  <span className="h-1.5 w-4/5 rounded-full bg-gray-200 dark:bg-gray-700" />
+                  <span className="h-1.5 w-3/5 rounded-full bg-gray-200 dark:bg-gray-700" />
+                </span>
+              </span>
+              <span className="text-[11px] text-gray-500 dark:text-gray-400">{t(`admin.themes.card_bar_${look}_about`)}</span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 /** Which color set the four phases on Plan a Demo use under this theme. */
 function PhaseColorPicker({ colors, onChange }: { colors: ThemeColors; onChange: (set: DemoPhaseColorSet) => void }) {
   const { t } = useTranslation()
@@ -494,10 +548,7 @@ function PhaseColorPicker({ colors, onChange }: { colors: ThemeColors; onChange:
               type="button"
               aria-pressed={on}
               onClick={() => onChange(set)}
-              className={cn(
-                'flex flex-col gap-1.5 rounded-md border bg-white px-3 py-2 text-left transition-colors hover:bg-gray-50 dark:bg-gray-900 dark:hover:bg-gray-800',
-                on ? cn(THEME_BORDER, 'ring-1 ring-[var(--color-primary-light,#2563eb)] dark:ring-[var(--color-primary-dark,#3b82f6)]') : 'border-gray-300 dark:border-gray-600',
-              )}
+              className={choiceClass(on)}
             >
               <span className="flex w-full items-center justify-between text-xs font-semibold text-gray-800 dark:text-gray-200">
                 {t(`admin.themes.phase_colors_${set}`)}
@@ -740,6 +791,7 @@ export function ThemingConfig() {
             colors={colors}
             onFieldChange={onColorsFieldChange}
           />
+          <CardBarPicker colors={colors} onChange={(look) => setColors((prev) => ({ ...prev, cardBarLook: look }))} />
           {demosOn && <PhaseColorPicker colors={colors} onChange={(set) => setColors((prev) => ({ ...prev, demoPhaseColors: set }))} />}
 
           {/* Logo uploads */}
@@ -797,7 +849,7 @@ export function ThemingConfig() {
                 {theme.isActive && <Badge variant="success">{t('admin.themes.active')}</Badge>}
               </div>
               <div className="flex flex-wrap items-center gap-1">
-                {Object.entries(theme.colors).filter(([key]) => key !== 'demoPhaseColors').map(([, val], i) => (
+                {Object.entries(theme.colors).filter(([key]) => !CHOICE_KEYS.includes(key)).map(([, val], i) => (
                   <span key={i} className="inline-block h-4 w-4 rounded-full border border-gray-300 dark:border-gray-600" style={{ backgroundColor: val }} />
                 ))}
                 {(theme.logoLight || theme.logoDark) && (
