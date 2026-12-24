@@ -7,8 +7,9 @@ import { PLAYBOOK_GROUPS, PLAYBOOKS_PAGE_KEY } from './playbookSections.js'
 // v1.563.0: what Role Management lists, built from the app's own menus (the
 // sidebar pages, the Dashboard groups, the Admin categories), so a page that
 // is added or moved shows up here by itself. Nothing in this file names a
-// page that a menu does not: the one exception is ACTIVITY_FEATURES, the
-// grants for tabs inside the activity drawer, which no menu lists.
+// page that a menu does not: the exceptions are the *_FEATURES lists, the
+// grants for parts of a page (a tab of the activity drawer, a card), which no
+// menu lists.
 // `roleAreas.test.ts` fails when a page key the app checks has
 // no row here.
 
@@ -21,6 +22,8 @@ export interface RolePage {
   labelKey: string
   /** Other pages the same key opens (their label keys), shown beside the name. */
   alsoLabelKeys: string[]
+  /** A part of a page rather than a page: it never opens the page that holds it (derivedParentGrants()). */
+  part?: boolean
 }
 
 export interface RoleArea {
@@ -59,6 +62,18 @@ const ACTIVITY_FEATURES: RolePage[] = [
   { key: 'activities.ai_assessments', labelKey: 'admin.role_mgmt.page.activities_ai_assessments', alsoLabelKeys: [] },
 ]
 
+/** Cards on a dashboard, listed right after it (`dashboard.<tab>` → its parts). */
+const DASHBOARD_FEATURES: Record<string, RolePage[]> = {
+  aiAssessments: [
+    { key: 'assessments.skill_gaps', labelKey: 'admin.role_mgmt.page.skill_gaps', alsoLabelKeys: [], part: true },
+  ],
+}
+
+/** Cards on a demo. They ride with the Demos page. */
+const DEMO_FEATURES: RolePage[] = [
+  { key: 'demos.coaching_patterns', labelKey: 'admin.role_mgmt.page.coaching_patterns', alsoLabelKeys: [] },
+]
+
 const ADMIN_CATEGORY_ICONS: Record<string, LucideIcon> = {
   activities: ListChecks,
   people: Users,
@@ -87,7 +102,10 @@ function dashboardArea(labelKey: string, icon: LucideIcon): RoleArea {
       labelKey: g.groupKey,
       icon: g.icon,
       needsDemos: g.tabs.every((tt) => DEMO_TABS.has(tt.key)),
-      pages: g.tabs.map((tt) => ({ key: `dashboard.${tt.key}`, labelKey: tt.labelKey, alsoLabelKeys: [] })),
+      pages: g.tabs.flatMap((tt) => [
+        { key: `dashboard.${tt.key}`, labelKey: tt.labelKey, alsoLabelKeys: [] },
+        ...(DASHBOARD_FEATURES[tt.key] ?? []),
+      ]),
     })),
   })
 }
@@ -143,6 +161,10 @@ export function buildRoleSections(): RoleSection[] {
       if (p.pageKey === 'activities') {
         a.pages.push(...ACTIVITY_FEATURES)
         a.noteKey = 'admin.role_mgmt.note_activities'
+      }
+      if (p.pageKey === 'demos') {
+        a.pages.push(...DEMO_FEATURES)
+        a.noteKey = 'admin.role_mgmt.note_demos'
       }
       if (p.pageKey === PLAYBOOKS_PAGE_KEY) {
         a.noteKey = 'admin.role_mgmt.note_playbooks'
@@ -233,7 +255,7 @@ export function derivedParentGrants(sections: RoleSection[], has: (pageKey: stri
   for (const s of sections) {
     for (const a of s.areas) {
       if (!a.parentKey) continue
-      out[a.parentKey] = (out[a.parentKey] ?? false) || areaPages(a).some((p) => has(p.key))
+      out[a.parentKey] = (out[a.parentKey] ?? false) || areaPages(a).some((p) => !p.part && has(p.key))
     }
   }
   return out

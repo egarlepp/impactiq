@@ -1245,6 +1245,10 @@ Read-only. All data from submitted activities only. Grouped by section (Capacity
   aggregation in `services/aiAssessments/dashboard.ts`). Submitted activities only, never the caller's own, teams from
   `assessmentScoreTeamIds()` (same grant as the drawer's Assessments tab). Per assessment: both averages, by person, by
   criterion, scored activities. Grant `dashboard.aiAssessments` (leader + team_admin by default)
+  *(v1.621.0+)* **Skill Gaps** tops the page (`GET /api/dashboards/skill-gaps`, rules in `src/shared/skillGaps.ts`, scores from
+  `services/skills/scores.ts`, grant `assessments.skill_gaps`): the team's weakest criteria over scored calls and coached
+  demos, a meeting scored both ways counted once. Team level only: a criterion needs 8 scores from 3 people
+  (`judgedSkills()`), and no name, activity or demo is sent. No AI call; read scores across sources through `loadSkillScores()`
 
 ### Products
 - **Products Breakdown** — per-product effort hours (uses team-scoped `products` config)
@@ -1452,7 +1456,7 @@ All team-scoped screens require an active team; global sections live under Globa
   `user.verify_connection` (not destructive — read-only). Gated by the same `canManageUserAlignment()`
   helper Sales Team Alignment already uses (app admin, or an admin/team_admin sharing a team with
   the target user).
-- Role Management — what each role can open, by area *(v1.563+)*. The rows are built from the menus (`lib/roleAreas.ts`: `APP_PAGES`, `DASHBOARD_GROUPS`, `ADMIN_CATEGORIES`), never a hand-kept list, so a new page or Admin section needs no change here; `src/client/lib/roleAreas.test.ts` fails when a page key the client checks has no row. An area shows All / n of m / None per role and opens a page picker; `APP_ADMIN_ONLY` sections are one locked line. The `dashboard` and `admin` keys are never rows: a save sets each on exactly when the role has a page inside (`derivedParentGrants()`). A grant that is not a menu page (a drawer tab) goes in `ACTIVITY_FEATURES`. *(v1.566+)* The grants a new install gives are listed in `src/shared/rolePermissionDefaults.ts` (dot on a level that differs, Reset to default per role); a migration that changes a default grant updates that list, and `rolePermissionDefaults.test.ts` fails otherwise. With Demos off the Demos rows are not drawn (`visibleRoleSections()`), but a save still sends every page. Note `hasPermission` treats an absent key as DENIED, so a page missing from the matrix is invisible, not open
+- Role Management — what each role can open, by area *(v1.563+)*. The rows are built from the menus (`lib/roleAreas.ts`: `APP_PAGES`, `DASHBOARD_GROUPS`, `ADMIN_CATEGORIES`), never a hand-kept list, so a new page or Admin section needs no change here; `src/client/lib/roleAreas.test.ts` fails when a page key the client checks has no row. An area shows All / n of m / None per role and opens a page picker; `APP_ADMIN_ONLY` sections are one locked line. The `dashboard` and `admin` keys are never rows: a save sets each on exactly when the role has a page inside (`derivedParentGrants()`). A grant that is not a menu page goes in `ACTIVITY_FEATURES` (a drawer tab), `DASHBOARD_FEATURES` (a card on a dashboard; `part: true`, so it opens nothing alone) or `DEMO_FEATURES`, and the server checks it with `hasPageGrant()` (`services/auth/pageGrant.ts`). *(v1.566+)* The grants a new install gives are listed in `src/shared/rolePermissionDefaults.ts` (dot on a level that differs, Reset to default per role); a migration that changes a default grant updates that list, and `rolePermissionDefaults.test.ts` fails otherwise. With Demos off the Demos rows are not drawn (`visibleRoleSections()`), but a save still sends every page. Note `hasPermission` treats an absent key as DENIED, so a page missing from the matrix is invisible, not open
 
 **Integrations**
 - Integrations — Okta / Salesforce / Microsoft Graph / Email / **Slack** status + connect. *(v1.515+)* Cards are grouped Active (open) / Not active (closed) by `activePageCards()` in `IntegrationsStatus.tsx`, read once per visit; a new card gets a `PageCardKey` and an active rule there. Slack *(moved here from its own standalone page, v1.232+)* is a global Bot token + Workspace URL card like every other row here — do not confuse it with the per-team Nudge Rules Slack Incoming Webhook (Nudge Rules, above), a separate, per-team delivery channel for nudge messages. *(v1.381+)* A **CRM features** card holds app-wide switches for optional CRM features: **Campaigns** and **Leads**, both on by default (see docs/history.md v1.381.0 / v1.382.0)
@@ -1636,6 +1640,8 @@ All team-scoped screens require an active team; global sections live under Globa
   table `demo_assessments`, AI feature `demo_assessment`): the presenter runs it on the demo's attached transcript (v1.583+, below).
   The presenter gets coaching only; levels, scores and the leader's overall score go only to leaders
   (`presentDemoRubrics()`, `leadsAssessmentTeam()`), and teammates get nothing. Keep that split in any change.
+  *(v1.621.0+)* Its Across Your Demos card (`services/demos/coachingPatterns.ts`, `findCoachingPatterns()`, grant
+  `demos.coaching_patterns`) follows the same split and makes no AI call.
 - *(v1.503+)* **Running a demo** (`routes/demoRun.ts`, `src/shared/demoRun.ts`, `demos/DemoRunner.tsx`, page `/demos/:id/run`):
   the run is columns on `demos` (`run_*`), owner-only writes, no AI call but Ask AI (v1.511+, below) (Rescue Me there is `rescueScore()` plus, v1.510+, `GET /run/docs`: `searchDocs()` over the demo's products, on Find only). Step notes
   go only to the presenter. "Needs review" follows the run once there is one (`demoNeedsReview()`): pass `runStartedAt` /

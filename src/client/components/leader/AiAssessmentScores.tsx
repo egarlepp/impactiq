@@ -8,6 +8,8 @@ import { buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { levelBarTone, scoreTone } from '../../lib/assessmentTone.js'
 import { Spinner } from '../ui/spinner.js'
 import { SingleSelect } from '../ui/single-select.js'
+import { hasPermission, useCurrentUser } from '../../hooks/useCurrentUser.js'
+import { TeamSkillGapsCard } from './TeamSkillGaps.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
 import type { AiAssessmentDashboardAssessment } from '../../../shared/aiAssessments.js'
 import { AI_ASSESSMENT_MAX_LEVEL } from '../../../shared/aiAssessments.js'
@@ -36,6 +38,7 @@ function ScorePill({ score, title }: { score: number | null; title?: string }) {
 
 export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberIds = [] }: Props) {
   const { t } = useTranslation()
+  const { user } = useCurrentUser()
   const [data, setData] = useState<AiAssessmentDashboardAssessment[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -91,6 +94,9 @@ export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberI
       {t('leader.ai_assessments.description')}
     </p>
   )
+  // It also counts coached demos, so it stands above the page's own empty state.
+  const skillGaps = hasPermission(user, 'assessments.skill_gaps')
+    && <TeamSkillGapsCard teamId={teamId} weeksBack={weeksBack} productIds={productIds} memberIds={memberIds} />
 
   if (loading) return <div className="space-y-4">{description}<div className="flex justify-center py-12"><Spinner className="h-5 w-5" /></div></div>
   if (error) return <div className="space-y-4">{description}<DashboardEmptyState reason="custom" message={error} /></div>
@@ -98,6 +104,7 @@ export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberI
     return (
       <div className="space-y-4">
         {description}
+        {skillGaps}
         <p className="py-8 text-center text-sm text-gray-400 dark:text-gray-500">{t('leader.ai_assessments.empty')}</p>
       </div>
     )
@@ -107,6 +114,8 @@ export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberI
   return (
     <div className="space-y-4">
       {description}
+
+      {skillGaps}
 
       <div className="flex flex-wrap items-center gap-2">
         {data.length > 1 && (

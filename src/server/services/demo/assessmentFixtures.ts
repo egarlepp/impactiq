@@ -88,6 +88,19 @@ const RATIONALE: Record<number, string> = {
   5: 'Covered fully and confirmed by the customer.',
 }
 
+/**
+ * v1.621.0: how the sample team does on some criteria, on top of each person's own level, so
+ * Team Skill Gaps has weak spots to show. `perMonth` is how much lower (or higher, when negative)
+ * the criterion was a month earlier, which gives the card its change against the period before.
+ */
+const CRITERION_LEAN: Record<string, { lean: number; perMonth: number }> = {
+  'Decision process mapped': { lean: -0.9, perMonth: 0.4 },
+  'Value tied to outcomes': { lean: -1.2, perMonth: -0.5 },
+  'Risks raised early': { lean: -0.8, perMonth: 0 },
+}
+const OTHER_LEAN = { lean: 0.4, perMonth: 0 }
+const MONTH_MS = 30 * 86_400_000
+
 export interface DemoAssessmentRubric {
   id: string
   name: string
@@ -177,15 +190,18 @@ export function buildDemoAssessmentScores(opts: {
   const { rnd } = opts
   const skill = new Map<string, number>()
   const rows: DemoScoreRow[] = []
+  const newest = Math.max(...opts.targets.map((t) => t.runAt.getTime()))
   for (const t of opts.targets) {
     const rubric = opts.rubrics.find((r) => r.typeNames.includes(t.typeName))
     if (!rubric) continue
     if (!skill.has(t.userId)) skill.set(t.userId, rnd() * 2 - 1)
     const bias = skill.get(t.userId)!
+    const monthsAgo = Math.min(2, (newest - t.runAt.getTime()) / MONTH_MS)
     const criteria: AiAssessmentCriterionResult[] = rubric.criteria.map((c) => {
       const observed = rnd() >= 0.12
+      const { lean, perMonth } = CRITERION_LEAN[c.name] ?? OTHER_LEAN
       const level = observed
-        ? Math.min(AI_ASSESSMENT_MAX_LEVEL, Math.max(1, Math.round(3.2 + bias * 1.3 + (rnd() * 2 - 1))))
+        ? Math.min(AI_ASSESSMENT_MAX_LEVEL, Math.max(1, Math.round(3.2 + lean - perMonth * monthsAgo + bias * 0.9 + (rnd() * 2 - 1))))
         : null
       const at = t.citeMs.length > 0 ? t.citeMs[Math.floor(rnd() * t.citeMs.length)]! : 0
       const citations: AiNoteCitation[] = level === null ? [] : [{ kind: 'transcript', callId: t.callId, startMs: at }]

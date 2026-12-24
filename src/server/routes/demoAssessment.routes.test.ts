@@ -4,11 +4,12 @@
 // teammate reads nothing, and the transcript is not stored.
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import express from 'express'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { AddressInfo } from 'node:net'
 import type { TestDb } from '../db/testDb.js'
 import type { ProviderCall, ProviderOutcome } from '../services/ai/adapters.js'
 import type { DemoAssessmentView } from '../../shared/demoAssessment.js'
+import { HIDDEN_COACHING_PATTERNS, type CoachingPatterns } from '../../shared/skillGaps.js'
 
 vi.mock('../db/index.js', async () => {
   const actual = await vi.importActual<typeof import('../db/index.js')>('../db/index.js')
@@ -214,5 +215,50 @@ describe('the demo AI assessment', () => {
     const run = await call(owner.id, 'POST', `/${demo.id}/assessment/run`, {})
     expect([run.status, run.json.error]).toEqual([409, 'errors.demo_assessment.team_off'])
     expect(callProvider).not.toHaveBeenCalled()
+  })
+})
+
+describe('Across Your Demos (v1.621.0)', () => {
+  /** Coached demos of the owner's, oldest first, one criterion level each. */
+  async function coached(levels: (number | null)[]) {
+    const seeded = await seed()
+    let newest = seeded.demo
+    for (const [i, level] of levels.entries()) {
+      const [demo] = await testDb.insert(schema.demos).values({
+        userId: seeded.owner.id, teamId: seeded.team.id, title: `Demo ${i}`, painLabel: 'Slow restores', scheduledStart: new Date(Date.UTC(2026, 9, i + 1)),
+      }).returning()
+      await testDb.insert(schema.demoAssessments).values({
+        demoId: demo!.id, teamId: seeded.team.id, source: 'upload', sourceChars: 10, analysis: {}, model: 'm', runBy: seeded.owner.id,
+        rubrics: [{ assessmentId: null, name: 'Demo Effectiveness', version: 1, criteria: [{ criterionId: null, name: 'Next step agreed', weight: 10, level, rationale: null, coaching: `Tip ${i}`, quotes: [] }] }],
+      })
+      newest = demo!
+    }
+    return { ...seeded, demo: newest }
+  }
+  const read = (as: string, demoId: string) => call<CoachingPatterns>(as, 'GET', `/${demoId}/coaching-patterns`)
+
+  it('tells the presenter what keeps coming up and never a level; their leader reads both', async () => {
+    const { owner, peer, leader, demo } = await coached([2, 4, null, 1])
+    const own = (await read(owner.id, demo.id)).json.data
+    expect(own).toMatchObject({ visible: true, seesLevels: false, coached: 4, themes: [{ name: 'Next step agreed', hits: 3, of: 4, cameUp: [true, false, true, true], tip: 'Tip 3' }] })
+    expect(own.themes[0]).not.toHaveProperty('levels')
+    expect(own.themes[0]).not.toHaveProperty('avgLevel')
+    expect((await read(leader.id, demo.id)).json.data.themes[0]).toMatchObject({ levels: [2, 4, null, 1], avgLevel: 2.3 })
+    // A teammate may open the demo, and is told nothing about its coaching.
+    expect((await read(peer.id, demo.id)).json.data).toEqual(HIDDEN_COACHING_PATTERNS)
+    expect(callProvider).not.toHaveBeenCalled()
+  })
+
+  it('waits for the third coached demo, and follows its Role Management row', async () => {
+    const { owner, leader, demo } = await coached([1, 1])
+    expect((await read(owner.id, demo.id)).json.data).toMatchObject({ visible: true, coached: 2, themes: [], improving: [] })
+    const grant = and(eq(schema.rolePermissions.role, 'contributor'), eq(schema.rolePermissions.pageKey, 'demos.coaching_patterns'))
+    await testDb.update(schema.rolePermissions).set({ hasAccess: false }).where(grant)
+    try {
+      expect((await read(owner.id, demo.id)).json.data).toEqual(HIDDEN_COACHING_PATTERNS)
+      expect((await read(leader.id, demo.id)).json.data.visible).toBe(true)
+    } finally {
+      await testDb.update(schema.rolePermissions).set({ hasAccess: true }).where(grant)
+    }
   })
 })

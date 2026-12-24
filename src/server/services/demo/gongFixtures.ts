@@ -29,10 +29,11 @@ const CUSTOM_SECTION_META = new Map<string, AiNoteSectionMeta>(
 export const DEMO_GONG_MODEL = 'Demo sample'
 const DAY_MS = 24 * 60 * 60 * 1000
 const MIN_MS = 60_000
-// How far back calls go: Gong is a recent addition, and a few weeks of
-// recordings is enough to show every state.
-const LOOKBACK_DAYS = 42
-const MAX_LINKED_CALLS = 150
+// How far back calls go: the whole of the longest Demo Data range, so a
+// dashboard's default eight weeks have scored calls before them to compare
+// with (Team Skill Gaps, v1.621.0).
+const LOOKBACK_DAYS = 84
+const MAX_LINKED_CALLS = 300
 const MAX_SUGGESTIONS_PER_GROUP = 6
 const SKIPPED_TYPES = new Set(['Enablement', 'Marketing', 'RFx Work'])
 

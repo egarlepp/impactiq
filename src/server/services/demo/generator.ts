@@ -87,6 +87,8 @@ const DEMO_HISTORY_PREFIX = `${DEMO_CRM_ID_PREFIX}hist-`
 // Fixed seed so every Generate produces the same-shaped data (useful for
 // screenshots). The team id is new on every run, so it can't be the seed.
 const DEMO_SEED = 0x1a2b3c4d
+/** How many weeks back the admin has a held demo each week. */
+const ADMIN_DEMO_WEEKS = 9
 const TARGET_HOURS_PER_WEEK = 30
 const HOURLY_COST_RATE = '95.00'
 const EVAL_OBJECT = 'Evaluations__c'
@@ -906,6 +908,26 @@ export async function generateDemoData(opts: GenerateOpts): Promise<GenerateResu
     thisMonday,
     rnd,
   })
+
+  // v1.621.0: one held demo a week before that, so the admin has enough coached demos of
+  // their own for Across Your Demos. Its own random numbers, so nothing else shifts.
+  const demoType = typeByName.get('Demo')
+  if (includeAdmin && demoType) {
+    const demoRnd = seededRandom(DEMO_SEED ^ 0x5c0c)
+    for (let weekOffset = 2; weekOffset <= Math.min(ADMIN_DEMO_WEEKS, weeksBack); weekOffset++) {
+      const date = addDaysToDate(addDaysToDate(thisMondayDate, -weekOffset * 7), 1 + Math.floor(demoRnd() * 3))
+      const start = localToUtc(date, tz ? 10 : 15, tz)
+      const end = new Date(start.getTime() + 3600_000)
+      const opp = pick(openOppsAt(start), demoRnd)
+      activityRows.push({
+        ...buildActivity({
+          userId: adminUserId, teamId, type: demoType, start, end, hours: 1, now, rnd: demoRnd,
+          title: titleFor(demoType, opp.name), outlookEventId: null, link: { opp }, withEval: false, seName, subtypeColumns,
+        }),
+        notes: `${DEMO_ADMIN_NOTE_PREFIX} Demo activity for showcase`,
+      })
+    }
+  }
 
   if (crm === 'hubspot') applyHubspotVocabulary(activityRows, EVAL_OBJECT)
 

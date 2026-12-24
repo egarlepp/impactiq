@@ -60,6 +60,7 @@ import { GongError } from '../services/gong/client.js'
 import { getStageOutcomeMap } from '../services/crm/stageOutcomes.js'
 import { isExcludedOutcome, stageOutcomeOf, type StageOutcomeMap } from '../../shared/stageOutcomes.js'
 import { buildDemoAssessmentView, runDemoAssessment, setDemoLeaderScore } from '../services/demos/assessment.js'
+import { buildCoachingPatterns } from '../services/demos/coachingPatterns.js'
 import {
   DEMO_LEADER_NOTE_MAX, DEMO_LEADER_SCORES,
 } from '../../shared/demoAssessment.js'
@@ -1044,6 +1045,13 @@ demosRouter.get('/:id/assessment', async (req, res) => {
   const row = await readableDemo(req, res)
   if (!row) return
   res.json({ data: await buildDemoAssessmentView(req.user!.id, row), error: null, meta: {} })
+})
+
+// GET /api/demos/:id/coaching-patterns — what keeps coming up across the presenter's coached demos.
+demosRouter.get('/:id/coaching-patterns', async (req, res) => {
+  const row = await readableDemo(req, res)
+  if (!row) return
+  res.json({ data: await buildCoachingPatterns(req.user!.id, row), error: null, meta: {} })
 })
 
 // POST /api/demos/:id/assessment/run — the presenter runs it on the call

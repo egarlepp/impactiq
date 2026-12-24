@@ -18,6 +18,7 @@ import {
 import { CARD, ERROR_BOX, INFO_PILL, MUTED_PILL, OK_PILL, WARN_PILL, formatDemoTime } from './demoUi.js'
 import { BODY, LABEL, SECTION_TITLE } from './DemoTabs.js'
 import { AttachTranscriptButton, DemoTranscriptCard, useDemoTranscript } from './DemoTranscript.js'
+import { CoachingPatternsCard } from './CoachingPatternsCard.js'
 import { demoTranscriptAttached } from '../../../shared/demoTranscript.js'
 
 // The Coaching tab: the demo AI assessment. The presenter attaches the call
@@ -268,6 +269,8 @@ export function DemoCoachingTab({ demo }: { demo: DemoDetail }) {
           <Lock className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.coaching.leader_note_banner', { name: demo.ownerName })}</span>
         </p>
       )}
+
+      <CoachingPatternsCard demoId={demoId} ownerName={demo.ownerName} runAt={result?.runAt ?? null} />
 
       {!result && !view.isOwner && (
         <div className={cn(CARD, 'flex flex-col items-center gap-2 py-8 text-center')}>

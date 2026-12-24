@@ -580,6 +580,14 @@ describe('demo data', () => {
       expect(rubrics.every((r) => r.criteria.length > 0)).toBe(true)
     }
 
+    // v1.621.0: Across Your Demos has something to say for a presenter with enough coached demos.
+    const { buildCoachingPatterns } = await import('../demos/coachingPatterns.js')
+    const coachedOwners = [...new Set(coaching.map((c) => c.runBy!))].filter((id) => coaching.filter((c) => c.runBy === id).length >= 3)
+    for (const userId of coachedOwners) {
+      const patterns = await buildCoachingPatterns(userId, { userId, teamId: demoTeam.id })
+      expect(patterns.themes.length + patterns.improving.length).toBeGreaterThan(0)
+    }
+
     await gen.removeDemoData()
     expect(await testDb.select().from(schema.demos)).toHaveLength(0)
     expect(await testDb.select().from(schema.demoAssessments)).toHaveLength(0)
