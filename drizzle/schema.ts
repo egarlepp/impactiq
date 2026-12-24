@@ -1316,6 +1316,19 @@ export const whatChangedSummaries = pgTable('what_changed_summaries', {
   writtenAt: timestamp('written_at', { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [primaryKey({ columns: [t.teamId, t.weekStart] })])
 
+// v1.618.0 (services/dashboards/closedLostAi.ts): the AI review of a lost deal,
+// one per team and Opportunity (HubSpot Deal), written on a leader's click.
+// Each point keeps the keys of the sources it came from.
+export const closedLostAiReviews = pgTable('closed_lost_ai_reviews', {
+  teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
+  crmOppId: text('crm_opp_id').notNull(),
+  points: jsonb('points').notNull(),
+  sourcesHash: text('sources_hash').notNull(),
+  model: text('model'),
+  writtenBy: uuid('written_by').references(() => users.id, { onDelete: 'set null' }),
+  writtenAt: timestamp('written_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [primaryKey({ columns: [t.teamId, t.crmOppId] })])
+
 // v1.450.0: accepted CriteriaIQ live-refresh webhooks, keyed by signature,
 // so a replay inside the signature's five-minute window is refused on every
 // replica (routes/criteriaiqWebhook.ts).

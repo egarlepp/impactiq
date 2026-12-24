@@ -11,6 +11,7 @@ import {
   MessageSquare,
   NotebookPen,
   Radar,
+  SearchX,
   ScrollText,
   Sparkles,
   GraduationCap,
@@ -38,6 +39,7 @@ export const FEATURE_ICONS: Record<AiFeature, LucideIcon> = {
   demo_rescue: LifeBuoy,
   demo_brief: ScrollText,
   what_changed_summary: Radar,
+  closed_lost_review: SearchX,
 }
 
 // Usage rows also carry features that aren't routable (the provider test).

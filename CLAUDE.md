@@ -1282,6 +1282,13 @@ Read-only. All data from submitted activities only. Grouped by section (Capacity
   dashboard — a normal, expected behavior distinct from the Relink action's own all-time
   scope (§7); don't conflate "which Opps show up in the queue today" with "how much moves
   when Relink is clicked on one." Gated `dashboard.closedLostReview` in Role Management.
+  *(v1.618.0+)* **Review With AI** per deal (`services/dashboards/closedLostAi.ts`, `src/shared/closedLostAi.ts`, table
+  `closed_lost_ai_reviews`, AI feature `closed_lost_review`): Leaders of the team only, one saved text per deal, written again
+  only when its sources changed. It reads only what every leader of the team may read (`lostDealSources()`): never a draft, a
+  private note, a private meeting, or an AI Note where the team's transcript switch is off. A point is shown only while every
+  source it names can still be read that way; any new source follows both rules. It repeats what is written, says so when
+  nothing states why the deal was lost, and is never about a person. Answers with sources go through `keepCited()`
+  (`src/shared/citedAnswer.ts`), here and in What Changed.
 
 ### Projects *(Infrastructure before v1.594; also holds Won w/o POC)*
 - **Project-Specific Costing** — cost, hours, and ACV of Project (Evaluation)-linked activity,
