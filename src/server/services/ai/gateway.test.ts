@@ -5,6 +5,7 @@ import { sql } from 'drizzle-orm'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parseBatchAnswer } from './classifyPrompt.js'
 import type { TestDb } from '../../db/testDb.js'
 import type { ProviderCall, ProviderOutcome } from './adapters.js'
 
@@ -261,18 +262,73 @@ describe('classifyManyWithAI', () => {
   })
 })
 
+describe('classifier reads the Guide', () => {
+  beforeEach(reset)
+
+  async function seeded(subtypesEnabled: boolean) {
+    const [team] = await testDb.insert(schema.teams).values({ name: 'Team', slug: `t-${crypto.randomUUID()}`, subtypesEnabled, guideDistinctions: 'Discovery asks, Demo shows.' }).returning()
+    const [demo] = await testDb.insert(schema.teamActivityTypes).values({ teamId: team!.id, name: 'Demo', sortOrder: 1, useThisWhen: 'You show the product.', examples: 'Custom demo' }).returning()
+    const [disc] = await testDb.insert(schema.teamActivityTypes).values({ teamId: team!.id, name: 'Discovery', sortOrder: 2 }).returning()
+    const [custom] = await testDb.insert(schema.teamActivityTypeSubtypes).values({ teamActivityTypeId: demo!.id, name: 'Custom Demo' }).returning()
+    await addProvider({ isDefault: true })
+    await setSettings(true)
+    return { team: team!, demo: demo!, disc: disc!, custom: custom! }
+  }
+
+  it('sends the Guide text and answers a Subtype, cached with the type', async () => {
+    const { team, demo, custom } = await seeded(true)
+    callProvider.mockResolvedValue(ok(JSON.stringify({ results: [{ event: 1, activityType: 'Demo', subtype: 'Custom Demo', confidence: 0.9 }] })))
+    const first = await classify.classifyWithAI(team.id, 'Acme walkthrough')
+    expect(first).toMatchObject({ activityTypeId: demo.id, subtypeId: custom.id, subtypeName: 'Custom Demo' })
+    const system = callProvider.mock.calls[0]![1].system as string
+    expect(system).toContain('You show the product.')
+    expect(system).toContain('Discovery asks, Demo shows.')
+    expect(system).toContain('Subtypes: Custom Demo')
+    expect(await classify.classifyWithAI(team.id, 'Acme walkthrough')).toMatchObject({ subtypeId: custom.id })
+    expect(callProvider).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks again when the Guide text changes', async () => {
+    const { team, demo } = await seeded(true)
+    callProvider.mockResolvedValue(ok(JSON.stringify({ results: [{ event: 1, activityType: 'Demo', subtype: null, confidence: 0.9 }] })))
+    await classify.classifyWithAI(team.id, 'Acme walkthrough')
+    await testDb.update(schema.teamActivityTypes).set({ useThisWhen: 'Changed.' }).where(sql`${schema.teamActivityTypes.id} = ${demo.id}`)
+    await classify.classifyWithAI(team.id, 'Acme walkthrough')
+    expect(callProvider).toHaveBeenCalledTimes(2)
+  })
+
+  it('drops a Subtype of another type, and never asks for one while Subtypes are off', async () => {
+    const on = await seeded(true)
+    callProvider.mockResolvedValue(ok(JSON.stringify({ results: [{ event: 1, activityType: 'Discovery', subtype: 'Custom Demo', confidence: 0.9 }] })))
+    expect(await classify.classifyWithAI(on.team.id, 'Questions')).toMatchObject({ activityTypeId: on.disc.id, subtypeId: null })
+    await reset()
+    const off = await seeded(false)
+    callProvider.mockResolvedValue(ok(JSON.stringify({ results: [{ event: 1, activityType: 'Discovery', confidence: 0.9 }] })))
+    await classify.classifyWithAI(off.team.id, 'Questions')
+    expect(callProvider.mock.calls.at(-1)![1].system).not.toContain('Subtype')
+  })
+
+  it('can suggest a type another team shares to this one', async () => {
+    const { demo } = await seeded(false)
+    const [other] = await testDb.insert(schema.teams).values({ name: 'Other', slug: `t-${crypto.randomUUID()}` }).returning()
+    await testDb.insert(schema.activityTypeTeams).values({ activityTypeId: demo.id, teamId: other!.id })
+    callProvider.mockResolvedValue(ok(JSON.stringify({ results: [{ event: 1, activityType: 'Demo', confidence: 0.9 }] })))
+    expect(await classify.classifyWithAI(other!.id, 'Show and tell')).toMatchObject({ activityTypeId: demo.id })
+  })
+})
+
 describe('parseBatchAnswer', () => {
   it('ignores out-of-range, duplicate and malformed entries', () => {
-    const out = classify.parseBatchAnswer(JSON.stringify({ results: [
+    const out = parseBatchAnswer(JSON.stringify({ results: [
       { event: 1, activityType: 'Demo', confidence: 0.5 },
       { event: 1, activityType: 'Other', confidence: 0.9 },
       { event: 4, activityType: 'Demo', confidence: 0.5 },
       { event: 'x' },
       { event: 2, activityType: null },
     ] }), 3)
-    expect(out && [...out.entries()]).toEqual([[0, { activityType: 'Demo', confidence: 0.5 }], [1, { activityType: null, confidence: 0.7 }]])
-    expect(classify.parseBatchAnswer('not json', 3)).toBeNull()
-    expect(classify.parseBatchAnswer('{}', 3)).toBeNull()
+    expect(out && [...out.entries()]).toEqual([[0, { activityType: 'Demo', subtype: null, confidence: 0.5 }], [1, { activityType: null, subtype: null, confidence: 0.7 }]])
+    expect(parseBatchAnswer('not json', 3)).toBeNull()
+    expect(parseBatchAnswer('{}', 3)).toBeNull()
   })
 })
 
