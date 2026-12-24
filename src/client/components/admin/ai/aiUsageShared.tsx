@@ -40,6 +40,7 @@ export const FEATURE_ICONS: Record<AiFeature, LucideIcon> = {
   demo_brief: ScrollText,
   what_changed_summary: Radar,
   closed_lost_review: SearchX,
+  deal_discovery: ListChecks,
 }
 
 // Usage rows also carry features that aren't routable (the provider test).

@@ -16,6 +16,7 @@ import { EvalFieldsPanel } from '../activities/EvalFieldsPanel.js'
 import { CriteriaIqProjectBox } from '../activities/CriteriaIqProjectPicker.js'
 import { isCriteriaIqProjectLink } from '../../../shared/evaluationSource.js'
 import { SfHistoricalSection, buildHistoryUrl, type HistoricalMeta } from './SfHistoricalSection.js'
+import { DealDiscoveryCard } from './DealDiscoveryCard.js'
 import { SfSearch, type SfSelection } from './SfSearch.js'
 
 interface SfActivity {
@@ -119,10 +120,11 @@ export function SfActivitiesModal({ open, onClose, teamId, whatId, whatType, wha
   // Relink reads the target live (the Salesforce admin connection, or the
   // HubSpot portal connection), so it needs a CRM.
   const crmProvider = useCrmProvider()
-  const canRelink = (crmProvider === 'salesforce' || crmProvider === 'hubspot') && !!tzUser && (
+  const isTeamLeader = !!tzUser && (
     tzUser.isAppAdmin
     || tzUser.memberships.some((m) => m.teamId === teamId && (m.role === 'leader' || m.role === 'team_admin' || m.role === 'admin'))
   )
+  const canRelink = (crmProvider === 'salesforce' || crmProvider === 'hubspot') && isTeamLeader
   const [relinkPanelOpen, setRelinkPanelOpen] = useState(false)
   const [relinkTarget, setRelinkTarget] = useState<SfSelection | null>(null)
   const [relinking, setRelinking] = useState(false)
@@ -527,6 +529,9 @@ export function SfActivitiesModal({ open, onClose, teamId, whatId, whatType, wha
                 : <EvalFieldsPanel teamId={teamId} sobject={relatedType} relatedId={relatedId} relatedName={whatName} />}
             </div>
           )}
+          {/* v1.619.0: leaders of the team only; the card asks the server and
+              draws nothing when it doesn't apply. */}
+          {whatType === 'Opportunity' && isTeamLeader && <DealDiscoveryCard key={`${teamId}:${whatId}`} teamId={teamId} oppId={whatId} />}
           {loading && (<div className="flex justify-center py-8"><Spinner className="h-5 w-5" /></div>)}
           {!loading && rows.length === 0 && (
             <p className="py-8 text-center text-sm text-gray-400 dark:text-gray-500">{t('sf_activities.empty')}</p>
