@@ -1488,6 +1488,10 @@ All team-scoped screens require an active team; global sections live under Globa
   private note is owner + App Admins only. Never part of the CRM payload
   *(v1.458+)* My Notes has a Written / AI switch (`GET /api/ai-notes/mine`: the caller's own activities, teams with the
   switch on); its right pane is `AiNotesTab` itself, so both views act on one table
+  *(v1.616+)* **Draft With AI** on the activity form's Event description (`services/ai/draftDescription.ts`, feature
+  `activity_description`): owner only, one call per click, never stored. The description goes to the CRM, so its prompt never
+  holds a private note, an AI Note with `used_private_notes` or a private meeting's title. Keep that in any change. A new
+  team-charged AI action outside Demos checks `teamAiStatus()` / `teamAiRefusal()` (`services/ai/teamGate.ts`)
   *(v1.517+)* **Call Transcripts**: one provider at a time (`system_settings.transcript_provider`, Gong or Granola,
   `services/transcripts/provider.ts`), chosen on the Call Transcripts card. Every provider's calls share `gong_calls`,
   `activity_gong_calls` and `gong_transcript_cache`; the call id says whose it is (`callSourceOf()`,

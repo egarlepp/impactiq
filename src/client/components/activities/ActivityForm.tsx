@@ -52,6 +52,7 @@ import { SfSearch, type SfSelection } from '../salesforce/SfSearch.js'
 import { SfRelationshipHelp } from '../salesforce/SfRelationshipHelp.js'
 import { MarkdownHelpPopover } from '../ui/markdown-help.js'
 import { AttendeeSuggestions } from './AttendeeSuggestions.js'
+import { DraftDescriptionButton, DraftDescriptionPanel, useDraftDescription } from './DraftDescription.js'
 import { AttendeeResponseBadge } from '../calendar/AttendeeResponseBadge.js'
 import { api } from '../../lib/api.js'
 import type { Activity } from '../../hooks/useActivities.js'
@@ -1250,6 +1251,15 @@ export function ActivityForm({
     (Date.now() - new Date(editActivity.createdAt).getTime()) / (1000 * 60 * 60 * 24) > 90
 
   const isReadOnly = isPastEditWindow && !currentUser?.isAppAdmin
+  // v1.616.0: a draft of the description from the owner's notes.
+  const descriptionDraft = useDraftDescription({
+    activityId: editActivity?.id ?? null,
+    teamId,
+    title: form.title,
+    activityTypeId: form.activityTypeId || null,
+    isPrivateMeeting: form.isPrivateMeeting,
+    notes: form.notes,
+  }, open && !isReadOnly)
 
   // v1.335.0: an activity created FROM an existing Outlook meeting carries
   // outlookEventId — the calendar event is the source of truth for when the
@@ -2288,10 +2298,13 @@ export function ActivityForm({
 
         {/* Event description body (from the calendar event) */}
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="description-body" className="inline-flex items-center gap-1.5">
-            <FileText className="h-3.5 w-3.5 text-gray-500 dark:text-gray-400" />
-            {t('activity.form.description_body_label')}
-          </Label>
+          <div className="flex items-center gap-2">
+            <Label htmlFor="description-body" className="inline-flex items-center gap-1.5">
+              <FileText className="h-3.5 w-3.5 text-gray-500 dark:text-gray-400" />
+              {t('activity.form.description_body_label')}
+            </Label>
+            <DraftDescriptionButton state={descriptionDraft} />
+          </div>
           <Textarea
             id="description-body"
             value={form.descriptionBody}
@@ -2301,6 +2314,7 @@ export function ActivityForm({
             rows={4}
           />
           <p className="text-[10px] text-gray-500 dark:text-gray-400">{t('activity.form.description_body_hint')}</p>
+          <DraftDescriptionPanel state={descriptionDraft} current={form.descriptionBody} onUse={(text) => set('descriptionBody', text)} />
         </div>
 
         {/* Notes — app-only, not tied to the calendar event description.

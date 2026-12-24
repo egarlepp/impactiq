@@ -568,7 +568,25 @@
       "assigned_se_not_named_on_deal": "Sola lettura: non sei indicato in questa trattativa, quindi non puoi modificarne l'Assigned SE.",
       "tab_transcripts": "Trascrizioni",
       "tab_ai_notes": "Note IA",
-      "tab_assessments": "Valutazioni"
+      "tab_assessments": "Valutazioni",
+      "draft_button": "Bozza con IA",
+      "draft_busy": "Scrittura…",
+      "draft_tip": "Scrive una bozza dalle tue note su questa attività. Le note private restano escluse. Nulla viene salvato finché non salvi l'attività.",
+      "draft_needs_notes": "Scrivi prima qualcosa in Note: la bozza parte da lì.",
+      "draft_title": "Bozza della descrizione",
+      "draft_sources": "Note lette: {{notes}} · Voci della nota IA: {{aiNotes}}",
+      "draft_private_skipped": "Le note private sono state escluse, perché la descrizione va in {{crm}}.",
+      "draft_truncated": "Le tue note erano troppo lunghe per essere lette per intero: controlla che non manchi nulla.",
+      "draft_use": "Usa bozza",
+      "draft_replace": "Sostituisci descrizione",
+      "draft_add_below": "Aggiungi sotto",
+      "draft_discard": "Scarta",
+      "draft_blocked": {
+        "demo_account": "L'IA è disattivata per l'account demo condiviso.",
+        "demo_data": "Sono dati demo, quindi non viene usata l'IA.",
+        "over_budget": "L'assistente IA ha raggiunto il budget di questo mese.",
+        "team_over_budget": "Il tuo team ha raggiunto il limite di IA di questo mese."
+      }
     },
     "suggestion": {
       "suggested": "Suggerito",
@@ -6970,6 +6988,15 @@
       "private_key": "Questa è la chiave privata. Lasciala sul sito web e incolla qui la chiave pubblica.",
       "key_invalid": "Questa non è una chiave pubblica Ed25519.",
       "key_required": "Incolla la chiave pubblica del sito web prima di attivare questa opzione."
+    },
+    "draft_description": {
+      "nothing_to_read": "Non c'è ancora nulla da leggere. Aggiungi prima una nota a questa attività.",
+      "only_private": "Questa attività ha solo note private. Restano escluse, perché la descrizione va in {{crm}}.",
+      "failed": "L'IA non è riuscita a scrivere una bozza. Riprova."
+    },
+    "team_ai": {
+      "demo_data": "Sono dati demo, quindi non viene usata l'IA.",
+      "unavailable": "L'assistente IA o l'opzione IA del tuo team è disattivata."
     }
   },
   "updates": {
@@ -7345,7 +7372,7 @@
     "salesforce_title": "Collegare a {{crm}}",
     "salesforce_body": "Ogni attività può (e di solito dovrebbe) essere collegata a un record di {{crm}} perché le ore compaiano sulla trattativa giusta.\n\n#### Modi di collegare\nLa ricerca di {{crm}} ha le schede **Opportunità** e **Cliente**, più **Lead** e **Campagna** se il tuo amministratore le ha attivate. La scheda da cui cerchi decide esattamente a cosa si collega l'attività; ImpactIQ non tira mai a indovinare. Per impostazione predefinita la ricerca delle opportunità elenca le trattative di cui sei titolare o in cui compari in un campo scelto dal tuo amministratore (come un campo Assigned SE); fai clic su **Ricerca aperta** per cercare oltre. Le campagne si collegano a un account tramite la loro opportunità collegata; i lead solo dopo la conversione.\n\n#### Anteprima del record\nPassa il mouse (o porta il focus da tastiera) sul nome di un'opportunità o di un account in una scheda attività per vedere il suo stato attuale in {{crm}} (fase, previsione, importo, data di chiusura, titolare) senza lasciare la pagina.\n\n#### Progetti\nSe il tuo team segue le valutazioni come progetti, il modulo dell'attività può collegarne uno. I progetti arrivano da un oggetto di {{crm}} o da CriteriaIQ, a seconda di cosa ha scelto il tuo App Admin; vedi **Collegare CriteriaIQ**.\n\n#### Ticket di supporto\nSe il tuo team l'ha attivato, il modulo dell'attività permette di allegare uno o più ticket di supporto di {{crm}}, cercati per impostazione predefinita sull'account collegato. È un collegamento di sola lettura; non scrive nulla in {{crm}}.\n\n#### Note → {{crm}}\nUna nota scritta su un'attività può essere inviata a {{crm}} come nota sull'opportunità o sull'account collegato e, per un progetto collegato, aggiunta come aggiornamento datato senza cancellare ciò che c'è già. Tutte le scritture verso {{crm}} avvengono in background; non aspetti mai una sincronizzazione, e una sincronizzazione fallita offre di riprovare.\n\n#### Quando un collegamento a {{crm}} si interrompe\n- **Il record collegato è stato eliminato in {{crm}}** (l'opportunità, l'account, il lead o il progetto scelto): ImpactIQ se ne accorge con un controllo notturno e un controllo in tempo reale quando apri l'attività, e mostra il badge **\"Collegamento {{crmShort}} interrotto\"** sulla scheda. Niente viene bloccato; ricollega l'attività se ora deve puntare altrove.\n- **La riunione o l'attività creata da ImpactIQ è stata eliminata in {{crm}}**: alla successiva sincronizzazione dell'attività (per esempio dopo una modifica), la scrittura fallisce e compare come problema di sincronizzazione che il tuo amministratore vede in Amministrazione → Sincronizzazione CRM. Se una sincronizzazione continua a fallire senza motivo apparente, chiedigli di controllare lì.",
     "transcripts_title": "Trascrizioni delle chiamate e note IA",
-    "transcripts_body": "Se il tuo App Admin ha collegato un servizio di registrazione delle chiamate ({{transcriptProvider}}), il pannello di un'attività ottiene tre schede in più. Senza un servizio collegato restano vuote e tutto il resto funziona come sempre.\n\n#### Trascrizioni\nElenca le chiamate registrate collegate all'attività. ImpactIQ collega da solo una chiamata quando è stata registrata dalla stessa riunione del calendario, o quando una chiamata corrisponde chiaramente; altrimenti propone chiamate che colleghi con un clic. **Scollega** rimuove quella sbagliata, che non verrà più collegata. Chi può leggere una trascrizione lo decide ImpactIQ, non il servizio di registrazione: il titolare dell'attività, le persone presenti alla chiamata e gli App Admin, e i Leader solo se un amministratore lo ha permesso.\n\n#### Note IA\nSulla tua attività, **Genera** chiede all'Assistente IA di scrivere note a partire dalla trascrizione e dalle tue note, nelle sezioni definite dal tuo team. Rileggi ciò che ha scritto prima di farci affidamento. Parte solo con un tuo clic, e il tuo team può avere un limite mensile. In Le mie note, il selettore **Scritte / IA** riunisce tutte le tue note IA in un solo posto.\n\n#### Valutazioni\nSe il tuo team valuta le chiamate con una **valutazione IA** (una griglia scelta per tipo di attività), i punteggi compaiono nella scheda **Valutazioni** solo per i tuoi Leader, mai per te come titolare dell'attività. I Leader li vedono per tutto il team in Dashboard → Stato e tendenza → **Punteggi delle valutazioni IA**.",
+    "transcripts_body": "Se il tuo App Admin ha collegato un servizio di registrazione delle chiamate ({{transcriptProvider}}), il pannello di un'attività ottiene tre schede in più. Senza un servizio collegato restano vuote e tutto il resto funziona come sempre.\n\n#### Trascrizioni\nElenca le chiamate registrate collegate all'attività. ImpactIQ collega da solo una chiamata quando è stata registrata dalla stessa riunione del calendario, o quando una chiamata corrisponde chiaramente; altrimenti propone chiamate che colleghi con un clic. **Scollega** rimuove quella sbagliata, che non verrà più collegata. Chi può leggere una trascrizione lo decide ImpactIQ, non il servizio di registrazione: il titolare dell'attività, le persone presenti alla chiamata e gli App Admin, e i Leader solo se un amministratore lo ha permesso.\n\n#### Note IA\nSulla tua attività, **Genera** chiede all'Assistente IA di scrivere note a partire dalla trascrizione e dalle tue note, nelle sezioni definite dal tuo team. Rileggi ciò che ha scritto prima di farci affidamento. Parte solo con un tuo clic, e il tuo team può avere un limite mensile. In Le mie note, il selettore **Scritte / IA** riunisce tutte le tue note IA in un solo posto.\n\n#### Bozza della descrizione\nAccanto a **Descrizione evento** nel modulo attività, **Bozza con IA** scrive una breve descrizione dalle tue note e dalle voci della nota IA che hai conservato. Le note private restano escluse, perché la descrizione va in {{crm}}. Usa la bozza, aggiungila sotto il testo esistente o scartala; nulla viene salvato finché non salvi l'attività.\n\n#### Valutazioni\nSe il tuo team valuta le chiamate con una **valutazione IA** (una griglia scelta per tipo di attività), i punteggi compaiono nella scheda **Valutazioni** solo per i tuoi Leader, mai per te come titolare dell'attività. I Leader li vedono per tutto il team in Dashboard → Stato e tendenza → **Punteggi delle valutazioni IA**.",
     "nudges_title": "Promemoria e notifiche",
     "nudges_body": "Un **promemoria** (nudge) è un avviso amichevole configurato dal tuo Team Admin, per esempio \"niente registrato questa settimana\" o \"nessun {{evalWork}} registrato per questa opportunità da 14 giorni\". I promemoria compaiono in tre punti sempre sincronizzati: la **campanella** delle notifiche, una scheda nella tua pagina Attività e un avviso in fondo allo schermo.\n\nCi sono tre azioni:\n- **Segna come letta** (segno di spunta): lo nasconde per oggi; può tornare domani se la condizione è ancora vera.\n- **Rimanda** (icona della campanella): scegli 1, 7 o 30 giorni di silenzio.\n- **Chiudi definitivamente** (X, solo dalla campanella): ferma per sempre quel promemoria. Questa opzione è volutamente solo sulla campanella, non sulla scheda né sull'avviso, così un clic distratto non zittisce per sempre un promemoria.\n\nUn promemoria può arrivare anche via e-mail o Slack. Su Slack arriva come messaggio diretto dal bot di ImpactIQ, quando il tuo account Slack è collegato e **Inviami messaggi diretti Slack** è attivo in Le mie impostazioni.\n\nGli **annunci** dei tuoi responsabili e amministratori compaiono in un banner in cima alla pagina e nella campanella.",
     "leader_title": "Dashboard dei Leader",
@@ -7509,7 +7536,8 @@
       "demo_assessment": "Coaching delle demo",
       "demo_wrapup": "Riepilogo della demo",
       "demo_rescue": "Soccorso, Chiedi all'IA",
-      "demo_brief": "Brief di preparazione demo"
+      "demo_brief": "Brief di preparazione demo",
+      "activity_description": "Bozze di descrizione"
     },
     "statuses": {
       "ok": "OK",
@@ -7546,7 +7574,8 @@
       "demo_assessment": "Legge la trascrizione di una demo e scrive un coaching per chi la presenta, oltre a livelli e punteggi per i suoi leader, in base alle valutazioni assegnate ai tipi di demo. La scheda Coaching della pagina Demo.",
       "demo_wrapup": "Legge una volta la trascrizione di una demo e redige i campi del riepilogo spuntati dal presentatore (esito, riepilogo, prossimo passo, follow-up, concorrenti). Aggiungi all'attività nella scheda Revisione di una demo, Dalla trascrizione.",
       "demo_rescue": "Scrive una risposta breve a una domanda posta durante una demo, a partire dalle risposte di Soccorso salvate e dai passaggi della documentazione trovati. Una richiesta per clic su Chiedi all'IA nella vista presentatore.",
-      "demo_brief": "Scrive un breve brief di preparazione per una demo pianificata a partire da ciò che ImpactIQ ha già: il piano, chi partecipa, i dati CRM dell'attività collegata, le attività e demo precedenti con il cliente e le note allegate dal presentatore. Una richiesta per clic su Scrivi brief nella Panoramica di una demo; il brief viene salvato, quindi rileggerlo non costa nulla."
+      "demo_brief": "Scrive un breve brief di preparazione per una demo pianificata a partire da ciò che ImpactIQ ha già: il piano, chi partecipa, i dati CRM dell'attività collegata, le attività e demo precedenti con il cliente e le note allegate dal presentatore. Una richiesta per clic su Scrivi brief nella Panoramica di una demo; il brief viene salvato, quindi rileggerlo non costa nulla.",
+      "activity_description": "Scrive una bozza della descrizione di un'attività dalle note del proprietario e dalle voci della nota IA che ha conservato, senza le note private. Pulsante Bozza con IA nel modulo attività. Una richiesta per clic, e nulla viene salvato finché il proprietario non salva l'attività."
     },
     "feature_off_effect": {
       "activity_classify": "Se disattivato: le riunioni vengono tipizzate da regole di parole chiave, parole chiave Non attività di ogni persona e tipo predefinito del team; il resto mostra Nessuna corrispondenza.",
@@ -7558,7 +7587,8 @@
       "demo_assessment": "Se disattivato: non è possibile eseguire nuovo coaching delle demo; il coaching già scritto resta leggibile.",
       "demo_wrapup": "Se disattivato: il riepilogo si compila solo a mano; Dalla trascrizione non viene offerto.",
       "demo_rescue": "Disattivato: Soccorso continua a trovare risposte salvate e passaggi della documentazione; Chiedi all'IA non viene offerto.",
-      "demo_brief": "Se disattivato: Scrivi brief non viene offerto. I brief già scritti restano leggibili."
+      "demo_brief": "Se disattivato: Scrivi brief non viene offerto. I brief già scritti restano leggibili.",
+      "activity_description": "Se disattivato: Bozza con IA non viene proposto e la descrizione si scrive a mano."
     },
     "define_assessments": "Definisci valutazioni",
     "define_assessments_hint": "Criteri, pesi e tipi di attività di ogni valutazione si impostano in Attività e regole → Valutazioni IA."

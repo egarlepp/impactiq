@@ -10,6 +10,10 @@ import { activityNotes, activities, users, teamActivityTypes } from '../../../dr
 import { getSfConnection } from '../services/salesforce/client.js'
 import { z } from 'zod'
 import { AI_FEATURES, type AiFeature } from '../../shared/ai.js'
+import { DRAFT_NOTES_MAX_CHARS } from '../../shared/draftDescription.js'
+import { draftDescription, draftDescriptionStatus, loadDraftTarget, type DraftTarget } from '../services/ai/draftDescription.js'
+import { activityTypeVisibleToTeams } from '../services/activities/access.js'
+import { getAccessibleTeamIds } from '../middleware/rbac.js'
 import { safeSoqlLiteral } from '../services/salesforce/soql.js'
 import { getActiveCrmProvider, type CrmUserSession } from '../services/crm/index.js'
 
@@ -59,6 +63,56 @@ aiRouter.get('/features', async (req, res) => {
   const entries = await Promise.all(AI_FEATURES.map(async (f) => [f, (await aiAvailability(f)).ok] as const))
   const data = Object.fromEntries(entries) as Record<AiFeature, boolean>
   res.json({ data, error: null, meta: { blockedReason: null } })
+})
+
+// The activity a description is drafted for: a saved one (by id, the owner's
+// only), or the one being typed on the Log Activity form.
+const draftScopeSchema = z.union([
+  z.object({ activityId: z.string().uuid() }),
+  z.object({ teamId: z.string().uuid() }),
+])
+
+async function draftTarget(callerId: string, scope: z.infer<typeof draftScopeSchema>, typed?: { title: string; activityTypeId?: string | null | undefined; isPrivateMeeting: boolean }): Promise<DraftTarget | null> {
+  if ('activityId' in scope) {
+    const saved = await loadDraftTarget(scope.activityId)
+    // Someone else's activity reads the same as a missing one.
+    return saved?.ownerId === callerId ? saved : null
+  }
+  if (!(await getAccessibleTeamIds(callerId)).includes(scope.teamId)) return null
+  let typeName: string | null = null
+  if (typed?.activityTypeId && await activityTypeVisibleToTeams(typed.activityTypeId, [scope.teamId])) {
+    const [type] = await db.select({ name: teamActivityTypes.name }).from(teamActivityTypes).where(eq(teamActivityTypes.id, typed.activityTypeId)).limit(1)
+    typeName = type?.name ?? null
+  }
+  return { activityId: null, ownerId: callerId, teamId: scope.teamId, title: typed?.title ?? '', typeName, isPrivateMeeting: typed?.isPrivateMeeting ?? false }
+}
+
+// GET /api/ai/draft-description?activityId= | teamId=
+// Whether Draft With AI shows on the activity form. Calls no provider.
+aiRouter.get('/draft-description', async (req, res) => {
+  const parsed = draftScopeSchema.safeParse(req.query)
+  if (!parsed.success) { res.status(400).json({ data: null, error: parsed.error.message, meta: {} }); return }
+  const target = await draftTarget(req.user!.id, parsed.data)
+  const data = target ? await draftDescriptionStatus(req.user!.id, target) : { visible: false, blockedReason: null }
+  res.json({ data, error: null, meta: {} })
+})
+
+// POST /api/ai/draft-description
+// One AI call that drafts the description from the owner's notes. Returned
+// only, never saved: the form shows it and the owner decides.
+aiRouter.post('/draft-description', async (req, res) => {
+  const parsed = z.intersection(draftScopeSchema, z.object({
+    notes: z.string().max(DRAFT_NOTES_MAX_CHARS).default(''),
+    title: z.string().max(1000).default(''),
+    activityTypeId: z.string().uuid().nullish(),
+    isPrivateMeeting: z.boolean().default(false),
+  })).safeParse(req.body)
+  if (!parsed.success) { res.status(400).json({ data: null, error: parsed.error.message, meta: {} }); return }
+  const target = await draftTarget(req.user!.id, parsed.data, parsed.data)
+  if (!target) { res.status(404).json({ data: null, error: 'errors.not_found', meta: {} }); return }
+  const result = await draftDescription(req.user!.id, target, parsed.data.notes)
+  if (!result.ok) { res.status(result.status).json({ data: null, error: result.error, meta: {} }); return }
+  res.json({ data: result.data, error: null, meta: {} })
 })
 
 // POST /api/ai/classify
