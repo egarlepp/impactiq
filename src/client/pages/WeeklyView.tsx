@@ -1127,7 +1127,11 @@ export default function WeeklyView() {
                           e.preventDefault()
                           toggleDay(iso)
                         }}
-                        className="w-full cursor-pointer border-b border-gray-200 bg-gray-50 px-3 text-left transition-colors hover:bg-gray-100 md:flex-nowrap md:px-4 dark:border-gray-700 dark:bg-gray-800/60 dark:hover:bg-gray-800"
+                        className={cn(
+                          'w-full cursor-pointer border-b border-gray-200 bg-gray-50 px-3 text-left transition-colors hover:bg-gray-100 md:flex-nowrap md:px-4 dark:border-gray-700 dark:bg-gray-800/60 dark:hover:bg-gray-800',
+                          // The one bar in the app that is taller than the rest.
+                          isToday && 'py-2.5',
+                        )}
                       >
                         <span className="flex items-center gap-2">
                           {collapsed ? <ChevronRight className="h-4 w-4 text-gray-500 dark:text-gray-400" /> : <ChevronDown className="h-4 w-4 text-gray-500 dark:text-gray-400" />}

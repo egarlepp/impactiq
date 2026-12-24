@@ -1,6 +1,6 @@
 import { useMemo, useState, type ComponentType, type ReactNode, type ThHTMLAttributes } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
-import { CardBar } from '../ui/card-bar.js'
+import { CardBar, CardBarNote } from '../ui/card-bar.js'
 import { cn } from '../../lib/utils.js'
 
 // v1.526.0: the one look every leader dashboard shares. KPI metric cards
@@ -82,14 +82,13 @@ export function KpiGrid({ children, className }: { children: ReactNode; classNam
 // fallback before branding loads.
 export const THEME_ICON_CLASS = 'theme-icon text-[var(--color-primary-light,#4f46e5)] dark:text-[var(--color-primary-dark,#818cf8)]'
 
-export function DashCardTitle({ icon: Icon, children, sub, className }: { icon: IconType; children: ReactNode; sub?: ReactNode; className?: string }) {
+export function DashCardTitle({ icon: Icon, children, className }: { icon: IconType; children: ReactNode; className?: string }) {
   return (
     <div className={className}>
       <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-100">
         <Icon className={cn('h-4 w-4 shrink-0', THEME_ICON_CLASS)} />
         <span className="min-w-0">{children}</span>
       </h3>
-      {sub != null && sub !== '' && <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{sub}</p>}
     </div>
   )
 }
@@ -115,10 +114,11 @@ export function DashCard({
     <div className={cn('rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900', className)}>
       {title != null && icon && (
         <CardBar pad="lg">
-          <DashCardTitle icon={icon} sub={sub} className="min-w-0 flex-1">{title}</DashCardTitle>
+          <DashCardTitle icon={icon} className="min-w-0 flex-1">{title}</DashCardTitle>
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
         </CardBar>
       )}
+      {sub != null && sub !== '' && <CardBarNote pad="lg">{sub}</CardBarNote>}
       <div className={bodyClassName}>{children}</div>
     </div>
   )

@@ -147,7 +147,7 @@ export default function HowToUseImpactIQ() {
                       onClick={() => toggleSection(id)}
                       aria-expanded={isOpen}
                       aria-controls={`howto-${id}-body`}
-                      className={`flex w-full items-center gap-2 rounded-lg px-5 text-left hover:bg-gray-50 dark:hover:bg-white/5 ${isOpen ? 'py-3' : 'py-5'}`}
+                      className={`flex w-full items-center gap-2 rounded-lg px-5 text-left hover:bg-gray-50 dark:hover:bg-white/5 ${isOpen ? 'min-h-10 py-1' : 'py-5'}`}
                     >
                       <Icon className="theme-icon h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" />
                       <span className="flex-1">{t(`how_to_use.${id}_title`)}</span>
