@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowUpRight, ClipboardCheck, EyeOff, Gauge, History, ListChecks, Trash2, Users, Hash, Eye } from 'lucide-react'
+import { ArrowUpRight, ClipboardCheck, EyeOff, Gauge, History, ListChecks, Trash2, UserRoundCheck, Users, Hash, Eye } from 'lucide-react'
 import { KpiCard, KpiGrid, DashCard, DASH_TABLE_WRAP, DASH_THEAD, SortTh, useSort, THEME_ICON_CLASS } from './dashboardUi.js'
 import { format } from 'date-fns'
 import { api, localizeError } from '../../lib/api.js'
@@ -10,8 +10,9 @@ import { Spinner } from '../ui/spinner.js'
 import { SingleSelect } from '../ui/single-select.js'
 import { hasPermission, useCurrentUser } from '../../hooks/useCurrentUser.js'
 import { TeamSkillGapsCard } from './TeamSkillGaps.js'
+import { OneToOnePrepDrawer } from './OneToOnePrepDrawer.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
-import type { AiAssessmentDashboardAssessment } from '../../../shared/aiAssessments.js'
+import type { AiAssessmentDashboardAssessment, AiAssessmentDashboardPerson } from '../../../shared/aiAssessments.js'
 import { AI_ASSESSMENT_MAX_LEVEL } from '../../../shared/aiAssessments.js'
 
 interface Props { teamId: string; weeksBack: number; productIds?: string[]; memberIds?: string[] }
@@ -43,6 +44,7 @@ export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberI
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState('')
+  const [prepFor, setPrepFor] = useState<AiAssessmentDashboardPerson | null>(null)
 
   const productKey = productIds.join(',')
   const memberKey = memberIds.join(',')
@@ -174,7 +176,13 @@ export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberI
             <tbody>
               {peopleSort.sorted.map((p) => (
                 <tr key={p.userId} className="border-t border-gray-100 first:border-t-0 dark:border-gray-800">
-                  <td className="px-3 py-2 text-gray-800 dark:text-gray-100">{p.name}</td>
+                  <td className="px-3 py-2 text-gray-800 dark:text-gray-100">
+                    {p.canPrep ? (
+                      <button type="button" onClick={() => setPrepFor(p)} title={t('leader.one_to_one.open')} className="inline-flex items-center gap-1.5 text-left font-medium text-blue-600 hover:underline dark:text-blue-400">
+                        <UserRoundCheck className="h-3.5 w-3.5 shrink-0" />{p.name}
+                      </button>
+                    ) : p.name}
+                  </td>
                   <td className="px-3 py-2 text-right tabular-nums text-gray-600 dark:text-gray-300">{p.scoredCount}</td>
                   <td className="px-3 py-2"><ScorePill score={p.avgZeroed} title={t('leader.ai_assessments.kpi_zeroed_hint')} /></td>
                   <td className="px-3 py-2"><ScorePill score={p.avgObserved} title={t('leader.ai_assessments.kpi_observed_hint')} /></td>
@@ -284,6 +292,7 @@ export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberI
           </tbody>
         </table>
       </DashCard>
+      {prepFor && <OneToOnePrepDrawer teamId={teamId} person={prepFor} onClose={() => setPrepFor(null)} />}
     </div>
   )
 }

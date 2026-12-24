@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { z } from 'zod'
 import { and, eq, inArray, ne } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { activities, activityAiAssessmentScores, aiAssessments, users } from '../../../../drizzle/schema.js'
@@ -8,6 +9,7 @@ import { summarizeAssessmentScores } from '../../services/aiAssessments/dashboar
 import { hasPageGrant } from '../../services/auth/pageGrant.js'
 import { hasPlaybooksAccess } from '../../services/playbooks/access.js'
 import { skillContentFor } from '../../services/skills/content.js'
+import { loadOneToOnePrep, prepTeamIds } from '../../services/skills/oneToOne.js'
 import { loadSkillScores } from '../../services/skills/scores.js'
 import { SKILL_GAPS_PAGE_KEY, summarizeSkillGaps, type TeamSkillGaps } from '../../../shared/skillGaps.js'
 import {
@@ -45,6 +47,7 @@ aiAssessmentsDashRoutes.get('/ai-assessments', requireDashboardAccess('aiAssessm
   const rows = await db
     .select({
       activityId: activities.id,
+      teamId: activities.teamId,
       title: activities.title,
       startDatetime: activities.startDatetime,
       ownerId: activities.userId,
@@ -75,7 +78,29 @@ aiAssessmentsDashRoutes.get('/ai-assessments', requireDashboardAccess('aiAssessm
     ))
 
   const assessments = summarizeAssessmentScores(rows.map((r) => ({ ...r, ownerName: r.ownerName ?? '—', currentVersion: r.currentVersion ?? null })))
+  // 1:1 Prep opens only for people whose team the reader leads (v1.622.0).
+  const prepTeams = new Set(await prepTeamIds(callerId, teamIds))
+  const prepPeople = new Set(rows.filter((r) => prepTeams.has(r.teamId)).map((r) => r.ownerId))
+  for (const a of assessments) for (const p of a.people) p.canPrep = prepPeople.has(p.userId)
   res.json({ data: assessments, error: null, meta: { scoredCount: rows.length } })
+})
+
+// GET /api/dashboards/one-to-one-prep?teamId=&userId=
+// 1:1 Prep (v1.622.0): what to start with and what to work on with one person,
+// from their newest scored calls and coached demos, whatever the dashboard's
+// dates. For the leaders of that person's team and App Admins, and never for
+// the person themselves. No AI call.
+aiAssessmentsDashRoutes.get('/one-to-one-prep', requireDashboardAccess('aiAssessments'), async (req, res) => {
+  const callerId = req.user!.id
+  const teamId = typeof req.query['teamId'] === 'string' ? req.query['teamId'] : undefined
+  const personId = typeof req.query['userId'] === 'string' ? req.query['userId'] : ''
+  const inScope = (await resolveTeamScope(req, teamId)) ?? []
+  if (inScope.length === 0 || !z.uuid().safeParse(personId).success) { res.status(400).json({ data: null, error: 'errors.validation', meta: {} }); return }
+  const teamIds = personId === callerId ? [] : await prepTeamIds(callerId, inScope)
+  if (teamIds.length === 0) { res.status(403).json({ data: null, error: 'errors.forbidden', meta: {} }); return }
+  const prep = await loadOneToOnePrep(callerId, personId, teamIds)
+  if (!prep) { res.status(404).json({ data: null, error: 'errors.not_found', meta: {} }); return }
+  res.json({ data: prep, error: null, meta: {} })
 })
 
 // GET /api/dashboards/skill-gaps?teamId=&weeks=&userIds=&productIds=

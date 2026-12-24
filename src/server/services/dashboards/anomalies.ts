@@ -33,7 +33,8 @@ import type { WhatChangedCheck, WhatChangedSettings, WhatChangedSummary } from '
 // change what counts as unusual. The panel says which window it used.
 
 export type Severity = 'high' | 'medium' | 'low'
-export type SubjectType = 'account' | 'opportunity' | 'user' | 'activity_type' | 'team'
+/** 'skill' comes only from skillSlip.ts, for readers who may see assessment scores. */
+export type SubjectType = 'account' | 'opportunity' | 'user' | 'activity_type' | 'team' | 'skill'
 
 export interface Anomaly {
   /** i18n key suffix under `leader.anomalies.codes.*`. */
@@ -68,9 +69,25 @@ export interface AnomalyResult {
 // keeps a VOLUME FLOOR as well as a ratio, and the bounds stop either being
 // set to something that would make the panel noisy by construction.
 
-const SEVERITY_RANK: Record<Severity, number> = { high: 0, medium: 1, low: 2 }
+export const SEVERITY_RANK: Record<Severity, number> = { high: 0, medium: 1, low: 2 }
 
 function round1(n: number): number { return Math.round(n * 10) / 10 }
+
+/**
+ * "Last completed week", the week that ended before the current one, and the
+ * weeks before it that form its normal. Evaluating the in-progress week would
+ * flag every team as under capacity every Monday morning.
+ */
+export function comparisonWindow(weekShift: number, baselineWeeks: number): { weekStart: Date; weekEnd: Date; baseStart: Date; baseEnd: Date } {
+  const anchor = subWeeks(new Date(), 1 - weekShift)
+  const weekStart = startOfWeek(anchor, { weekStartsOn: 1 })
+  return {
+    weekStart,
+    weekEnd: endOfWeek(anchor, { weekStartsOn: 1 }),
+    baseStart: startOfWeek(subWeeks(weekStart, baselineWeeks), { weekStartsOn: 1 }),
+    baseEnd: endOfWeek(subWeeks(weekStart, 1), { weekStartsOn: 1 }),
+  }
+}
 
 /**
  * Runs every detector for a team scope. Never throws on an individual
@@ -99,14 +116,7 @@ export async function detectAnomalies(opts: {
   const on = cfg.checks
   const BASELINE_WEEKS = cfg.baselineWeeks
 
-  // "Last completed week" — the week that ended before the current one.
-  // Evaluating the in-progress week would flag every team as under capacity
-  // every Monday morning.
-  const anchor = subWeeks(new Date(), 1 - shift)
-  const weekStart = startOfWeek(anchor, { weekStartsOn: 1 })
-  const weekEnd = endOfWeek(anchor, { weekStartsOn: 1 })
-  const baseStart = startOfWeek(subWeeks(weekStart, BASELINE_WEEKS), { weekStartsOn: 1 })
-  const baseEnd = endOfWeek(subWeeks(weekStart, 1), { weekStartsOn: 1 })
+  const { weekStart, weekEnd, baseStart, baseEnd } = comparisonWindow(shift, BASELINE_WEEKS)
 
   // v1.604.0: each check can leave out chosen activity types (by name, any case,
   // so one app-wide list fits every team's own types).

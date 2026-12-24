@@ -36,7 +36,7 @@ export const DEMO_USE_CASE_FIXTURES: DemoUseCaseFixture[] = [
     successSignal: 'They describe one of their own request types and ask how it would be routed.',
     outcomes: ['evaluation'],
     steps: ['Set the scene', 'A request from intake to done'],
-    values: ['Every request has a named owner and a due date, so nothing waits in a shared inbox.', 'One place to work means less time lost moving between tools and fewer things dropped on the way.'],
+    values: ['Every request has one owner and a deadline, so nothing waits in a shared inbox.', 'One place to work means less time lost moving between tools and fewer things dropped on the way.'],
     stories: ['No more requests lost in a shared inbox'],
     questions: ['How is this better or worse than what you do today?', 'How would this impact your team or organization?'],
   },

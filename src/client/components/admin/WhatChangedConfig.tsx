@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  AlertTriangle, Archive, BatteryLow, Building2, CheckCircle2, ChevronsDownUp, ChevronsUpDown, CircleSlash, Clock, CloudOff, EyeOff, FilePen, Gauge, Globe2,
+  AlertTriangle, Archive, BatteryLow, Building2, CheckCircle2, ChevronsDownUp, ChevronsUpDown, CircleSlash, Clock, CloudOff, EyeOff, FilePen, Gauge, Globe2, GraduationCap,
   Handshake, Hourglass, Info, ListChecks, MonitorPlay, Power, PowerOff, Radar, RotateCcw, Save, SlidersHorizontal, Tag, Unlink, UserX, Users, type LucideIcon,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
@@ -46,6 +46,7 @@ const CHECK_UI: Record<WhatChangedCheck, { icon: LucideIcon; color: FormSectionC
   contributor_under_capacity: { icon: BatteryLow, color: 'amber' },
   demo_trouble: { icon: MonitorPlay, color: 'violet' },
   logging_lag: { icon: Clock, color: 'sky' },
+  skill_slipped: { icon: GraduationCap, color: 'teal' },
 }
 
 const CATEGORY_UI: Record<WhatChangedCategory, { icon: LucideIcon }> = {
@@ -185,6 +186,9 @@ export function WhatChangedConfig({ teamId, teamName }: { teamId: string | null;
         )}
         {c === 'demo_trouble' && (
           <p className="-mt-1 mb-3 text-[11px] text-gray-500 dark:text-gray-400">{t('admin.what_changed.demos_only')}</p>
+        )}
+        {c === 'skill_slipped' && (
+          <p className="-mt-1 mb-3 text-[11px] text-gray-500 dark:text-gray-400">{t('admin.what_changed.scores_only')}</p>
         )}
         <div className={cn('flex flex-wrap gap-6', !isOn && 'opacity-60')}>
           {CHECK_FIELDS[c].map((f) => numberField(f))}

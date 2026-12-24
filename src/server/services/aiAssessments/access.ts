@@ -92,3 +92,15 @@ export async function leadsAssessmentTeam(callerId: string, teamId: string): Pro
   if (g.isAppAdmin) return true
   return g.hasGrant && (g.leaderTeamIds.includes(teamId) || (g.allTeams && g.leaderTeamIds.length > 0))
 }
+
+/**
+ * The teams whose people this caller may open 1:1 Prep for (v1.622.0), out of
+ * `teamIds`: App Admins, and the leaders of that very team. Narrower than the
+ * scores on purpose, since it is a page about one person: can-see-all-teams
+ * does not open it for teams the caller doesn't lead.
+ */
+export async function oneToOneTeamIds(callerId: string, teamIds: readonly string[]): Promise<string[]> {
+  const g = await callerGrant(callerId)
+  if (g.isAppAdmin) return [...teamIds]
+  return g.hasGrant ? teamIds.filter((id) => g.leaderTeamIds.includes(id)) : []
+}

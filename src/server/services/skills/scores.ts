@@ -26,11 +26,13 @@ export interface SkillScoreQuery {
 
 export function skillCriteria(criteria: unknown): SkillCriterion[] {
   if (!Array.isArray(criteria)) return []
-  return (criteria as Pick<AiAssessmentCriterionResult, 'criterionId' | 'name' | 'weight' | 'level'>[]).map((c) => ({
+  return (criteria as (Pick<AiAssessmentCriterionResult, 'criterionId' | 'name' | 'weight' | 'level' | 'rationale'> & { coaching?: string | null })[]).map((c) => ({
     key: c.criterionId ?? `name:${c.name}`,
     name: c.name,
     weight: c.weight,
     level: typeof c.level === 'number' ? c.level : null,
+    coaching: c.coaching ?? null,
+    rationale: c.rationale ?? null,
   }))
 }
 

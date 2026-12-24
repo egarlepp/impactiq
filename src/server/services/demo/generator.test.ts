@@ -1,6 +1,7 @@
 // pglite-backed: Demo Data lives in its own team, never touches real teams or
 // real users' notifications, and serves the fixture calendar only to demo
 // users and the admin who generated it.
+import { whatChangedProblems } from '../../../shared/whatChanged.js'
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest'
 import { eq, like } from 'drizzle-orm'
 import type { TestDb } from '../../db/testDb.js'
@@ -587,6 +588,12 @@ describe('demo data', () => {
       const patterns = await buildCoachingPatterns(userId, { userId, teamId: demoTeam.id })
       expect(patterns.themes.length + patterns.improving.length).toBeGreaterThan(0)
     }
+
+    // v1.622.0: What Changed runs the skill check on the sample team, still within its limit.
+    const { resolveWhatChanged } = await import('../config/whatChangedSettings.js')
+    const { settings: whatChanged } = await resolveWhatChanged([demoTeam.id])
+    expect(whatChanged.checks.skill_slipped).toBe(true)
+    expect(whatChangedProblems(whatChanged)).toEqual([])
 
     await gen.removeDemoData()
     expect(await testDb.select().from(schema.demos)).toHaveLength(0)

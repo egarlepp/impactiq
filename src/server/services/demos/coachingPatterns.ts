@@ -1,7 +1,7 @@
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { demoAssessments, demos } from '../../../../drizzle/schema.js'
-import type { DemoCriterionResult, DemoRubricResult } from '../../../shared/demoAssessment.js'
+import type { DemoRubricResult } from '../../../shared/demoAssessment.js'
 import {
   COACHING_PATTERN_DEMOS, COACHING_PATTERNS_PAGE_KEY, HIDDEN_COACHING_PATTERNS, findCoachingPatterns, type CoachingPatterns,
 } from '../../../shared/skillGaps.js'
@@ -30,10 +30,7 @@ export async function buildCoachingPatterns(callerId: string, demo: { userId: st
     .orderBy(desc(sql`coalesce(${demos.scheduledStart}, ${demos.runStartedAt}, ${demoAssessments.runAt})`), desc(demos.id))
     .limit(COACHING_PATTERN_DEMOS)
   const coached = rows.reverse().map((r) => ({
-    criteria: ((Array.isArray(r.rubrics) ? r.rubrics : []) as DemoRubricResult[]).flatMap((rubric) => {
-      const list: DemoCriterionResult[] = rubric.criteria
-      return skillCriteria(list).map((c, i) => ({ ...c, coaching: list[i]!.coaching }))
-    }),
+    criteria: ((Array.isArray(r.rubrics) ? r.rubrics : []) as DemoRubricResult[]).flatMap((rubric) => skillCriteria(rubric.criteria)),
   }))
   const found = findCoachingPatterns(coached, seesLevels)
   return {
