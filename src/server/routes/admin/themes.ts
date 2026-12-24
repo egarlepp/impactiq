@@ -4,6 +4,7 @@ import { appThemes } from '../../../../drizzle/schema.js'
 import { eq, sql } from 'drizzle-orm'
 import { requireAppAdmin } from '../../middleware/rbac.js'
 import { z } from 'zod'
+import { DEMO_PHASE_COLOR_SETS } from '../../../shared/demoPhaseColors.js'
 
 export const themesAdminRoutes = Router()
 
@@ -62,6 +63,8 @@ const themeColorsSchema = z.object({
   appNameDark: z.string().optional(),
   pageHeaderIconLight: z.string().optional(),
   pageHeaderIconDark: z.string().optional(),
+  // v1.612.0 — the color set of Plan a Demo's four phases; Bright when absent.
+  demoPhaseColors: z.enum(DEMO_PHASE_COLOR_SETS).optional(),
 })
 
 themesAdminRoutes.get('/themes', requireAppAdmin, async (_req, res) => {

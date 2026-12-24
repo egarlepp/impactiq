@@ -25,6 +25,29 @@ export const THEME_EDGE_BOTTOM = 'border-b-[3px] border-b-[var(--color-primary-l
 /** Where a step stands: every required field filled (done), some (partial), none yet (todo). */
 export type PlanStepState = 'done' | 'partial' | 'todo'
 
+/**
+ * How strongly a phase shows its color (`phase-*` in index.css): the one being worked on, started, finished
+ * (quieter), or not started (dashed outline).
+ */
+export type PhaseTone = 'current' | 'partial' | 'done' | 'todo'
+
+export function phaseTone(steps: readonly PlanStepState[], current: boolean): PhaseTone {
+  if (current) return 'current'
+  if (steps.every((s) => s === 'done')) return 'done'
+  return steps.some((s) => s !== 'todo') ? 'partial' : 'todo'
+}
+
+const PHASE_COLOR = ['demo-phase-1', 'demo-phase-2', 'demo-phase-3', 'demo-phase-4'] as const
+const PHASE_TONE: Record<PhaseTone, string> = {
+  current: 'phase-current', partial: 'phase-partial', done: 'phase-done', todo: 'phase-todo border-dashed',
+}
+export const PHASE_ICON_COLOR = 'text-[var(--phase-icon)]'
+
+/** A phase card's outline and its color values, for the phase numbered `n` (from 1). */
+export function phaseCardClass(n: number, tone: PhaseTone): string {
+  return cn('border border-[var(--phase-line)]', PHASE_COLOR[n - 1], PHASE_TONE[tone])
+}
+
 export interface PlanOpenState {
   isOpen: (key: string) => boolean
   toggle: (key: string) => void
@@ -52,7 +75,7 @@ export function usePlanOpen(initial: readonly string[] = []): PlanOpenState {
   }
 }
 
-/** The number in a step's circle: a tick once it is done. */
+/** The number in a step's circle, in its phase's color: a tick once it is done. */
 export function StepDot({ n, state, size = 'md' }: { n: number; state: PlanStepState; size?: 'sm' | 'md' }) {
   const { t } = useTranslation()
   const box = size === 'sm' ? 'h-6 w-6 text-[11px]' : 'h-7 w-7 text-xs'
@@ -61,8 +84,8 @@ export function StepDot({ n, state, size = 'md' }: { n: number; state: PlanStepS
       className={cn(
         'flex shrink-0 items-center justify-center rounded-full font-bold',
         box,
-        state === 'done' && THEME_FILL,
-        state === 'partial' && cn('border-2 bg-white dark:bg-gray-900', THEME_BORDER, THEME_TEXT),
+        state === 'done' && 'bg-[var(--phase-chip)] text-[var(--phase-chip-text)]',
+        state === 'partial' && 'border-2 border-[var(--phase)] bg-white text-[var(--phase)] dark:bg-gray-900',
         state === 'todo' && 'border-2 border-gray-300 bg-white text-gray-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-400',
       )}
     >
@@ -88,9 +111,10 @@ export function StatusPill({ kind, label }: { kind: 'done' | 'missing' | 'muted'
 }
 
 /** A phase: its heading opens and closes the two step cards in it. */
-export function PlanPhase({ id, n, icon: Icon, title, summary, status, open, onToggle, children }: {
+export function PlanPhase({ id, n, tone, icon: Icon, title, summary, status, open, onToggle, children }: {
   id: string
   n: number
+  tone: PhaseTone
   icon: LucideIcon
   title: string
   summary: string
@@ -101,22 +125,22 @@ export function PlanPhase({ id, n, icon: Icon, title, summary, status, open, onT
 }) {
   const bodyId = `demo-plan-phase-${id}`
   return (
-    <section className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+    <section className={cn('overflow-hidden rounded-lg bg-[var(--phase-bg)] shadow-sm', phaseCardClass(n, tone))}>
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={bodyId}
-        className="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50"
+        className="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-black/[0.03] dark:hover:bg-white/5"
       >
-        <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-bold', THEME_SOFT, THEME_TEXT)}>{n}</span>
-        <span className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100"><Icon className={cn('h-4 w-4 shrink-0', THEME_TEXT)} />{title}</span>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--phase-chip)] text-xs font-bold text-[var(--phase-chip-text)]">{n}</span>
+        <span className={cn('flex shrink-0 items-center gap-1.5 text-sm font-semibold', tone === 'done' ? 'text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-gray-100')}><Icon className={cn('h-4 w-4 shrink-0', PHASE_ICON_COLOR)} />{title}</span>
         <span className={cn('min-w-0 flex-1 truncate text-xs text-gray-500 dark:text-gray-400', open && 'invisible')}>{summary}</span>
         <StatusPill kind={status.kind} label={status.label} />
         <ChevronRight className={cn('h-4 w-4 shrink-0 text-gray-400 transition-transform dark:text-gray-500', open && 'rotate-90')} />
       </button>
       {open && (
-        <div id={bodyId} className="flex flex-col gap-2 border-t border-dashed border-gray-200 bg-gray-50/60 p-2 dark:border-gray-700 dark:bg-gray-900/30">
+        <div id={bodyId} className="flex flex-col gap-2 border-t border-dashed border-[var(--phase-dash)] bg-[var(--phase-body)] p-2">
           {children}
         </div>
       )}
@@ -124,7 +148,7 @@ export function PlanPhase({ id, n, icon: Icon, title, summary, status, open, onT
   )
 }
 
-/** One step's card inside a phase. */
+/** One step's card inside a phase, in the phase's color. */
 export function PlanCard({ id, n, icon: Icon, title, required, summary, state, open, onToggle, children }: {
   id: string
   n: number
@@ -140,7 +164,7 @@ export function PlanCard({ id, n, icon: Icon, title, required, summary, state, o
   const { t } = useTranslation()
   const bodyId = `demo-plan-step-${id}`
   return (
-    <section id={`demo-plan-${id}`} className={cn('scroll-mt-4 overflow-hidden rounded-lg border bg-white dark:bg-gray-800', open ? THEME_BORDER : 'border-gray-200 dark:border-gray-700')}>
+    <section id={`demo-plan-${id}`} className={cn('scroll-mt-4 overflow-hidden rounded-lg border bg-white dark:bg-gray-800', open ? 'border-[var(--phase)]' : 'border-gray-200 dark:border-gray-700')}>
       <button
         type="button"
         onClick={onToggle}
@@ -150,7 +174,7 @@ export function PlanCard({ id, n, icon: Icon, title, required, summary, state, o
       >
         <StepDot n={n} state={state} size="sm" />
         <span className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
-          <Icon className={cn('h-4 w-4', THEME_TEXT)} />
+          <Icon className={cn('h-4 w-4', PHASE_ICON_COLOR)} />
           {title}
           {required && (
             <>
