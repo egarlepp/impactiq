@@ -956,7 +956,7 @@ than not explaining it at all.
 - Answers are cached per event in `ai_classification_cache` (v1.392+), "nothing fits" included
 - *(v1.473+)* A calendar sync sends all of a person's unmatched meetings in one request (`classifyManyWithAI()`, 40 per
   request at most); `ai_requests.item_count` records how many items a request covered (Usage → Requests, Items column)
-- Prompt (`services/ai/classifyPrompt.ts`, v1.614+) carries the active types (own and shared) with their Guide text, the
+- Prompt (`services/ai/classifyPrompt.ts`, v1.615+) carries the active types (own and shared) with their Guide text, the
   team's Distinctions, and Subtypes while `subtypes_enabled`; the whole reference is part of the cache hash
 - Returns suggested type (and Subtype, only one listed under that type) + confidence score
 - Always a suggestion — contributor must confirm
@@ -2204,8 +2204,10 @@ leading icon in the same PR.
 ## 19d. Card title bars *(v1.613+)*
 
 A card with its title inside it puts that title in `<CardBar>` (`components/ui/card-bar.tsx`); a dashboard gets it from
-`DashCard`. Never hand-write a title strip or its colors. The look of every bar is one constant, `CARD_BAR_LOOK`; a look is a
-key in `CARD_BAR_LOOKS` plus its `.card-bar-<key>` rule in `index.css`, mixed from the theme's primary color. A folded card
+`DashCard`. Never hand-write a title strip or its colors. *(v1.614+)* Each theme picks the look (`app_themes.colors.cardBarLook`,
+Admin → Appearance → Theming; `useCardBarLook()`). A look is a key in `CARD_BAR_LOOKS` (`src/shared/cardBar.ts`), its
+`.card-bar-<key>` rule in `index.css`, mixed from the theme's primary color, and its name and description in all seven locales
+(`card-bar.test.ts` checks all three). A folded card
 passes `active={false}`, and on Activities only today is active. A dark look puts the `dark` class on the bar, so what sits
 in it needs its normal `dark:` colors and nothing else. Not used on Plan a Demo (phase colors), the presenter view, drawers,
 dialogs or KPI cards.

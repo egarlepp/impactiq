@@ -1,4 +1,4 @@
-// The calendar classifier's prompt (v1.614.0): the team's activity types with
+// The calendar classifier's prompt (v1.615.0): the team's activity types with
 // the Guide text an admin wrote for each (Admin → Activity Types → Classify
 // Activity), the team's Distinctions, and the Subtypes while they are on.
 // Pure, so the wording and the parsing are tested without a provider.

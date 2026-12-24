@@ -9,7 +9,7 @@ export interface Suggestion {
   bodyPreview: string | null
   suggestedActivityTypeId: string | null
   suggestedActivityTypeName: string | null
-  /** v1.614.0: the Subtype the AI suggested with the type, while the team uses Subtypes. */
+  /** v1.615.0: the Subtype the AI suggested with the type, while the team uses Subtypes. */
   suggestedSubtypeId?: string | null
   suggestedSubtypeName?: string | null
   suggestedActivityTypeColor: string | null

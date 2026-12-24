@@ -10,7 +10,7 @@ export interface ClassificationResult {
   // suggest a type at all.
   activityTypeId: string | null
   activityTypeName: string | null
-  // v1.614.0: AI answers only, and only while the team has Subtypes on.
+  // v1.615.0: AI answers only, and only while the team has Subtypes on.
   subtypeId?: string | null
   subtypeName?: string | null
   confidence: number
@@ -177,7 +177,7 @@ export async function matchPrivateSensitivity(
 
 // Layer 2: AI classification (AI Assistant, CLAUDE.md §14). Answers are
 // cached per team in ai_classification_cache, keyed on the provider, model,
-// the team's active types with their Guide text and Subtypes (v1.614.0), and
+// the team's active types with their Guide text and Subtypes (v1.615.0), and
 // the event text, so a calendar sync doesn't ask
 // the AI about the same meeting twice. A cached null type means "nothing
 // fits" and is reused too.

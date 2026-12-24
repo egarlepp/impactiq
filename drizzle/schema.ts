@@ -1653,7 +1653,7 @@ export const aiClassificationCache = pgTable('ai_classification_cache', {
   inputHash: text('input_hash').notNull(),
   providerId: uuid('provider_id').references(() => aiProviders.id, { onDelete: 'cascade' }),
   activityTypeId: uuid('activity_type_id').references(() => teamActivityTypes.id, { onDelete: 'cascade' }),
-  // v1.614.0: the Subtype answered with the type, while the team uses Subtypes.
+  // v1.615.0: the Subtype answered with the type, while the team uses Subtypes.
   activityTypeSubtypeId: uuid('activity_type_subtype_id').references(() => teamActivityTypeSubtypes.id, { onDelete: 'set null' }),
   confidence: decimal('confidence', { precision: 4, scale: 3 }),
   hitCount: integer('hit_count').default(0).notNull(),

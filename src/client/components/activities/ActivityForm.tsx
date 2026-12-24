@@ -89,7 +89,7 @@ export interface CalendarEventPrefill {
   // could disagree on activity type (card shows Discovery from keyword,
   // form shows Executive Briefing from a title-based rule match).
   activityTypeId?: string | null
-  /** v1.614.0: the AI's Subtype for activityTypeId, and what suggested the type. */
+  /** v1.615.0: the AI's Subtype for activityTypeId, and what suggested the type. */
   subtypeId?: string | null
   suggestionSource?: string
   descriptionBody?: string
@@ -864,7 +864,7 @@ export function ActivityForm({
       setForm({
         title: prefill.title,
         activityTypeId: seededTypeId,
-        // v1.614.0: only the AI suggests a Subtype, and only with its own type.
+        // v1.615.0: only the AI suggests a Subtype, and only with its own type.
         subtypeId: seededTypeId === prefill.activityTypeId ? prefill.subtypeId ?? null : null,
         meetingTypeReason: '',
         marketingEventName: '',

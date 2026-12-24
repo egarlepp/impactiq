@@ -1,22 +1,33 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { CARD_BAR_LOOK, CARD_BAR_LOOKS, cardBarClass, type CardBarLook } from './card-bar.js'
+import { CARD_BAR_LOOK_KEYS, CARD_BAR_LOOKS, DEFAULT_CARD_BAR_LOOK, cardBarLookOf } from '../../../shared/cardBar.js'
+import { cardBarClass } from './card-bar.js'
 
 const css = readFileSync(new URL('../../index.css', import.meta.url), 'utf8')
-const looks = Object.keys(CARD_BAR_LOOKS) as CardBarLook[]
 
 describe('card title bar looks', () => {
-  it('uses a look that exists', () => {
-    expect(looks).toContain(CARD_BAR_LOOK)
+  it('falls back to the default look for a theme that names none, or one that is gone', () => {
+    expect(cardBarLookOf(undefined)).toBe(DEFAULT_CARD_BAR_LOOK)
+    expect(cardBarLookOf('neon')).toBe(DEFAULT_CARD_BAR_LOOK)
+    expect(cardBarLookOf('plain')).toBe('plain')
   })
 
-  it.each(looks.filter((l) => l !== 'plain'))('%s has its rule in index.css, mixed from the theme color', (look) => {
+  it.each(CARD_BAR_LOOK_KEYS.filter((l) => l !== 'plain'))('%s has its rule in index.css, mixed from the theme color', (look) => {
     const rules = css.split('}').filter((r) => r.includes(`.card-bar-${look}`))
     expect(rules.length).toBeGreaterThan(0)
     expect(rules.join('')).toContain('var(--color-primary-light')
   })
 
-  it.each(looks)('%s turns on dark mode colors only for a dark bar', (look) => {
+  it.each(CARD_BAR_LOOK_KEYS)('%s turns on dark mode colors only for a dark bar', (look) => {
     expect(cardBarClass(look).split(' ').includes('dark')).toBe(CARD_BAR_LOOKS[look].dark)
+  })
+
+  it.each(['en', 'de', 'fr', 'es', 'ja', 'pt', 'it'])('every look has a name and a description in %s', (lang) => {
+    const file = readFileSync(new URL(`../../i18n/locales/${lang}/translation.json`, import.meta.url), 'utf8')
+    const { admin: { themes } } = JSON.parse(file) as { admin: { themes: Record<string, string> } }
+    for (const look of CARD_BAR_LOOK_KEYS) {
+      expect(themes[`card_bar_${look}`]).toBeTruthy()
+      expect(themes[`card_bar_${look}_about`]).toBeTruthy()
+    }
   })
 })

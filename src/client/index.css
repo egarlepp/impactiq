@@ -354,7 +354,7 @@
   --phase-track: color-mix(in srgb, var(--phase) 20%, #1f2937);
 }
 
-/* Card title bars (components/ui/card-bar.tsx, where the look is chosen). Every
+/* Card title bars (shared/cardBar.ts; the active theme picks the look). Every
    look is mixed from the active theme's primary color, so it follows the theme.
    A dark look also carries the `dark` class, which gives the text, pills and
    buttons on it their dark mode colors. */

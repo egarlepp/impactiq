@@ -271,7 +271,7 @@ export function SuggestedActivityCard({ suggestion, teamId, onApproved, onEdit, 
     // carry through unconditionally here — no separate mismatch case to
     // guard against.
     if (tpl?.subtypeId) payload['subtypeId'] = tpl.subtypeId
-    // v1.614.0: the AI's Subtype belongs to its own type, so it only goes along
+    // v1.615.0: the AI's Subtype belongs to its own type, so it only goes along
     // when that type is the one being approved.
     else if (suggestion.suggestedSubtypeId && activityTypeId === suggestion.suggestedActivityTypeId) payload['subtypeId'] = suggestion.suggestedSubtypeId
     const res = await api.post<Activity>('/api/activities', payload)

@@ -5,6 +5,7 @@ import { eq, sql } from 'drizzle-orm'
 import { requireAppAdmin } from '../../middleware/rbac.js'
 import { z } from 'zod'
 import { DEMO_PHASE_COLOR_SETS } from '../../../shared/demoPhaseColors.js'
+import { CARD_BAR_LOOK_KEYS } from '../../../shared/cardBar.js'
 
 export const themesAdminRoutes = Router()
 
@@ -65,6 +66,8 @@ const themeColorsSchema = z.object({
   pageHeaderIconDark: z.string().optional(),
   // v1.612.0 — the color set of Plan a Demo's four phases; Bright when absent.
   demoPhaseColors: z.enum(DEMO_PHASE_COLOR_SETS).optional(),
+  // v1.614.0 — how card title bars look; the fading grid when absent.
+  cardBarLook: z.enum(CARD_BAR_LOOK_KEYS).optional(),
 })
 
 themesAdminRoutes.get('/themes', requireAppAdmin, async (_req, res) => {

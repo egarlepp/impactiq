@@ -367,7 +367,7 @@ outlookRouter.get('/suggestions', async (req, res) => {
   }
 
   // Look up activity type meta for coloring the suggested cards.
-  // v1.614.0: types shared to this team too, since a suggestion can be one of them.
+  // v1.615.0: types shared to this team too, since a suggestion can be one of them.
   const types = await activeTypeRowsForTeam(teamId)
   const typeById = new Map(types.map((t) => [t.id, t]))
   // v1.240.0: the type the "nothing matched" fallback uses — ONLY when an
