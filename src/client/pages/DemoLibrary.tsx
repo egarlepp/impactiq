@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, Boxes, Clock, LibraryBig, ListChecks } from 'lucide-react'
+import { CardBar } from '../components/ui/card-bar.js'
 import { PageHeader } from '../components/ui/page-header.js'
 import { Spinner } from '../components/ui/spinner.js'
 import { api } from '../lib/api.js'
@@ -127,13 +128,13 @@ export default function DemoLibrary() {
           {selected && (
             <div className="flex w-full flex-col gap-4">
               <section className={CARD}>
-                <div className="flex flex-wrap items-center gap-2">
+                <CardBar className={selected.tagline || searching ? 'mb-2 justify-start gap-2' : '-mb-4 justify-start gap-2 rounded-b-[7px]'}>
                   <ProductIcon product={selected} className="h-5 w-5 shrink-0" />
                   <h2 className="min-w-0 break-words text-lg font-semibold text-gray-900 dark:text-gray-100">{selected.name}</h2>
                   {selected.moduleLabel && <span className={MUTED_PILL}><Boxes className="h-3 w-3" />{selected.moduleLabel}</span>}
                   <span className={MUTED_PILL}><ListChecks className="h-3 w-3" />{t('demos.library.steps_count', { count: (whole ?? selected).steps.length })}</span>
                   <span className={MUTED_PILL}><Clock className="h-3 w-3" />{t('demos.minutes', { count: libraryMinutes(whole ?? selected) })}</span>
-                </div>
+                </CardBar>
                 {selected.tagline && <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{selected.tagline}</p>}
                 {searching && <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{t('demos.library.filtered', { count: libraryItemCount(selected), query: query.trim() })}</p>}
               </section>

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Building2, CalendarDays, Circle, ClipboardCheck, Clock, ExternalLink, Link2, Lock, Send, Target } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
 import { Button, buttonVariants } from '../ui/button.js'
 import { cn } from '../../lib/utils.js'
@@ -16,7 +17,7 @@ import { DemoTranscriptRailCard } from './DemoTranscript.js'
 // the follow-ups (v1.582.0: their own card) and the call transcript (v1.583.0).
 
 const RAIL_CARD = `rounded-lg border p-3 ${SIDE_CARD_TONE}`
-const RAIL_TITLE = 'mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'
+const RAIL_TITLE = 'flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-200'
 const ROW = 'flex items-start gap-2 text-sm text-gray-800 dark:text-gray-200'
 const ROW_ICON = 'mt-0.5 h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500'
 const MUTED = 'text-xs text-gray-500 dark:text-gray-400'
@@ -30,7 +31,9 @@ export function DemoContextRail({ demo, onReview, onSaved, onActivityLinked }: {
   return (
     <div className="flex flex-col gap-3 print:hidden">
       <section className={RAIL_CARD}>
-        <h3 className={RAIL_TITLE}><Link2 className="h-3.5 w-3.5" />{t('demos.rail.for_title')}</h3>
+        <CardBar pad="sm">
+          <h3 className={RAIL_TITLE}><Link2 className="h-3.5 w-3.5" />{t('demos.rail.for_title')}</h3>
+        </CardBar>
         {(demo.crm && (demo.crm.whatName || demo.crm.accountName)) || typed ? (
           <div className="flex flex-col gap-2">
             {typed?.company && (
@@ -55,7 +58,9 @@ export function DemoContextRail({ demo, onReview, onSaved, onActivityLinked }: {
 
       {demo.activity && (
         <section className={RAIL_CARD}>
-          <h3 className={RAIL_TITLE}><CalendarDays className="h-3.5 w-3.5" />{t('demos.rail.activity_title')}</h3>
+          <CardBar pad="sm">
+            <h3 className={RAIL_TITLE}><CalendarDays className="h-3.5 w-3.5" />{t('demos.rail.activity_title')}</h3>
+          </CardBar>
           <p className="flex items-start gap-1.5 break-words text-sm font-medium text-gray-900 dark:text-gray-100">
             {demo.activity.title === null && <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-400" />}
             <span className="min-w-0">{demo.activity.title ?? t('private_meeting.title')}</span>
@@ -76,7 +81,9 @@ export function DemoContextRail({ demo, onReview, onSaved, onActivityLinked }: {
       )}
 
       <section className={RAIL_CARD}>
-        <h3 className={RAIL_TITLE}><ClipboardCheck className="h-3.5 w-3.5" />{t('demos.rail.after_title')}</h3>
+        <CardBar pad="sm">
+          <h3 className={RAIL_TITLE}><ClipboardCheck className="h-3.5 w-3.5" />{t('demos.rail.after_title')}</h3>
+        </CardBar>
         <div className="flex flex-wrap gap-1">
           {demo.disposition
             ? <DemoReviewedPill demo={demo} />

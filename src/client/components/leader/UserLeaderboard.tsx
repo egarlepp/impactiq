@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowDownWideNarrow, TrendingUp, Trophy, DollarSign, Scale, Award, BarChart3, Table2 } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
 import { dashDateParams } from '../../lib/dashboard-fetch.js'
@@ -143,7 +144,7 @@ export function UserLeaderboard({ weeksBack, stages = [], forecast = [], acv = [
       </KpiGrid>
 
       <div className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <CardBar pad="lg">
           <DashCardTitle icon={BarChart3}>{t('leader.user_leaderboard.chart_title', 'Top 10 by {{metric}}', { metric: metricLabels[chartMetric] })}</DashCardTitle>
           <SingleSelect
             label={t('leader.user_leaderboard.chart_metric_label', 'Rank By')}
@@ -152,7 +153,7 @@ export function UserLeaderboard({ weeksBack, stages = [], forecast = [], acv = [
             value={chartMetric}
             onChange={(v) => setChartMetric(v as ChartMetric)}
           />
-        </div>
+        </CardBar>
         <div className="space-y-1.5">
           {top10.map((r) => {
             const v = getMetric(r) ?? 0

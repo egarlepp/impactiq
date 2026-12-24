@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CardBar } from '../ui/card-bar.js'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
 import { Save, AlertTriangle, RefreshCcw, Sun, CalendarRange, CalendarClock } from 'lucide-react'
 import { format } from 'date-fns'
@@ -161,10 +162,12 @@ export function HistoricalSettings({
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-      <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-        <Sun className="h-4 w-4" />
-        {t('admin.historical_import.settings.title')}
-      </h3>
+      <CardBar>
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
+          <Sun className="h-4 w-4" />
+          {t('admin.historical_import.settings.title')}
+        </h3>
+      </CardBar>
       <p className="mt-0.5 max-w-2xl text-xs text-gray-500 dark:text-gray-400">
         {t('admin.historical_import.settings.all_day_cap_help', { context: crmCtx })}
       </p>

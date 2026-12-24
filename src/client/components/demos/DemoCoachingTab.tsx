@@ -4,6 +4,7 @@ import {
   AlertCircle, CheckCircle2, CircleSlash, ClipboardCheck, FileText, GraduationCap, Lightbulb, Lock, PhoneCall, Quote, RefreshCw, Save, Sparkles,
   Star, ThumbsUp, TrendingUp,
 } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
 import { Button } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
@@ -44,7 +45,9 @@ function QuoteLine({ text }: { text: string }) {
 function Points({ icon: IconC, tone, title, points, empty }: { icon: Icon; tone: keyof typeof TONE; title: string; points: DemoCoachingPoint[]; empty: string }) {
   return (
     <section className={CARD}>
-      <h3 className={SECTION_TITLE}><IconC className={cn('h-4 w-4', TONE[tone])} />{title}</h3>
+      <CardBar>
+        <h3 className={SECTION_TITLE}><IconC className={cn('h-4 w-4', TONE[tone])} />{title}</h3>
+      </CardBar>
       {points.length === 0
         ? <p className={MUTED}>{empty}</p>
         : (
@@ -92,7 +95,7 @@ function Rubric({ rubric }: { rubric: DemoRubricView }) {
   const { t } = useTranslation()
   return (
     <section className={CARD}>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <CardBar className="justify-start gap-2">
         <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
           <ClipboardCheck className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" /><span className="break-words">{rubric.name}</span>
         </h3>
@@ -108,7 +111,7 @@ function Rubric({ rubric }: { rubric: DemoRubricView }) {
             )}
           </>
         )}
-      </div>
+      </CardBar>
       <ul className="flex flex-col gap-3">{rubric.criteria.map((c, i) => <Criterion key={i} c={c} />)}</ul>
     </section>
   )
@@ -134,7 +137,9 @@ function LeaderScore({ demoId, view, onChange }: { demoId: string; view: DemoAss
 
   return (
     <section className={cn(CARD, 'border-indigo-200 dark:border-indigo-800')}>
-      <h3 className={SECTION_TITLE}><Star className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.coaching.leader_title')}</h3>
+      <CardBar>
+        <h3 className={SECTION_TITLE}><Star className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.coaching.leader_title')}</h3>
+      </CardBar>
       <p className={cn(MUTED, 'mb-3 flex items-start gap-1.5')}><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('demos.coaching.leader_hint')}</p>
       <div role="radiogroup" aria-label={t('demos.coaching.leader_title')} className="flex flex-wrap items-center gap-1.5">
         {DEMO_LEADER_SCORES.map((n) => (
@@ -190,7 +195,9 @@ function RunPanel({ demoId, view, onChange }: { demoId: string; view: DemoAssess
     <>
       {transcript && attached && <DemoTranscriptCard demoId={demoId} view={transcript} className={CARD} />}
       <section className={CARD}>
-        <h3 className={SECTION_TITLE}><Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{view.result ? t('demos.coaching.rerun_title') : t('demos.coaching.run_title')}</h3>
+        <CardBar>
+          <h3 className={SECTION_TITLE}><Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{view.result ? t('demos.coaching.rerun_title') : t('demos.coaching.run_title')}</h3>
+        </CardBar>
         <p className={cn(MUTED, 'mb-3')}>{attached ? t('demos.coaching.run_hint_attached') : t('demos.coaching.run_hint_attach_first')}</p>
         <p className={cn(MUTED, 'mb-3 flex items-start gap-1.5')}>
           <ClipboardCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -273,7 +280,9 @@ export function DemoCoachingTab({ demo }: { demo: DemoDetail }) {
       {result && (
         <>
           <section className={CARD}>
-            <h3 className={SECTION_TITLE}><GraduationCap className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.coaching.summary_title')}</h3>
+            <CardBar>
+              <h3 className={SECTION_TITLE}><GraduationCap className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.coaching.summary_title')}</h3>
+            </CardBar>
             {result.analysis.summary ? <p className={cn(BODY, 'whitespace-pre-wrap break-words')}>{result.analysis.summary}</p> : <p className={MUTED}>{t('demos.coaching.summary_empty')}</p>}
             <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
               <span className="inline-flex items-center gap-1">

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import {
   ChevronDown, ChevronRight, ChevronLeft, ChevronsUpDown, ChevronsDownUp, Clock, Home, Pin, Search, Star, X,
 } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { cn } from '../../lib/utils.js'
 import { THEME_ICON_CLASS } from './dashboardUi.js'
 import { MAX_PINNED_DASHBOARDS } from '../../../shared/dashboardNav.js'
@@ -381,11 +382,13 @@ export function DashboardHome({ groups, nav, labelOf, onOpen, recent }: CommonPr
                 {/* A large, faint category icon behind the card, like App Health's
                     tiles; on hover it takes the theme color and moves. */}
                 <Icon className="dash-home-wm pointer-events-none absolute -bottom-3 -right-3 h-24 w-24" aria-hidden="true" />
-                <h3 className="relative mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-                  <Icon className={cn('h-4 w-4', THEME_ICON_CLASS)} aria-hidden="true" />
-                  {t(g.groupKey)}
-                  <span className="ml-auto text-xs font-medium text-gray-500 dark:text-gray-400">{g.tabs.length}</span>
-                </h3>
+                <CardBar pad="sm" className="mb-1">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
+                    <Icon className={cn('h-4 w-4', THEME_ICON_CLASS)} aria-hidden="true" />
+                    {t(g.groupKey)}
+                  </h3>
+                  <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{g.tabs.length}</span>
+                </CardBar>
                 {g.tabs.map((tt) => (
                   <div key={tt.key} className="group relative flex items-center gap-1 rounded-md px-1 hover:bg-gray-50/80 dark:hover:bg-gray-800/80">
                     <button type="button" onClick={() => onOpen(tt.key)} className="min-w-0 flex-1 truncate py-1 text-left text-sm text-gray-700 dark:text-gray-300">

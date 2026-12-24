@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, ChevronDown, ChevronRight, CircleDashed, FolderOpen, Pencil, Plus, Save, Trash2, UsersRound, X } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
 import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
 import { Button } from '../ui/button.js'
@@ -177,14 +178,14 @@ export function DemoRolesConfig() {
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {groups.map((g) => (
             <div key={g.group} className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
-              <div className="flex items-center gap-2 border-b border-gray-200 px-3 py-2 dark:border-gray-700">
+              <CardBar pad="none" className="justify-start gap-2 px-3 py-2">
                 <FolderOpen className="h-3.5 w-3.5 text-gray-400 dark:text-gray-500" />
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">{g.group || t('admin.demo_roles.no_group')}</h3>
                 <span className="text-xs text-gray-400 dark:text-gray-500">{g.roles.length}</span>
                 <Button size="sm" variant="ghost" className="ml-auto" disabled={roles.length >= DEMO_ROLES_MAX} onClick={() => open('new', g.group)} title={t('admin.demo_roles.add_to_group')} aria-label={t('admin.demo_roles.add_to_group')}>
                   <Plus className="h-3.5 w-3.5" />
                 </Button>
-              </div>
+              </CardBar>
               <ul className="divide-y divide-gray-100 dark:divide-gray-800">
                 {g.roles.map((item) => roleRow(item))}
               </ul>

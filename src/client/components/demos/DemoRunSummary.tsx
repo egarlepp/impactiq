@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { AlertCircle, CircleDashed, Clock, Flag, ListChecks, Pause, Play, RotateCcw, SkipForward, StickyNote, Timer, TimerOff } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
 import { Button, buttonVariants } from '../ui/button.js'
@@ -66,11 +67,11 @@ export function DemoRunSummary({ demo, onSaved }: { demo: DemoDetail; onSaved: (
 
   return (
     <section className={CARD}>
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className={cn(SECTION_TITLE, 'mb-0 min-w-0 flex-1')}><Clock className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t(running ? 'demos.run.summary_title_running' : 'demos.run.summary_title')}</h3>
+      <CardBar className="justify-start gap-2">
+        <h3 className={cn(SECTION_TITLE, 'flex-1')}><Clock className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t(running ? 'demos.run.summary_title_running' : 'demos.run.summary_title')}</h3>
         {demo.isOwner && running && <Link to={`/demos/${demo.id}/run`} className={buttonVariants({ size: 'sm' })}><Play className="h-3.5 w-3.5" />{t('demos.run.resume_button')}</Link>}
         {canReset && <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void reset()} title={t('demos.run.reset_hint')}><RotateCcw className="h-3.5 w-3.5" />{t('demos.run.reset')}</Button>}
-      </div>
+      </CardBar>
       <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-3">
         {facts.map((f) => (
           <div key={f.label} className="flex items-start gap-2">

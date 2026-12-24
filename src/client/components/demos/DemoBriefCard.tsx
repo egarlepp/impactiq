@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, AlertTriangle, CircleHelp, Crosshair, FlaskConical, Info, RefreshCw, Sparkles } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
 import { Button } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
@@ -70,12 +71,12 @@ export function DemoBriefCard({ demo }: { demo: DemoDetail }) {
 
   return (
     <section className={CARD}>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h3 className={`${SECTION_TITLE} mb-0`}><Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />{t('demos.brief.title')}</h3>
+      <CardBar>
+        <h3 className={SECTION_TITLE}><Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />{t('demos.brief.title')}</h3>
         {brief && (sample
           ? <span className={MUTED_PILL}><FlaskConical className="h-3 w-3" />{t('demos.brief.sample')}</span>
           : <span className={INFO_PILL}><Sparkles className="h-3 w-3" />{t('demos.brief.written', { when: formatDemoTime(brief.writtenAt, i18n.language) })}</span>)}
-      </div>
+      </CardBar>
 
       {brief ? (
         <div className="flex flex-col gap-3">

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, Boxes, Clock, ListChecks, MonitorPlay, Presentation, Tag, Target, UserRound, Users } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { cn } from '../../lib/utils.js'
 import { buttonVariants } from '../ui/button.js'
 import { libraryMinutes, libraryTemplateContent, type DemoLibraryProduct } from '../../../shared/demoLibrary.js'
@@ -31,7 +32,7 @@ export function LibraryTemplate({ template, library, onOpenProduct }: {
   return (
     <div className="flex w-full flex-col gap-4">
       <section className={CARD}>
-        <div className="flex flex-wrap items-center gap-2">
+        <CardBar className="justify-start gap-2">
           <ScopeIcon className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" />
           <h2 className="min-w-0 break-words text-lg font-semibold text-gray-900 dark:text-gray-100">{template.name}</h2>
           <span className={INFO_PILL}><ScopeIcon className="h-3 w-3" />{t(`demos.library.category.${template.scope}`)}</span>
@@ -43,7 +44,7 @@ export function LibraryTemplate({ template, library, onOpenProduct }: {
           <Link to={`/demos/new?template=${encodeURIComponent(template.id)}`} className={cn(buttonVariants({ size: 'sm' }), 'ml-auto')}>
             <Presentation className="h-3.5 w-3.5" />{t('demos.library.template_plan')}
           </Link>
-        </div>
+        </CardBar>
         {template.description && <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{template.description}</p>}
 
         <div className="mt-3 grid gap-3 md:grid-cols-2">

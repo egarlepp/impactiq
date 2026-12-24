@@ -5,6 +5,7 @@ import {
   Scissors, ShieldQuestion, Swords, Target, User, Users, UsersRound,
   BadgeCheck, Handshake, Presentation,
 } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { DynamicIcon } from '../ui/icon-picker.js'
 import { ScriptLeftOut, ScriptPlanPills, scriptLeftOut } from './DemoScriptMarks.js'
 import { cn } from '../../lib/utils.js'
@@ -77,13 +78,13 @@ function Section({ id, icon: Icon, title, open, onToggle, actions, className, ch
 }) {
   return (
     <section id={id} className={cn(CARD, 'scroll-mt-12', className)}>
-      <div className="flex flex-wrap items-center gap-2">
+      <CardBar active={open} className={open ? 'mb-0' : '-mb-4 print:mb-0'}>
         <button type="button" onClick={onToggle} aria-expanded={open} className={cn(SECTION_TITLE, 'min-w-0 flex-1 text-left')}>
           {open ? <ChevronDown className="h-4 w-4 shrink-0 text-gray-400 print:hidden" /> : <ChevronRight className="h-4 w-4 shrink-0 text-gray-400 print:hidden" />}
           <Icon className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />{title}
         </button>
         {open && actions}
-      </div>
+      </CardBar>
       <div className={cn('mt-3', !open && FOLDED)}>{children}</div>
     </section>
   )

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { LifeBuoy, GitCompareArrows, Users2, BookOpenCheck, ArrowRight } from 'lucide-react'
+import { CardBar } from '../components/ui/card-bar.js'
 import { PageHeader } from '../components/ui/page-header.js'
 import { Spinner } from '../components/ui/spinner.js'
 import { DynamicIcon } from '../components/ui/icon-picker.js'
@@ -146,13 +147,13 @@ export default function Guide() {
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
               {cards.map((at) => (
                 <div key={at.id} id={guideTypeAnchor(at.id)} className={cn('flex scroll-mt-4 flex-col gap-2 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900', target === guideTypeAnchor(at.id) && targetRing)}>
-                  <div className="flex items-center gap-2">
+                  <CardBar className="mb-1 justify-start gap-2">
                     {at.icon && (
-                      <DynamicIcon name={at.icon} className="h-5 w-5 shrink-0" style={at.color ? { color: at.color } : undefined} />
+                      <DynamicIcon name={at.icon} className="card-bar-tile h-6 w-6 shrink-0" style={at.color ? { color: at.color } : undefined} />
                     )}
                     {!at.icon && at.color && <span className="inline-block h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: at.color }} />}
                     <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{at.name}</h3>
-                  </div>
+                  </CardBar>
                   {!(at.useThisWhen?.trim() || at.usuallyAttachTo?.trim() || at.examples?.trim()) && (
                     <p className="text-xs italic text-gray-400 dark:text-gray-500">{t('guide.no_details', 'No guide details yet. An admin can add them in Admin → Activity Types → Classify Activity.')}</p>
                   )}
@@ -190,10 +191,12 @@ export default function Guide() {
 
           {distinctions?.trim() && (
             <div id={GUIDE_DISTINCTIONS_ANCHOR} className={cn('scroll-mt-4 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900', target === GUIDE_DISTINCTIONS_ANCHOR && targetRing)}>
-              <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
-                <GitCompareArrows className="h-4 w-4" />
-                {t('guide.distinctions_title', 'Distinctions')}
-              </h3>
+              <CardBar>
+                <h3 className="flex items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
+                  <GitCompareArrows className="h-4 w-4" />
+                  {t('guide.distinctions_title', 'Distinctions')}
+                </h3>
+              </CardBar>
               <MarkdownProse className="text-sm text-gray-700 dark:text-gray-300">{distinctions}</MarkdownProse>
             </div>
           )}

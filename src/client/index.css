@@ -353,3 +353,47 @@
   --phase-chip-text: var(--phase);
   --phase-track: color-mix(in srgb, var(--phase) 20%, #1f2937);
 }
+
+/* Card title bars (components/ui/card-bar.tsx, where the look is chosen). Every
+   look is mixed from the active theme's primary color, so it follows the theme.
+   A dark look also carries the `dark` class, which gives the text, pills and
+   buttons on it their dark mode colors. */
+.card-bar { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.card-bar-fading-grid, .card-bar-solid {
+  --card-bar: color-mix(in oklab, var(--color-primary-light, #2563eb) 45%, #0b1220);
+  --card-bar-line: rgb(255 255 255 / 0.11);
+  /* Quiet text and accent icons, light enough to read on the bar. */
+  --color-gray-400: #d3dcef;
+  --color-gray-500: #d3dcef;
+  /* Pills, buttons and their borders are see-through instead of near black. */
+  --color-gray-700: rgb(255 255 255 / 0.28);
+  --color-gray-800: rgb(255 255 255 / 0.08);
+  --color-gray-900: rgb(255 255 255 / 0.06);
+  --color-indigo-400: color-mix(in oklab, var(--color-primary-light, #2563eb) 40%, #fff);
+  /* A main button on the bar is white with the bar's color as its text. */
+  --color-primary-dark: #fff;
+  --color-primary-fg-dark: var(--card-bar-fill, var(--card-bar));
+  color: #fff;
+}
+.dark .card-bar-fading-grid, .dark .card-bar-solid {
+  --card-bar: color-mix(in oklab, var(--color-primary-light, #2563eb) 46%, #141d33);
+  --card-bar-line: rgb(255 255 255 / 0.08);
+}
+/* A theme with a pale primary color would give a bar too light for white text. */
+@supports (color: oklch(from red l c h)) {
+  .card-bar-fading-grid, .card-bar-solid { --card-bar-fill: oklch(from var(--card-bar) min(l, 0.37) c h); }
+}
+.card-bar-solid { background: var(--card-bar-fill, var(--card-bar)); }
+/* The bar's own color fades out over the grid, so the grid fades in. */
+.card-bar-fading-grid {
+  background:
+    linear-gradient(90deg, var(--card-bar-fill, var(--card-bar)) 30%, transparent),
+    linear-gradient(var(--card-bar-line) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(90deg, var(--card-bar-line) 1px, transparent 1px) 0 0 / 16px 16px,
+    var(--card-bar-fill, var(--card-bar));
+}
+:is(.card-bar-fading-grid, .card-bar-solid) .theme-icon { color: var(--color-indigo-400); }
+/* An icon in its own color (an activity type's) sits on a white tile. */
+:is(.card-bar-fading-grid, .card-bar-solid) .card-bar-tile { border-radius: 0.375rem; background: #fff; padding: 0.1875rem; }
+.card-bar-soft-fade { background: linear-gradient(90deg in oklab, color-mix(in oklab, var(--color-primary-light, #2563eb) 32%, #fff), transparent 85%); }
+.dark .card-bar-soft-fade { background: linear-gradient(90deg in oklab, color-mix(in oklab, var(--color-primary-light, #2563eb) 50%, #111827), transparent 85%); }

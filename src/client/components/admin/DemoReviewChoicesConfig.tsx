@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, ArrowDown, ArrowUp, HeartHandshake, ListTodo, Package, Pencil, Plus, Rocket, RotateCcw, Save, Target, Trash2, X } from 'lucide-react'
 import type { ComponentType } from 'react'
+import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
 import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
 import { Button } from '../ui/button.js'
@@ -225,7 +226,7 @@ export function DemoReviewChoicesConfig({ kinds }: { kinds: ReviewChoiceKind[] }
           const Icon = KIND_ICON[kind]
           return (
             <div key={kind} className="rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
-              <div className="mb-1 flex flex-wrap items-center gap-2">
+              <CardBar pad="sm" className="mb-2 justify-start gap-2">
                 <Icon className={`h-4 w-4 ${THEME_ICON_CLASS}`} />
                 <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t(`admin.demo_review_choices.kind.${kind}`)}</h3>
                 <span className={MUTED_PILL}><Icon className="h-3 w-3" />{t('admin.demo_rescue.count', { shown: shown.length, total: all.length })}</span>
@@ -234,7 +235,7 @@ export function DemoReviewChoicesConfig({ kinds }: { kinds: ReviewChoiceKind[] }
                     <Plus className="mr-1 h-3.5 w-3.5" />{t('admin.demo_review_choices.add')}
                   </Button>
                 </div>
-              </div>
+              </CardBar>
               <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">{t(`admin.demo_review_choices.kind_hint.${kind}`)}</p>
               {shown.length === 0 ? (
                 <p className="rounded-md border border-dashed border-gray-300 p-4 text-center text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BadgeCheck, Building2, Contact, Handshake, IdCard, Presentation, User, Users, type LucideIcon } from 'lucide-react'
+import { CardBar } from '../ui/card-bar.js'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
 import { demoCustomerSide, demoInternalPeople, type DemoInternalPerson } from '../../../shared/demoPeople.js'
 import type { DemoSummary } from '../../../shared/demoRecord.js'
@@ -92,14 +93,14 @@ export function DemoPeopleCard({ demo }: { demo: DemoSummary }) {
 
   return (
     <section className={CARD}>
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <CardBar>
         <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
           <Users className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />{t('demos.form.field_roles')}
         </h3>
         <button type="button" onClick={toggle} className={SWITCH} title={hint} aria-label={hint} aria-pressed={show === 'names'}>
           <SwitchIcon className="h-4 w-4" />
         </button>
-      </div>
+      </CardBar>
       <div className={cn('grid grid-cols-1 gap-4', partners.length > 0 ? 'md:grid-cols-3' : 'md:grid-cols-2')}>
         <Side icon={BadgeCheck} title={t('demos.people.internal')} rows={internal} show={show} empty={t('demos.overview.no_roles')} />
         <Side icon={Building2} title={t('demos.people.customer')} rows={customer} show={show} empty={t('demos.overview.no_roles')} />

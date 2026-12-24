@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CardBar } from '../ui/card-bar.js'
 import { useCrmLabelContext } from '../../store/crmProvider.js'
 import {
   History,
@@ -233,7 +234,7 @@ export function HistoryDashboard({ teamId }: { teamId: string }) {
 
       {/* YoY volume */}
       <div className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <CardBar pad="lg">
           <DashCardTitle icon={BarChart3} sub={t('leader.history.yoy_hint')}>{t('leader.history.yoy_title')}</DashCardTitle>
           <SingleSelect
             label={t('leader.history.metric')}
@@ -244,7 +245,7 @@ export function HistoryDashboard({ teamId }: { teamId: string }) {
             value={metric}
             onChange={(v) => setMetric(v as 'counts' | 'hours')}
           />
-        </div>
+        </CardBar>
         <div className="space-y-1.5">
           {overview.byYear.map((y) => {
             const v = metric === 'counts' ? y.activities : y.estimatedHours
@@ -263,7 +264,7 @@ export function HistoryDashboard({ teamId }: { teamId: string }) {
 
       {/* Coverage over time */}
       <div className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <CardBar pad="lg">
           <DashCardTitle icon={TrendingUp} sub={t('leader.history.coverage_hint')}>{t('leader.history.coverage_title')}</DashCardTitle>
           <SingleSelect
             label={t('leader.history.bucket')}
@@ -274,7 +275,7 @@ export function HistoryDashboard({ teamId }: { teamId: string }) {
             value={bucket}
             onChange={(v) => setBucket(v as 'month' | 'quarter')}
           />
-        </div>
+        </CardBar>
         <div className="space-y-1">
           {coverage.map((c) => (
             <BarRow
@@ -291,9 +292,9 @@ export function HistoryDashboard({ teamId }: { teamId: string }) {
       {/* Top accounts — the workhorse. A 2023 last-touch on a top-10 account
           is the actionable signal here. */}
       <div className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
-        <div className="border-b border-gray-200 px-4 py-3 dark:border-gray-700">
+        <CardBar pad="none">
           <DashCardTitle icon={Building2} sub={t('leader.history.accounts_hint')}>{t('leader.history.accounts_title')}</DashCardTitle>
-        </div>
+        </CardBar>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className={DASH_THEAD}>

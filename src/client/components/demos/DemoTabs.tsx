@@ -1,3 +1,4 @@
+import { CardBar } from '../ui/card-bar.js'
 import { groupStepsByUseCase, hasNamedGroup } from '../../../shared/demoUseCases.js'
 import { UseCaseGroupHead } from './UseCaseGroupHead.js'
 import { ScriptLeftOut, ScriptPlanPills } from './DemoScriptMarks.js'
@@ -34,7 +35,7 @@ export function isDemoTab(v: unknown): v is DemoTab {
   return typeof v === 'string' && (DEMO_TABS as readonly string[]).includes(v)
 }
 
-export const SECTION_TITLE = 'mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100'
+export const SECTION_TITLE = 'flex min-w-0 items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100'
 export const LABEL = 'text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'
 export const BODY = 'text-sm text-gray-800 dark:text-gray-200'
 const ACCENT = 'h-4 w-4 text-indigo-600 dark:text-indigo-400'
@@ -78,7 +79,9 @@ export function DemoOverviewTab({ demo, onTab }: { demo: DemoDetail; onTab: (tab
   return (
     <div className="flex flex-col gap-3">
       <section className={CARD}>
-        <h3 className={SECTION_TITLE}><ClosedCaption className={ACCENT} />{t('demos.overview.details_title')}</h3>
+        <CardBar>
+          <h3 className={SECTION_TITLE}><ClosedCaption className={ACCENT} />{t('demos.overview.details_title')}</h3>
+        </CardBar>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
           {facts.map((f) => (
             <div key={f.label} className="flex items-start gap-2">
@@ -97,7 +100,9 @@ export function DemoOverviewTab({ demo, onTab }: { demo: DemoDetail; onTab: (tab
       <DemoBriefCard demo={demo} />
 
       <section className={CARD}>
-        <h3 className={SECTION_TITLE}><ListChecks className={ACCENT} />{t('demos.overview.plan_title')}</h3>
+        <CardBar>
+          <h3 className={SECTION_TITLE}><ListChecks className={ACCENT} />{t('demos.overview.plan_title')}</h3>
+        </CardBar>
         {demo.plan.steps.length === 0 ? (
           <div className={WARN_PILL}><AlertTriangle className="h-3 w-3" />{t('demos.form.plan_no_steps')}</div>
         ) : (
@@ -155,13 +160,13 @@ export function DemoLifecycleTab({ demo, onTab }: { demo: DemoDetail; onTab: (ta
   const progress = followUpProgress(demo.followUps)
   const column = (key: 'plan' | 'start' | 'review', icon: Icon, title: string, hint: string, items: ReactNode, action: ReactNode) => (
     <section className={cn(CARD, 'flex flex-col gap-3', phase === key && 'border-indigo-300 ring-1 ring-indigo-200 dark:border-indigo-700 dark:ring-indigo-900')}>
-      <div>
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
+      <CardBar className="mb-0">
+        <h3 className="flex w-full items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
           {(() => { const I = icon; return <I className={ACCENT} /> })()}{title}
           {phase === key && <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2 py-0.5 text-[11px] font-medium text-white"><PlayCircle className="h-3 w-3" />{t('demos.lifecycle.now')}</span>}
         </h3>
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{hint}</p>
-      </div>
+        <p className="text-xs text-gray-500 dark:text-gray-400">{hint}</p>
+      </CardBar>
       <ul className="flex flex-col gap-1.5">{items}</ul>
       <div className="mt-auto">{action}</div>
     </section>
@@ -261,23 +266,27 @@ export function DemoProjectsTab({ demo, projects }: { demo: DemoDetail; projects
   return (
     <div className="flex flex-col gap-3">
       <section className={CARD}>
-        <h3 className={SECTION_TITLE}>
-          <RecordIcon className={ACCENT} />
-          <span className="min-w-0 break-words">{t('demos.projects.on_record_title', { name: record?.name ?? '' })}</span>
-          <span className={COUNT}>{projects.onOpportunity.length}</span>
-        </h3>
+        <CardBar>
+          <h3 className={SECTION_TITLE}>
+            <RecordIcon className={ACCENT} />
+            <span className="min-w-0 break-words">{t('demos.projects.on_record_title', { name: record?.name ?? '' })}</span>
+            <span className={COUNT}>{projects.onOpportunity.length}</span>
+          </h3>
+        </CardBar>
         {projects.onOpportunity.length === 0
           ? <p className={MUTED}>{t('demos.projects.on_record_empty')}</p>
           : <ul className="flex flex-col gap-2">{projects.onOpportunity.map((p) => <ProjectCard key={p.key} project={p} showRecord={false} />)}</ul>}
       </section>
       {projects.account && projects.onAccount.length > 0 && (
         <section className={CARD}>
-          <button type="button" onClick={() => setAccountOpen((v) => !v)} aria-expanded={accountOpen} className={cn(SECTION_TITLE, 'w-full text-left', !accountOpen && 'mb-0')}>
-            {accountOpen ? <ChevronDown className="h-4 w-4 shrink-0 text-gray-400" /> : <ChevronRight className="h-4 w-4 shrink-0 text-gray-400" />}
-            <Building2 className={ACCENT} />
-            <span className="min-w-0 break-words">{t('demos.projects.account_title', { name: projects.account.name })}</span>
-            <span className={COUNT}>{projects.onAccount.length}</span>
-          </button>
+          <CardBar active={accountOpen} className={accountOpen ? undefined : '-mb-4'}>
+            <button type="button" onClick={() => setAccountOpen((v) => !v)} aria-expanded={accountOpen} className={cn(SECTION_TITLE, 'w-full text-left')}>
+              {accountOpen ? <ChevronDown className="h-4 w-4 shrink-0 text-gray-400" /> : <ChevronRight className="h-4 w-4 shrink-0 text-gray-400" />}
+              <Building2 className={ACCENT} />
+              <span className="min-w-0 break-words">{t('demos.projects.account_title', { name: projects.account.name })}</span>
+              <span className={COUNT}>{projects.onAccount.length}</span>
+            </button>
+          </CardBar>
           {accountOpen && <ul className="flex flex-col gap-2">{projects.onAccount.map((p) => <ProjectCard key={p.key} project={p} showRecord />)}</ul>}
         </section>
       )}
@@ -379,8 +388,8 @@ export function DemoHistoryTab({ history, hrefFor }: { history: DemoHistory | nu
   )
   return (
     <section className={CARD}>
-      <div className="mb-1 flex flex-wrap items-center gap-2">
-        <h3 className={cn(SECTION_TITLE, 'mb-0 min-w-0 flex-1')}>
+      <CardBar>
+        <h3 className={cn(SECTION_TITLE, 'flex-1')}>
           <History className={ACCENT} />
           <span className="min-w-0 break-words">{mode === 'opportunity' ? `${opportunity}: ${history.opportunity?.name ?? ''}` : `${account}: ${history.account?.name ?? ''}`}</span>
         </h3>
@@ -390,7 +399,7 @@ export function DemoHistoryTab({ history, hrefFor }: { history: DemoHistory | nu
             {option('account', Building2, account, t('demos.history.mode_all_hint'))}
           </span>
         )}
-      </div>
+      </CardBar>
       <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">{t(mode === 'opportunity' ? 'demos.history.mode_one_hint' : 'demos.history.mode_all_hint')}</p>
       <div className="flex flex-col gap-2">
         {groups.map((g, i) => <HistoryGroup key={`${mode}-${i}`} group={g} foldable={mode === 'account'} hrefFor={hrefFor} />)}
@@ -409,13 +418,17 @@ export function DemoNotesTab({ demo }: { demo: DemoDetail }) {
     <div className="flex flex-col gap-3">
       {demo.notes.trim() && (
         <section className={CARD}>
-          <h3 className={SECTION_TITLE}><StickyNote className={ACCENT} />{t('demos.form.field_notes')}</h3>
+          <CardBar>
+            <h3 className={SECTION_TITLE}><StickyNote className={ACCENT} />{t('demos.form.field_notes')}</h3>
+          </CardBar>
           <p className={cn(BODY, 'whitespace-pre-wrap break-words')}>{demo.notes}</p>
         </section>
       )}
       {demo.attachedNotes.length > 0 && (
         <section className={CARD}>
-          <h3 className={SECTION_TITLE}><StickyNote className={ACCENT} />{t('demos.notes.field')}</h3>
+          <CardBar>
+            <h3 className={SECTION_TITLE}><StickyNote className={ACCENT} />{t('demos.notes.field')}</h3>
+          </CardBar>
           <ul className="flex flex-col gap-2">
             {demo.attachedNotes.map((n) => (
               <li key={n.id} className="rounded-md border border-gray-200 p-2.5 dark:border-gray-700">
