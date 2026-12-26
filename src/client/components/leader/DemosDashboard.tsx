@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CalendarRange, EyeOff, Flag, Gauge, HeartHandshake, Info, Layers, Package, Star, Users, Presentation, ClipboardList, ThumbsUp, Timer, LayoutTemplate } from 'lucide-react'
 import { KpiCard, KpiGrid, DashCard, DASH_TABLE_WRAP, DASH_THEAD, SortTh, useSort } from './dashboardUi.js'
+import { DashboardCardHelp } from './DashboardHelp.js'
 import { api, localizeError } from '../../lib/api.js'
 import { buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { Spinner } from '../ui/spinner.js'
@@ -217,7 +218,7 @@ export function DemosDashboard({ teamId, weeksBack, productIds = [], memberIds =
         <DashCard
           title={t('leader.demos_dashboard.people_title')}
           icon={Users}
-          actions={<span className="inline-flex items-center gap-1 text-xs font-normal text-gray-500 dark:text-gray-400"><EyeOff className="h-3 w-3" />{t('leader.demos_dashboard.people_note')}</span>}
+          actions={<><span className="inline-flex items-center gap-1 text-xs font-normal text-gray-500 dark:text-gray-400"><EyeOff className="h-3 w-3" />{t('leader.demos_dashboard.people_note')}</span><DashboardCardHelp card="demo_people" title={t('leader.demos_dashboard.people_title')} /></>}
           bodyClassName={DASH_TABLE_WRAP}
         >
           <table className="w-full text-sm">

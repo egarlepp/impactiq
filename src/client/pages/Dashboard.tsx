@@ -61,6 +61,7 @@ import { useDemosEnabled } from '../store/demos.js'
 import { useCrmLabelContext } from '../store/crmProvider.js'
 import { DASHBOARD_GROUPS as GROUPS, isDashboardTab, visibleDashboardGroups, dashboardLabelKey, type DashboardTab } from '../lib/dashboardTabs.js'
 import { useDashboardNav } from '../hooks/useDashboardNav.js'
+import { DashboardHelp } from '../components/leader/DashboardHelp.js'
 import { DashboardHome, DashboardRail, DashboardNavActions, PinnedDashboardTabs } from '../components/leader/DashboardNav.js'
 import { THEME_ICON_CLASS } from '../components/leader/dashboardUi.js'
 
@@ -505,12 +506,12 @@ export default function Dashboard() {
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           {/* Timezone note + Dashboard picker share one tight row. Picker sits
               on the left, timezone note trails it. */}
-          <div className="flex items-center gap-3 border-b border-gray-200 bg-white px-6 py-1 dark:border-gray-700 dark:bg-gray-900">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-200 bg-white px-6 py-1 md:flex-nowrap dark:border-gray-700 dark:bg-gray-900">
             {/* v1.527.0: the side rail picks the dashboard on wider screens; the
                 compact picker stays for phones, where the rail is hidden. */}
             {/* Phones have no side rail, so the What Changed toggle sits here. */}
             <AnomalyToggle state={anomalies} open={whatChangedOpen} onToggle={() => setWhatChangedOpen((o) => !o)} className="md:hidden" />
-            <div className="md:hidden">
+            <div className="flex min-w-0 grow basis-2/3 items-center gap-1.5 md:hidden">
               {(() => {
                 // Show the CURRENT tab's category (glyph + name) as the chip
                 // prefix instead of the static "Team Dashboard:" — makes the
@@ -529,6 +530,7 @@ export default function Dashboard() {
                   />
                 )
               })()}
+              <DashboardHelp tab={tab} title={labelOf(tab)} />
             </div>
             {(() => {
               const g = GROUPS.find((gg) => gg.tabs.some((tt) => tt.key === tab))
@@ -538,6 +540,7 @@ export default function Dashboard() {
                   {Icon && <Icon className={cn('h-4 w-4 shrink-0', THEME_ICON_CLASS)} aria-hidden="true" />}
                   <h2 className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{labelOf(tab)}</h2>
                   {g && <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{t(g.groupKey)}</span>}
+                  <DashboardHelp tab={tab} title={labelOf(tab)} />
                   <DashboardNavActions tabKey={tab} nav={nav} className="ml-1" />
                 </div>
               )

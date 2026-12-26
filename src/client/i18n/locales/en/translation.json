@@ -7398,6 +7398,214 @@
     "expand_members_hint": "Show/hide members of this subteam",
     "no_members": "No members."
   },
+  "dashboard_help": {
+    "question_heading": "What it answers",
+    "ask_admin": "Your role can't open {{pages}}. Ask an admin if something there needs to change.",
+    "tabs": {
+      "heatmap": {
+        "question": "Who has been over or under their target, and for how long?",
+        "source": "Hours on approved activities, per person and week, against each person's weekly target. Time off and holidays lower the target. Only people with logged hours are listed.",
+        "setup": "Weekly targets come from $t(admin.sections.capacity_groups) and holidays from $t(admin.sections.calendars). People add their own time off in $t(nav.settings)."
+      },
+      "thisWeek": {
+        "question": "Who is overloaded this week, and who has room?",
+        "source": "Hours on this week's approved activities, Monday to Sunday, against each person's weekly target. Time off and holidays lower the target.",
+        "setup": "Weekly targets come from $t(admin.sections.capacity_groups) and holidays from $t(admin.sections.calendars). People add their own time off in $t(nav.settings)."
+      },
+      "capacityTrend": {
+        "question": "Is the whole team getting closer to its limit, or further from it?",
+        "source": "All approved hours per week against the weekly targets of the team added together. Time off and holidays lower the target.",
+        "setup": "Weekly targets come from $t(admin.sections.capacity_groups) and holidays from $t(admin.sections.calendars). People add their own time off in $t(nav.settings)."
+      },
+      "breakdown": {
+        "question": "What kind of work takes each person's time?",
+        "source": "Hours and count of approved activities, by activity type, for each person and the team.",
+        "setup": "The types and their colors come from $t(admin.sections.activity_types)."
+      },
+      "subtypeBreakdown": {
+        "question": "Within a type such as Discovery, what is the time really spent on?",
+        "source": "Hours on approved activities, by Subtype. Only Subtypes with logged hours are listed.",
+        "setup": "Subtypes are added and turned on for a team in $t(admin.sections.activity_types)."
+      },
+      "mix": {
+        "question": "Does everyone do the same kind of work, or do some people carry one type?",
+        "source": "Each person's approved hours, split by activity type.",
+        "setup": "The types and their colors come from $t(admin.sections.activity_types)."
+      },
+      "planVsActual": {
+        "question": "Which work takes longer than we expect?",
+        "source": "Approved hours by activity type, against the number of activities times that type's typical duration.",
+        "setup": "The typical duration is set for each type in $t(admin.sections.activity_types). A type without one has no estimate."
+      },
+      "sfDisconnected": {
+        "question": "Which logged work no longer points at a real {{crm}} record?",
+        "source": "Approved activities whose linked record is gone from {{crm}}, checked every night and when the activity is opened. It shows every broken link, whatever the date range.",
+        "setup": "Nothing to set up. A row goes away when the activity's owner links another record."
+      },
+      "outlookDisconnected": {
+        "question": "Which logged meetings were deleted from Outlook, and who still has to decide what to do?",
+        "source": "Approved activities whose Outlook meeting was deleted and whose owner has not chosen Keep or Delete yet. It shows all of them, whatever the date range.",
+        "setup": "Nothing to set up. Only the activity's owner can choose Keep or Delete, on the Activities page."
+      },
+      "burn": {
+        "question": "Which accounts and deals take the most of our time?",
+        "source": "Hours and count of approved activities, by the {{crm}} record they are linked to. An account can include the work on its deals.",
+        "setup": "Nothing to set up. Activities with no linked record are not counted, so linking them is what makes this complete."
+      },
+      "concentration": {
+        "question": "Does anyone depend on one or two accounts?",
+        "source": "Each person's approved hours by account, including work on the account's deals and converted leads.",
+        "setup": "Nothing to set up. Work that can't be traced to an account is left out."
+      },
+      "mostExpensive": {
+        "question": "Where does our effort cost the most, and is the deal worth it?",
+        "source": "The 25 records with the highest cost across the teams you can see: approved hours times the hourly rate, plus travel costs logged on the activities.",
+        "setup": "Hourly rates come from $t(admin.sections.cost_groups). Which stages count as Cancelled or Duplicate is set in $t(admin.sections.sales_stages)."
+      },
+      "compliance": {
+        "question": "Can I trust this week's numbers, and who still needs to log?",
+        "source": "The share of team members with at least one approved activity in each week. It says nothing about how many hours were logged.",
+        "setup": "Nothing to set up. It follows the team's member list, which is kept in $t(admin.sections.users)."
+      },
+      "lag": {
+        "question": "Do people log while they still remember the meeting?",
+        "source": "The average number of days between the end of an activity and the day it was entered, for approved activities.",
+        "setup": "Nothing to set up."
+      },
+      "wow": {
+        "question": "What changed compared with the period before?",
+        "source": "Approved hours in the dates you picked against the same number of days just before them, in total and by activity type.",
+        "setup": "Nothing to set up. The dates at the top decide both periods."
+      },
+      "aiAssessments": {
+        "question": "Which skills should we coach, and with whom?",
+        "source": "Scores the AI wrote from call transcripts of approved activities. Your own activities are never shown to you.",
+        "setup": "The assessments, their criteria and the activity types they score are set up in $t(admin.sections.ai_assessments)."
+      },
+      "demos": {
+        "question": "How many demos did we hold, how did they land, and where does the team need help?",
+        "source": "Demos in the date range, by the day they were run or, if they were not run, scheduled. How they landed comes from the review the presenter fills in afterwards.",
+        "setup": "The choices in the review are kept in Playbooks, under $t(admin.sections.demo_what_came_of_it)."
+      },
+      "demoOutcomes": {
+        "question": "Do our demos move deals forward?",
+        "source": "Demos that were held and have a deal, read at each deal's latest demo. The deal's stage and amount come from {{crm}} and are refreshed every night.",
+        "setup": "The review choices are kept in Playbooks, under $t(admin.sections.demo_what_came_of_it). Which stages count as won or lost is set in $t(admin.sections.sales_stages)."
+      },
+      "demoFollowThrough": {
+        "question": "What did we promise after a demo and not do yet?",
+        "source": "Follow-ups still open, demos waiting for their review and held demos with no transcript, from the last year. It shows what is open now, whatever the date range.",
+        "setup": "The follow-ups people can pick from are kept in Playbooks, under $t(admin.sections.demo_follow_ups)."
+      },
+      "playbookUsage": {
+        "question": "Which Playbooks content gets used in demos, and which needs work?",
+        "source": "The scripts picked for demos, and the steps shown or skipped in the presenter view. A demo given without the presenter view is not counted in the steps.",
+        "setup": "The use cases and their steps are written in Playbooks, under $t(admin.sections.demo_steps)."
+      },
+      "demosOrphaned": {
+        "question": "Which demos lost their activity or their deal?",
+        "source": "Demos whose activity was deleted, or whose deal or account is gone from {{crm}}, checked every night. It shows all of them, whatever the date range.",
+        "setup": "Nothing to set up. Only the demo's owner can link another activity, on the demo."
+      },
+      "productsBreakdown": {
+        "question": "Which products take our time?",
+        "source": "Approved hours by the products picked on each activity. An activity with several products counts in full under each one.",
+        "setup": "The product list is kept in Playbooks, under $t(admin.sections.products)."
+      },
+      "productFit": {
+        "question": "Which products are worth the time we put into them?",
+        "source": "Approved hours per product, the deals that work was on, and how held demos of the product were assessed. A deal with several products counts under each one.",
+        "setup": "The product list is kept in Playbooks, under $t(admin.sections.products). Which stages count as won or lost is set in $t(admin.sections.sales_stages)."
+      },
+      "oppRoi": {
+        "question": "Where are we putting a lot of time into small deals?",
+        "source": "Approved hours, cost and ACV for each deal. Cancelled and Duplicate deals are left out.",
+        "setup": "Hourly rates come from $t(admin.sections.cost_groups). Someone without a rate counts as zero cost. Which stages count as Cancelled or Duplicate is set in $t(admin.sections.sales_stages)."
+      },
+      "costPerAcv": {
+        "question": "Which deals cost us too much for what they are worth?",
+        "source": "The cost of approved hours plus travel, as a share of the deal's ACV.",
+        "setup": "Hourly rates come from $t(admin.sections.cost_groups). Someone without a rate counts as zero cost. Which stages count as Cancelled or Duplicate is set in $t(admin.sections.sales_stages)."
+      },
+      "seWinRate": {
+        "question": "Do we win more often when an SE is involved?",
+        "source": "Deals that closed as won or lost in the date range, split by whether the team had an approved activity on them before they closed. SEs are often put on the better deals, so this does not prove cause.",
+        "setup": "Whose deals are counted follows $t(admin.sections.sales_team_alignment); with none set up, every deal counts. Which stages count as won or lost is set in $t(admin.sections.sales_stages)."
+      },
+      "managerRollup": {
+        "question": "How do my teams compare in hours, cost and the deals they touch?",
+        "source": "Approved activities of every team you can see, added up per team and subteam. A team with nothing logged is still listed.",
+        "setup": "Hourly rates come from $t(admin.sections.cost_groups). Which stages count as won, Cancelled or Duplicate is set in $t(admin.sections.sales_stages)."
+      },
+      "sales_team_breakdown": {
+        "question": "Which sales managers and reps get our time?",
+        "source": "Approved hours linked to an account or deal, grouped by the owner and manager of that record. Owners are looked up in {{crm}} when you open the page.",
+        "setup": "Who covers which rep is set in $t(admin.sections.sales_team_alignment). The managers come from {{crm}}."
+      },
+      "userLeaderboard": {
+        "question": "Whose work touches the most ACV, and at what cost?",
+        "source": "Approved activities of the teams you can see. A deal counts once for each person who worked on it, so the rows add up to more than the real total.",
+        "setup": "Hourly rates come from $t(admin.sections.cost_groups). Which stages count as won, lost, Cancelled or Duplicate is set in $t(admin.sections.sales_stages)."
+      },
+      "teamActivityDeepDive": {
+        "question": "Who does how much of each kind of work, and how often?",
+        "source": "Approved activities of one team, by activity type, subteam and person. People and types with nothing logged are listed too.",
+        "setup": "The types come from $t(admin.sections.activity_types). Subteams are created in $t(admin.sections.teams) and people are put in them in $t(admin.sections.users)."
+      },
+      "closedLostReview": {
+        "question": "Is our work still linked to deals that are already lost?",
+        "source": "Deals {{crm}} reports as closed and not won that still have approved activities on them.",
+        "setup": "Nothing to set up. $t(sf_activities.relink_button) moves the activities to another deal, and $t(leader.closed_lost_review.dismiss_button) hides one that is fine as it is."
+      },
+      "projectCosting": {
+        "question": "What did each project cost us, and what was the deal worth?",
+        "source": "Approved activities linked to a Project: hours times the hourly rate, plus travel costs logged. Activities without a Project are not counted.",
+        "setup": "Hourly rates come from $t(admin.sections.cost_groups). Where Projects come from is set in $t(admin.sections.integrations)."
+      },
+      "wonWithoutPoc": {
+        "question": "Which deals did we win without a {{evalTerm}}?",
+        "source": "Won deals with approved activities and no Project. Projects are looked up when you open the page, so it stays empty while they can't be read.",
+        "setup": "A team needs an activity type with a Project picker, set in $t(admin.sections.activity_types). Where Projects come from is set in $t(admin.sections.integrations)."
+      },
+      "attachRate": {
+        "question": "How much of the pipeline has an SE on it, and which deals are missing one?",
+        "source": "Deals from {{crm}}, copied on a schedule. A deal counts as attached when one of the chosen {{crm}} fields names someone, or when the team has an approved activity on it.",
+        "setup": "The {{crm}} fields that count are chosen in $t(admin.sections.attach_rate_fields)."
+      },
+      "coverageGaps": {
+        "question": "Which open deals has nobody on the team worked on?",
+        "source": "Open deals from {{crm}}, copied on a schedule, checked against the team's approved activities. The SE fields in {{crm}} are not counted here, unlike on Attach Rate.",
+        "setup": "Whose deals are counted follows $t(admin.sections.sales_team_alignment); with none set up, every deal counts. Which stages count as open is set in $t(admin.sections.sales_stages)."
+      },
+      "historyOverview": {
+        "question": "Which accounts did we work with before ImpactIQ, and when were we last there?",
+        "source": "Activity imported from {{crm}}, not logged in ImpactIQ. Hours are estimated from the scheduled length, so they are never used for cost or capacity.",
+        "setup": "The import is started by an App Admin in $t(admin.sections.historical_import)."
+      }
+    },
+    "cards": {
+      "compliance_entries": {
+        "source": "The day each activity was typed in, not the day it took place. Drafts count too, and the dates at the top do not apply: use the arrows to change the month.",
+        "setup": "Nothing to set up."
+      },
+      "attach_reps": {
+        "source": "Each row is someone on your team who covers reps. Owned counts those reps' deals that already have an SE, and Primary or Secondary says whether it is this person. A deal with no SE is not in this table.",
+        "setup": "Who covers which rep is set in $t(admin.sections.sales_team_alignment)."
+      },
+      "attach_se": {
+        "source": "Deals whose Assigned SE field in {{crm}} names someone on your team. Work logged in ImpactIQ gives no credit here, and people without an ImpactIQ account are not listed.",
+        "setup": "A person is matched by the {{crm}} user linked to them in $t(admin.sections.users), or by name."
+      },
+      "demo_people": {
+        "source": "The demos each person presents. $t(leader.demos_dashboard.col_score) is the overall score a Leader gave on the demo's Coaching tab, not an AI score. Only Leaders of the team see this table.",
+        "setup": "Nothing to set up. A Leader gives the score on the demo itself."
+      },
+      "playbook_competitors": {
+        "source": "Demos where the presenter marked a competitor as mentioned in the presenter view. Nothing is read from call transcripts.",
+        "setup": "The competitors a presenter can mark are kept in Playbooks, under $t(admin.sections.demo_competitors)."
+      }
+    }
+  },
   "history": {
     "badge_pre_impactiq": "Pre-ImpactIQ",
     "badge_estimated": "Estimated",

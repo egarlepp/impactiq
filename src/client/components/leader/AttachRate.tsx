@@ -10,6 +10,7 @@ import type { CompareMode } from '../../lib/period.js'
 import { weekShiftFor, dashDateParams } from '../../lib/dashboard-fetch.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
 import { KpiCard, KpiGrid, THEME_ICON_CLASS, DASH_TABLE_WRAP, DASH_THEAD, SortTh, useTreeSort } from './dashboardUi.js'
+import { DashboardCardHelp } from './DashboardHelp.js'
 
 type DateBasis = 'created' | 'close' | 'open'
 interface BreakdownUser { userId: string; displayName: string; oppsAttached: number; acv: number; matched: boolean }
@@ -531,6 +532,7 @@ function RepCoverageTable({ rows }: { rows: RepRow[] }) {
       <p className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
         <Building2 className={`h-4 w-4 ${THEME_ICON_CLASS}`} />
         {t('leader.attach_rate.breakdown_rep')}
+        <DashboardCardHelp card="attach_reps" title={t('leader.attach_rate.breakdown_rep')} />
       </p>
       <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">{t('leader.attach_rate.breakdown_rep_sub')}</p>
       {rows.length === 0 ? (
@@ -589,6 +591,7 @@ function SeCreditTable({ rows }: { rows: SeCreditRow[] }) {
       <p className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
         <UserCheck className={`h-4 w-4 ${THEME_ICON_CLASS}`} />
         {t('leader.attach_rate.breakdown_se')}
+        <DashboardCardHelp card="attach_se" title={t('leader.attach_rate.breakdown_se')} />
       </p>
       <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">{t('leader.attach_rate.breakdown_se_sub')}</p>
       {rows.length === 0 ? (
