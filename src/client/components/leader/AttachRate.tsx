@@ -9,7 +9,7 @@ import { TrendChip } from '../ui/trend-chip.js'
 import type { CompareMode } from '../../lib/period.js'
 import { weekShiftFor, dashDateParams } from '../../lib/dashboard-fetch.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
-import { KpiCard, KpiGrid, THEME_ICON_CLASS, DASH_TABLE_WRAP, DASH_THEAD, SortTh, useTreeSort } from './dashboardUi.js'
+import { KpiCard, KpiGrid, THEME_ICON_CLASS, DASH_TABLE_WRAP, DASH_THEAD, SortTh, useSort, useTreeSort } from './dashboardUi.js'
 import { DashboardCardHelp } from './DashboardHelp.js'
 
 type DateBasis = 'created' | 'close' | 'open'
@@ -42,7 +42,7 @@ interface Resp {
   noMatch: boolean
 }
 interface SeCreditRow { key: string; level: 0 | 1 | 2; name: string; opps: number; acv: number; oppsPct: number; acvPct: number }
-interface RepRow { key: string; level: 0 | 1 | 2; name: string; owned: number; primary: number; secondary: number; primaryPct: number; secondaryPct: number; ownedAcv: number; primaryAcv: number; secondaryAcv: number }
+interface RepRow { key: string; name: string | null; coveredBy: string[]; owned: number; primary: number; secondary: number; none: number; primaryPct: number; secondaryPct: number; nonePct: number }
 interface BreakdownResp { seCredit: SeCreditRow[]; repOwned: RepRow[] }
 
 const fmtAcv = (n: number) => '$' + Math.round(n).toLocaleString()
@@ -162,6 +162,8 @@ export function AttachRate(props: Props) {
   const [refreshMsg, setRefreshMsg] = useState<{ kind: 'ok' | 'warn' | 'err'; text: string } | null>(null)
   const [priorPct, setPriorPct] = useState<number | null>(null)
   const [breakdown, setBreakdown] = useState<BreakdownResp | null>(null)
+  // Bumped by Refresh so the tables are re-read with the headline they add up to.
+  const [refreshKey, setRefreshKey] = useState(0)
   // Left slide-in drawer listing every missing-Assigned-SE opportunity.
   const [drawerOpen, setDrawerOpen] = useState(false)
 
@@ -188,7 +190,7 @@ export function AttachRate(props: Props) {
     api.get<BreakdownResp>(`/api/dashboards/attach-rate-breakdown?${qs.toString()}`)
       .then((res) => setBreakdown(res.data ?? null))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [teamId, weeksBack, userId, memberKey, stages.join(','), forecast.join(','), acv.join(','), productIds.join(','), dateBasis])
+  }, [teamId, weeksBack, userId, memberKey, stages.join(','), forecast.join(','), acv.join(','), productIds.join(','), dateBasis, refreshKey])
 
   useEffect(() => {
     if (compareMode === 'off') { setPriorPct(null); return }
@@ -211,6 +213,7 @@ export function AttachRate(props: Props) {
       if (res.error) { setRefreshMsg({ kind: 'err', text: t('leader.attach_rate.refresh_failed') }); return }
       const r = await api.get<Resp>(buildUrl(dateBasis, props))
       setData(r.data ?? null)
+      setRefreshKey((k) => k + 1)
       setRefreshMsg({ kind: 'ok', text: t('leader.attach_rate.refresh_done') })
     } finally {
       setRefreshing(false)
@@ -468,7 +471,7 @@ export function AttachRate(props: Props) {
 
       {/* Breakdown tables — always shown (each with its own empty state). */}
       {breakdown && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6">
           <RepCoverageTable rows={breakdown.repOwned} />
           <SeCreditTable rows={breakdown.seCredit} />
         </div>
@@ -514,19 +517,13 @@ function CollapseToggle({ level, collapsedHere, onToggle }: { level: 0 | 1 | 2; 
 
 function RepCoverageTable({ rows }: { rows: RepRow[] }) {
   const { t } = useTranslation()
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
-  const toggle = (key: string) => setCollapsed((prev) => {
-    const next = new Set(prev)
-    if (next.has(key)) next.delete(key); else next.add(key)
-    return next
-  })
-  const sort = useTreeSort(rows, {
+  const sort = useSort(rows, {
     name: (r) => r.name,
     owned: (r) => r.owned,
     primary: (r) => r.primary,
     secondary: (r) => r.secondary,
+    none: (r) => r.none,
   })
-  const visible = collapsibleRows(sort.sorted, collapsed)
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
       <p className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
@@ -538,28 +535,30 @@ function RepCoverageTable({ rows }: { rows: RepRow[] }) {
       {rows.length === 0 ? (
         <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">{t('leader.attach_rate.breakdown_rep_empty')}</p>
       ) : (
-        <div className={`mt-3 ${DASH_TABLE_WRAP}`}>
+        <div className={`mt-3 max-h-[28rem] ${DASH_TABLE_WRAP}`}>
         <table className="w-full text-sm">
-          <thead className={DASH_THEAD}>
+          <thead className={`sticky top-0 ${DASH_THEAD}`}>
             <tr>
-              <SortTh label={t('leader.attach_rate.col_group')} colKey="name" sort={sort} />
+              <SortTh label={t('leader.attach_rate.col_rep')} colKey="name" sort={sort} />
               <SortTh label={t('leader.attach_rate.col_owned')} colKey="owned" sort={sort} align="right" />
               <SortTh label={t('leader.attach_rate.col_primary')} colKey="primary" sort={sort} align="right" />
               <SortTh label={t('leader.attach_rate.col_secondary')} colKey="secondary" sort={sort} align="right" />
+              <SortTh label={t('leader.attach_rate.col_no_se')} colKey="none" sort={sort} align="right" />
             </tr>
           </thead>
           <tbody>
-            {visible.map((r) => (
+            {sort.sorted.map((r) => (
               <tr key={r.key} className="border-t border-gray-100 first:border-t-0 dark:border-gray-800">
-                <td className={`px-3 py-1.5 ${indent(r.level)} text-gray-800 dark:text-gray-200`}>
-                  <span className="flex items-center">
-                    <CollapseToggle level={r.level} collapsedHere={collapsed.has(r.key)} onToggle={() => toggle(r.key)} />
-                    {r.name}
-                  </span>
+                <td className="min-w-40 px-3 py-1.5 text-gray-800 dark:text-gray-200">
+                  {r.name ?? t('leader.attach_rate.rep_unknown')}
+                  {r.coveredBy.length > 0 && (
+                    <span className="block text-xs text-gray-500 dark:text-gray-400">{t('leader.attach_rate.rep_covered_by', { names: r.coveredBy.join(', ') })}</span>
+                  )}
                 </td>
                 <td className="px-3 py-1.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{r.owned}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums text-gray-900 dark:text-gray-100">{r.primary} <span className="text-gray-400">({r.primaryPct}%)</span></td>
-                <td className="px-3 py-1.5 text-right tabular-nums text-gray-900 dark:text-gray-100">{r.secondary} <span className="text-gray-400">({r.secondaryPct}%)</span></td>
+                <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-gray-900 dark:text-gray-100">{r.primary} <span className="text-gray-400">({r.primaryPct}%)</span></td>
+                <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-gray-900 dark:text-gray-100">{r.secondary} <span className="text-gray-400">({r.secondaryPct}%)</span></td>
+                <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-gray-900 dark:text-gray-100">{r.none} <span className="text-gray-400">({r.nonePct}%)</span></td>
               </tr>
             ))}
           </tbody>

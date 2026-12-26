@@ -161,7 +161,7 @@ Assigned SE for an Opp; owner, industry, type, location, website for an Account.
   against `users.display_name`, not Salesforce User Id — a deliberate, cheap stand-in for a
   small team roster; see `isImpactIqUserName()` in `preview.ts` for the tradeoff writeup. Same
   red treatment is used on the Assigned SE picker on the activity edit/create drawer (v1.279)
-  and in the Attach Rate dashboard's SE Credit / Rep Coverage tables (§13).
+  and in the Attach Rate dashboard's SE Credit table (§13).
 - **Project (Evaluation) preview** *(v1.222+, Primary Engineer v1.285–v1.286)* — a third
   preview type alongside Opportunity/Account, for the child object an activity links to via
   `sf_related_id` (org's own API name, e.g. `Evaluations__c` — never hardcoded, per §21).

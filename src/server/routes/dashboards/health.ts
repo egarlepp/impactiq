@@ -90,6 +90,7 @@ healthDashRoutes.get('/logging-compliance', requireDashboardAccess('compliance')
 // GET /api/dashboards/logging-entry-heatmap?teamId=&weeks=&userId=
 // Returns raw createdAt timestamps for activities in the window so the client
 // can render a per-day heatmap of when people actually created entries.
+// Submitted activities only, like every leader dashboard.
 healthDashRoutes.get('/logging-entry-heatmap', requireDashboardAccess('compliance'), async (req, res) => {
   const teamId = req.query['teamId'] as string
   const teamIds = (await resolveTeamScope(req, teamId)) ?? []
@@ -106,6 +107,7 @@ healthDashRoutes.get('/logging-entry-heatmap', requireDashboardAccess('complianc
     .from(activities)
     .where(and(
       inArray(activities.teamId, teamIds),
+      eq(activities.status, 'submitted'),
       eq(activities.isArchived, false),
       gte(activities.createdAt, rangeStart),
       ...(productCond ? [productCond] : []),

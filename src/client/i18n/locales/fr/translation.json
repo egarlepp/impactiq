@@ -1893,7 +1893,7 @@
       "col_rate": "Taux",
       "col_acv": "ACV",
       "breakdown_rep": "Couverture par commercial",
-      "breakdown_rep_sub": "Part des opps de chaque commercial avec un SE (via Sales Team Alignment)",
+      "breakdown_rep_sub": "Toutes les affaires de chaque commercial, et combien ont un SE",
       "breakdown_se": "Crédit SE",
       "breakdown_se_sub": "Opps attachées créditées à chaque SE, par équipe",
       "kpi_attached": "Attachées",
@@ -1914,7 +1914,11 @@
       "col_opps": "Opps",
       "col_share": "Part",
       "col_acv_share": "Part ACV",
-      "breakdown_rep_empty": "Aucun commercial aligné — configurez Admin → Sales Team Alignment.",
+      "breakdown_rep_empty": "Aucune affaire sur cette période.",
+      "col_rep": "Commercial",
+      "col_no_se": "Sans SE",
+      "rep_unknown": "Propriétaire inconnu",
+      "rep_covered_by": "Couvert par {{names}}",
       "callout_owner": "Propriétaire : {{owner}}",
       "callout_suggested": "SE suggéré : {{se}}"
     },
@@ -7593,12 +7597,12 @@
     },
     "cards": {
       "compliance_entries": {
-        "source": "Le jour où chaque activité a été saisie, pas celui où elle a eu lieu. Les brouillons comptent aussi, et les dates en haut ne s'appliquent pas : changez de mois avec les flèches.",
+        "source": "Le jour où chaque activité approuvée a été saisie, pas celui où elle a eu lieu. Les brouillons ne comptent pas, et les dates en haut ne s'appliquent pas : changez de mois avec les flèches.",
         "setup": "Rien à configurer."
       },
       "attach_reps": {
-        "source": "Chaque ligne est une personne de votre équipe qui couvre des commerciaux. On compte les affaires de ces commerciaux qui ont déjà un SE, et primaire ou secondaire indique s'il s'agit de cette personne. Une affaire sans SE n'est pas dans ce tableau.",
-        "setup": "Qui couvre quel commercial se règle dans $t(admin.sections.sales_team_alignment)."
+        "source": "Chaque ligne est un commercial propriétaire d'affaires dans {{crm}}, avec toutes ses affaires sur cette période. $t(leader.attach_rate.col_primary) signifie que le champ du SE attribué est rempli. $t(leader.attach_rate.col_secondary) signifie qu'il est vide, mais qu'un autre champ {{crm}} choisi nomme quelqu'un ou que l'équipe a une activité approuvée sur l'affaire. La somme des lignes donne les totaux du haut.",
+        "setup": "Les noms sous un commercial sont les personnes de votre équipe qui le couvrent, à régler dans $t(admin.sections.sales_team_alignment)."
       },
       "attach_se": {
         "source": "Les affaires dont le champ SE assigné de {{crm}} nomme quelqu'un de votre équipe. Le travail saisi dans ImpactIQ ne donne pas de crédit ici, et les personnes sans compte ImpactIQ n'apparaissent pas.",

@@ -1893,7 +1893,7 @@
       "col_rate": "率",
       "col_acv": "ACV",
       "breakdown_rep": "担当者別カバレッジ",
-      "breakdown_rep_sub": "各担当の保有商談のうち SE が付いている割合（Sales Team Alignment 経由）",
+      "breakdown_rep_sub": "各営業担当が保有するすべての商談と、SE が付いている件数",
       "breakdown_se": "SE クレジット",
       "breakdown_se_sub": "各 SE に帰属するアタッチ済み商談（チーム別）",
       "kpi_attached": "アタッチ",
@@ -1914,7 +1914,11 @@
       "col_opps": "商談",
       "col_share": "シェア",
       "col_acv_share": "ACV シェア",
-      "breakdown_rep_empty": "整合した担当なし — 管理 → Sales Team Alignment を設定してください。",
+      "breakdown_rep_empty": "この期間の商談はありません。",
+      "col_rep": "営業担当",
+      "col_no_se": "SE なし",
+      "rep_unknown": "所有者不明",
+      "rep_covered_by": "カバー担当: {{names}}",
       "callout_owner": "所有者: {{owner}}",
       "callout_suggested": "推奨 SE: {{se}}"
     },
@@ -7593,12 +7597,12 @@
     },
     "cards": {
       "compliance_entries": {
-        "source": "アクティビティが行われた日ではなく、入力された日です。下書きも数えます。上の日付は適用されないため、月は矢印で切り替えてください。",
+        "source": "承認済みアクティビティが行われた日ではなく、入力された日です。下書きは数えません。上の日付は適用されないため、月は矢印で切り替えてください。",
         "setup": "設定するものはありません。"
       },
       "attach_reps": {
-        "source": "各行は、営業担当を受け持つチームのメンバーです。その営業担当の商談のうち、すでに SE が付いているものを数え、プライマリとセカンダリはその SE が本人かどうかを示します。SE のいない商談はこの表に含まれません。",
-        "setup": "誰がどの営業担当を受け持つかは$t(admin.sections.sales_team_alignment)で設定します。"
+        "source": "各行は {{crm}} で商談を保有する営業担当で、この期間に保有するすべての商談を数えます。$t(leader.attach_rate.col_primary)は担当 SE の項目が入力されている商談です。$t(leader.attach_rate.col_secondary)はその項目が空でも、選択した別の {{crm}} 項目に誰かの名前があるか、チームの承認済みアクティビティがある商談です。各行の合計は上部の合計と一致します。",
+        "setup": "営業担当の下の名前は、その担当をカバーするチームのメンバーで、$t(admin.sections.sales_team_alignment)で設定します。"
       },
       "attach_se": {
         "source": "{{crm}}の担当 SE 項目に、チームのメンバーの名前がある商談です。ImpactIQ で記録した仕事はここでは数えません。ImpactIQ のアカウントがない人は表示されません。",
