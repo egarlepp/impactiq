@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  buildOneToOnePrep, findCoachingPatterns, findSkillSlip, matchSkillContent, skillCoverageRows, summarizeSkillGaps, totalSkillContent,
-  weakSkills, type CoachedDemo, type SkillScore,
+  buildOneToOnePrep, findCoachingPatterns, findSkillSlip, matchSkillContent, SKILL_GAPS_SHOWN, summarizeSkillGaps, totalSkillContent,
+  type CoachedDemo, type SkillScore,
 } from './skillGaps.js'
 
 const DAY = 86_400_000
@@ -35,6 +35,11 @@ describe('Team Skill Gaps', () => {
     expect(summary.strongest?.key).toBe('good')
     expect(summary).toMatchObject({ calls: 24, demos: 8, people: 4, enough: true })
     expect(summarizeSkillGaps(scores(Array(8).fill(3)), []).strongest).toBeNull()
+  })
+
+  it('sends every weak skill, not only the ones the card opens with', () => {
+    const many = Array.from({ length: SKILL_GAPS_SHOWN + 2 }, (_, i) => scores(Array(8).fill(2), { key: `k${i}` })).flat()
+    expect(summarizeSkillGaps(many, []).gaps).toHaveLength(SKILL_GAPS_SHOWN + 2)
   })
 
   it('compares with the period before only when that one had enough scores too', () => {
@@ -90,19 +95,6 @@ describe('Across Your Demos', () => {
 
   it('calls it better, not a theme, once the newest three are clear', () => {
     expect(findCoachingPatterns(demos([1, 2, 1, 3, 4, 3]), false)).toEqual({ coached: 6, themes: [], improving: [{ name: 'k1', before: 3, since: 3 }] })
-  })
-})
-
-describe('Skill Coverage', () => {
-  it('lists only the weak skills, the ones with nothing written first', () => {
-    const { enough, weak } = weakSkills([
-      ...scores(Array(8).fill(1), { key: 'covered' }), ...scores(Array(8).fill(2), { key: 'bare' }), ...scores(Array(8).fill(4), { key: 'good' }),
-    ])
-    expect(enough).toBe(true)
-    expect(weak.map((s) => s.key)).toEqual(['covered', 'bare'])
-    const some = { open_question: 0, discovery: 2, value: 0, story: 0, objection: 0 }
-    expect(skillCoverageRows(weak, { covered: some }).map((r) => [r.key, totalSkillContent(r.counts)])).toEqual([['bare', 0], ['covered', 2]])
-    expect(weakSkills(scores([1, 1]))).toEqual({ enough: false, weak: [] })
   })
 })
 
