@@ -142,7 +142,7 @@ The API is **unversioned**. Breaking changes will be communicated via the CHANGE
 
 <!-- BEGIN AUTOGEN -->
 
-Total endpoints: **794**. Source: `node scripts/gen-api-routes.mjs --write`.
+Total endpoints: **799**. Source: `node scripts/gen-api-routes.mjs --write`.
 
 ## `index.ts` (3 endpoints)
 
@@ -888,11 +888,13 @@ Total endpoints: **794**. Source: `node scripts/gen-api-routes.mjs --write`.
 | GET | `/api/dashboards/products-breakdown` | dashboard: productsBreakdown | own records, team scope |
 | GET | `/api/dashboards/wow-delta` | dashboard: wow | own records, team scope |
 
-## `routes/dashboards/aiAssessments.ts` (1 endpoints)
+## `routes/dashboards/aiAssessments.ts` (3 endpoints)
 
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
 | GET | `/api/dashboards/ai-assessments` | dashboard: aiAssessments | team scope, own records |
+| GET | `/api/dashboards/one-to-one-prep` | dashboard: aiAssessments | team scope, own records |
+| GET | `/api/dashboards/skill-gaps` | dashboard: aiAssessments | team scope, page permission, own records |
 
 ## `routes/dashboards/attachRate.ts` (2 endpoints)
 
@@ -982,6 +984,13 @@ Total endpoints: **794**. Source: `node scripts/gen-api-routes.mjs --write`.
 | GET | `/api/dashboards/manager-rollup` | session | app admin rule, own records |
 | GET | `/api/dashboards/team-activity-deep-dive` | dashboard: teamActivityDeepDive | team scope, own records |
 | GET | `/api/dashboards/won-without-poc` | dashboard: wonWithoutPoc | team scope, own records |
+
+## `routes/dashboards/oneToOne.ts` (2 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| GET | `/api/dashboards/one-to-one` | session | caller's own data |
+| GET | `/api/dashboards/one-to-one/people` | session | caller's own data |
 
 ## `routes/dashboards/opportunityData.ts` (6 endpoints)
 
@@ -1095,7 +1104,7 @@ Total endpoints: **794**. Source: `node scripts/gen-api-routes.mjs --write`.
 | POST | `/api/demos/:id/wrapup` | session | Demos on, own records |
 | POST | `/api/demos/:id/wrapup/fill` | session | Demos on, own records |
 
-## `routes/demos.ts` (18 endpoints)
+## `routes/demos.ts` (19 endpoints)
 
 | Method | Path | Auth | Also checks |
 |--------|------|------|-------------|
@@ -1109,6 +1118,7 @@ Total endpoints: **794**. Source: `node scripts/gen-api-routes.mjs --write`.
 | GET | `/api/demos/:id/assessment` | session | Demos on, canSeeDemo(), own records |
 | PATCH | `/api/demos/:id/assessment/leader` | session | Demos on, canSeeDemo(), own records |
 | POST | `/api/demos/:id/assessment/run` | session | Demos on, own records, canSeeDemo() |
+| GET | `/api/demos/:id/coaching-patterns` | session | Demos on, canSeeDemo(), own records, leader of the team, page permission |
 | GET | `/api/demos/:id/history` | session | Demos on, team scope, canSeeDemo() |
 | PATCH | `/api/demos/:id/review` | session | Demos on, own records, canSeeDemo() |
 | GET | `/api/demos/:id/review/choices` | session | Demos on, own records, canSeeDemo() |
@@ -1152,8 +1162,8 @@ Total endpoints: **794**. Source: `node scripts/gen-api-routes.mjs --write`.
 | GET | `/api/gong/activities/:id/calls/:callId/transcript` | session | canReadTranscript(), canViewActivity() |
 | GET | `/api/gong/activities/:id/search` | session | canViewActivity() |
 | GET | `/api/gong/activities/:id/suggestions` | session | canViewActivity() |
-| GET | `/api/gong/provider` | session | canViewActivity(), own records |
-| GET | `/api/gong/status` | session | own records |
+| GET | `/api/gong/provider` | session | canViewActivity() |
+| GET | `/api/gong/status` | session | caller's own data |
 | GET | `/api/gong/week` | session | own records |
 
 ## `routes/gongWebhook.ts` (1 endpoints)
