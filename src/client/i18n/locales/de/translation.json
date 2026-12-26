@@ -1893,7 +1893,7 @@
       "col_rate": "Rate",
       "col_acv": "ACV",
       "breakdown_rep": "Abdeckung nach Rep",
-      "breakdown_rep_sub": "Anteil der eigenen Opps je Rep mit SE (via Sales Team Alignment)",
+      "breakdown_rep_sub": "Alle Deals jedes Vertriebsmitarbeiters und wie viele davon einen SE haben",
       "breakdown_se": "SE-Zuordnung",
       "breakdown_se_sub": "Zugewiesene Opps je SE, nach Team",
       "kpi_attached": "Zugewiesen",
@@ -1914,7 +1914,11 @@
       "col_opps": "Opps",
       "col_share": "Anteil",
       "col_acv_share": "ACV-Anteil",
-      "breakdown_rep_empty": "Keine zugeordneten Reps — richten Sie Admin → Sales Team Alignment ein.",
+      "breakdown_rep_empty": "Keine Deals in diesem Zeitraum.",
+      "col_rep": "Vertriebsmitarbeiter",
+      "col_no_se": "Ohne SE",
+      "rep_unknown": "Inhaber unbekannt",
+      "rep_covered_by": "Betreut von {{names}}",
       "callout_owner": "Inhaber: {{owner}}",
       "callout_suggested": "Vorgeschlagener SE: {{se}}"
     },
@@ -7663,12 +7667,12 @@
     },
     "cards": {
       "compliance_entries": {
-        "source": "Der Tag, an dem jede Aktivität eingegeben wurde, nicht der Tag, an dem sie stattfand. Entwürfe zählen mit, und die Datumsauswahl oben gilt hier nicht: Den Monat wechseln Sie mit den Pfeilen.",
+        "source": "Der Tag, an dem jede genehmigte Aktivität eingegeben wurde, nicht der Tag, an dem sie stattfand. Entwürfe zählen nicht mit, und die Datumsauswahl oben gilt hier nicht: Den Monat wechseln Sie mit den Pfeilen.",
         "setup": "Hier ist nichts einzurichten."
       },
       "attach_reps": {
-        "source": "Jede Zeile ist eine Person aus Ihrem Team, die Vertriebsmitarbeiter betreut. Gezählt werden deren Deals, die bereits einen SE haben. Primär oder sekundär zeigt, ob es diese Person ist. Ein Deal ohne SE steht nicht in dieser Tabelle.",
-        "setup": "Wer welchen Vertriebsmitarbeiter betreut, wird unter $t(admin.sections.sales_team_alignment) festgelegt."
+        "source": "Jede Zeile ist ein Vertriebsmitarbeiter, dem Deals in {{crm}} gehören, mit allen seinen Deals in diesem Zeitraum. $t(leader.attach_rate.col_primary) heißt, das Feld für den zugewiesenen SE ist ausgefüllt. $t(leader.attach_rate.col_secondary) heißt, es ist leer, aber ein anderes gewähltes {{crm}}-Feld nennt jemanden oder das Team hat eine genehmigte Aktivität zum Deal. Die Zeilen ergeben zusammen die Summen oben.",
+        "setup": "Die Namen unter einem Vertriebsmitarbeiter sind die Personen aus Ihrem Team, die ihn betreuen. Festgelegt wird das unter $t(admin.sections.sales_team_alignment)."
       },
       "attach_se": {
         "source": "Deals, bei denen das Feld für den zugewiesenen SE in {{crm}} jemanden aus Ihrem Team nennt. In ImpactIQ erfasste Arbeit zählt hier nicht, und Personen ohne ImpactIQ-Konto werden nicht aufgeführt.",

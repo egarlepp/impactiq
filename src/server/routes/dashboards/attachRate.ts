@@ -534,23 +534,14 @@ attachRateDashRoutes.get('/attach-rate', requireDashboardAccess('attachRate'), a
   })
 })
 
-// ─── Attach Rate breakdown by Team / Sub-team / User ────────────────────
-// v1.192.0: two models, each grouped team → sub-team → user.
-//   repOwned  — denominator = opps whose Owner is a Salesforce user aligned
-//               (Admin → Sales Team Alignment) to the ImpactIQ user; rate =
-//               attached ÷ owned. "How much of this rep/team's pipeline has
-//               an SE."
-//   seCentric — attached opps + ACV credited to each SE (from the attach
-//               fields), grouped by the SE's team/sub-team. No denominator
-//               (count-based).
-// ─── Attach Rate breakdown by Team / Sub-team / User ────────────────────
-// v1.193.0: two models, each grouped team → sub-team → user.
-//   seCredit — Assigned SE (Primary) credit: opps + ACV where each user is
-//              the Assigned SE, as a share of ALL attached opps / ACV.
-//   repOwned — Sales-Team-Alignment coverage: for the opps each aligned rep
-//              OWNS, how many the user is Primary-connected (Assigned SE) vs
-//              Secondary-connected (an eval field or an opp activity, not the
-//              Assigned SE), as a % of the rep's owned opps.
+// ─── Attach Rate breakdown ──────────────────────────────────────────────
+//   seCredit — Assigned SE (Primary) credit, grouped team → sub-team → user:
+//              opps + ACV where each user is the Assigned SE, as a share of
+//              ALL attached opps / ACV.
+//   repOwned — one row per Opportunity owner (the rep): every opp they own in
+//              the cohort, split into the same Primary / Secondary / no-SE
+//              tiers as /attach-rate, so the rows add up to its headline.
+//              coveredBy names the team's people aligned to that rep.
 async function groupBreakdown<M extends Record<string, number>>(
   stats: Map<string, { name: string; m: M }>,
   scopeTeams: string[],
@@ -650,6 +641,7 @@ attachRateDashRoutes.get('/attach-rate-breakdown', requireDashboardAccess('attac
   let rows = await db.select({
     oppId: crmOpportunityCoverage.oppId,
     ownerId: crmOpportunityCoverage.ownerId,
+    ownerName: crmOpportunityCoverage.ownerName,
     amount: crmOpportunityCoverage.amount,
     totalAcv: crmOpportunityCoverage.totalAcv,
     fieldValues: crmOpportunityCoverage.fieldValues,
@@ -678,8 +670,8 @@ attachRateDashRoutes.get('/attach-rate-breakdown', requireDashboardAccess('attac
   // v1.276.0: same reinterpretation as /attach-rate above — Team-member/
   // Subteam selection narrows the cohort to the REPS that ImpactIQ user(s)
   // are aligned to cover (crm_user_alignments), not to opps a specific SE
-  // happens to be credited on (which would be circular here too). SE
-  // Credit / Rep Coverage are then computed over just that narrowed book.
+  // happens to be credited on (which would be circular here too). Both
+  // tables are then computed over just that narrowed book.
   if (userId || userIds.length > 0) {
     const targetUserIds = userId ? [userId] : userIds
     const alignRows = await db.select({ crmUserId: crmUserAlignments.crmUserId })
@@ -733,17 +725,12 @@ attachRateDashRoutes.get('/attach-rate-breakdown', requireDashboardAccess('attac
     return out
   }
 
-  // Alignments: SF owner id → ImpactIQ users covering that rep.
-  const alignRows = await db.select({ userId: crmUserAlignments.userId, crmUserId: crmUserAlignments.crmUserId }).from(crmUserAlignments)
-  const impactBySf = new Map<string, Set<string>>()
-  for (const a of alignRows) { const s = impactBySf.get(a.crmUserId) ?? new Set<string>(); s.add(a.userId); impactBySf.set(a.crmUserId, s) }
-
   // Per-opp classification + overall attached totals (for SE-credit shares).
   let allAttached = 0, allAttachedAcv = 0
   interface Se { name: string; m: { opps: number; acv: number } }
-  interface Rep { name: string; m: { owned: number; primary: number; secondary: number; ownedAcv: number; primaryAcv: number; secondaryAcv: number } }
+  interface Rep { name: string | null; owned: number; primary: number; secondary: number; none: number }
   const seStats = new Map<string, Se>()
-  const repStats = new Map<string, Rep>()
+  const repStats = new Map<string | null, Rep>()
   // v1.280.0: nameCache used to only be seeded from appBySf (the SF-ID
   // matches), so a name-valued credit resolved via appByName (v1.278.0)
   // still fell back to the raw ImpactIQ user id as its display "name" here
@@ -763,58 +750,48 @@ attachRateDashRoutes.get('/attach-rate-breakdown', requireDashboardAccess('attac
     const activityUsers = activityByOpp.get(r.oppId) ?? new Set<string>()
     const hasSecondary = secFieldVals.length > 0 || activityUsers.size > 0
     const tier: 'primary' | 'secondary' | 'none' = hasPrimary ? 'primary' : hasSecondary ? 'secondary' : 'none'
+    // Counted before the no-SE opps are skipped: a rep's rate needs them.
+    const rep = repStats.get(r.ownerId) ?? { name: null, owned: 0, primary: 0, secondary: 0, none: 0 }
+    rep.name ??= r.ownerName
+    rep.owned += 1; rep[tier] += 1
+    repStats.set(r.ownerId, rep)
     if (tier === 'none') continue
     allAttached += 1; allAttachedAcv += amt
 
-    const assignedApp = resolveApp(primaryVals)
     // SE credit — Assigned SE only, on primary-tier opps.
     if (tier === 'primary') {
-      for (const uid of assignedApp) {
+      for (const uid of resolveApp(primaryVals)) {
         const s = seStats.get(uid) ?? { name: nameCache.get(uid) ?? uid, m: { opps: 0, acv: 0 } }
         s.m.opps += 1; s.m.acv += amt; seStats.set(uid, s)
       }
     }
-
-    // Rep coverage — attribute the opp to the ImpactIQ users aligned to its owner.
-    if (r.ownerId) {
-      const ius = impactBySf.get(r.ownerId)
-      if (ius) {
-        const secondaryApp = new Set<string>([...resolveApp(secFieldVals), ...activityUsers])
-        for (const a of assignedApp) secondaryApp.delete(a)
-        for (const iu of ius) {
-          const s = repStats.get(iu) ?? { name: iu, m: { owned: 0, primary: 0, secondary: 0, ownedAcv: 0, primaryAcv: 0, secondaryAcv: 0 } }
-          s.m.owned += 1; s.m.ownedAcv += amt
-          if (assignedApp.has(iu)) { s.m.primary += 1; s.m.primaryAcv += amt }
-          else if (secondaryApp.has(iu)) { s.m.secondary += 1; s.m.secondaryAcv += amt }
-          repStats.set(iu, s)
-        }
-      }
-    }
   }
 
-  // Fill display names for rep users (aligned ImpactIQ users).
-  const repUids = Array.from(repStats.keys())
-  if (repUids.length > 0) {
-    const nr = await db.select({ id: users.id, name: users.displayName }).from(users).where(inArray(users.id, repUids))
-    const byId = new Map(nr.map((r) => [r.id, r.name]))
-    for (const [uid, s] of repStats) s.name = byId.get(uid) ?? uid
+  // Who on the team covers each rep (Admin → Sales Team Alignment).
+  const coveredBy = new Map<string, Set<string>>()
+  const repIds = Array.from(repStats.keys()).filter((id): id is string => id != null)
+  if (repIds.length > 0) {
+    const covering = await db.selectDistinct({ repId: crmUserAlignments.crmUserId, name: users.displayName })
+      .from(crmUserAlignments)
+      .innerJoin(users, eq(users.id, crmUserAlignments.userId))
+      .innerJoin(teamMembers, eq(teamMembers.userId, users.id))
+      .where(and(inArray(crmUserAlignments.crmUserId, repIds), inArray(teamMembers.teamId, scopeTeams)))
+    for (const c of covering) if (c.name) coveredBy.set(c.repId, (coveredBy.get(c.repId) ?? new Set<string>()).add(c.name))
   }
 
-  const [seGroups, repGroups] = await Promise.all([
-    groupBreakdown(new Map(Array.from(seStats, ([uid, s]) => [uid, { name: s.name, m: s.m }])), scopeTeams, () => ({ opps: 0, acv: 0 })),
-    groupBreakdown(new Map(Array.from(repStats, ([uid, s]) => [uid, { name: s.name, m: s.m }])), scopeTeams, () => ({ owned: 0, primary: 0, secondary: 0, ownedAcv: 0, primaryAcv: 0, secondaryAcv: 0 })),
-  ])
+  const seGroups = await groupBreakdown(seStats, scopeTeams, () => ({ opps: 0, acv: 0 }))
   const pctOf = (n: number, d: number) => d > 0 ? Math.round((n / d) * 1000) / 10 : 0
   const seCredit = seGroups.map((g) => ({
     key: g.key, level: g.level, name: g.name,
     opps: g.m.opps, acv: Math.round(g.m.acv),
     oppsPct: pctOf(g.m.opps, allAttached), acvPct: pctOf(g.m.acv, allAttachedAcv),
   }))
-  const repOwned = repGroups.map((g) => ({
-    key: g.key, level: g.level, name: g.name,
-    owned: g.m.owned, primary: g.m.primary, secondary: g.m.secondary,
-    primaryPct: pctOf(g.m.primary, g.m.owned), secondaryPct: pctOf(g.m.secondary, g.m.owned),
-    ownedAcv: Math.round(g.m.ownedAcv), primaryAcv: Math.round(g.m.primaryAcv), secondaryAcv: Math.round(g.m.secondaryAcv),
-  }))
+  const repOwned = Array.from(repStats, ([id, r]) => ({
+    key: id ?? '',
+    name: r.name,
+    coveredBy: Array.from(id ? coveredBy.get(id) ?? [] : []).sort((x, y) => x.localeCompare(y)),
+    owned: r.owned, primary: r.primary, secondary: r.secondary, none: r.none,
+    primaryPct: pctOf(r.primary, r.owned), secondaryPct: pctOf(r.secondary, r.owned), nonePct: pctOf(r.none, r.owned),
+  })).sort((x, y) => y.owned - x.owned || (x.name ?? '').localeCompare(y.name ?? ''))
   res.json({ data: { seCredit, repOwned, dateBasis }, error: null })
 })

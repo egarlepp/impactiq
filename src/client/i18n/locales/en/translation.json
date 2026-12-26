@@ -1940,7 +1940,7 @@
       "col_rate": "Rate",
       "col_acv": "ACV",
       "breakdown_rep": "Coverage by Rep",
-      "breakdown_rep_sub": "Share of each rep's owned opps with an SE (via Sales Team Alignment)",
+      "breakdown_rep_sub": "Every deal each rep owns, and how many have an SE",
       "breakdown_se": "SE Credit",
       "breakdown_se_sub": "Attached opps credited to each SE, by team",
       "kpi_attached": "Attached",
@@ -1961,7 +1961,11 @@
       "col_opps": "Opps",
       "col_share": "Share",
       "col_acv_share": "ACV Share",
-      "breakdown_rep_empty": "No aligned reps — set up Admin → Sales Team Alignment.",
+      "breakdown_rep_empty": "No deals in this range.",
+      "col_rep": "Rep",
+      "col_no_se": "No SE",
+      "rep_unknown": "Owner not known",
+      "rep_covered_by": "Covered by {{names}}",
       "callout_owner": "Owner: {{owner}}",
       "callout_suggested": "Suggested SE: {{se}}"
     },
@@ -7663,12 +7667,12 @@
     },
     "cards": {
       "compliance_entries": {
-        "source": "The day each activity was typed in, not the day it took place. Drafts count too, and the dates at the top do not apply: use the arrows to change the month.",
+        "source": "The day each approved activity was typed in, not the day it took place. Drafts are left out, and the dates at the top do not apply: use the arrows to change the month.",
         "setup": "Nothing to set up."
       },
       "attach_reps": {
-        "source": "Each row is someone on your team who covers reps. Owned counts those reps' deals that already have an SE, and Primary or Secondary says whether it is this person. A deal with no SE is not in this table.",
-        "setup": "Who covers which rep is set in $t(admin.sections.sales_team_alignment)."
+        "source": "Each row is a rep who owns deals in {{crm}}, with every deal they own in this range. $t(leader.attach_rate.col_primary) means the Assigned SE field is filled in. $t(leader.attach_rate.col_secondary) means it is empty, but another chosen {{crm}} field names someone or the team has an approved activity on the deal. The rows add up to the totals at the top.",
+        "setup": "The names under a rep are the people on your team who cover them, set in $t(admin.sections.sales_team_alignment)."
       },
       "attach_se": {
         "source": "Deals whose Assigned SE field in {{crm}} names someone on your team. Work logged in ImpactIQ gives no credit here, and people without an ImpactIQ account are not listed.",

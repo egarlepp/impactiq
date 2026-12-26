@@ -1313,10 +1313,10 @@ Read-only. All data from submitted activities only. Grouped by section (Capacity
 
 ### Coverage
 - **Attach Rate** — what share of a rep's open Opportunity pipeline has an SE actively engaged
-  on it, and who's covering the gaps. Two tables: **Rep Coverage** (pipeline breakdown by
-  Team → Subteam → User, expand/collapse per row since v1.280) and **SE Credit** (which
-  ImpactIQ users are getting attach-rate credit, and how). Both share `groupBreakdown()`'s
-  flat, pre-ordered tree (`dashboards.ts`) so the two tables always agree on shape.
+  on it, and who's covering the gaps. Two tables: **Coverage by Rep** *(v1.630.1+)* (one row per deal owner in the
+  page's own cohort, deals with no SE included, so its rows add up to the headline; the people
+  aligned to a rep are only named under them) and **SE Credit** (which ImpactIQ users are getting
+  attach-rate credit, and how, by Team → Subteam → User, `groupBreakdown()`).
   - **Selecting a Team member/Subteam recomputes the whole rate** (v1.276), not just narrows
     the breakdown card — scoped via `sf_user_alignments` (which SF rep/owner Ids that person is
     aligned to cover), deliberately avoiding a circular "credited only by themselves" reading.
