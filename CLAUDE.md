@@ -641,6 +641,8 @@ The primary contributor screen layout:
   drawer opened from a menu button in `PageHeader` (`store/mobileNav.ts`), and the weekly view shows one pane at a time
   with a List / Calendar toggle in the week bar. The calendar and the panels under it are one `calendarPanel` /
   `calendarExtras` pair shared by both layouts. Desktop classes are unchanged (`md:` restores them)
+- **Second-tier menus on a phone** *(v1.629.0+)*: a page with its own side menu (Admin, Playbooks) draws it with `<SideMenu>`
+  (`components/ui/side-menu.tsx`): a column from `md` up, one bar that opens the whole menu below it. Never a fixed-width column of its own
 
 ---
 

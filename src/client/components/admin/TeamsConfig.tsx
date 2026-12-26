@@ -584,9 +584,9 @@ export function TeamsConfig({ onTeamChange }: { onTeamChange?: () => void }) {
                 </FormSaveBar>
               </form>
             ) : (
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <DynamicIcon name={team.icon} className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" />
                     <p className="font-medium text-gray-900 dark:text-gray-100">{team.name}</p>
                     <Badge variant={team.isActive ? 'success' : 'outline'}>

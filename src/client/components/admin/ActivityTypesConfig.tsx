@@ -269,9 +269,9 @@ export function ActivityTypesConfig({ teamId, globalView }: { teamId: string; gl
           {deleteError}
         </div>
       )}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-gray-700 dark:text-gray-300">{types.length} {t('admin.activity_types.count')}</p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {seedMessage && <span className="text-xs text-green-600 dark:text-green-400">{seedMessage}</span>}
           {/* v1.256.0: team-wide Subtype picker kill switch — sits to the
               left of Seed Default Content, both team-scoped-only controls
