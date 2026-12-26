@@ -17,7 +17,7 @@ import { Spinner } from '../ui/spinner.js'
 const CARD = 'rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800'
 const MUTED = 'text-xs text-gray-500 dark:text-gray-400'
 
-function Skill({ skill, children }: { skill: OneToOneSkill; children?: React.ReactNode }) {
+export function Skill({ skill, children }: { skill: OneToOneSkill; children?: React.ReactNode }) {
   return (
     <li className="border-t border-gray-100 py-3 first:border-t-0 first:pt-0 last:pb-0 dark:border-gray-700">
       <p className="mb-1.5 break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{skill.name}</p>

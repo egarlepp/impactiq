@@ -12,6 +12,7 @@ export type DashboardTab =
   | 'productsBreakdown'
   | 'oppRoi' | 'costPerAcv'
   | 'managerRollup'
+  | 'oneToOne'
   | 'sales_team_breakdown'
   | 'mostExpensive'
   | 'userLeaderboard'
@@ -126,6 +127,7 @@ export const DASHBOARD_GROUPS: DashboardTabGroup[] = [
     glyph: '🏢',
     icon: Building2,
     tabs: [
+      { key: 'oneToOne', labelKey: 'leader.one_to_one_page.title' },
       { key: 'managerRollup', labelKey: 'leader.manager_rollup.title' },
       { key: 'sales_team_breakdown', labelKey: 'leader.sales_team_breakdown.title' },
       { key: 'userLeaderboard', labelKey: 'leader.user_leaderboard.title' },

@@ -21,6 +21,7 @@ import { demoOutcomesDashRoutes } from './dashboards/demoOutcomes.js'
 import { demoFollowThroughDashRoutes } from './dashboards/demoFollowThrough.js'
 import { playbookUsageDashRoutes } from './dashboards/playbookUsage.js'
 import { productFitDashRoutes } from './dashboards/productFit.js'
+import { oneToOneDashRoutes } from './dashboards/oneToOne.js'
 import { coverageGapsDashRoutes } from './dashboards/coverageGaps.js'
 import { seWinRateDashRoutes } from './dashboards/seWinRate.js'
 
@@ -162,3 +163,4 @@ dashboardsRouter.use(playbookUsageDashRoutes)
 dashboardsRouter.use(productFitDashRoutes)
 dashboardsRouter.use(coverageGapsDashRoutes)
 dashboardsRouter.use(seWinRateDashRoutes)
+dashboardsRouter.use(oneToOneDashRoutes)

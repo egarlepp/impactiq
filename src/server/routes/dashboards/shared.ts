@@ -125,12 +125,16 @@ export async function excludedHoursByUserWeek(
   // `total` = PTO + holiday (drives capacity-target reduction). `pto` =
   // PTO only, so the heatmap can label a reduced-capacity cell as PTO vs a
   // company holiday — otherwise every holiday reads as "PTO" on every user.
-  const out: Record<string, Record<string, number>> = {}
-  const ptoOut: Record<string, Record<string, number>> = {}
-  const bump = (target: Record<string, Record<string, number>>, uid: string, iso: string, hours: number) => {
+  // Maps while adding up, since a user id can come from the request (see
+  // lib/records.ts); plain objects only at the end.
+  type UserWeeks = Map<string, Map<string, number>>
+  const out: UserWeeks = new Map()
+  const ptoOut: UserWeeks = new Map()
+  const bump = (target: UserWeeks, uid: string, iso: string, hours: number) => {
     const weekIso = isoWeekOfDateStr(iso)
-    target[uid] ??= {}
-    target[uid][weekIso] = (target[uid][weekIso] ?? 0) + hours
+    const weeks = target.get(uid) ?? new Map<string, number>()
+    weeks.set(weekIso, (weeks.get(weekIso) ?? 0) + hours)
+    target.set(uid, weeks)
   }
   for (const p of ptoRows) {
     bump(out, p.userId, p.date, hoursForUser(p.userId))
@@ -150,7 +154,9 @@ export async function excludedHoursByUserWeek(
       }
     }
   }
-  return { total: out, pto: ptoOut }
+  const asRecord = (target: UserWeeks): Record<string, Record<string, number>> =>
+    Object.fromEntries([...target].map(([uid, weeks]) => [uid, Object.fromEntries(weeks)]))
+  return { total: asRecord(out), pto: asRecord(ptoOut) }
 }
 
 // Monday (UTC) of the ISO week containing a yyyy-MM-dd date — matches the

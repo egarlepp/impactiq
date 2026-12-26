@@ -43,6 +43,7 @@ import { CoverageGaps } from '../components/leader/CoverageGaps.js'
 import { SeWinRate } from '../components/leader/SeWinRate.js'
 import { PlaybookUsage } from '../components/leader/PlaybookUsage.js'
 import { DemoFollowThrough } from '../components/leader/DemoFollowThrough.js'
+import { OneToOnePage } from '../components/leader/OneToOnePage.js'
 import { DemoOutcomes } from '../components/leader/DemoOutcomes.js'
 import { Spinner } from '../components/ui/spinner.js'
 import { PageHeader } from '../components/ui/page-header.js'
@@ -140,6 +141,10 @@ const NO_MEMBER_FILTER_TABS = new Set<Tab>(['historyOverview'])
 // Gaps and SE Engagement and Win Rate count deals with no activity, and
 // products are tagged on activities.
 const NO_PRODUCT_FILTER_TABS = new Set<Tab>(['coverageGaps', 'seWinRate'])
+
+// The 1:1 Prep page is about one person and has its own person and range
+// pickers, so the shared filter row would only offer chips it ignores.
+const NO_FILTER_ROW_TABS = new Set<Tab>(['oneToOne'])
 
 // v1.265.0: tabs whose server route actually carries the Subtype dimension
 // (§7/Batch 6) — only Activity Type Breakdown and Activity Mix group by
@@ -556,7 +561,7 @@ export default function Dashboard() {
                 the Presets picker, pushed to the far right next to the timezone. */}
             <div className="ml-auto flex items-center gap-3">
               {COST_TABS.has(tab) && <DisplayCurrencyControls />}
-              <button
+              {!NO_FILTER_ROW_TABS.has(tab) && <button
                 ref={presetsBtnRef}
                 type="button"
                 onClick={() => setPresetsOpen((v) => !v)}
@@ -568,8 +573,8 @@ export default function Dashboard() {
                 {tabPresets.length > 0 && (
                   <span className="rounded-full bg-gray-100 px-1.5 text-[10px] tabular-nums text-gray-600 dark:bg-gray-800 dark:text-gray-300">{tabPresets.length}</span>
                 )}
-              </button>
-              {presetsOpen && presetsRect && createPortal(
+              </button>}
+              {presetsOpen && presetsRect && !NO_FILTER_ROW_TABS.has(tab) && createPortal(
                 <div
                   ref={presetsPopRef}
                   className="fixed z-[100] w-64 rounded-md border border-gray-200 bg-white p-2 text-xs shadow-lg dark:border-gray-700 dark:bg-gray-900"
@@ -632,6 +637,7 @@ export default function Dashboard() {
           </div>
 
           {/* Filters row — left-aligned */}
+          {!NO_FILTER_ROW_TABS.has(tab) && (
           <div className="flex flex-wrap items-center gap-3 border-b border-gray-200 bg-white px-6 py-3 dark:border-gray-700 dark:bg-gray-900">
             <div className="flex flex-wrap items-center gap-3">
               {/* Non-activity inclusion — only shown on capacity dashboards where
@@ -867,11 +873,12 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
+          )}
 
           {/* ACV-range filter is Opportunity-scoped: any non-Opp activity is
               dropped while a range is active. Tell the leader so an unexpectedly
               low total isn't read as missing data. */}
-          {acvFilter.length > 0 && (
+          {acvFilter.length > 0 && !NO_FILTER_ROW_TABS.has(tab) && (
             <div className="mx-6 mt-3 flex items-center gap-2 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />
               <span>{t('leader.filter_acv_note', 'Non-opportunity activities are excluded while an ACV range is applied.')}</span>
@@ -897,6 +904,17 @@ export default function Dashboard() {
             {tab === 'productsBreakdown' && <ProductsBreakdown teamId={scopeTeamId} weeksBack={effectiveWeeksBack} productIds={productIds} memberIds={effectiveMemberIds} compareMode={compareMode} />}
             {tab === 'oppRoi' && <OpportunityRoiScatter teamId={scopeTeamId} weeksBack={effectiveWeeksBack} memberIds={effectiveMemberIds} acv={acvFilter} stages={stageFilter} forecast={forecastFilter} productIds={productIds} />}
             {tab === 'costPerAcv' && <CostPerAcv teamId={scopeTeamId} weeksBack={effectiveWeeksBack} memberIds={effectiveMemberIds} acv={acvFilter} stages={stageFilter} forecast={forecastFilter} productIds={productIds} />}
+            {tab === 'oneToOne' && (
+              <OneToOnePage
+                teamId={scopeTeamId}
+                canOpenDashboard={(key) => allowedTabs.has(key)}
+                onOpenDashboard={(key, personId) => {
+                  // Under All Teams there is no member chip to show or clear the pick with.
+                  if (!isAll) { setUserIds([personId]); setSubteamIds([]) }
+                  openDashboard(key)
+                }}
+              />
+            )}
             {tab === 'managerRollup' && <ManagerRollup weeksBack={effectiveWeeksBack} acv={acvFilter} productIds={productIds} stages={stageFilter} forecast={forecastFilter} memberIds={effectiveMemberIds.length > 0 ? effectiveMemberIds : undefined} />}
             {tab === 'sales_team_breakdown' && <SalesTeamBreakdown teamId={scopeTeamId} weeksBack={effectiveWeeksBack} productIds={productIds} acv={acvFilter} stages={stageFilter} forecast={forecastFilter} memberIds={effectiveMemberIds.length > 0 ? effectiveMemberIds : undefined} />}
             {tab === 'mostExpensive' && <MostExpensive weeksBack={effectiveWeeksBack} stages={stageFilter} forecast={forecastFilter} acv={acvFilter} productIds={productIds} memberIds={effectiveMemberIds.length > 0 ? effectiveMemberIds : undefined} />}

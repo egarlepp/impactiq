@@ -40,6 +40,7 @@ export const DASHBOARD_HELP: Record<DashboardTab, readonly HelpPage[]> = {
   oppRoi: ['admin:cost_groups', 'admin:sales_stages'],
   costPerAcv: ['admin:cost_groups', 'admin:sales_stages'],
   seWinRate: ['admin:sales_team_alignment', 'admin:sales_stages'],
+  oneToOne: ['admin:capacity_groups', 'admin:ai_assessments', 'admin:role_management'],
   managerRollup: ['admin:cost_groups', 'admin:sales_stages'],
   sales_team_breakdown: ['admin:sales_team_alignment'],
   userLeaderboard: ['admin:cost_groups', 'admin:sales_stages'],
