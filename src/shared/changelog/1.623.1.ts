@@ -4,7 +4,7 @@ const entry: ChangelogEntry = {
   version: '1.623.1',
   date: '2026-12-26',
   highlights: [
-    { category: 'fix', text: 'The blue metric card on dashboards, such as Scored Activities on AI Assessment Scores, stands out from the page again' },
+    { category: 'fix', text: 'Metric cards on dashboards, such as Scored Activities on AI Assessment Scores, have a border and a stronger color, so they stand out from the page' },
   ],
 }
 
