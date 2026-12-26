@@ -2,13 +2,15 @@ import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, AlertTriangle, Heading, Package, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
 import { api } from '../../../lib/api.js'
-import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './ContentApproval.js'
+import type { PlaybookSection } from '../../../lib/playbookSections.js'
+import { ApprovalButton, ApprovalPills, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './ContentApproval.js'
 import { Button } from '../../ui/button.js'
 import { Dialog } from '../../ui/dialog.js'
 import { Spinner } from '../../ui/spinner.js'
 import { SingleSelect } from '../../ui/single-select.js'
 import { FormSaveBar } from '../FormSection.js'
 import { PlaybookIntro } from './PlaybookIntro.js'
+import { PlaybookListCard } from './PlaybookCard.js'
 import { MUTED_PILL } from './ProductContentShell.js'
 import { ProductScopeField, ProductScopePills, scopeIsSet, type ProductScope } from './ProductScopeField.js'
 import type { ProductOption } from './useProductContent.js'
@@ -23,12 +25,15 @@ import type { ScriptLibraryItem } from '../../../../shared/demoScriptLibrary.js'
 
 const ALL = 'all'
 const NONE = 'none'
-const LIST = 'divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-700 dark:bg-gray-900'
+const LIST = 'divide-y divide-gray-100 dark:divide-gray-800'
+const BOXED = 'rounded-md border border-gray-200 dark:border-gray-700'
 
 export interface ScopedLibraryConfig<T extends ScriptLibraryItem, F> {
   /** `/api/playbooks/<name>` */
   endpoint: string
   kind: ApprovalKind
+  /** The page's key in the Playbooks menu, which names its list. */
+  section: PlaybookSection
   icon: ComponentType<{ className?: string }>
   /** Locale prefix holding title, description, add, add_title, edit_title, empty, empty_hint, no_match, delete_confirm, filter_all and orphan_warning. */
   i18n: string
@@ -176,7 +181,7 @@ export function ScopedLibraryPage<T extends ScriptLibraryItem, F>({ config }: { 
         {config.groups(rows).map((g) => (
           <div key={g.label}>
             {g.label && <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-gray-700 dark:text-gray-200"><Heading className="h-3.5 w-3.5 text-gray-400 dark:text-gray-500" />{g.label}</p>}
-            <ul className={LIST}>{g.items.map(row)}</ul>
+            <ul className={`${LIST} ${BOXED}`}>{g.items.map(row)}</ul>
           </div>
         ))}
       </div>
@@ -240,8 +245,9 @@ export function ScopedLibraryPage<T extends ScriptLibraryItem, F>({ config }: { 
         <p className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">{t(`${i18n}.no_match`)}</p>
       ) : (
         <>
-          {userCreated.length > 0 && <ApprovedHeading count={approved.length} />}
-          {approved.length > 0 && list(approved)}
+          <PlaybookListCard section={config.section} count={approved.length} approvedOnly={userCreated.length > 0} flush={!config.groups}>
+            {list(approved)}
+          </PlaybookListCard>
           <UserCreatedGroup key={filter} count={userCreated.length}>{list(userCreated)}</UserCreatedGroup>
         </>
       )}

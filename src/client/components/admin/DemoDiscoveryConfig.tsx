@@ -113,7 +113,7 @@ export function DemoDiscoveryConfig() {
   return (
     <ProductContentShell
       state={state}
-      icon={MessageCircleQuestion}
+      section="demo_discovery"
       description={t('admin.demo_discovery.description')}
       addLabel={t('admin.demo_discovery.add')}
       noProductsText={t('admin.demo_discovery.no_products')}

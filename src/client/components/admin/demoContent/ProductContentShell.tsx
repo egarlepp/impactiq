@@ -1,14 +1,15 @@
-import type { ComponentType, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { PLAYBOOK_PRODUCTS_PATH } from '../../../lib/playbookSections.js'
+import { PLAYBOOK_PRODUCTS_PATH, PLAYBOOK_SECTION_ICONS, type PlaybookSection } from '../../../lib/playbookSections.js'
 import { AlertCircle, ArrowDown, ArrowUp, Boxes, CircleDashed, Package, Pencil, Plus, Trash2 } from 'lucide-react'
 import { ALL_PRODUCTS_ID } from '../../../../shared/demoContent.js'
 import { Button } from '../../ui/button.js'
 import { Spinner } from '../../ui/spinner.js'
 import { SingleSelect } from '../../ui/single-select.js'
 import type { OrderedItem, ProductContent } from './useProductContent.js'
-import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, splitApproved } from './ContentApproval.js'
+import { ApprovalButton, ApprovalPills, UserCreatedGroup, canDelete, canEdit, splitApproved } from './ContentApproval.js'
+import { PlaybookListCard } from './PlaybookCard.js'
 import { PlaybookIntro } from './PlaybookIntro.js'
 
 // The page frame shared by Demo Content pages that keep an ordered list per
@@ -21,7 +22,8 @@ export const MUTED_PILL = `${PILL} border-gray-200 bg-gray-50 text-gray-600 dark
 
 interface Props<T extends OrderedItem> {
   state: ProductContent<T>
-  icon: ComponentType<{ className?: string }>
+  /** The page's key in the Playbooks menu, which gives its name and icon. */
+  section: PlaybookSection
   description: string
   addLabel: string
   /** Shown when there are no products at all. */
@@ -40,9 +42,10 @@ interface Props<T extends OrderedItem> {
 }
 
 export function ProductContentShell<T extends OrderedItem>({
-  state, icon: Icon, description, addLabel, noProductsText, emptyText, emptyHint, max, onAdd, onEdit, deleteConfirm, renderRow, actions, children,
+  state, section, description, addLabel, noProductsText, emptyText, emptyHint, max, onAdd, onEdit, deleteConfirm, renderRow, actions, children,
 }: Props<T>) {
   const { t } = useTranslation()
+  const Icon = PLAYBOOK_SECTION_ICONS[section]
   const { products, counts, productId, setProductId, product, allProducts, items, error, busyId, remove, move, approve } = state
   const { approved, userCreated } = splitApproved(items ?? [])
 
@@ -162,13 +165,11 @@ export function ProductContentShell<T extends OrderedItem>({
             </div>
           ) : (
             <>
-              {userCreated.length > 0 && <ApprovedHeading count={approved.length} />}
-              {approved.length === 0 && (
-                <p className="rounded-lg border border-dashed border-gray-300 bg-white p-4 text-center text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">{t('admin.demo_approval.none_approved')}</p>
-              )}
-              <ol className="flex flex-col gap-2">
-                {approved.map((item, index) => row(item, index))}
-              </ol>
+              <PlaybookListCard section={section} count={approved.length} approvedOnly={userCreated.length > 0}>
+                <ol className="flex flex-col gap-2">
+                  {approved.map((item, index) => row(item, index))}
+                </ol>
+              </PlaybookListCard>
               <UserCreatedGroup key={productId} count={userCreated.length}>
                 <ul className="flex flex-col gap-2">
                   {userCreated.map((item) => row(item, null))}

@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Check, ChevronDown, ChevronRight, ListChecks, Rocket } from 'lucide-react'
+import { Check, ListChecks, Rocket } from 'lucide-react'
+import { CardHelp } from '../../ui/card-help.js'
 import { Spinner } from '../../ui/spinner.js'
 import { DynamicIcon } from '../../ui/icon-picker.js'
 import { cn } from '../../../lib/utils.js'
-import { THEME_TEXT } from '../../demos/plan/planUi.js'
+import { FoldBar } from './PlaybookCard.js'
 import { usePlaybookSetup } from './usePlaybookSetup.js'
 import { productReadiness, type SetupContentKey } from '../../../../shared/playbookSetup.js'
 
@@ -33,14 +34,11 @@ export function DemoReadinessTable({ refreshKey }: { refreshKey: unknown }) {
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2 text-left">
-        {open ? <ChevronDown className="h-4 w-4 text-gray-400" /> : <ChevronRight className="h-4 w-4 text-gray-400" />}
-        <Rocket className={cn('h-4 w-4', THEME_TEXT)} />
-        <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.playbook_setup.readiness.title')}</span>
+      <FoldBar open={open} onToggle={() => setOpen((v) => !v)} icon={Rocket} title={t('admin.playbook_setup.readiness.title')} help={<CardHelp card="readiness" title={t('admin.playbook_setup.readiness.title')} />}>
         <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">{t('admin.playbook_setup.readiness.summary', { ready, total: rows.length })}</span>
-      </button>
+      </FoldBar>
       {open && (
-        <div className="border-t border-gray-200 px-3 pb-3 pt-2 dark:border-gray-700">
+        <div className="px-3 pb-3 pt-2">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
               <thead>

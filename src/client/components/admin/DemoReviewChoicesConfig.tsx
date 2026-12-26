@@ -4,7 +4,7 @@ import { AlertCircle, ArrowDown, ArrowUp, HeartHandshake, ListTodo, Package, Pen
 import type { ComponentType } from 'react'
 import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
-import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
+import { ApprovalButton, ApprovalPills, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
 import { Button } from '../ui/button.js'
 import { Dialog } from '../ui/dialog.js'
 import { Input } from '../ui/input.js'
@@ -243,7 +243,6 @@ export function DemoReviewChoicesConfig({ kinds }: { kinds: ReviewChoiceKind[] }
                 </p>
               ) : (
                 <>
-                  {userCreated.length > 0 && <ApprovedHeading count={approved.length} />}
                   {approved.length > 0 && (
                     <ul className="divide-y divide-gray-100 rounded-md border border-gray-200 dark:divide-gray-800 dark:border-gray-700">{approved.map(row(kind, approved))}</ul>
                   )}

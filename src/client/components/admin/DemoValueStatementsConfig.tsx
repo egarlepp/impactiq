@@ -50,6 +50,7 @@ export function DemoValueStatementsConfig() {
     return {
       endpoint: '/api/playbooks/demo-value-statements',
       kind: 'value_statements',
+      section: 'demo_value_statements',
       icon: Gem,
       i18n: 'admin.demo_value_statements',
       max: SCRIPT_LIBRARY_MAX,

@@ -22,6 +22,7 @@ export function DemoStoriesConfig() {
   const config = useMemo((): ScopedLibraryConfig<DemoStory, Form> => ({
     endpoint: '/api/playbooks/demo-stories',
     kind: 'stories',
+    section: 'demo_stories',
     icon: BookOpenText,
     i18n: 'admin.demo_stories',
     max: SCRIPT_LIBRARY_MAX,

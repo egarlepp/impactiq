@@ -8,10 +8,13 @@ import { Boxes,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
-import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, isApproved, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
+import { ApprovalButton, ApprovalPills, UserCreatedGroup, canDelete, canEdit, isApproved, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
 import { DemoStepDialog } from './demoContent/DemoStepDialog.js'
 import { DemoUseCaseDialog, type UseCaseLibraries } from './demoContent/DemoUseCaseDialog.js'
+import { PlaybookListCard } from './demoContent/PlaybookCard.js'
 import { MUTED_PILL, PILL } from './demoContent/ProductContentShell.js'
+import { THEME_ICON_CLASS } from '../leader/dashboardUi.js'
+import { CardBar } from '../ui/card-bar.js'
 import { Button } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
 import { SingleSelect } from '../ui/single-select.js'
@@ -517,13 +520,19 @@ export function DemoUseCasesConfig() {
                   {summary.closings > 1 && <span className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.demo_steps.warn_many_closings')}</span>}
                 </div>
               )}
-              {userCreated.length > 0 && <ApprovedHeading count={approved.length} />}
-              <ol className="flex flex-col gap-3">
-                {approved.map((useCase, index) => useCaseCard(useCase, index))}
-              </ol>
+              {(approved.length > 0 || userCreated.length > 0) && (
+                <PlaybookListCard section="demo_steps" count={approved.length} approvedOnly={userCreated.length > 0}>
+                  <ol className="flex flex-col gap-3">
+                    {approved.map((useCase, index) => useCaseCard(useCase, index))}
+                  </ol>
+                </PlaybookListCard>
+              )}
               {looseSteps.length > 0 && (
                 <div className="mt-4 rounded-lg border border-dashed border-gray-300 bg-white p-3 dark:border-gray-600 dark:bg-gray-800">
-                  <p className={cn(PART_LABEL, 'mb-1')}><ListOrdered className="h-3.5 w-3.5" />{t('admin.demo_use_cases.loose_title')}</p>
+                  <CardBar pad="sm" className="justify-start gap-2">
+                    <ListOrdered className={cn('h-4 w-4', THEME_ICON_CLASS)} />
+                    <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.demo_use_cases.loose_title')}</h3>
+                  </CardBar>
                   <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">{t('admin.demo_use_cases.loose_hint')}</p>
                   {stepList(looseSteps)}
                 </div>

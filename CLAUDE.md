@@ -2250,7 +2250,10 @@ passes `active={false}`, and on Activities only today is active. A dark look put
 in it needs its normal `dark:` colors and nothing else. Not used on Plan a Demo (phase colors), the presenter view, drawers,
 dialogs or KPI cards. *(v1.621.1+)* Every bar is one height (`CARD_BAR_HEIGHT`), with or without a button: never give a bar its own
 vertical padding, keep controls in it at `size="sm"` or smaller, and put text about the card under it in `<CardBarNote>`. Only
-today on Activities is taller.
+today on Activities is taller. *(v1.623.0+)* On a Playbooks page the list goes in `PlaybookListCard` and a card that folds uses
+`FoldBar` (`admin/demoContent/PlaybookCard.tsx`). A card whose figures need explaining
+gets `<CardHelp>` (`ui/card-help.tsx`) in its bar: where they come from, where they are set up. A new card adds a line to
+`CARD_SETUP` and its two texts in every locale.
 
 ## 20c. Brand assets (MANDATORY — never regenerate)
 
