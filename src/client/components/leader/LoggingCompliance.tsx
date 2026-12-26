@@ -13,6 +13,7 @@ import { getDateFnsLocale } from '../../lib/dateFnsLocale.js'
 import { AllTimeNotApplicable } from './AllTimeNotApplicable.js'
 import { DashboardEmptyState } from './DashboardEmptyState.js'
 import { KpiCard, KpiGrid, DashCard, DashCardTitle } from './dashboardUi.js'
+import { DashboardCardHelp } from './DashboardHelp.js'
 
 interface WeekRow { weekStart: string; pct: number; loggedCount: number; totalMembers: number }
 interface Slacker { userId: string; displayName: string }
@@ -170,7 +171,7 @@ function EntryHeatmap({ teamId, productIds, userId, memberIds }: { teamId: strin
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-      <CardBar pad="lg"><DashCardTitle icon={CalendarRange}>{t('leader.compliance.entry_heatmap_title', 'When activities are entered')}</DashCardTitle></CardBar>
+      <CardBar pad="lg"><DashCardTitle icon={CalendarRange}>{t('leader.compliance.entry_heatmap_title', 'When activities are entered')}</DashCardTitle><DashboardCardHelp card="compliance_entries" title={t('leader.compliance.entry_heatmap_title')} /></CardBar>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100">{format(monthStart, 'MMMM yyyy', { locale: dateFnsLocale })}</h3>
         <div className="flex items-center gap-1">

@@ -7398,6 +7398,214 @@
     "expand_members_hint": "Mitglieder dieses Unterteams ein-/ausblenden",
     "no_members": "Keine Mitglieder."
   },
+  "dashboard_help": {
+    "question_heading": "Welche Frage es beantwortet",
+    "ask_admin": "Mit Ihrer Rolle lässt sich {{pages}} nicht öffnen. Fragen Sie einen Administrator, wenn dort etwas geändert werden soll.",
+    "tabs": {
+      "heatmap": {
+        "question": "Wer lag über oder unter dem eigenen Ziel, und wie lange schon?",
+        "source": "Stunden aus genehmigten Aktivitäten je Person und Woche, verglichen mit dem Wochenziel der Person. Abwesenheiten und Feiertage senken das Ziel. Aufgeführt sind nur Personen mit erfassten Stunden.",
+        "setup": "Die Wochenziele stammen aus $t(admin.sections.capacity_groups), die Feiertage aus $t(admin.sections.calendars). Abwesenheiten trägt jede Person selbst unter $t(nav.settings) ein."
+      },
+      "thisWeek": {
+        "question": "Wer ist diese Woche überlastet, und wer hat noch Luft?",
+        "source": "Stunden aus genehmigten Aktivitäten dieser Woche, Montag bis Sonntag, verglichen mit dem Wochenziel jeder Person. Abwesenheiten und Feiertage senken das Ziel.",
+        "setup": "Die Wochenziele stammen aus $t(admin.sections.capacity_groups), die Feiertage aus $t(admin.sections.calendars). Abwesenheiten trägt jede Person selbst unter $t(nav.settings) ein."
+      },
+      "capacityTrend": {
+        "question": "Nähert sich das ganze Team seiner Grenze, oder entfernt es sich davon?",
+        "source": "Alle genehmigten Stunden je Woche, verglichen mit der Summe der Wochenziele im Team. Abwesenheiten und Feiertage senken das Ziel.",
+        "setup": "Die Wochenziele stammen aus $t(admin.sections.capacity_groups), die Feiertage aus $t(admin.sections.calendars). Abwesenheiten trägt jede Person selbst unter $t(nav.settings) ein."
+      },
+      "breakdown": {
+        "question": "Welche Art von Arbeit beansprucht die Zeit jeder Person?",
+        "source": "Stunden und Anzahl genehmigter Aktivitäten nach Aktivitätstyp, je Person und für das Team.",
+        "setup": "Die Typen und ihre Farben stammen aus $t(admin.sections.activity_types)."
+      },
+      "subtypeBreakdown": {
+        "question": "Wofür geht die Zeit innerhalb eines Typs wie Discovery wirklich drauf?",
+        "source": "Stunden aus genehmigten Aktivitäten nach Subtyp. Aufgeführt sind nur Subtypen mit erfassten Stunden.",
+        "setup": "Subtypen werden unter $t(admin.sections.activity_types) angelegt und für ein Team eingeschaltet."
+      },
+      "mix": {
+        "question": "Machen alle die gleiche Art von Arbeit, oder tragen einzelne Personen einen Typ allein?",
+        "source": "Die genehmigten Stunden jeder Person, aufgeteilt nach Aktivitätstyp.",
+        "setup": "Die Typen und ihre Farben stammen aus $t(admin.sections.activity_types)."
+      },
+      "planVsActual": {
+        "question": "Welche Arbeit dauert länger als erwartet?",
+        "source": "Genehmigte Stunden nach Aktivitätstyp, verglichen mit der Anzahl der Aktivitäten mal der typischen Dauer dieses Typs.",
+        "setup": "Die typische Dauer wird je Typ unter $t(admin.sections.activity_types) festgelegt. Ein Typ ohne diese Angabe hat keinen Schätzwert."
+      },
+      "sfDisconnected": {
+        "question": "Welche erfasste Arbeit verweist auf keinen vorhandenen {{crm}}-Datensatz mehr?",
+        "source": "Genehmigte Aktivitäten, deren verknüpfter Datensatz in {{crm}} nicht mehr vorhanden ist. Geprüft wird jede Nacht und beim Öffnen der Aktivität. Alle fehlenden Verknüpfungen werden gezeigt, unabhängig vom Datumsbereich.",
+        "setup": "Hier ist nichts einzurichten. Eine Zeile verschwindet, wenn die zuständige Person einen anderen Datensatz verknüpft."
+      },
+      "outlookDisconnected": {
+        "question": "Welche erfassten Termine wurden in Outlook gelöscht, und wer muss noch entscheiden?",
+        "source": "Genehmigte Aktivitäten, deren Outlook-Termin gelöscht wurde und bei denen noch nicht zwischen Behalten und Löschen gewählt wurde. Alle werden gezeigt, unabhängig vom Datumsbereich.",
+        "setup": "Hier ist nichts einzurichten. Nur die Person, der die Aktivität gehört, kann auf der Seite Aktivitäten Behalten oder Löschen wählen."
+      },
+      "burn": {
+        "question": "Welche Accounts und Deals kosten uns die meiste Zeit?",
+        "source": "Stunden und Anzahl genehmigter Aktivitäten nach dem verknüpften {{crm}}-Datensatz. Ein Account kann die Arbeit an seinen Deals einschließen.",
+        "setup": "Hier ist nichts einzurichten. Aktivitäten ohne verknüpften Datensatz zählen nicht mit. Vollständig wird die Ansicht erst, wenn sie verknüpft sind."
+      },
+      "concentration": {
+        "question": "Hängt jemand von ein oder zwei Accounts ab?",
+        "source": "Die genehmigten Stunden jeder Person nach Account, einschließlich der Arbeit an dessen Deals und konvertierten Leads.",
+        "setup": "Hier ist nichts einzurichten. Arbeit, die sich keinem Account zuordnen lässt, bleibt außen vor."
+      },
+      "mostExpensive": {
+        "question": "Wo kostet unser Aufwand am meisten, und ist der Deal es wert?",
+        "source": "Die 25 Datensätze mit den höchsten Kosten in den Teams, die Sie sehen können: genehmigte Stunden mal Stundensatz, plus die an den Aktivitäten erfassten Reisekosten.",
+        "setup": "Die Stundensätze stammen aus $t(admin.sections.cost_groups). Welche Phasen als abgebrochen oder doppelt gelten, wird unter $t(admin.sections.sales_stages) festgelegt."
+      },
+      "compliance": {
+        "question": "Kann ich den Zahlen dieser Woche trauen, und wer muss noch erfassen?",
+        "source": "Der Anteil der Teammitglieder mit mindestens einer genehmigten Aktivität in der jeweiligen Woche. Über die Zahl der Stunden sagt er nichts aus.",
+        "setup": "Hier ist nichts einzurichten. Maßgeblich ist die Mitgliederliste des Teams, die unter $t(admin.sections.users) gepflegt wird."
+      },
+      "lag": {
+        "question": "Erfassen die Leute, solange sie sich noch an den Termin erinnern?",
+        "source": "Die durchschnittliche Zahl der Tage zwischen dem Ende einer Aktivität und dem Tag ihrer Eingabe, für genehmigte Aktivitäten.",
+        "setup": "Hier ist nichts einzurichten."
+      },
+      "wow": {
+        "question": "Was hat sich gegenüber dem Zeitraum davor verändert?",
+        "source": "Genehmigte Stunden im gewählten Zeitraum, verglichen mit gleich vielen Tagen direkt davor, insgesamt und nach Aktivitätstyp.",
+        "setup": "Hier ist nichts einzurichten. Die Datumsauswahl oben bestimmt beide Zeiträume."
+      },
+      "aiAssessments": {
+        "question": "Welche Fähigkeiten sollten wir coachen, und mit wem?",
+        "source": "Ergebnisse, die die KI aus Gesprächstranskripten genehmigter Aktivitäten geschrieben hat. Ihre eigenen Aktivitäten werden Ihnen nie gezeigt.",
+        "setup": "Die Bewertungen, ihre Kriterien und die bewerteten Aktivitätstypen werden unter $t(admin.sections.ai_assessments) eingerichtet."
+      },
+      "demos": {
+        "question": "Wie viele Demos haben wir gehalten, wie kamen sie an, und wo braucht das Team Hilfe?",
+        "source": "Demos im Datumsbereich nach dem Tag, an dem sie gehalten wurden, oder sonst nach dem geplanten Termin. Wie sie ankamen, stammt aus der Überprüfung, die die vorführende Person danach ausfüllt.",
+        "setup": "Die Auswahlmöglichkeiten der Überprüfung werden in Playbooks unter $t(admin.sections.demo_what_came_of_it) gepflegt."
+      },
+      "demoOutcomes": {
+        "question": "Bringen unsere Demos die Deals voran?",
+        "source": "Gehaltene Demos mit einem Deal, jeweils nach der letzten Demo des Deals. Phase und Betrag stammen aus {{crm}} und werden jede Nacht aktualisiert.",
+        "setup": "Die Auswahlmöglichkeiten der Überprüfung werden in Playbooks unter $t(admin.sections.demo_what_came_of_it) gepflegt. Welche Phasen als gewonnen oder verloren gelten, wird unter $t(admin.sections.sales_stages) festgelegt."
+      },
+      "demoFollowThrough": {
+        "question": "Was haben wir nach einer Demo versprochen und noch nicht erledigt?",
+        "source": "Offene Folgeaufgaben, Demos, die auf ihre Überprüfung warten, und gehaltene Demos ohne Transkript aus dem letzten Jahr. Gezeigt wird, was jetzt offen ist, unabhängig vom Datumsbereich.",
+        "setup": "Die auswählbaren Folgeaufgaben werden in Playbooks unter $t(admin.sections.demo_follow_ups) gepflegt."
+      },
+      "playbookUsage": {
+        "question": "Welche Playbooks-Inhalte werden in Demos genutzt, und welche brauchen Arbeit?",
+        "source": "Die für Demos gewählten Skripte und die in der Präsentationsansicht gezeigten oder übersprungenen Schritte. Eine Demo ohne Präsentationsansicht zählt bei den Schritten nicht mit.",
+        "setup": "Die Anwendungsfälle und ihre Schritte werden in Playbooks unter $t(admin.sections.demo_steps) geschrieben."
+      },
+      "demosOrphaned": {
+        "question": "Welche Demos haben ihre Aktivität oder ihren Deal verloren?",
+        "source": "Demos, deren Aktivität gelöscht wurde oder deren Deal oder Account in {{crm}} nicht mehr vorhanden ist. Geprüft wird jede Nacht. Alle werden gezeigt, unabhängig vom Datumsbereich.",
+        "setup": "Hier ist nichts einzurichten. Nur die Person, der die Demo gehört, kann dort eine andere Aktivität verknüpfen."
+      },
+      "productsBreakdown": {
+        "question": "Welche Produkte beanspruchen unsere Zeit?",
+        "source": "Genehmigte Stunden nach den an der Aktivität gewählten Produkten. Eine Aktivität mit mehreren Produkten zählt bei jedem davon voll.",
+        "setup": "Die Produktliste wird in Playbooks unter $t(admin.sections.products) gepflegt."
+      },
+      "productFit": {
+        "question": "Welche Produkte sind die Zeit wert, die wir hineinstecken?",
+        "source": "Genehmigte Stunden je Produkt, die Deals, zu denen diese Arbeit gehörte, und wie gehaltene Demos des Produkts eingeschätzt wurden. Ein Deal mit mehreren Produkten zählt bei jedem davon.",
+        "setup": "Die Produktliste wird in Playbooks unter $t(admin.sections.products) gepflegt. Welche Phasen als gewonnen oder verloren gelten, wird unter $t(admin.sections.sales_stages) festgelegt."
+      },
+      "oppRoi": {
+        "question": "Wo stecken wir viel Zeit in kleine Deals?",
+        "source": "Genehmigte Stunden, Kosten und ACV je Deal. Abgebrochene und doppelte Deals zählen nicht mit.",
+        "setup": "Die Stundensätze stammen aus $t(admin.sections.cost_groups). Wer keinen Satz hat, zählt mit null Kosten. Welche Phasen als abgebrochen oder doppelt gelten, wird unter $t(admin.sections.sales_stages) festgelegt."
+      },
+      "costPerAcv": {
+        "question": "Welche Deals kosten uns zu viel für das, was sie wert sind?",
+        "source": "Die Kosten der genehmigten Stunden plus Reisekosten, als Anteil am ACV des Deals.",
+        "setup": "Die Stundensätze stammen aus $t(admin.sections.cost_groups). Wer keinen Satz hat, zählt mit null Kosten. Welche Phasen als abgebrochen oder doppelt gelten, wird unter $t(admin.sections.sales_stages) festgelegt."
+      },
+      "seWinRate": {
+        "question": "Gewinnen wir öfter, wenn ein SE beteiligt ist?",
+        "source": "Deals, die im Datumsbereich gewonnen oder verloren wurden, aufgeteilt danach, ob das Team vor dem Abschluss eine genehmigte Aktivität dazu hatte. SEs werden oft bei den besseren Deals eingesetzt, ein Beweis für die Ursache ist das also nicht.",
+        "setup": "Wessen Deals zählen, folgt aus $t(admin.sections.sales_team_alignment). Ist dort nichts eingerichtet, zählt jeder Deal. Welche Phasen als gewonnen oder verloren gelten, wird unter $t(admin.sections.sales_stages) festgelegt."
+      },
+      "managerRollup": {
+        "question": "Wie unterscheiden sich meine Teams bei Stunden, Kosten und bearbeiteten Deals?",
+        "source": "Genehmigte Aktivitäten aller Teams, die Sie sehen können, summiert je Team und Subteam. Ein Team ohne erfasste Arbeit wird trotzdem aufgeführt.",
+        "setup": "Die Stundensätze stammen aus $t(admin.sections.cost_groups). Welche Phasen als gewonnen, abgebrochen oder doppelt gelten, wird unter $t(admin.sections.sales_stages) festgelegt."
+      },
+      "sales_team_breakdown": {
+        "question": "Welche Vertriebsleiter und Vertriebsmitarbeiter bekommen unsere Zeit?",
+        "source": "Genehmigte Stunden mit verknüpftem Account oder Deal, gruppiert nach Owner und Manager dieses Datensatzes. Die Owner werden beim Öffnen der Seite in {{crm}} nachgeschlagen.",
+        "setup": "Wer welchen Vertriebsmitarbeiter betreut, wird unter $t(admin.sections.sales_team_alignment) festgelegt. Die Manager stammen aus {{crm}}."
+      },
+      "userLeaderboard": {
+        "question": "Wessen Arbeit berührt den meisten ACV, und zu welchen Kosten?",
+        "source": "Genehmigte Aktivitäten der Teams, die Sie sehen können. Ein Deal zählt einmal für jede Person, die daran gearbeitet hat. Die Zeilen ergeben zusammen also mehr als die echte Summe.",
+        "setup": "Die Stundensätze stammen aus $t(admin.sections.cost_groups). Welche Phasen als gewonnen, verloren, abgebrochen oder doppelt gelten, wird unter $t(admin.sections.sales_stages) festgelegt."
+      },
+      "teamActivityDeepDive": {
+        "question": "Wer macht wie viel von welcher Arbeit, und wie oft?",
+        "source": "Genehmigte Aktivitäten eines Teams nach Aktivitätstyp, Subteam und Person. Personen und Typen ohne erfasste Arbeit werden ebenfalls aufgeführt.",
+        "setup": "Die Typen stammen aus $t(admin.sections.activity_types). Subteams werden unter $t(admin.sections.teams) angelegt, und Personen werden ihnen unter $t(admin.sections.users) zugeordnet."
+      },
+      "closedLostReview": {
+        "question": "Ist unsere Arbeit noch mit Deals verknüpft, die schon verloren sind?",
+        "source": "Deals, die in {{crm}} geschlossen und nicht gewonnen sind und noch genehmigte Aktivitäten haben.",
+        "setup": "Hier ist nichts einzurichten. $t(sf_activities.relink_button) verschiebt die Aktivitäten zu einem anderen Deal, und $t(leader.closed_lost_review.dismiss_button) blendet einen Deal aus, der so in Ordnung ist."
+      },
+      "projectCosting": {
+        "question": "Was hat uns jedes Projekt gekostet, und was war der Deal wert?",
+        "source": "Genehmigte Aktivitäten, die mit einem Projekt verknüpft sind: Stunden mal Stundensatz, plus erfasste Reisekosten. Aktivitäten ohne Projekt zählen nicht mit.",
+        "setup": "Die Stundensätze stammen aus $t(admin.sections.cost_groups). Woher die Projekte kommen, wird unter $t(admin.sections.integrations) festgelegt."
+      },
+      "wonWithoutPoc": {
+        "question": "Welche Deals haben wir ohne {{evalTerm}} gewonnen?",
+        "source": "Gewonnene Deals mit genehmigten Aktivitäten und ohne Projekt. Projekte werden beim Öffnen der Seite nachgeschlagen. Können sie nicht gelesen werden, bleibt die Seite leer.",
+        "setup": "Ein Team braucht einen Aktivitätstyp mit Projektauswahl, einzustellen unter $t(admin.sections.activity_types). Woher die Projekte kommen, wird unter $t(admin.sections.integrations) festgelegt."
+      },
+      "attachRate": {
+        "question": "Wie viel der Pipeline hat einen SE, und bei welchen Deals fehlt einer?",
+        "source": "Deals aus {{crm}}, die nach Zeitplan kopiert werden. Ein Deal gilt als betreut, wenn eines der gewählten {{crm}}-Felder jemanden nennt oder das Team eine genehmigte Aktivität dazu hat.",
+        "setup": "Welche {{crm}}-Felder zählen, wird unter $t(admin.sections.attach_rate_fields) gewählt."
+      },
+      "coverageGaps": {
+        "question": "An welchen offenen Deals hat noch niemand im Team gearbeitet?",
+        "source": "Offene Deals aus {{crm}}, die nach Zeitplan kopiert und mit den genehmigten Aktivitäten des Teams abgeglichen werden. Anders als bei der Attach-Rate zählen die SE-Felder in {{crm}} hier nicht.",
+        "setup": "Wessen Deals zählen, folgt aus $t(admin.sections.sales_team_alignment). Ist dort nichts eingerichtet, zählt jeder Deal. Welche Phasen als offen gelten, wird unter $t(admin.sections.sales_stages) festgelegt."
+      },
+      "historyOverview": {
+        "question": "Mit welchen Accounts haben wir vor ImpactIQ gearbeitet, und wann zuletzt?",
+        "source": "Aus {{crm}} importierte Aktivitäten, die nicht in ImpactIQ erfasst wurden. Die Stunden sind aus der geplanten Dauer geschätzt und fließen deshalb nie in Kosten oder Kapazität ein.",
+        "setup": "Den Import startet ein App-Admin unter $t(admin.sections.historical_import)."
+      }
+    },
+    "cards": {
+      "compliance_entries": {
+        "source": "Der Tag, an dem jede Aktivität eingegeben wurde, nicht der Tag, an dem sie stattfand. Entwürfe zählen mit, und die Datumsauswahl oben gilt hier nicht: Den Monat wechseln Sie mit den Pfeilen.",
+        "setup": "Hier ist nichts einzurichten."
+      },
+      "attach_reps": {
+        "source": "Jede Zeile ist eine Person aus Ihrem Team, die Vertriebsmitarbeiter betreut. Gezählt werden deren Deals, die bereits einen SE haben. Primär oder sekundär zeigt, ob es diese Person ist. Ein Deal ohne SE steht nicht in dieser Tabelle.",
+        "setup": "Wer welchen Vertriebsmitarbeiter betreut, wird unter $t(admin.sections.sales_team_alignment) festgelegt."
+      },
+      "attach_se": {
+        "source": "Deals, bei denen das Feld für den zugewiesenen SE in {{crm}} jemanden aus Ihrem Team nennt. In ImpactIQ erfasste Arbeit zählt hier nicht, und Personen ohne ImpactIQ-Konto werden nicht aufgeführt.",
+        "setup": "Eine Person wird über den {{crm}}-Benutzer erkannt, der unter $t(admin.sections.users) mit ihr verknüpft ist, oder über den Namen."
+      },
+      "demo_people": {
+        "source": "Die Demos, die jede Person vorführt. $t(leader.demos_dashboard.col_score) ist die Gesamtnote, die ein Leiter auf dem Coaching-Tab der Demo vergeben hat, kein KI-Ergebnis. Nur Leiter des Teams sehen diese Tabelle.",
+        "setup": "Hier ist nichts einzurichten. Ein Leiter vergibt die Bewertung direkt an der Demo."
+      },
+      "playbook_competitors": {
+        "source": "Demos, in denen die vorführende Person in der Präsentationsansicht einen Wettbewerber als erwähnt markiert hat. Aus Gesprächstranskripten wird nichts gelesen.",
+        "setup": "Die auswählbaren Wettbewerber werden in Playbooks unter $t(admin.sections.demo_competitors) gepflegt."
+      }
+    }
+  },
   "history": {
     "badge_pre_impactiq": "Vor ImpactIQ",
     "badge_estimated": "Geschätzt",

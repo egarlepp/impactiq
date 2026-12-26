@@ -7398,6 +7398,214 @@
     "expand_members_hint": "Mostrar/ocultar miembros de este subequipo",
     "no_members": "Sin miembros."
   },
+  "dashboard_help": {
+    "question_heading": "Qué responde",
+    "ask_admin": "Tu rol no puede abrir {{pages}}. Pide ayuda a un administrador si hay que cambiar algo ahí.",
+    "tabs": {
+      "heatmap": {
+        "question": "¿Quién ha estado por encima o por debajo de su objetivo, y desde cuándo?",
+        "source": "Las horas de las actividades aprobadas, por persona y semana, comparadas con el objetivo semanal de cada una. Las ausencias y los festivos reducen el objetivo. Solo aparecen las personas con horas registradas.",
+        "setup": "Los objetivos semanales vienen de $t(admin.sections.capacity_groups) y los festivos de $t(admin.sections.calendars). Cada persona añade sus ausencias en $t(nav.settings)."
+      },
+      "thisWeek": {
+        "question": "¿Quién está sobrecargado esta semana y quién tiene margen?",
+        "source": "Las horas de las actividades aprobadas de esta semana, de lunes a domingo, comparadas con el objetivo semanal de cada persona. Las ausencias y los festivos reducen el objetivo.",
+        "setup": "Los objetivos semanales vienen de $t(admin.sections.capacity_groups) y los festivos de $t(admin.sections.calendars). Cada persona añade sus ausencias en $t(nav.settings)."
+      },
+      "capacityTrend": {
+        "question": "¿El equipo entero se acerca a su límite o se aleja de él?",
+        "source": "Todas las horas aprobadas por semana, comparadas con la suma de los objetivos semanales del equipo. Las ausencias y los festivos reducen el objetivo.",
+        "setup": "Los objetivos semanales vienen de $t(admin.sections.capacity_groups) y los festivos de $t(admin.sections.calendars). Cada persona añade sus ausencias en $t(nav.settings)."
+      },
+      "breakdown": {
+        "question": "¿Qué tipo de trabajo ocupa el tiempo de cada persona?",
+        "source": "Las horas y el número de actividades aprobadas, por tipo de actividad, para cada persona y para el equipo.",
+        "setup": "Los tipos y sus colores vienen de $t(admin.sections.activity_types)."
+      },
+      "subtypeBreakdown": {
+        "question": "Dentro de un tipo como Discovery, ¿en qué se va realmente el tiempo?",
+        "source": "Las horas de las actividades aprobadas, por subtipo. Solo aparecen los subtipos con horas registradas.",
+        "setup": "Los subtipos se añaden y se activan para un equipo en $t(admin.sections.activity_types)."
+      },
+      "mix": {
+        "question": "¿Todos hacen el mismo tipo de trabajo o hay quien carga solo con uno?",
+        "source": "Las horas aprobadas de cada persona, repartidas por tipo de actividad.",
+        "setup": "Los tipos y sus colores vienen de $t(admin.sections.activity_types)."
+      },
+      "planVsActual": {
+        "question": "¿Qué trabajo lleva más tiempo del que esperamos?",
+        "source": "Las horas aprobadas por tipo de actividad, comparadas con el número de actividades por la duración habitual de ese tipo.",
+        "setup": "La duración habitual de cada tipo se define en $t(admin.sections.activity_types). Un tipo sin duración no tiene estimación."
+      },
+      "sfDisconnected": {
+        "question": "¿Qué trabajo registrado ya no apunta a un registro real de {{crm}}?",
+        "source": "Las actividades aprobadas cuyo registro vinculado ya no está en {{crm}}, comprobadas cada noche y al abrir la actividad. Muestra todos los vínculos rotos, sea cual sea el intervalo de fechas.",
+        "setup": "No hay nada que configurar. Una fila desaparece cuando el propietario de la actividad vincula otro registro."
+      },
+      "outlookDisconnected": {
+        "question": "¿Qué reuniones registradas se eliminaron de Outlook y quién tiene que decidir todavía?",
+        "source": "Las actividades aprobadas cuya reunión de Outlook se eliminó y cuyo propietario aún no ha elegido Conservar o Eliminar. Las muestra todas, sea cual sea el intervalo de fechas.",
+        "setup": "No hay nada que configurar. Solo el propietario de la actividad puede elegir Conservar o Eliminar, en la página Actividades."
+      },
+      "burn": {
+        "question": "¿Qué cuentas y negocios se llevan más tiempo nuestro?",
+        "source": "Las horas y el número de actividades aprobadas, según el registro de {{crm}} al que están vinculadas. Una cuenta puede incluir el trabajo en sus negocios.",
+        "setup": "No hay nada que configurar. Las actividades sin registro vinculado no cuentan, así que vincularlas es lo que completa esta vista."
+      },
+      "concentration": {
+        "question": "¿Hay alguien que dependa de una o dos cuentas?",
+        "source": "Las horas aprobadas de cada persona por cuenta, incluido el trabajo en los negocios y los leads convertidos de la cuenta.",
+        "setup": "No hay nada que configurar. El trabajo que no se puede asociar a una cuenta queda fuera."
+      },
+      "mostExpensive": {
+        "question": "¿Dónde cuesta más nuestro esfuerzo, y merece la pena el negocio?",
+        "source": "Los 25 registros con mayor coste en los equipos que puedes ver: horas aprobadas por la tarifa por hora, más los gastos de viaje anotados en las actividades.",
+        "setup": "Las tarifas por hora vienen de $t(admin.sections.cost_groups). Qué etapas cuentan como canceladas o duplicadas se define en $t(admin.sections.sales_stages)."
+      },
+      "compliance": {
+        "question": "¿Puedo fiarme de las cifras de esta semana y quién tiene que registrar todavía?",
+        "source": "La proporción de miembros del equipo con al menos una actividad aprobada en cada semana. No dice nada de cuántas horas se registraron.",
+        "setup": "No hay nada que configurar. Sigue la lista de miembros del equipo, que se gestiona en $t(admin.sections.users)."
+      },
+      "lag": {
+        "question": "¿La gente registra mientras todavía recuerda la reunión?",
+        "source": "El promedio de días entre el final de una actividad y el día en que se introdujo, para las actividades aprobadas.",
+        "setup": "No hay nada que configurar."
+      },
+      "wow": {
+        "question": "¿Qué ha cambiado respecto al periodo anterior?",
+        "source": "Las horas aprobadas en las fechas elegidas, comparadas con el mismo número de días justo antes, en total y por tipo de actividad.",
+        "setup": "No hay nada que configurar. Las fechas de arriba determinan los dos periodos."
+      },
+      "aiAssessments": {
+        "question": "¿Qué habilidades conviene trabajar y con quién?",
+        "source": "Puntuaciones que la IA escribió a partir de transcripciones de llamadas de actividades aprobadas. Nunca se te muestran tus propias actividades.",
+        "setup": "Las evaluaciones, sus criterios y los tipos de actividad que puntúan se configuran en $t(admin.sections.ai_assessments)."
+      },
+      "demos": {
+        "question": "¿Cuántas demos hicimos, cómo salieron y dónde necesita ayuda el equipo?",
+        "source": "Las demos del intervalo de fechas, por el día en que se hicieron o, si no se hicieron, por el previsto. Cómo salieron viene de la revisión que rellena después quien presentó.",
+        "setup": "Las opciones de la revisión se mantienen en Playbooks, en $t(admin.sections.demo_what_came_of_it)."
+      },
+      "demoOutcomes": {
+        "question": "¿Nuestras demos hacen avanzar los negocios?",
+        "source": "Las demos realizadas que tienen un negocio, leídas en la última demo de cada negocio. La etapa y el importe vienen de {{crm}} y se actualizan cada noche.",
+        "setup": "Las opciones de la revisión se mantienen en Playbooks, en $t(admin.sections.demo_what_came_of_it). Qué etapas cuentan como ganadas o perdidas se define en $t(admin.sections.sales_stages)."
+      },
+      "demoFollowThrough": {
+        "question": "¿Qué prometimos después de una demo y aún no hemos hecho?",
+        "source": "Seguimientos todavía abiertos, demos que esperan su revisión y demos realizadas sin transcripción, del último año. Muestra lo que está abierto ahora, sea cual sea el intervalo de fechas.",
+        "setup": "Los seguimientos que se pueden elegir se mantienen en Playbooks, en $t(admin.sections.demo_follow_ups)."
+      },
+      "playbookUsage": {
+        "question": "¿Qué contenido de Playbooks se usa en las demos y cuál hay que mejorar?",
+        "source": "Los guiones elegidos para las demos y los pasos mostrados u omitidos en la vista de presentador. Una demo hecha sin esa vista no cuenta en los pasos.",
+        "setup": "Los casos de uso y sus pasos se escriben en Playbooks, en $t(admin.sections.demo_steps)."
+      },
+      "demosOrphaned": {
+        "question": "¿Qué demos perdieron su actividad o su negocio?",
+        "source": "Demos cuya actividad se eliminó, o cuyo negocio o cuenta ya no está en {{crm}}, comprobadas cada noche. Las muestra todas, sea cual sea el intervalo de fechas.",
+        "setup": "No hay nada que configurar. Solo el propietario de la demo puede vincular otra actividad, en la propia demo."
+      },
+      "productsBreakdown": {
+        "question": "¿Qué productos se llevan nuestro tiempo?",
+        "source": "Las horas aprobadas según los productos elegidos en cada actividad. Una actividad con varios productos cuenta entera en cada uno.",
+        "setup": "La lista de productos se mantiene en Playbooks, en $t(admin.sections.products)."
+      },
+      "productFit": {
+        "question": "¿Qué productos merecen el tiempo que les dedicamos?",
+        "source": "Las horas aprobadas por producto, los negocios de ese trabajo y cómo se valoraron las demos realizadas del producto. Un negocio con varios productos cuenta en cada uno.",
+        "setup": "La lista de productos se mantiene en Playbooks, en $t(admin.sections.products). Qué etapas cuentan como ganadas o perdidas se define en $t(admin.sections.sales_stages)."
+      },
+      "oppRoi": {
+        "question": "¿Dónde dedicamos mucho tiempo a negocios pequeños?",
+        "source": "Las horas aprobadas, el coste y el ACV de cada negocio. Los negocios cancelados y duplicados quedan fuera.",
+        "setup": "Las tarifas por hora vienen de $t(admin.sections.cost_groups). Quien no tiene tarifa cuenta con coste cero. Qué etapas cuentan como canceladas o duplicadas se define en $t(admin.sections.sales_stages)."
+      },
+      "costPerAcv": {
+        "question": "¿Qué negocios nos cuestan demasiado para lo que valen?",
+        "source": "El coste de las horas aprobadas más los viajes, como parte del ACV del negocio.",
+        "setup": "Las tarifas por hora vienen de $t(admin.sections.cost_groups). Quien no tiene tarifa cuenta con coste cero. Qué etapas cuentan como canceladas o duplicadas se define en $t(admin.sections.sales_stages)."
+      },
+      "seWinRate": {
+        "question": "¿Ganamos más a menudo cuando participa un SE?",
+        "source": "Los negocios ganados o perdidos en el intervalo de fechas, divididos según si el equipo tenía una actividad aprobada en ellos antes del cierre. A los SE se les suele asignar a los mejores negocios, así que esto no demuestra la causa.",
+        "setup": "Qué negocios cuentan depende de $t(admin.sections.sales_team_alignment); si no hay nada configurado, cuentan todos. Qué etapas cuentan como ganadas o perdidas se define en $t(admin.sections.sales_stages)."
+      },
+      "managerRollup": {
+        "question": "¿Cómo se comparan mis equipos en horas, coste y negocios trabajados?",
+        "source": "Las actividades aprobadas de todos los equipos que puedes ver, sumadas por equipo y subequipo. Un equipo sin nada registrado también aparece.",
+        "setup": "Las tarifas por hora vienen de $t(admin.sections.cost_groups). Qué etapas cuentan como ganadas, canceladas o duplicadas se define en $t(admin.sections.sales_stages)."
+      },
+      "sales_team_breakdown": {
+        "question": "¿Qué responsables y comerciales reciben nuestro tiempo?",
+        "source": "Las horas aprobadas vinculadas a una cuenta o un negocio, agrupadas por el propietario y el responsable de ese registro. Los propietarios se consultan en {{crm}} al abrir la página.",
+        "setup": "Quién cubre a qué comercial se define en $t(admin.sections.sales_team_alignment). Los responsables vienen de {{crm}}."
+      },
+      "userLeaderboard": {
+        "question": "¿El trabajo de quién toca más ACV y a qué coste?",
+        "source": "Las actividades aprobadas de los equipos que puedes ver. Un negocio cuenta una vez por cada persona que trabajó en él, así que las filas suman más que el total real.",
+        "setup": "Las tarifas por hora vienen de $t(admin.sections.cost_groups). Qué etapas cuentan como ganadas, perdidas, canceladas o duplicadas se define en $t(admin.sections.sales_stages)."
+      },
+      "teamActivityDeepDive": {
+        "question": "¿Quién hace cuánto de cada tipo de trabajo y con qué frecuencia?",
+        "source": "Las actividades aprobadas de un equipo, por tipo de actividad, subequipo y persona. También aparecen las personas y los tipos sin nada registrado.",
+        "setup": "Los tipos vienen de $t(admin.sections.activity_types). Los subequipos se crean en $t(admin.sections.teams) y las personas se asignan a ellos en $t(admin.sections.users)."
+      },
+      "closedLostReview": {
+        "question": "¿Nuestro trabajo sigue vinculado a negocios que ya se perdieron?",
+        "source": "Los negocios que {{crm}} indica como cerrados y no ganados y que todavía tienen actividades aprobadas.",
+        "setup": "No hay nada que configurar. $t(sf_activities.relink_button) pasa las actividades a otro negocio, y $t(leader.closed_lost_review.dismiss_button) oculta uno que está bien como está."
+      },
+      "projectCosting": {
+        "question": "¿Cuánto nos costó cada proyecto y cuánto valía el negocio?",
+        "source": "Las actividades aprobadas vinculadas a un proyecto: horas por la tarifa por hora, más los gastos de viaje anotados. Las actividades sin proyecto no cuentan.",
+        "setup": "Las tarifas por hora vienen de $t(admin.sections.cost_groups). De dónde vienen los proyectos se define en $t(admin.sections.integrations)."
+      },
+      "wonWithoutPoc": {
+        "question": "¿Qué negocios ganamos sin un {{evalTerm}}?",
+        "source": "Los negocios ganados con actividades aprobadas y sin proyecto. Los proyectos se consultan al abrir la página, que queda vacía mientras no se puedan leer.",
+        "setup": "El equipo necesita un tipo de actividad con un selector de proyecto, que se define en $t(admin.sections.activity_types). De dónde vienen los proyectos se define en $t(admin.sections.integrations)."
+      },
+      "attachRate": {
+        "question": "¿Qué parte del pipeline tiene un SE y a qué negocios les falta?",
+        "source": "Los negocios de {{crm}}, copiados de forma programada. Un negocio cuenta como asignado cuando uno de los campos elegidos de {{crm}} nombra a alguien o cuando el equipo tiene una actividad aprobada en él.",
+        "setup": "Los campos de {{crm}} que cuentan se eligen en $t(admin.sections.attach_rate_fields)."
+      },
+      "coverageGaps": {
+        "question": "¿En qué negocios abiertos no ha trabajado nadie del equipo?",
+        "source": "Los negocios abiertos de {{crm}}, copiados de forma programada y comparados con las actividades aprobadas del equipo. A diferencia de la tasa de asignación, los campos de SE de {{crm}} no cuentan aquí.",
+        "setup": "Qué negocios cuentan depende de $t(admin.sections.sales_team_alignment); si no hay nada configurado, cuentan todos. Qué etapas cuentan como abiertas se define en $t(admin.sections.sales_stages)."
+      },
+      "historyOverview": {
+        "question": "¿Con qué cuentas trabajamos antes de ImpactIQ y cuándo fue la última vez?",
+        "source": "Actividad importada de {{crm}}, no registrada en ImpactIQ. Las horas se estiman a partir de la duración prevista, así que nunca se usan para el coste ni la capacidad.",
+        "setup": "La importación la inicia un administrador de la aplicación en $t(admin.sections.historical_import)."
+      }
+    },
+    "cards": {
+      "compliance_entries": {
+        "source": "El día en que se introdujo cada actividad, no el día en que tuvo lugar. Los borradores también cuentan y las fechas de arriba no se aplican: cambia de mes con las flechas.",
+        "setup": "No hay nada que configurar."
+      },
+      "attach_reps": {
+        "source": "Cada fila es una persona de tu equipo que cubre a comerciales. Se cuentan los negocios de esos comerciales que ya tienen un SE, y primario o secundario indica si es esta persona. Un negocio sin SE no está en esta tabla.",
+        "setup": "Quién cubre a qué comercial se define en $t(admin.sections.sales_team_alignment)."
+      },
+      "attach_se": {
+        "source": "Los negocios cuyo campo de SE asignado en {{crm}} nombra a alguien de tu equipo. El trabajo registrado en ImpactIQ no da crédito aquí, y las personas sin cuenta de ImpactIQ no aparecen.",
+        "setup": "A cada persona se la reconoce por el usuario de {{crm}} vinculado en $t(admin.sections.users), o por su nombre."
+      },
+      "demo_people": {
+        "source": "Las demos que presenta cada persona. $t(leader.demos_dashboard.col_score) es la nota global que un líder puso en la pestaña Coaching de la demo, no una puntuación de la IA. Solo los líderes del equipo ven esta tabla.",
+        "setup": "No hay nada que configurar. El líder pone la nota en la propia demo."
+      },
+      "playbook_competitors": {
+        "source": "Las demos en las que quien presentaba marcó un competidor como mencionado en la vista de presentador. No se lee nada de las transcripciones de llamadas.",
+        "setup": "Los competidores que se pueden marcar se mantienen en Playbooks, en $t(admin.sections.demo_competitors)."
+      }
+    }
+  },
   "history": {
     "badge_pre_impactiq": "Antes de ImpactIQ",
     "badge_estimated": "Estimado",

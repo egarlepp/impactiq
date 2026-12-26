@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Info, Layers, PackageOpen, Play, SkipForward, Swords, Timer, TimerReset } from 'lucide-react'
 import { KpiCard, KpiGrid, DashCard, DASH_TABLE_WRAP, DASH_TABLE, DASH_THEAD, DASH_TR, SortTh, useSort } from './dashboardUi.js'
+import { DashboardCardHelp } from './DashboardHelp.js'
 import { api, localizeError } from '../../lib/api.js'
 import { buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { Spinner } from '../ui/spinner.js'
@@ -166,7 +167,7 @@ export function PlaybookUsage({ teamId, weeksBack, productIds = [], memberIds = 
           )}
         </DashCard>
 
-        <DashCard title={t('leader.playbook_usage.competitors_title')} sub={t('leader.playbook_usage.competitors_sub')} icon={Swords}>
+        <DashCard title={t('leader.playbook_usage.competitors_title')} sub={t('leader.playbook_usage.competitors_sub')} icon={Swords} actions={<DashboardCardHelp card="playbook_competitors" title={t('leader.playbook_usage.competitors_title')} />}>
           {data.competitors.length === 0 ? (
             <p className="py-6 text-center text-sm text-gray-400 dark:text-gray-500">{t('leader.playbook_usage.competitors_empty')}</p>
           ) : (

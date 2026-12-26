@@ -7377,6 +7377,214 @@
       "calendar": "Calendario"
     }
   },
+  "dashboard_help": {
+    "question_heading": "A cosa risponde",
+    "ask_admin": "Il tuo ruolo non può aprire {{pages}}. Chiedi a un amministratore se qualcosa va cambiato lì.",
+    "tabs": {
+      "heatmap": {
+        "question": "Chi è sopra o sotto il proprio obiettivo, e da quanto tempo?",
+        "source": "Le ore delle attività approvate, per persona e settimana, confrontate con l'obiettivo settimanale di ognuno. Ferie e festività riducono l'obiettivo. Compaiono solo le persone con ore registrate.",
+        "setup": "Gli obiettivi settimanali vengono da $t(admin.sections.capacity_groups) e le festività da $t(admin.sections.calendars). Ognuno aggiunge le proprie ferie in $t(nav.settings)."
+      },
+      "thisWeek": {
+        "question": "Chi è sovraccarico questa settimana e chi ha margine?",
+        "source": "Le ore delle attività approvate di questa settimana, da lunedì a domenica, confrontate con l'obiettivo settimanale di ogni persona. Ferie e festività riducono l'obiettivo.",
+        "setup": "Gli obiettivi settimanali vengono da $t(admin.sections.capacity_groups) e le festività da $t(admin.sections.calendars). Ognuno aggiunge le proprie ferie in $t(nav.settings)."
+      },
+      "capacityTrend": {
+        "question": "L'intero team si avvicina al limite o se ne allontana?",
+        "source": "Tutte le ore approvate per settimana, confrontate con la somma degli obiettivi settimanali del team. Ferie e festività riducono l'obiettivo.",
+        "setup": "Gli obiettivi settimanali vengono da $t(admin.sections.capacity_groups) e le festività da $t(admin.sections.calendars). Ognuno aggiunge le proprie ferie in $t(nav.settings)."
+      },
+      "breakdown": {
+        "question": "Che tipo di lavoro occupa il tempo di ogni persona?",
+        "source": "Le ore e il numero di attività approvate, per tipo di attività, per ogni persona e per il team.",
+        "setup": "I tipi e i loro colori vengono da $t(admin.sections.activity_types)."
+      },
+      "subtypeBreakdown": {
+        "question": "Dentro un tipo come Discovery, dove va davvero il tempo?",
+        "source": "Le ore delle attività approvate, per sottotipo. Compaiono solo i sottotipi con ore registrate.",
+        "setup": "I sottotipi si aggiungono e si attivano per un team in $t(admin.sections.activity_types)."
+      },
+      "mix": {
+        "question": "Tutti fanno lo stesso tipo di lavoro o qualcuno ne porta uno da solo?",
+        "source": "Le ore approvate di ogni persona, suddivise per tipo di attività.",
+        "setup": "I tipi e i loro colori vengono da $t(admin.sections.activity_types)."
+      },
+      "planVsActual": {
+        "question": "Quale lavoro richiede più tempo del previsto?",
+        "source": "Le ore approvate per tipo di attività, confrontate con il numero di attività per la durata tipica di quel tipo.",
+        "setup": "La durata tipica di ogni tipo si imposta in $t(admin.sections.activity_types). Un tipo senza durata non ha una stima."
+      },
+      "sfDisconnected": {
+        "question": "Quale lavoro registrato non punta più a un record {{crm}} esistente?",
+        "source": "Le attività approvate il cui record collegato non c'è più in {{crm}}, controllate ogni notte e all'apertura dell'attività. Mostra tutti i collegamenti interrotti, qualunque sia l'intervallo di date.",
+        "setup": "Nulla da configurare. Una riga scompare quando il proprietario dell'attività collega un altro record."
+      },
+      "outlookDisconnected": {
+        "question": "Quali riunioni registrate sono state eliminate da Outlook, e chi deve ancora decidere?",
+        "source": "Le attività approvate la cui riunione Outlook è stata eliminata e il cui proprietario non ha ancora scelto Mantieni o Elimina. Le mostra tutte, qualunque sia l'intervallo di date.",
+        "setup": "Nulla da configurare. Solo il proprietario dell'attività può scegliere Mantieni o Elimina, nella pagina Attività."
+      },
+      "burn": {
+        "question": "Quali account e trattative assorbono più tempo?",
+        "source": "Le ore e il numero di attività approvate, in base al record {{crm}} a cui sono collegate. Un account può includere il lavoro sulle sue trattative.",
+        "setup": "Nulla da configurare. Le attività senza record collegato non contano, quindi collegarle è ciò che completa questa vista."
+      },
+      "concentration": {
+        "question": "Qualcuno dipende da uno o due account?",
+        "source": "Le ore approvate di ogni persona per account, compreso il lavoro sulle trattative e sui lead convertiti dell'account.",
+        "setup": "Nulla da configurare. Il lavoro che non si può ricondurre a un account resta fuori."
+      },
+      "mostExpensive": {
+        "question": "Dove costa di più il nostro lavoro, e la trattativa lo merita?",
+        "source": "I 25 record con il costo più alto nei team che puoi vedere: ore approvate per la tariffa oraria, più le spese di viaggio registrate sulle attività.",
+        "setup": "Le tariffe orarie vengono da $t(admin.sections.cost_groups). Quali fasi contano come annullate o duplicate si imposta in $t(admin.sections.sales_stages)."
+      },
+      "compliance": {
+        "question": "Posso fidarmi dei numeri di questa settimana, e chi deve ancora registrare?",
+        "source": "La quota di membri del team con almeno un'attività approvata in ogni settimana. Non dice nulla su quante ore sono state registrate.",
+        "setup": "Nulla da configurare. Segue l'elenco dei membri del team, gestito in $t(admin.sections.users)."
+      },
+      "lag": {
+        "question": "Le persone registrano finché ricordano ancora la riunione?",
+        "source": "La media dei giorni tra la fine di un'attività e il giorno in cui è stata inserita, per le attività approvate.",
+        "setup": "Nulla da configurare."
+      },
+      "wow": {
+        "question": "Che cosa è cambiato rispetto al periodo precedente?",
+        "source": "Le ore approvate nelle date scelte, confrontate con lo stesso numero di giorni subito prima, in totale e per tipo di attività.",
+        "setup": "Nulla da configurare. Le date in alto determinano entrambi i periodi."
+      },
+      "aiAssessments": {
+        "question": "Su quali competenze conviene fare coaching, e con chi?",
+        "source": "Punteggi scritti dall'IA a partire dalle trascrizioni delle chiamate di attività approvate. Le tue attività non ti vengono mai mostrate.",
+        "setup": "Le valutazioni, i loro criteri e i tipi di attività valutati si configurano in $t(admin.sections.ai_assessments)."
+      },
+      "demos": {
+        "question": "Quante demo abbiamo tenuto, come sono andate e dove serve aiuto al team?",
+        "source": "Le demo nell'intervallo di date, in base al giorno in cui si sono svolte o, se non si sono svolte, a quello previsto. Come sono andate viene dalla revisione che compila poi chi ha presentato.",
+        "setup": "Le scelte della revisione si gestiscono nei Playbook, in $t(admin.sections.demo_what_came_of_it)."
+      },
+      "demoOutcomes": {
+        "question": "Le nostre demo fanno avanzare le trattative?",
+        "source": "Le demo tenute che hanno una trattativa, lette all'ultima demo di ognuna. Fase e importo vengono da {{crm}} e si aggiornano ogni notte.",
+        "setup": "Le scelte della revisione si gestiscono nei Playbook, in $t(admin.sections.demo_what_came_of_it). Quali fasi contano come vinte o perse si imposta in $t(admin.sections.sales_stages)."
+      },
+      "demoFollowThrough": {
+        "question": "Che cosa abbiamo promesso dopo una demo e non ancora fatto?",
+        "source": "I follow-up ancora aperti, le demo in attesa di revisione e le demo tenute senza trascrizione, dell'ultimo anno. Mostra ciò che è aperto ora, qualunque sia l'intervallo di date.",
+        "setup": "I follow-up che si possono scegliere si gestiscono nei Playbook, in $t(admin.sections.demo_follow_ups)."
+      },
+      "playbookUsage": {
+        "question": "Quali contenuti dei Playbook si usano nelle demo, e quali vanno migliorati?",
+        "source": "Gli script scelti per le demo e i passaggi mostrati o saltati nella vista relatore. Una demo fatta senza quella vista non conta nei passaggi.",
+        "setup": "I casi d'uso e i loro passaggi si scrivono nei Playbook, in $t(admin.sections.demo_steps)."
+      },
+      "demosOrphaned": {
+        "question": "Quali demo hanno perso l'attività o la trattativa?",
+        "source": "Le demo la cui attività è stata eliminata, o la cui trattativa o il cui account non c'è più in {{crm}}, controllate ogni notte. Le mostra tutte, qualunque sia l'intervallo di date.",
+        "setup": "Nulla da configurare. Solo il proprietario della demo può collegare un'altra attività, sulla demo stessa."
+      },
+      "productsBreakdown": {
+        "question": "Quali prodotti assorbono il nostro tempo?",
+        "source": "Le ore approvate in base ai prodotti scelti su ogni attività. Un'attività con più prodotti conta per intero su ciascuno.",
+        "setup": "L'elenco dei prodotti si gestisce nei Playbook, in $t(admin.sections.products)."
+      },
+      "productFit": {
+        "question": "Quali prodotti valgono il tempo che ci dedichiamo?",
+        "source": "Le ore approvate per prodotto, le trattative di quel lavoro e come sono state valutate le demo tenute del prodotto. Una trattativa con più prodotti conta su ciascuno.",
+        "setup": "L'elenco dei prodotti si gestisce nei Playbook, in $t(admin.sections.products). Quali fasi contano come vinte o perse si imposta in $t(admin.sections.sales_stages)."
+      },
+      "oppRoi": {
+        "question": "Dove dedichiamo molto tempo a trattative piccole?",
+        "source": "Le ore approvate, il costo e l'ACV di ogni trattativa. Le trattative annullate e duplicate sono escluse.",
+        "setup": "Le tariffe orarie vengono da $t(admin.sections.cost_groups). Chi non ha una tariffa conta con costo zero. Quali fasi contano come annullate o duplicate si imposta in $t(admin.sections.sales_stages)."
+      },
+      "costPerAcv": {
+        "question": "Quali trattative ci costano troppo rispetto al loro valore?",
+        "source": "Il costo delle ore approvate più i viaggi, come quota dell'ACV della trattativa.",
+        "setup": "Le tariffe orarie vengono da $t(admin.sections.cost_groups). Chi non ha una tariffa conta con costo zero. Quali fasi contano come annullate o duplicate si imposta in $t(admin.sections.sales_stages)."
+      },
+      "seWinRate": {
+        "question": "Vinciamo più spesso quando è coinvolto un SE?",
+        "source": "Le trattative vinte o perse nell'intervallo di date, divise a seconda che il team vi avesse o meno un'attività approvata prima della chiusura. Gli SE vengono spesso messi sulle trattative migliori, quindi questo non dimostra la causa.",
+        "setup": "Quali trattative contano dipende da $t(admin.sections.sales_team_alignment); se non è configurato nulla, contano tutte. Quali fasi contano come vinte o perse si imposta in $t(admin.sections.sales_stages)."
+      },
+      "managerRollup": {
+        "question": "Come si confrontano i miei team per ore, costo e trattative seguite?",
+        "source": "Le attività approvate di tutti i team che puoi vedere, sommate per team e sottoteam. Compare anche un team senza nulla di registrato.",
+        "setup": "Le tariffe orarie vengono da $t(admin.sections.cost_groups). Quali fasi contano come vinte, annullate o duplicate si imposta in $t(admin.sections.sales_stages)."
+      },
+      "sales_team_breakdown": {
+        "question": "Quali responsabili vendite e commerciali ricevono il nostro tempo?",
+        "source": "Le ore approvate collegate a un account o a una trattativa, raggruppate per proprietario e manager di quel record. I proprietari vengono cercati in {{crm}} quando apri la pagina.",
+        "setup": "Chi segue quale commerciale si imposta in $t(admin.sections.sales_team_alignment). I manager vengono da {{crm}}."
+      },
+      "userLeaderboard": {
+        "question": "Il lavoro di chi tocca più ACV, e a quale costo?",
+        "source": "Le attività approvate dei team che puoi vedere. Una trattativa conta una volta per ogni persona che ci ha lavorato, quindi le righe sommano più del totale reale.",
+        "setup": "Le tariffe orarie vengono da $t(admin.sections.cost_groups). Quali fasi contano come vinte, perse, annullate o duplicate si imposta in $t(admin.sections.sales_stages)."
+      },
+      "teamActivityDeepDive": {
+        "question": "Chi fa quanto di ogni tipo di lavoro, e con quale frequenza?",
+        "source": "Le attività approvate di un team, per tipo di attività, sottoteam e persona. Compaiono anche le persone e i tipi senza nulla di registrato.",
+        "setup": "I tipi vengono da $t(admin.sections.activity_types). I sottoteam si creano in $t(admin.sections.teams) e le persone vi si assegnano in $t(admin.sections.users)."
+      },
+      "closedLostReview": {
+        "question": "Il nostro lavoro è ancora collegato a trattative già perse?",
+        "source": "Le trattative che {{crm}} indica come chiuse e non vinte e che hanno ancora attività approvate.",
+        "setup": "Nulla da configurare. $t(sf_activities.relink_button) sposta le attività su un'altra trattativa, e $t(leader.closed_lost_review.dismiss_button) nasconde quella che va bene così."
+      },
+      "projectCosting": {
+        "question": "Quanto ci è costato ogni progetto, e quanto valeva la trattativa?",
+        "source": "Le attività approvate collegate a un progetto: ore per la tariffa oraria, più le spese di viaggio registrate. Le attività senza progetto non contano.",
+        "setup": "Le tariffe orarie vengono da $t(admin.sections.cost_groups). Da dove vengono i progetti si imposta in $t(admin.sections.integrations)."
+      },
+      "wonWithoutPoc": {
+        "question": "Quali trattative abbiamo vinto senza un {{evalTerm}}?",
+        "source": "Le trattative vinte con attività approvate e senza progetto. I progetti vengono cercati quando apri la pagina, che resta vuota finché non si possono leggere.",
+        "setup": "Il team ha bisogno di un tipo di attività con un selettore di progetto, impostato in $t(admin.sections.activity_types). Da dove vengono i progetti si imposta in $t(admin.sections.integrations)."
+      },
+      "attachRate": {
+        "question": "Quanta parte della pipeline ha un SE, e a quali trattative manca?",
+        "source": "Le trattative di {{crm}}, copiate a intervalli regolari. Una trattativa conta come associata quando uno dei campi {{crm}} scelti nomina qualcuno o quando il team vi ha un'attività approvata.",
+        "setup": "I campi {{crm}} che contano si scelgono in $t(admin.sections.attach_rate_fields)."
+      },
+      "coverageGaps": {
+        "question": "Su quali trattative aperte non ha lavorato nessuno del team?",
+        "source": "Le trattative aperte di {{crm}}, copiate a intervalli regolari e confrontate con le attività approvate del team. A differenza del tasso di associazione, i campi SE di {{crm}} qui non contano.",
+        "setup": "Quali trattative contano dipende da $t(admin.sections.sales_team_alignment); se non è configurato nulla, contano tutte. Quali fasi contano come aperte si imposta in $t(admin.sections.sales_stages)."
+      },
+      "historyOverview": {
+        "question": "Con quali account lavoravamo prima di ImpactIQ, e quando è stata l'ultima volta?",
+        "source": "Attività importata da {{crm}}, non registrata in ImpactIQ. Le ore sono stimate dalla durata prevista, quindi non vengono mai usate per costo o capacità.",
+        "setup": "L'importazione viene avviata da un amministratore dell'app in $t(admin.sections.historical_import)."
+      }
+    },
+    "cards": {
+      "compliance_entries": {
+        "source": "Il giorno in cui ogni attività è stata inserita, non quello in cui si è svolta. Contano anche le bozze e le date in alto non si applicano: cambia mese con le frecce.",
+        "setup": "Nulla da configurare."
+      },
+      "attach_reps": {
+        "source": "Ogni riga è una persona del tuo team che segue dei commerciali. Si contano le trattative di quei commerciali che hanno già un SE, e primario o secondario dice se è questa persona. Una trattativa senza SE non è in questa tabella.",
+        "setup": "Chi segue quale commerciale si imposta in $t(admin.sections.sales_team_alignment)."
+      },
+      "attach_se": {
+        "source": "Le trattative il cui campo SE assegnato in {{crm}} nomina qualcuno del tuo team. Il lavoro registrato in ImpactIQ qui non dà credito, e le persone senza account ImpactIQ non compaiono.",
+        "setup": "Ogni persona è riconosciuta dall'utente {{crm}} collegato in $t(admin.sections.users), oppure dal nome."
+      },
+      "demo_people": {
+        "source": "Le demo presentate da ogni persona. $t(leader.demos_dashboard.col_score) è il voto complessivo dato da un leader nella scheda Coaching della demo, non un punteggio dell'IA. Solo i leader del team vedono questa tabella.",
+        "setup": "Nulla da configurare. Il leader dà il voto sulla demo stessa."
+      },
+      "playbook_competitors": {
+        "source": "Le demo in cui chi presentava ha segnato un concorrente come citato nella vista relatore. Nulla viene letto dalle trascrizioni delle chiamate.",
+        "setup": "I concorrenti che si possono segnare si gestiscono nei Playbook, in $t(admin.sections.demo_competitors)."
+      }
+    }
+  },
   "history": {
     "badge_pre_impactiq": "Prima di ImpactIQ",
     "badge_estimated": "Stimato",
