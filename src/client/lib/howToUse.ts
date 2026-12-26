@@ -105,6 +105,20 @@ export function visibleHowToUseGroups(user: CurrentUser | null, demosEnabled: bo
     .filter((g) => g.sections.length > 0)
 }
 
+/**
+ * A section's text for this install. A passage about Demos sits between `[[demos]]` and `[[/demos]]` in every locale, and
+ * the wording that takes its place while Demos is off between `[[no-demos]]` and `[[/no-demos]]`. Every reader of a
+ * `how_to_use.*_body` string goes through here, so neither passage nor marker shows where it shouldn't.
+ */
+export function howToUseText(body: string, demosEnabled: boolean): string {
+  const drop = demosEnabled ? 'no-demos' : 'demos'
+  return body
+    .replace(new RegExp(`\\[\\[${drop}\\]\\][\\s\\S]*?\\[\\[/${drop}\\]\\]`, 'g'), '')
+    .replace(/\[\[\/?(?:no-)?demos\]\]/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 /** The section a `#howto-<id>` hash names, or null for anything else. */
 export function howToUseSectionFromHash(hash: string): HowToUseSectionId | null {
   const id = hash.startsWith('#howto-') ? hash.slice('#howto-'.length) : ''

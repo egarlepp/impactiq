@@ -9,7 +9,7 @@ import { MarkdownProse } from '../components/ui/markdown-prose.js'
 import { Spinner } from '../components/ui/spinner.js'
 import { useCurrentUser, hasPermission } from '../hooks/useCurrentUser.js'
 import { APP_PAGES, SETTINGS_PAGE } from '../lib/appPages.js'
-import { howToUseHref, howToUseSectionFromHash, visibleHowToUseGroups, type HowToUseGroupKey } from '../lib/howToUse.js'
+import { howToUseHref, howToUseText, howToUseSectionFromHash, visibleHowToUseGroups, type HowToUseGroupKey } from '../lib/howToUse.js'
 import { useDemosEnabled, useDemosSettled } from '../store/demos.js'
 import { cn } from '../lib/utils.js'
 
@@ -199,7 +199,7 @@ export default function HowToUseImpactIQ() {
                 </h2>
               </CardBar>
               <MarkdownProse className="text-sm text-gray-700 dark:text-gray-300" components={markdownComponents}>
-                {t(`how_to_use.${current.id}_body`)}
+                {howToUseText(t(`how_to_use.${current.id}_body`), demosEnabled)}
               </MarkdownProse>
             </section>
 

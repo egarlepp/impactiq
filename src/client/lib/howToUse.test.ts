@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { CurrentUser } from '../hooks/useCurrentUser.js'
-import { DEMO_SECTIONS, HOW_TO_USE_GROUPS, howToUseHref, howToUseSectionForPath, howToUseSectionFromHash, visibleHowToUseGroups } from './howToUse.js'
+import { DEMO_SECTIONS, HOW_TO_USE_GROUPS, howToUseHref, howToUseSectionForPath, howToUseSectionFromHash, howToUseText, visibleHowToUseGroups } from './howToUse.js'
 
 const LOCALES = ['en', 'de', 'fr', 'es', 'ja', 'pt', 'it']
 const ids = HOW_TO_USE_GROUPS.flatMap((g) => g.sections.map((s) => s.id))
@@ -45,6 +45,36 @@ describe('How to Use sections', () => {
       const body = text[`${id}_body`] as string
       expect(body).toBeTruthy()
       for (const [, hash] of body.matchAll(/\]\((#[^)]*)\)/g)) expect(howToUseSectionFromHash(hash!), `${id}: ${hash}`).not.toBeNull()
+    }
+  })
+
+  it('keeps the passage for the current Demos setting and no marker', () => {
+    const body = 'A[[demos]], demo[[/demos]][[no-demos]] and b[[/no-demos]].\n\n[[demos]]Gone\n\n[[/demos]]End'
+    expect(howToUseText(body, true)).toBe('A, demo.\n\nGone\n\nEnd')
+    expect(howToUseText(body, false)).toBe('A and b.\n\nEnd')
+  })
+
+  // What may still say "demo" with Demos off: the page that turns it on, and the sample team.
+  const STILL_NAMED = /Demo Feature|Demo Data|Demo-Funktion|Demo-Daten|Fonction Démos|Données de démo|Función de demos|Datos de demo\w*|Funzionalità demo|Dati demo|Recurso de demos|Dados de demo\w*|デモ機能|デモデータ/g
+
+  it.each(LOCALES)('mentions no demo while Demos is off (%s)', (lng) => {
+    const text = manual(lng)
+    for (const id of seen(person([], true), false)) {
+      const off = howToUseText(text[`${id}_body`] as string, false)
+      expect(off).toBeTruthy()
+      expect(off, id).not.toMatch(/\[\[|\]\]/)
+      expect(off.replace(STILL_NAMED, ''), id).not.toMatch(/d[eé]mo(?!n)|デモ/i)
+      for (const demo of DEMO_SECTIONS) expect(off).not.toContain(`#howto-${demo})`)
+    }
+  })
+
+  it.each(LOCALES)('closes every Demos marker in every section (%s)', (lng) => {
+    const text = manual(lng)
+    for (const id of ids) expect(howToUseText(text[`${id}_body`] as string, true), id).not.toMatch(/\[\[|\]\]/)
+    for (const id of ids) {
+      const marks = [...(text[`${id}_body`] as string).matchAll(/\[\[(\/?)((?:no-)?demos)\]\]/g)]
+      marks.forEach((m, i) => expect(i % 2 ? [m[1], m[2]] : m[1], id).toEqual(i % 2 ? ['/', marks[i - 1]![2]] : ''))
+      expect(marks.length % 2, id).toBe(0)
     }
   })
 })

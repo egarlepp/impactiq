@@ -480,7 +480,8 @@ all of its demo content, to read and search without planning a demo.
   (`libraryTemplateContent()`). Read only: templates are kept on the Plan a Demo form, which
   `/demos/new?template=<id>` opens with that template applied (read from the caller's own list). The search also
   filters templates (`filterLibraryTemplates()`), in the browser.
-- **How to Use ImpactIQ** has Demos sections (`how_to_use.demos_*`, `demo_script_*`; `visibleHowToUseGroups()` hides them while Demos is off);
+- **How to Use ImpactIQ** has Demos sections (`how_to_use.demos_*`, `demo_script_*`; `visibleHowToUseGroups()` hides them while Demos is off,
+  and `howToUseText()` hides the `[[demos]]` passages in the other sections);
   the header's ? on `/demos` and `/demo-library` opens it. Keep it in step when a phase changes what users do.
 - **Navigation:** one `APP_PAGES` entry (`needsDemos`, page key `demos`), so the sidebar and global search list it only
   while Demos is on. Sample content comes from the Demo Data fixtures that already exist.
