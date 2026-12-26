@@ -334,7 +334,7 @@ export function AiNoteProfilesConfig({ teamId }: { teamId: string }) {
   ) : null
 
   return (
-    <section className={`${CARD} max-w-2xl p-4`}>
+    <section className={`${CARD} p-4`}>
       <CardBar>
         <h3 className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
           <Layers className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />

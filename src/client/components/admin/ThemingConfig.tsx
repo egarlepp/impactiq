@@ -12,6 +12,7 @@ import { cn } from '../../lib/utils.js'
 import { setBrandLogos, applyThemeColors, type ActiveThemeColors } from '../../store/branding.js'
 import { THEME_ICON_CLASS } from '../leader/dashboardUi.js'
 import { THEME_BORDER, THEME_TEXT } from '../demos/plan/planUi.js'
+import { AdminCard } from './AdminCard.js'
 import { PRESET_THEMES } from './theme-presets.js'
 import { defaultLoginLogoSize, LOGIN_LOGO_SIZE_MIN, LOGIN_LOGO_SIZE_MAX } from '../../../shared/loginLogoSize.js'
 import { DEFAULT_DEMO_PHASE_COLORS, DEMO_PHASE_COLOR_SETS, PHASE_INK, demoPhasePalette, type DemoPhaseColorSet } from '../../../shared/demoPhaseColors.js'
@@ -1085,10 +1086,8 @@ function LoginLogoField() {
   const fallback = defaultLoginLogoSize(natural?.width ?? 0, natural?.height ?? 0)
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-      <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">{t('admin.themes.login_logo.title')}</p>
-      <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{t('admin.themes.login_logo.hint')}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
+    <AdminCard icon={Image} title={t('admin.themes.login_logo.title')} description={t('admin.themes.login_logo.hint')}>
+      <div className="flex flex-wrap items-center gap-3">
         <div
           className="flex h-20 w-48 items-center justify-center rounded-md border border-gray-200 dark:border-gray-700"
           style={{ background: 'linear-gradient(to right, #050b39 0%, #001cab 100%)' }}
@@ -1115,7 +1114,7 @@ function LoginLogoField() {
         {status === 'error' && <span className="text-[11px] text-red-600 dark:text-red-400">{t(errorKey ?? 'admin.themes.login_logo.failed', t('admin.themes.login_logo.failed'))}</span>}
       </div>
       {value && (
-        <div className="mt-4 border-t border-gray-100 pt-3 dark:border-gray-800">
+        <div className="border-t border-gray-100 pt-3 dark:border-gray-800">
           <p className="text-xs font-semibold text-gray-700 dark:text-gray-300">{t('admin.themes.login_logo.size_title')}</p>
           <p className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">{t('admin.themes.login_logo.size_hint')}</p>
           <div className="mt-2 flex flex-wrap items-end gap-3">
@@ -1140,6 +1139,6 @@ function LoginLogoField() {
           </div>
         </div>
       )}
-    </div>
+    </AdminCard>
   )
 }

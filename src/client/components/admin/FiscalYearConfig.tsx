@@ -7,6 +7,7 @@ import { Button } from '../ui/button.js'
 import { Label } from '../ui/label.js'
 import { Select } from '../ui/select.js'
 import { cn } from '../../lib/utils.js'
+import { AdminCard } from './AdminCard.js'
 
 interface FiscalConfig {
   mode: 'calendar' | 'fiscal'
@@ -58,15 +59,12 @@ export function FiscalYearConfig() {
   if (loading) return <div className="p-6 text-sm text-gray-500">…</div>
 
   return (
-    <section>
-      <div className="mb-2 flex items-center gap-2">
-        <Calendar className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-          {t('admin.fiscal.title')}
-        </h2>
-      </div>
-      <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{t('admin.fiscal.description')}</p>
-      <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-900">
+    <AdminCard
+      icon={Calendar}
+      title={t('admin.fiscal.title')}
+      description={t('admin.fiscal.description')}
+    >
+      <div>
 
       {/* Display mode radio cards */}
       <div className="mb-2 text-sm font-semibold text-gray-800 dark:text-gray-200">{t('admin.fiscal.display_mode')}</div>
@@ -186,6 +184,6 @@ export function FiscalYearConfig() {
         </div>
       </div>
       </div>
-    </section>
+    </AdminCard>
   )
 }

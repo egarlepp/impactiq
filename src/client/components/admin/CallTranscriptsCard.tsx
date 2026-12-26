@@ -100,7 +100,7 @@ export function CallTranscriptsCard() {
               {saving && <Spinner className="h-4 w-4" />}
             </div>
           </div>
-          <p className="flex max-w-prose items-start gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+          <p className="flex items-start gap-1.5 text-xs text-gray-500 dark:text-gray-400">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             {t('admin.integrations.transcripts.switch_hint')}
           </p>

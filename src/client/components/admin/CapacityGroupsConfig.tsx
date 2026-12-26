@@ -7,6 +7,7 @@ import { Label } from '../ui/label.js'
 import { Select } from '../ui/select.js'
 import { Spinner } from '../ui/spinner.js'
 import { api } from '../../lib/api.js'
+import { AdminCard } from './AdminCard.js'
 import { ROLE_TYPES, CURRENCIES } from './common-lists.js'
 
 interface CapacityGroup {
@@ -224,54 +225,11 @@ function GroupCard({ group, teams, users, overrides, onChanged }: { group: Capac
   const availableTeams = teams.filter((t) => t.isActive && !group.teamIds.includes(t.id))
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-      <div className="mb-3 flex items-start justify-between gap-4">
-        {editing ? (
-          <div className="grid flex-1 grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1"><Label>{t('admin.capacity_groups.name')}</Label><Input value={name} onChange={(e) => setName(e.target.value)} /></div>
-            <div className="flex flex-col gap-1">
-              <Label>{t('admin.capacity_groups.target_hours')}</Label>
-              <Input type="number" min="0" max="168" step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} />
-              {method === 'calendar_derived' && (
-                <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.capacity_groups.calendar_derived_help')}</p>
-              )}
-            </div>
-            <div className="flex flex-col gap-1"><Label>{t('admin.capacity_groups.method')}</Label>
-              <Select value={method} onChange={(e) => setMethod(e.target.value as typeof method)}>
-                <option value="fixed_hours">{t('admin.capacity_groups.method_fixed')}</option>
-                <option value="self_declared">{t('admin.capacity_groups.method_self_declared')}</option>
-                <option value="exception_adjusted">{t('admin.capacity_groups.method_exception')}</option>
-                <option value="calendar_derived">{t('admin.capacity_groups.method_calendar_derived')}</option>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1"><Label>{t('admin.capacity_groups.region')}</Label><Input value={region} onChange={(e) => setRegion(e.target.value)} /></div>
-            <div className="flex flex-col gap-1">
-              <Label>{t('admin.capacity_groups.role_type')}</Label>
-              <Input value={roleType} onChange={(e) => setRoleType(e.target.value)} list="capacity-group-role-types" />
-            </div>
-            <label className="col-span-2 flex items-start gap-2 text-xs text-gray-600 dark:text-gray-300">
-              <input type="checkbox" className="mt-0.5" checked={showRealMeetingLoad} onChange={(e) => setShowRealMeetingLoad(e.target.checked)} />
-              <span>
-                <span className="flex items-center gap-1 font-medium"><CalendarClock className="h-3.5 w-3.5" />{t('admin.capacity_groups.show_real_meeting_load')}</span>
-                <span className="text-gray-500 dark:text-gray-400">{t('admin.capacity_groups.show_real_meeting_load_hint')}</span>
-              </span>
-            </label>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-1">
-            <p className="text-base font-semibold text-gray-900 dark:text-gray-100">{group.name}</p>
-            <div className="flex flex-wrap gap-3 text-xs text-gray-500 dark:text-gray-400">
-              <span>{t('admin.capacity_groups.target_hours')}: <strong>{group.targetHoursPerWeek ?? '—'}</strong></span>
-              <span>{t('admin.capacity_groups.method')}: <strong>{t(METHOD_LABELS[group.capacityMethod] ?? group.capacityMethod)}</strong></span>
-              {group.region && <span>{t('admin.capacity_groups.region')}: <strong>{group.region}</strong></span>}
-              {group.roleType && <span>{t('admin.capacity_groups.role_type')}: <strong>{group.roleType}</strong></span>}
-              {group.showRealMeetingLoad && (
-                <span className="flex items-center gap-1 text-indigo-600 dark:text-indigo-400"><CalendarClock className="h-3.5 w-3.5" />{t('admin.capacity_groups.show_real_meeting_load')}</span>
-              )}
-            </div>
-          </div>
-        )}
-        <div className="flex shrink-0 items-center gap-1">
+    <AdminCard
+      icon={Users}
+      title={editing ? name || group.name : group.name}
+      actions={(
+        <>
           {editing ? (
             <>
               <Button size="sm" onClick={saveEdit}><Save className="mr-1 h-3.5 w-3.5" />{t('common.save')}</Button>
@@ -283,10 +241,53 @@ function GroupCard({ group, teams, users, overrides, onChanged }: { group: Capac
               <button onClick={del} className="rounded p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400"><Trash2 className="h-4 w-4" /></button>
             </>
           )}
+        </>
+      )}
+    >
+      {editing ? (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-1"><Label>{t('admin.capacity_groups.name')}</Label><Input value={name} onChange={(e) => setName(e.target.value)} /></div>
+          <div className="flex flex-col gap-1">
+            <Label>{t('admin.capacity_groups.target_hours')}</Label>
+            <Input type="number" min="0" max="168" step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} />
+            {method === 'calendar_derived' && (
+              <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('admin.capacity_groups.calendar_derived_help')}</p>
+            )}
+          </div>
+          <div className="flex flex-col gap-1"><Label>{t('admin.capacity_groups.method')}</Label>
+            <Select value={method} onChange={(e) => setMethod(e.target.value as typeof method)}>
+              <option value="fixed_hours">{t('admin.capacity_groups.method_fixed')}</option>
+              <option value="self_declared">{t('admin.capacity_groups.method_self_declared')}</option>
+              <option value="exception_adjusted">{t('admin.capacity_groups.method_exception')}</option>
+              <option value="calendar_derived">{t('admin.capacity_groups.method_calendar_derived')}</option>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1"><Label>{t('admin.capacity_groups.region')}</Label><Input value={region} onChange={(e) => setRegion(e.target.value)} /></div>
+          <div className="flex flex-col gap-1">
+            <Label>{t('admin.capacity_groups.role_type')}</Label>
+            <Input value={roleType} onChange={(e) => setRoleType(e.target.value)} list="capacity-group-role-types" />
+          </div>
+          <label className="col-span-2 flex items-start gap-2 text-xs text-gray-600 dark:text-gray-300">
+            <input type="checkbox" className="mt-0.5" checked={showRealMeetingLoad} onChange={(e) => setShowRealMeetingLoad(e.target.checked)} />
+            <span>
+              <span className="flex items-center gap-1 font-medium"><CalendarClock className="h-3.5 w-3.5" />{t('admin.capacity_groups.show_real_meeting_load')}</span>
+              <span className="text-gray-500 dark:text-gray-400">{t('admin.capacity_groups.show_real_meeting_load_hint')}</span>
+            </span>
+          </label>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-wrap gap-3 text-xs text-gray-500 dark:text-gray-400">
+          <span>{t('admin.capacity_groups.target_hours')}: <strong>{group.targetHoursPerWeek ?? '—'}</strong></span>
+          <span>{t('admin.capacity_groups.method')}: <strong>{t(METHOD_LABELS[group.capacityMethod] ?? group.capacityMethod)}</strong></span>
+          {group.region && <span>{t('admin.capacity_groups.region')}: <strong>{group.region}</strong></span>}
+          {group.roleType && <span>{t('admin.capacity_groups.role_type')}: <strong>{group.roleType}</strong></span>}
+          {group.showRealMeetingLoad && (
+            <span className="flex items-center gap-1 text-indigo-600 dark:text-indigo-400"><CalendarClock className="h-3.5 w-3.5" />{t('admin.capacity_groups.show_real_meeting_load')}</span>
+          )}
+        </div>
+      )}
 
-      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
           <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
             <Users className="h-3.5 w-3.5" />
@@ -319,7 +320,7 @@ function GroupCard({ group, teams, users, overrides, onChanged }: { group: Capac
           onChanged={onChanged}
         />
       </div>
-    </div>
+    </AdminCard>
   )
 }
 

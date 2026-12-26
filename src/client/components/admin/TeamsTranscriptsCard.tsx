@@ -70,7 +70,7 @@ export function TeamsTranscriptsCard() {
         !error && <div className="flex justify-center py-2"><Spinner className="h-4 w-4" /></div>
       ) : (
         <>
-          <p className="max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.teams_transcripts.privacy_note')}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.teams_transcripts.privacy_note')}</p>
 
           {!ready && (
             <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">

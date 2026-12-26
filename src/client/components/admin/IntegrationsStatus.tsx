@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react'
 import { TEAMS_TRANSCRIPT_SCOPES } from '../../../shared/teamsTranscripts.js'
 import { useTranslation } from 'react-i18next'
-import { LogIn, Cloud, CalendarDays, AlertCircle, Plug, PlugZap, ChevronDown, ChevronUp, CheckCircle2, Eye, EyeOff, Mail, Save as SaveIcon, Activity as ActivityIcon, LogOut, RefreshCw, Settings as SettingsIcon, Copy, MessageSquare, Trash2, GitBranch, Lock } from 'lucide-react'
+import { LogIn, Cloud, CalendarDays, AlertCircle, Plug, PlugZap, CheckCircle2, Eye, EyeOff, Mail, Save as SaveIcon, Activity as ActivityIcon, LogOut, RefreshCw, Copy, MessageSquare, Trash2, GitBranch } from 'lucide-react'
 import { Badge } from '../ui/badge.js'
 import { Button } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
 import { api } from '../../lib/api.js'
 import { useCurrentUser } from '../../hooks/useCurrentUser.js'
+import { AdminCard } from './AdminCard.js'
+import { ConnectionCardHeader } from './ConnectionCardHeader.js'
 import { GithubUpdatesForm } from './GithubUpdatesForm.js'
 import { CrmFeaturesCard } from './CrmFeaturesCard.js'
 import { CrmLockedOutNote, CrmProviderCard, InactiveCrmNote, useCrmLockedOut } from './CrmProviderCard.js'
@@ -1112,48 +1114,19 @@ function IntegrationCard({
   const [open, setOpen] = useState(false)
   // The Salesforce card can't be set up while the install is locked to another CRM.
   const lockedOut = useCrmLockedOut(def.key === 'salesforce' ? 'salesforce' : null)
-  const Icon = def.icon
   const edge = useIntegrationGroupEdge()
 
   return (
     <div className={`flex flex-col rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 ${edge}`}>
-      <div className="flex items-start justify-between gap-3 p-5">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className={`rounded-md p-2 ${configured ? 'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'}`}>
-            <Icon className="h-4 w-4" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="font-medium text-gray-900 dark:text-gray-100">{t(def.nameKey)}</p>
-            <p
-              className={`mt-0.5 text-xs text-gray-500 dark:text-gray-400 ${open ? '' : 'line-clamp-2'}`}
-              title={open ? undefined : t(def.descKey)}
-            >
-              {t(def.descKey)}
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <Badge variant={configured ? 'success' : 'secondary'} className="inline-flex items-center gap-1">
-            {configured ? <CheckCircle2 className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
-            {configured ? t('admin.integrations.configured') : t('admin.integrations.not_configured')}
-          </Badge>
-          {lockedOut ? (
-            <Badge variant="secondary" className="inline-flex items-center gap-1">
-              <Lock className="h-3 w-3" />
-              {t('admin.integrations.crm_provider.locked')}
-            </Badge>
-          ) : (
-            <button
-              onClick={() => setOpen((o) => !o)}
-              className="flex items-center gap-1 rounded-md border border-gray-200 px-2.5 py-1 text-xs text-gray-600 transition-colors hover:bg-gray-100 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
-            >
-              <SettingsIcon className="h-3 w-3" />
-              {open ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-              {t('admin.integrations.configure')}
-            </button>
-          )}
-        </div>
-      </div>
+      <ConnectionCardHeader
+        icon={def.icon}
+        title={t(def.nameKey)}
+        description={t(def.descKey)}
+        configured={configured}
+        locked={!!lockedOut}
+        open={open}
+        onToggle={() => setOpen((o) => !o)}
+      />
 
       {lockedOut && (
         <div className="px-5 pb-5">
@@ -1161,7 +1134,7 @@ function IntegrationCard({
         </div>
       )}
       {open && !lockedOut && (
-        <div className="border-t border-gray-200 px-5 pb-5 dark:border-gray-700">
+        <div className="px-5 pb-5">
           {def.key === 'salesforce' && <div className="pt-4"><InactiveCrmNote crm="salesforce" /></div>}
           {def.key === 'okta' && (
             <OktaForm existing={configData as OktaConfigSummary | null} onSaved={() => { onSaved(); setOpen(false) }} />
@@ -1280,48 +1253,12 @@ export function IntegrationsStatus() {
       <HubspotConnectionCard onChanged={() => setCrmConfigVersion((v) => v + 1)} />
       {/* Admin Salesforce connection — metadata introspection for config dropdowns */}
       {!isVisitor && sfIsCrm && statuses.salesforce.configured && (
-        <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-          {/* v1.73.0: token-health banner. When the stored admin SF
-              token can no longer describe (revoked, expired), SF-backed
-              dropdowns silently break across the app. This surfaces
-              the root cause and points admins at Reconnect. */}
-          {adminSf?.connected && adminSf.tokenHealthy === false && (
-            <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <div className="flex-1">
-                <p className="font-semibold">{t('admin.integrations.admin_sf.token_broken_title', 'Admin Salesforce token is not working')}</p>
-                <p className="mt-0.5">{t('admin.integrations.admin_sf.token_broken_body', 'SF-backed dropdowns and lookups across the app will silently return empty until this is fixed. Click Reconnect to re-authorize.')}</p>
-                {adminSf.tokenError && (
-                  <p className="mt-1 font-mono text-[10px]">{adminSf.tokenError}</p>
-                )}
-              </div>
-              <Button size="sm" variant="outline" onClick={() => { window.location.href = '/auth/salesforce-admin' }}>
-                <RefreshCw className="mr-1 h-3.5 w-3.5" />
-                {t('admin.integrations.admin_sf.reconnect', 'Reconnect')}
-              </Button>
-            </div>
-          )}
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <div className={`rounded-md p-2 ${adminSf?.connected ? 'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'}`}>
-                {adminSf?.connected ? <PlugZap className="h-4 w-4" /> : <Plug className="h-4 w-4" />}
-              </div>
-              <div>
-                <p className="font-medium text-gray-900 dark:text-gray-100">{t('admin.integrations.admin_sf.name')}</p>
-                <p className="mt-1 max-w-prose text-xs text-gray-500 dark:text-gray-400">
-                  {t('admin.integrations.admin_sf.description')}
-                </p>
-                {adminSf?.connected && (
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500 dark:text-gray-400">
-                    {adminSf.instanceUrl && <span className="font-mono">{adminSf.instanceUrl}</span>}
-                    {adminSf.connectedByEmail && (
-                      <span>{t('admin.integrations.admin_sf.connected_by', { email: adminSf.connectedByEmail })}</span>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
+        <AdminCard
+          icon={adminSf?.connected ? PlugZap : Plug}
+          title={t('admin.integrations.admin_sf.name')}
+          description={t('admin.integrations.admin_sf.description')}
+          actions={(
+            <>
               <Badge variant={adminSf?.connected ? 'success' : 'secondary'} className="inline-flex items-center gap-1">
                 {adminSf?.connected ? <CheckCircle2 className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
                 {adminSf?.connected ? t('admin.integrations.connected') : t('admin.integrations.not_connected')}
@@ -1344,9 +1281,38 @@ export function IntegrationsStatus() {
                   {t('admin.integrations.admin_sf.connect')}
                 </Button>
               )}
+            </>
+          )}
+        >
+          {/* v1.73.0: token-health banner. When the stored admin SF
+              token can no longer describe (revoked, expired), SF-backed
+              dropdowns silently break across the app. This surfaces
+              the root cause and points admins at Reconnect. */}
+          {adminSf?.connected && adminSf.tokenHealthy === false && (
+            <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="flex-1">
+                <p className="font-semibold">{t('admin.integrations.admin_sf.token_broken_title', 'Admin Salesforce token is not working')}</p>
+                <p className="mt-0.5">{t('admin.integrations.admin_sf.token_broken_body', 'SF-backed dropdowns and lookups across the app will silently return empty until this is fixed. Click Reconnect to re-authorize.')}</p>
+                {adminSf.tokenError && (
+                  <p className="mt-1 font-mono text-[10px]">{adminSf.tokenError}</p>
+                )}
+              </div>
+              <Button size="sm" variant="outline" onClick={() => { window.location.href = '/auth/salesforce-admin' }}>
+                <RefreshCw className="mr-1 h-3.5 w-3.5" />
+                {t('admin.integrations.admin_sf.reconnect', 'Reconnect')}
+              </Button>
             </div>
-          </div>
-        </div>
+          )}
+          {adminSf?.connected && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500 dark:text-gray-400">
+              {adminSf.instanceUrl && <span className="font-mono">{adminSf.instanceUrl}</span>}
+              {adminSf.connectedByEmail && (
+                <span>{t('admin.integrations.admin_sf.connected_by', { email: adminSf.connectedByEmail })}</span>
+              )}
+            </div>
+          )}
+        </AdminCard>
       )}
       <CrmFeaturesCard />
     </CrmProviderCard>

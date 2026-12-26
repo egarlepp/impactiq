@@ -6,7 +6,7 @@ It is being built in phases. This file is the reference for the area; add to it 
 
 ## Rules that hold for every phase
 
-- **One app.** Every install has Demos. An App Admin can turn it off (Admin → Integrations → Demo Settings), which
+- **One app.** Every install has Demos. An App Admin can turn it off (Admin → Integrations → Demo Feature), which
   hides every Demos screen and the demo fields on Products and deletes nothing. There is no demo-only install.
 - **Check the switch on both sides.** Client: `useDemosEnabled()` (`src/client/store/demos.ts`). Server:
   `isDemosEnabled()` (`src/server/services/demos/settings.ts`). A new Demos route refuses when it is off; a new Demos
@@ -722,7 +722,7 @@ From Eric's review: demo content should not need Admin, so the people who write 
   Role Management row for `admin.products` is gone. `GET /api/admin/products` stays for Activity Templates.
 - **System Demo Templates** can be managed by anyone with the `playbooks` key, as well as App Admins
   (`routes/demoTemplates.ts`, `managesSystem`).
-- **Demo Settings** stays in Admin, App Admin only, now in the Integrations group. The per-page `admin.demo_*` Role
+- **Demo Feature** stays in Admin, App Admin only, now in the Integrations group. The per-page `admin.demo_*` Role
   Management keys are gone (the routes were App Admin only, so they never granted anything).
 - The screens themselves did not move: `components/admin/Demo*Config.tsx` and `components/admin/demoContent/`, with
   their `admin.demo_*` strings.
@@ -960,7 +960,7 @@ One transcript per demo, attached once and read by Coaching and wrap-up's From T
   Cancelled only while something is attached. With nothing attached after a Completed demo it turns into a reminder.
   Coaching shows the attached card only once something is attached.
 - **App Health.** Data & Backups has a `demo_transcripts` line (count, total size, last 30 days, largest, demos with
-  linked calls) while Demos is on; it turns into a warning past Demo Settings → **Demo transcripts warning size**
+  linked calls) while Demos is on; it turns into a warning past Demo Feature → **Demo transcripts warning size**
   (`demos_settings.transcriptWarnMb`, default 1024 MB). Backup copies the table like every other one.
 - **Demo Data** keeps a fictional uploaded transcript on every second held demo (`sampleTranscriptText()`).
 

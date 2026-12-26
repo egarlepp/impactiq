@@ -12,6 +12,7 @@ import {
   CUSTOM_EVAL_TERM_MAX, EVAL_TERM_LABELS, EVAL_TERM_OPTIONS, cleanCustomEvalTerm, evalWorkTypeName,
   type EvalTermOption, type Terminology,
 } from '../../../shared/terminology.js'
+import { AdminCard } from './AdminCard.js'
 
 interface RenamePlan {
   from: string
@@ -90,13 +91,12 @@ export function TerminologyConfig() {
   if (!saved && !error) return <div className="flex justify-center p-6"><Spinner /></div>
 
   return (
-    <section>
-      <div className="mb-2 flex items-center gap-2">
-        <SpellCheck className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.terminology.title')}</h2>
-      </div>
-      <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{t('admin.terminology.description')}</p>
-      <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-900">
+    <AdminCard
+      icon={SpellCheck}
+      title={t('admin.terminology.title')}
+      description={t('admin.terminology.description')}
+    >
+      <div>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div>
             <Label htmlFor="eval-term" className="mb-1 block">{t('admin.terminology.eval_term_label')}</Label>
@@ -200,6 +200,6 @@ export function TerminologyConfig() {
           </div>
         </div>
       </div>
-    </section>
+    </AdminCard>
   )
 }

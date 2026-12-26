@@ -8,6 +8,7 @@ import { Spinner } from '../ui/spinner.js'
 import { setCrmFeaturesState } from '../../store/crmFeatures.js'
 import { useCrmProvider } from '../../store/crmProvider.js'
 import { FULL_CRM_FEATURE_AVAILABILITY, effectiveCrmFeatures, type CrmFeatureAvailability, type CrmFeatures } from '../../../shared/crmFeatures.js'
+import { AdminCard } from './AdminCard.js'
 
 // Admin → Integrations → CRM features. App-wide switches that apply to
 // whichever CRM the install uses (Salesforce today). Turning a feature off
@@ -63,16 +64,7 @@ export function CrmFeaturesCard() {
   ]
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-      <div className="flex items-start gap-3">
-        <div className="rounded-md bg-gray-100 p-2 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-          <SlidersHorizontal className="h-4 w-4" />
-        </div>
-        <div>
-          <p className="font-medium text-gray-900 dark:text-gray-100">{t('admin.integrations.crm_features.title')}</p>
-          <p className="mt-1 max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.crm_features.description')}</p>
-        </div>
-      </div>
+    <AdminCard icon={SlidersHorizontal} title={t('admin.integrations.crm_features.title')} description={t('admin.integrations.crm_features.description')}>
 
       {error && (
         <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
@@ -92,9 +84,9 @@ export function CrmFeaturesCard() {
             <Icon className="mt-0.5 h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" />
             <div>
               <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{row.label}</p>
-              <p className="mt-0.5 max-w-prose text-xs text-gray-500 dark:text-gray-400">{row.hint}</p>
+              <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{row.hint}</p>
               {enabled && !row.available && (
-                <p className="mt-1 flex max-w-prose items-start gap-1 text-xs text-amber-700 dark:text-amber-400">
+                <p className="mt-1 flex items-start gap-1 text-xs text-amber-700 dark:text-amber-400">
                   <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                   <span>{row.unavailableHint}</span>
                 </p>
@@ -114,6 +106,6 @@ export function CrmFeaturesCard() {
         </div>
         )
       })}
-    </div>
+    </AdminCard>
   )
 }

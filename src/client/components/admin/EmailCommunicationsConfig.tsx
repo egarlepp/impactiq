@@ -150,7 +150,7 @@ export function EmailCommunicationsConfig() {
           since the page header already shows it. Refresh moves to the
           right of the description. */}
       <div className="flex items-start justify-between gap-3">
-        <p className="max-w-4xl text-xs text-gray-500 dark:text-gray-400">
+        <p className="text-xs text-gray-500 dark:text-gray-400">
           {t('admin.email_comm.subtitle', 'Every outbound email the app can send is listed here. Toggle a rule off to stop that specific email from being dispatched — the underlying triggers (login, digest tick, nudge sync, etc.) keep running, they just skip the email leg. Click Edit to override the subject + body template, and Send test to preview it in your inbox.')}
         </p>
         <Button size="sm" variant="ghost" onClick={() => void reload()}>

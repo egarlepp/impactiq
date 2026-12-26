@@ -2582,7 +2582,7 @@
       "terminology": "Terminologia",
       "ai_notes": "Notas de IA",
       "ai_assessments": "Avaliações de IA",
-      "demo_settings": "Configurações de demos",
+      "demo_settings": "Recurso de demos",
       "demo_steps": "Casos de uso",
       "demo_discovery": "Perguntas de descoberta",
       "demo_objections": "Objeções",
@@ -4150,7 +4150,7 @@
       "gong_note": "Inclui chamadas do Gong de exemplo com transcrições de reuniões recentes com clientes, algumas com notas de IA aguardando revisão ou já revisadas. Elas aparecem sem conexão com o Gong, e nada é enviado ao Gong nem à IA.",
       "demos_note": "Inclui conteúdo de demo de exemplo para quatro dos produtos de demonstração: etapas de demo, perguntas de descoberta, objeções, cartões de concorrentes, personas de demo, dores do cliente e respostas do Resgate. Aparece em Playbooks enquanto Demos está ativado, e é removido junto com os dados de demonstração. Também são adicionadas duas fontes de documentação de exemplo; elas podem ser pesquisadas e nunca são copiadas do GitHub.",
       "enable_demos_label": "Ativar Demos",
-      "enable_demos_hint": "Demos está desativado. Marque para ativá-lo (Admin → Integrações → Configurações de demos) e mostrar as demos de exemplo, os Playbooks e a biblioteca de demos. Continua ativado depois de Remover."
+      "enable_demos_hint": "Demos está desativado. Marque para ativá-lo (Admin → Integrações → Recurso de demos) e mostrar as demos de exemplo, os Playbooks e a biblioteca de demos. Continua ativado depois de Remover."
     },
     "calendars": {
       "library_title": "Biblioteca de calendários",
@@ -5419,9 +5419,17 @@
       "all_required_filled": "Todos os campos obrigatórios preenchidos"
     },
     "demo_settings": {
-      "title": "Configurações de demos",
-      "description": "Demos permite planejar uma demo para uma reunião do calendário, acompanhá-la passo a passo durante a apresentação e concluí-la na atividade. Esta opção vale para todas as equipes.",
-      "switch_label": "Demos",
+      "title": "Recurso de demos",
+      "description": "Ative ou desative o recurso Demos em todo o aplicativo. A opção vale para todas as equipes, e o gerenciamento de perfis decide quem vê cada página de Demos.",
+      "can_title": "Com Demos ativado, as pessoas podem:",
+      "can_plan": "Planejar uma demo para uma reunião do calendário: o público, os casos de uso a mostrar, as perguntas a fazer e o tempo de cada etapa.",
+      "can_prep": "Preparar-se com um roteiro, e com um resumo de preparação quando o assistente de IA está configurado.",
+      "can_present": "Apresentar etapa por etapa na visão do apresentador, com o script, um relógio, as objeções e as respostas Resgate à mão.",
+      "can_review": "Registrar como foi e o que vem a seguir, e adicionar o resumo à atividade.",
+      "can_coach": "Receber coaching a partir da transcrição da chamada quando o assistente de IA está configurado.",
+      "can_library": "Consultar a demo completa de cada produto na Biblioteca de demos e reutilizar uma configuração com os modelos de demo.",
+      "can_playbooks": "Escrever o conteúdo das demos nos Playbooks: casos de uso, perguntas, objeções, fichas de concorrentes e mais.",
+      "transcripts_title": "Transcrições de demos",
       "switch_hint_on": "Ativado. As pessoas veem as telas de Demos às quais têm acesso, e Produtos mostra os campos de demo.",
       "switch_hint_off": "Desativado. Todas as telas de Demos e os campos de demo em Produtos ficam ocultos. Nada do que foi salvo é removido.",
       "on": "Ativado",
@@ -6095,7 +6103,7 @@
         "demos_on": {
           "title": "Demos ativadas",
           "why": "O único interruptor para Demos, a Biblioteca de demos e todas as páginas dos Playbooks, exceto Produtos.",
-          "used": "Administração → Integrações → Configurações de demos"
+          "used": "Administração → Integrações → Recurso de demos"
         },
         "demo_type": {
           "title": "Um tipo de atividade de demo",
@@ -6985,7 +6993,7 @@
     },
     "demos": {
       "settings_invalid": "Informe se Demos está ativado ou desativado.",
-      "disabled": "As demos estão desativadas. Um administrador do aplicativo pode ativá-las em Admin → Integrações → Configurações de demos.",
+      "disabled": "As demos estão desativadas. Um administrador do aplicativo pode ativá-las em Admin → Integrações → Recurso de demos.",
       "step_invalid": "Verifique a etapa: ela precisa de um título e de uma duração entre 0 e 120 minutos.",
       "product_not_found": "Esse produto não existe mais.",
       "step_limit": "Este produto já tem o número máximo de etapas.",

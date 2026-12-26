@@ -12,7 +12,7 @@ describe('App Health: demo transcripts', () => {
     }])
   })
 
-  it('warns once they take more than the size set in Demo Settings', () => {
+  it('warns once they take more than the size set in Demo Feature', () => {
     const [line] = demoTranscriptHealth(facts, 2)
     expect(line).toMatchObject({ key: 'demo_transcripts_over', status: 'warning', params: { limitBytes: 2 * MB } })
   })

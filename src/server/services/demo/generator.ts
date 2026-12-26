@@ -328,7 +328,7 @@ export interface GenerateOpts {
   /** Reseed: keep the demo leader's existing password. */
   leaderPassword?: string | undefined
   /**
-   * v1.557.0: also turn Demos on (Admin → Integrations → Demo Settings), so the sample demos, Playbooks and the Demo
+   * v1.557.0: also turn Demos on (Admin → Integrations → Demo Feature), so the sample demos, Playbooks and the Demo
    * Library show. Generate only; it stays on after Remove, like any other setting.
    */
   enableDemos?: boolean | undefined

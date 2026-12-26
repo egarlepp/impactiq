@@ -2602,7 +2602,7 @@
       "terminology": "Terminologia",
       "ai_notes": "Note IA",
       "ai_assessments": "Valutazioni IA",
-      "demo_settings": "Impostazioni demo",
+      "demo_settings": "Funzionalità demo",
       "demo_steps": "Casi d'uso",
       "demo_discovery": "Domande di discovery",
       "demo_objections": "Obiezioni",
@@ -4170,7 +4170,7 @@
       "gong_note": "Include chiamate Gong di esempio con trascrizioni di riunioni recenti con i clienti, alcune con note IA da rivedere o già riviste. Si vedono senza una connessione Gong e nulla viene inviato a Gong o all'IA.",
       "demos_note": "Include contenuti demo di esempio per quattro dei prodotti dimostrativi: passaggi della demo, domande di discovery, obiezioni, schede dei concorrenti, personas demo, problemi del cliente e risposte Soccorso. Compaiono in Playbook → Contenuti demo finché Demo è attivo e vengono rimossi insieme ai dati dimostrativi. Vengono aggiunte anche due fonti di documentazione di esempio; sono ricercabili e non vengono mai copiate da GitHub.",
       "enable_demos_label": "Attiva le demo",
-      "enable_demos_hint": "Le demo sono disattivate. Spunta per attivarle (Admin → Integrazioni → Impostazioni demo) così compaiono le demo di esempio, i Playbook e la libreria demo. Restano attive dopo Rimuovi."
+      "enable_demos_hint": "Le demo sono disattivate. Spunta per attivarle (Admin → Integrazioni → Funzionalità demo) così compaiono le demo di esempio, i Playbook e la libreria demo. Restano attive dopo Rimuovi."
     },
     "calendars": {
       "library_title": "Libreria calendari",
@@ -5439,9 +5439,17 @@
       "all_required_filled": "Tutti i campi obbligatori compilati"
     },
     "demo_settings": {
-      "title": "Impostazioni demo",
-      "description": "Demo consente di pianificare una demo per una riunione in calendario, seguirla passo dopo passo durante la presentazione e concluderla nell'attività. Questa opzione vale per tutti i team.",
-      "switch_label": "Demo",
+      "title": "Funzionalità demo",
+      "description": "Attiva o disattiva la funzionalità Demo per tutta l'app. L'opzione vale per tutti i team e la gestione dei ruoli decide chi vede ogni pagina Demo.",
+      "can_title": "Con Demo attivo, le persone possono:",
+      "can_plan": "Pianificare una demo per una riunione in calendario: il pubblico, i casi d'uso da mostrare, le domande da fare e il tempo di ogni passo.",
+      "can_prep": "Prepararsi con una scaletta, e con un brief quando l'assistente IA è configurato.",
+      "can_present": "Presentare passo dopo passo dalla vista presentatore, con il copione, un orologio, le obiezioni e le risposte Soccorso a portata di mano.",
+      "can_review": "Registrare com'è andata e cosa viene dopo, e aggiungere il riepilogo all'attività.",
+      "can_coach": "Ricevere coaching dalla trascrizione della chiamata quando l'assistente IA è configurato.",
+      "can_library": "Consultare la demo completa di ogni prodotto nella Libreria demo e riutilizzare un'impostazione con i modelli di demo.",
+      "can_playbooks": "Scrivere i contenuti delle demo nei Playbook: casi d'uso, domande, obiezioni, schede concorrenti e altro.",
+      "transcripts_title": "Trascrizioni delle demo",
       "switch_hint_on": "Attivo. Ognuno vede le schermate Demo a cui ha accesso e Prodotti mostra i campi demo.",
       "switch_hint_off": "Disattivo. Tutte le schermate Demo e i campi demo in Prodotti sono nascosti. Nulla di quanto salvato viene rimosso.",
       "on": "Attivo",
@@ -6115,7 +6123,7 @@
         "demos_on": {
           "title": "Demo attivate",
           "why": "L’unico interruttore per le demo, la Libreria demo e tutte le pagine dei Playbook tranne Prodotti.",
-          "used": "Amministrazione → Integrazioni → Impostazioni demo"
+          "used": "Amministrazione → Integrazioni → Funzionalità demo"
         },
         "demo_type": {
           "title": "Un tipo di attività demo",
@@ -7005,7 +7013,7 @@
     },
     "demos": {
       "settings_invalid": "Indica se Demo è attivo o disattivo.",
-      "disabled": "Le demo sono disattivate. Un amministratore dell'app può attivarle in Amministrazione → Integrazioni → Impostazioni demo.",
+      "disabled": "Le demo sono disattivate. Un amministratore dell'app può attivarle in Amministrazione → Integrazioni → Funzionalità demo.",
       "step_invalid": "Controlla il passaggio: servono un titolo e una durata tra 0 e 120 minuti.",
       "product_not_found": "Quel prodotto non esiste più.",
       "step_limit": "Questo prodotto ha già il numero massimo di passaggi.",

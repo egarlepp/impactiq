@@ -173,7 +173,7 @@ An alias of `crm.search_opportunities`, kept so existing agent setups keep worki
 
 ### Demos, Playbooks and documentation *(v1.556+)*
 
-Four read-only tools in `routes/mcpDemos.ts`. They answer only while Demos is on (Admin → Integrations → Demo Settings) and the caller holds the `demos` page key, and they read through the same helpers as the Demos page and the Demo Library, so an MCP client sees exactly what the caller sees in the app. No AI call, no transcript, and never notes, step notes, review text, people on the call, the prep brief, coaching or scores (the same rule as the demo event webhooks). Errors come back in `error`: `demos_off`, `no_access`, `team_not_accessible` or `not_found`.
+Four read-only tools in `routes/mcpDemos.ts`. They answer only while Demos is on (Admin → Integrations → Demo Feature) and the caller holds the `demos` page key, and they read through the same helpers as the Demos page and the Demo Library, so an MCP client sees exactly what the caller sees in the app. No AI call, no transcript, and never notes, step notes, review text, people on the call, the prep brief, coaching or scores (the same rule as the demo event webhooks). Errors come back in `error`: `demos_off`, `no_access`, `team_not_accessible` or `not_found`.
 
 #### `demos.list`
 Demos the caller can read: their own (`scope: 'mine'`) or their teams' (`'team'`, default; a teammate's demo is readable, an outside team's is not).

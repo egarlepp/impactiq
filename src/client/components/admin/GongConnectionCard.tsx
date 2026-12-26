@@ -228,7 +228,7 @@ export function GongConnectionCard() {
         <div className="flex justify-center py-2"><Spinner className="h-4 w-4" /></div>
       ) : (
         <>
-          <p className="max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.gong.privacy_note')}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.gong.privacy_note')}</p>
 
           <div className="flex flex-col gap-1.5">
             <Label>{t('admin.integrations.gong.method_label')}</Label>

@@ -101,7 +101,7 @@ export function GranolaConnectionCard({ onChange }: { onChange?: () => void }) {
         <div className="flex justify-center py-2"><Spinner className="h-4 w-4" /></div>
       ) : (
         <>
-          <p className="max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.granola.privacy_note')}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.granola.privacy_note')}</p>
 
           <div className="flex max-w-md flex-col gap-1">
             <Label htmlFor="granola-api-key">{t('admin.integrations.granola.key_label')}</Label>

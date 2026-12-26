@@ -2582,7 +2582,7 @@
       "terminology": "Terminologie",
       "ai_notes": "Notes IA",
       "ai_assessments": "Évaluations IA",
-      "demo_settings": "Paramètres des démos",
+      "demo_settings": "Fonction Démos",
       "demo_steps": "Cas d'usage",
       "demo_discovery": "Questions de découverte",
       "demo_objections": "Objections",
@@ -4150,7 +4150,7 @@
       "gong_note": "Inclut des exemples d'appels Gong avec transcriptions sur des réunions client récentes, certains avec des notes IA à examiner ou déjà examinées. Ils s'affichent sans connexion Gong, et rien n'est envoyé à Gong ni à l'IA.",
       "demos_note": "Inclut un contenu de démo d’exemple pour quatre des produits de démonstration : étapes de démo, questions de découverte, objections, fiches concurrents, personas de démo, problèmes clients et réponses Secours. Il apparaît sous Playbooks tant que Démos est activé, et il est supprimé avec les données de démonstration. Deux sources de documentation d’exemple sont aussi ajoutées ; elles sont consultables par recherche et ne sont jamais copiées depuis GitHub.",
       "enable_demos_label": "Activer les démos",
-      "enable_demos_hint": "Les démos sont désactivées. Cochez pour les activer (Admin → Intégrations → Paramètres des démos) afin d'afficher les démos d'exemple, les Playbooks et la bibliothèque de démos. Elles restent activées après Supprimer."
+      "enable_demos_hint": "Les démos sont désactivées. Cochez pour les activer (Admin → Intégrations → Fonction Démos) afin d'afficher les démos d'exemple, les Playbooks et la bibliothèque de démos. Elles restent activées après Supprimer."
     },
     "calendars": {
       "library_title": "Bibliothèque de calendriers",
@@ -5419,9 +5419,17 @@
       "all_required_filled": "Tous les champs obligatoires sont remplis"
     },
     "demo_settings": {
-      "title": "Paramètres des démos",
-      "description": "Démos permet de préparer une démo pour une réunion du calendrier, de la suivre étape par étape pendant la présentation et de la conclure dans l'activité. Ce réglage s'applique à toutes les équipes.",
-      "switch_label": "Démos",
+      "title": "Fonction Démos",
+      "description": "Activez ou désactivez la fonction Démos pour toute l'application. Ce réglage s'applique à toutes les équipes, et la gestion des rôles décide qui voit chaque page Démos.",
+      "can_title": "Avec Démos activé, chacun peut :",
+      "can_plan": "Planifier une démo pour une réunion du calendrier : le public, les cas d'usage à montrer, les questions à poser et le temps de chaque étape.",
+      "can_prep": "Se préparer avec une feuille de route, et un brief lorsque l'assistant IA est configuré.",
+      "can_present": "Présenter étape par étape dans la vue présentateur, avec le script, un chronomètre, les objections et les réponses Secours à portée de main.",
+      "can_review": "Noter comment la démo s'est passée et la suite à donner, puis ajouter le compte rendu à l'activité.",
+      "can_coach": "Recevoir un coaching à partir de la transcription de l'appel lorsque l'assistant IA est configuré.",
+      "can_library": "Parcourir la démo complète de chaque produit dans la Bibliothèque de démos et réutiliser une configuration avec les modèles de démo.",
+      "can_playbooks": "Rédiger le contenu des démos dans les Playbooks : cas d'usage, questions, objections, fiches concurrents et plus.",
+      "transcripts_title": "Transcriptions de démos",
       "switch_hint_on": "Activé. Chacun voit les écrans Démos auxquels il a accès, et Produits affiche ses champs de démo.",
       "switch_hint_off": "Désactivé. Tous les écrans Démos et les champs de démo des Produits sont masqués. Rien de ce qui est enregistré n'est supprimé.",
       "on": "Activé",
@@ -6095,7 +6103,7 @@
         "demos_on": {
           "title": "Démos activées",
           "why": "L’unique interrupteur pour les démos, la bibliothèque de démos et toutes les pages Playbooks sauf Produits.",
-          "used": "Administration → Intégrations → Paramètres des démos"
+          "used": "Administration → Intégrations → Fonction Démos"
         },
         "demo_type": {
           "title": "Un type d’activité de démo",
@@ -6985,7 +6993,7 @@
     },
     "demos": {
       "settings_invalid": "Indiquez si Démos est activé ou désactivé.",
-      "disabled": "Les démos sont désactivées. Un administrateur de l'application peut les activer dans Administration → Intégrations → Paramètres des démos.",
+      "disabled": "Les démos sont désactivées. Un administrateur de l'application peut les activer dans Administration → Intégrations → Fonction Démos.",
       "step_invalid": "Vérifiez l'étape : elle doit avoir un titre et une durée entre 0 et 120 minutes.",
       "product_not_found": "Ce produit n'existe plus.",
       "step_limit": "Ce produit a déjà le nombre maximal d'étapes.",

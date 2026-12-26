@@ -391,7 +391,7 @@ export function DocSourcesConfig() {
           <Search className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
           <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.doc_sources.try_title')}</h3>
         </CardBar>
-        <p className="mb-2 max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.doc_sources.try_hint')}</p>
+        <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">{t('admin.doc_sources.try_hint')}</p>
         <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void runSearch() }}>
           <Input
             className="h-8 min-w-0 flex-1 text-sm sm:max-w-md" value={query} maxLength={DOC_SEARCH_QUERY_MAX}

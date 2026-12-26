@@ -39,7 +39,7 @@ apiRouter.get('/terminology', async (_req, res) => {
   res.json({ data: await getTerminology(), error: null, meta: {} })
 })
 
-// Whether Demos is on (Admin → Integrations → Demo Settings), so every screen
+// Whether Demos is on (Admin → Integrations → Demo Feature), so every screen
 // can show or hide its Demos parts.
 apiRouter.get('/demos/settings', async (_req, res) => {
   res.json({ data: await getDemosSettings(), error: null, meta: {} })

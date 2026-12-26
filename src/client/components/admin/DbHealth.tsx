@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Database, Plug, Clock, Cpu, RefreshCw, AlertTriangle, GitBranch, PlayCircle, CheckCircle2 } from 'lucide-react'
+import { Database, Plug, Clock, Cpu, RefreshCw, AlertTriangle, GitBranch, PlayCircle, CheckCircle2, Table2, Hourglass } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Button } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
 import { SortableTh, TablePagination } from '../ui/table-controls.js'
 import { useTableView } from '../../lib/tableView.js'
+import { AdminCard } from './AdminCard.js'
 import { HealthOverview } from './HealthOverview.js'
 
 interface TableRow {
@@ -179,43 +180,40 @@ function DbStats() {
           because a new migration file landed on disk — this is the
           concrete "why isn't my new feature showing" answer, with a
           one-click fix right here instead of a guess. */}
-      <div className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 ${data.migrations.error ? 'border-rose-200 bg-rose-50 dark:border-rose-900/50 dark:bg-rose-950/30' : data.migrations.pending > 0 ? 'border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/30' : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900'}`}>
-        <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-            <GitBranch className="h-4.5 w-4.5" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.db_health.migrations_title', 'Database Migrations')}</p>
-            {data.migrations.error ? (
-              <p className="text-xs text-rose-700 dark:text-rose-300">{t('admin.db_health.migrations_error', 'Could not read migration status: {{error}}', { error: data.migrations.error })}</p>
-            ) : data.migrations.pending > 0 ? (
-              <p className="text-xs text-amber-800 dark:text-amber-300">
-                {t('admin.db_health.migrations_pending', '{{applied}} of {{total}} applied — {{pending}} pending. New features or seed data from those won\'t show until they run.', { applied: data.migrations.appliedCount, total: data.migrations.totalCount, pending: data.migrations.pending })}
-              </p>
-            ) : (
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                {t('admin.db_health.migrations_ok', 'Up to date — {{count}} applied.', { count: data.migrations.appliedCount })}
-                {data.migrations.latestAppliedAt && ` ${t('admin.db_health.migrations_latest', 'Last applied {{time}}.', { time: new Date(data.migrations.latestAppliedAt).toLocaleString() })}`}
-              </p>
-            )}
-            {migrationsRanMessage && <p className="mt-1 flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5" />{migrationsRanMessage}</p>}
-          </div>
-        </div>
+      <AdminCard
+        icon={GitBranch}
+        title={t('admin.db_health.migrations_title', 'Database Migrations')}
+        className={data.migrations.error ? 'border-rose-200 bg-rose-50 dark:border-rose-900/50 dark:bg-rose-950/30' : data.migrations.pending > 0 ? 'border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/30' : undefined}
+        actions={(
         <Button size="sm" variant={data.migrations.pending > 0 ? 'default' : 'outline'} onClick={() => void runPendingMigrations()} disabled={runningMigrations}>
           {runningMigrations ? <Spinner className="mr-1 h-3.5 w-3.5" /> : <PlayCircle className="mr-1 h-3.5 w-3.5" />}
           {t('admin.db_health.run_migrations', 'Run Pending Migrations')}
         </Button>
-      </div>
+        )}
+      >
+        {data.migrations.error ? (
+          <p className="text-xs text-rose-700 dark:text-rose-300">{t('admin.db_health.migrations_error', 'Could not read migration status: {{error}}', { error: data.migrations.error })}</p>
+        ) : data.migrations.pending > 0 ? (
+          <p className="text-xs text-amber-800 dark:text-amber-300">
+            {t('admin.db_health.migrations_pending', '{{applied}} of {{total}} applied — {{pending}} pending. New features or seed data from those won\'t show until they run.', { applied: data.migrations.appliedCount, total: data.migrations.totalCount, pending: data.migrations.pending })}
+          </p>
+        ) : (
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            {t('admin.db_health.migrations_ok', 'Up to date — {{count}} applied.', { count: data.migrations.appliedCount })}
+            {data.migrations.latestAppliedAt && ` ${t('admin.db_health.migrations_latest', 'Last applied {{time}}.', { time: new Date(data.migrations.latestAppliedAt).toLocaleString() })}`}
+          </p>
+        )}
+        {migrationsRanMessage && <p className="mt-1 flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5" />{migrationsRanMessage}</p>}
+      </AdminCard>
 
-      <div>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">{t('admin.db_health.tables', 'Tables by size')}</h3>
+      <AdminCard icon={Table2} title={t('admin.db_health.tables', 'Tables by size')} flush>
+        <div className="px-5 py-3">
           <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-2 py-1 text-[11px] text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
             <AlertTriangle className="h-3 w-3 shrink-0" />
             {t('admin.db_health.legend', 'Amber = a sizeable table read mostly via sequential scans — likely benefits from an index. Small tables are scanned by design and are not flagged.')}
           </span>
         </div>
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+        <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
             <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-800 dark:text-gray-400">
               <tr>
@@ -244,10 +242,9 @@ function DbStats() {
           </table>
           <TablePagination page={tView.page} totalPages={tView.totalPages} onPageChange={tView.setPage} />
         </div>
-      </div>
+      </AdminCard>
 
-      <div>
-        <h3 className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-200">{t('admin.db_health.slow', 'Slowest queries')}</h3>
+      <AdminCard icon={Hourglass} title={t('admin.db_health.slow', 'Slowest queries')}>
         {!data.slowQueries.available ? (
           <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -279,7 +276,7 @@ function DbStats() {
             </table>
           </div>
         )}
-      </div>
+      </AdminCard>
     </div>
   )
 }

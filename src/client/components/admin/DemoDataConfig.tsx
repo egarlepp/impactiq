@@ -7,6 +7,7 @@ import { useDemosEnabled } from '../../store/demos.js'
 import { Button } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
 import { THEME_ICON_CLASS } from '../leader/dashboardUi.js'
+import { AdminCard } from './AdminCard.js'
 import { DemoAccessLinks } from './DemoAccessLinks.js'
 import { ReviewerAccessCard } from './ReviewerAccessCard.js'
 
@@ -214,15 +215,15 @@ export function DemoDataConfig() {
         <span>{t('admin.demo_data.intro')}</span>
       </div>
 
-      <div className="rounded-md border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-        <p className="flex items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100"><Database className={`h-4 w-4 shrink-0 ${THEME_ICON_CLASS}`} aria-hidden="true" />{t('admin.demo_data.current_state')}</p>
-        <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-          {hasDemoData
-            ? t('admin.demo_data.state_present', { users: status!.users, activities: status!.activities, groups: status!.capacityGroups })
-            : t('admin.demo_data.empty_state')}
-        </p>
+      <AdminCard
+        icon={Database}
+        title={t('admin.demo_data.current_state')}
+        description={hasDemoData
+          ? t('admin.demo_data.state_present', { users: status!.users, activities: status!.activities, groups: status!.capacityGroups })
+          : t('admin.demo_data.empty_state')}
+      >
         {leader && (
-          <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+          <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
             <p className="flex items-center gap-1.5 font-semibold"><KeyRound className="h-3.5 w-3.5" />{t('admin.demo_data.leader_created_title')}</p>
             <p className="mt-1"><span className="font-medium">{t('admin.demo_data.leader_email_label')}:</span> <span className="font-mono">{leader.email}</span></p>
             {leader.password ? (
@@ -244,10 +245,10 @@ export function DemoDataConfig() {
         )}
         {leader && <DemoAccessLinks />}
         <ReviewerAccessCard />
-      </div>
+      </AdminCard>
 
-      <div className="rounded-md border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-        <p className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100"><SlidersHorizontal className={`h-4 w-4 shrink-0 ${THEME_ICON_CLASS}`} aria-hidden="true" />{t('admin.demo_data.config_title')}</p>
+      <AdminCard icon={SlidersHorizontal} title={t('admin.demo_data.config_title')}>
+        <div>
         <p className="mb-3 flex items-start gap-1.5 text-xs text-gray-600 dark:text-gray-400">
           <Users className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>{t('admin.demo_data.team_note', { team: status?.team?.name ?? DEMO_TEAM_NAME })}</span>
@@ -366,7 +367,8 @@ export function DemoDataConfig() {
             {t('admin.demo_data.remove')}
           </Button>
         </div>
-      </div>
+        </div>
+      </AdminCard>
     </div>
   )
 }

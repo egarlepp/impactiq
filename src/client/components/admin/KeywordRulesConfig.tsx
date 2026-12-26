@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, Trash2, Pencil, Sparkles, Save, X, CalendarOff, Info, AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { Plus, Trash2, Pencil, Sparkles, Save, X, CalendarOff, Info, AlertTriangle, CheckCircle2, FlaskConical } from 'lucide-react'
 import { Button } from '../ui/button.js'
 import { Input } from '../ui/input.js'
 import { Label } from '../ui/label.js'
@@ -8,6 +8,7 @@ import { Select } from '../ui/select.js'
 import { Badge } from '../ui/badge.js'
 import { Spinner } from '../ui/spinner.js'
 import { api } from '../../lib/api.js'
+import { AdminCard } from './AdminCard.js'
 import { TeamAssignmentPicker } from './TeamAssignmentPicker.js'
 import { useTeam } from '../../hooks/useTeam.js'
 import { useCurrentUser } from '../../hooks/useCurrentUser.js'
@@ -205,8 +206,7 @@ export function KeywordRulesConfig({ teamId }: { teamId: string }) {
   return (
     <div className="flex flex-col gap-6">
       {/* Test panel */}
-      <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/30">
-        <p className="mb-2 text-xs font-semibold text-blue-700 dark:text-blue-300">{t('admin.keyword_rules.test_input')}</p>
+      <AdminCard icon={FlaskConical} title={t('admin.keyword_rules.test_input')}>
         <div className="flex gap-2">
           <Input value={testInput} onChange={(e) => setTestInput(e.target.value)} placeholder={t('admin.keyword_rules.test_placeholder')} onKeyDown={(e) => { if (e.key === 'Enter') runTest() }} />
           <Button onClick={runTest} disabled={testLoading || !testInput.trim()} size="sm">
@@ -215,7 +215,7 @@ export function KeywordRulesConfig({ teamId }: { teamId: string }) {
           </Button>
         </div>
         {testResult && (
-          <div className="mt-2 flex items-center gap-2 text-sm">
+          <div className="flex items-center gap-2 text-sm">
             <span className="text-gray-600 dark:text-gray-400">{t('admin.keyword_rules.test_result')}:</span>
             {testResult.action === 'mark_non_activity' ? (
               <>
@@ -235,7 +235,7 @@ export function KeywordRulesConfig({ teamId }: { teamId: string }) {
             )}
           </div>
         )}
-      </div>
+      </AdminCard>
 
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{rules.length} {t('admin.keyword_rules.rules_count')}</p>

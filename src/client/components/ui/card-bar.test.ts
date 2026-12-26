@@ -52,3 +52,15 @@ describe('card title bar height', () => {
     expect(wrong.map((w) => w.file)).toEqual([])
   })
 })
+
+describe('Admin card descriptions', () => {
+  const admin = fileURLToPath(new URL('../admin/', import.meta.url))
+
+  it('run the full width of the card; only a centered empty-state hint is capped', () => {
+    const capped = readdirSync(admin, { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.tsx'))
+      .flatMap((f) => readFileSync(join(admin, f), 'utf8').split('\n').map((line, i) => ({ at: `${f}:${i + 1}`, line })))
+      .filter(({ line }) => line.includes('max-w-prose') && !line.includes('mx-auto'))
+    expect(capped.map((c) => c.at)).toEqual([])
+  })
+})

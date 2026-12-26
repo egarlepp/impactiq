@@ -15,6 +15,7 @@ import {
   PowerOff,
   RefreshCcw,
   Save,
+  ScrollText,
   Search,
   Send,
   Trash2,
@@ -32,6 +33,7 @@ import { SingleSelect } from '../ui/single-select.js'
 import { Spinner } from '../ui/spinner.js'
 import { useDemosEnabled } from '../../store/demos.js'
 import { DEMO_EVENT_TYPES, EVENT_TYPES, TEST_EVENT_TYPE, type EventType } from '../../../shared/eventWebhooks.js'
+import { AdminCard } from './AdminCard.js'
 
 // Admin → Integrations → Event Webhooks (docs/event-webhooks.md). Each webhook
 // gets a signed POST when one of its events happens; deliveries retry on their
@@ -273,23 +275,16 @@ export function EventWebhooksConfig() {
         </div>
       )}
 
-      <div className={CARD}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="rounded-md bg-gray-100 p-2 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-              <Webhook className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="font-medium text-gray-900 dark:text-gray-100">{t('event_webhooks.title')}</p>
-              <p className="mt-1 max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('event_webhooks.description')}</p>
-            </div>
-          </div>
-          {!form && (
-            <Button size="sm" disabled={busy !== null} onClick={() => setForm(formFor(null))}>
-              <Plus className="mr-1 h-3.5 w-3.5" />{t('event_webhooks.add')}
-            </Button>
-          )}
-        </div>
+      <AdminCard
+        icon={Webhook}
+        title={t('event_webhooks.title')}
+        description={t('event_webhooks.description')}
+        actions={!form && (
+          <Button size="sm" disabled={busy !== null} onClick={() => setForm(formFor(null))}>
+            <Plus className="mr-1 h-3.5 w-3.5" />{t('event_webhooks.add')}
+          </Button>
+        )}
+      >
 
         {form && (
           <div className="flex flex-col gap-4 rounded-md border border-gray-200 p-4 dark:border-gray-700">
@@ -476,24 +471,22 @@ export function EventWebhooksConfig() {
             </div>
           )
         })}
-      </div>
+      </AdminCard>
 
-      <div className={CARD}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="font-medium text-gray-900 dark:text-gray-100">{t('event_webhooks.log_title')}</p>
-            <p className="mt-1 max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('event_webhooks.log_hint')}</p>
-          </div>
-          {state.webhooks.length > 1 && (
-            <SingleSelect
-              label={t('event_webhooks.filter_label')}
-              labelIcon={Webhook}
-              value={filter}
-              onChange={setFilter}
-              options={[{ value: '', label: t('event_webhooks.filter_all') }, ...state.webhooks.map((w) => ({ value: w.id, label: w.name }))]}
-            />
-          )}
-        </div>
+      <AdminCard
+        icon={ScrollText}
+        title={t('event_webhooks.log_title')}
+        description={t('event_webhooks.log_hint')}
+        actions={state.webhooks.length > 1 && (
+          <SingleSelect
+            label={t('event_webhooks.filter_label')}
+            labelIcon={Webhook}
+            value={filter}
+            onChange={setFilter}
+            options={[{ value: '', label: t('event_webhooks.filter_all') }, ...state.webhooks.map((w) => ({ value: w.id, label: w.name }))]}
+          />
+        )}
+      >
         {state.deliveries.length === 0 ? (
           <p className="text-sm text-gray-500 dark:text-gray-400">{t('event_webhooks.log_empty')}</p>
         ) : (
@@ -527,7 +520,7 @@ export function EventWebhooksConfig() {
             </table>
           </div>
         )}
-      </div>
+      </AdminCard>
     </div>
   )
 }

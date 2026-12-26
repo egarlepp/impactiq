@@ -46,7 +46,7 @@ function PageShell({ children }: { children: React.ReactNode }) {
   useTranscriptProvider()
   // Same for {{evalTerm}} / {{evalWork}} (Admin → Workplace → Terminology).
   useTerminology()
-  // Whether Demos is on (Admin → Integrations → Demo Settings).
+  // Whether Demos is on (Admin → Integrations → Demo Feature).
   useDemosSettings()
   usePrintInLightMode()
   // The presenter view in its own window (lib/demoRunWindow.ts) is the page alone: no sidebar, banners or pop-ups.
