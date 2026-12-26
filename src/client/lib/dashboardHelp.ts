@@ -3,7 +3,7 @@ import { canOpenAdminSection, type Section } from './adminSections.js'
 import type { DashboardTab } from './dashboardTabs.js'
 import { PLAYBOOKS_PAGE_KEY, type PlaybookSection } from './playbookSections.js'
 
-// The info icon beside a dashboard's title (v1.625.0): the question the
+// The info icon beside a dashboard's title (v1.626.0): the question the
 // dashboard answers, where its figures come from and where they are set up.
 // The texts are `dashboard_help.tabs.<tab>.question` / `.source` / `.setup`,
 // and `dashboard_help.cards.<card>.source` / `.setup` for a card whose data
