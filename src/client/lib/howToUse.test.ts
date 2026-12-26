@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { CurrentUser } from '../hooks/useCurrentUser.js'
+import { guideTypeHref } from './activityTypeGuide.js'
 import { DEMO_SECTIONS, HOW_TO_USE_GROUPS, howToUseHref, howToUseSectionForPath, howToUseSectionFromHash, howToUseText, visibleHowToUseGroups } from './howToUse.js'
 
 const LOCALES = ['en', 'de', 'fr', 'es', 'ja', 'pt', 'it']
@@ -31,6 +32,7 @@ describe('How to Use sections', () => {
     for (const id of ids) expect(howToUseSectionFromHash(new URL(howToUseHref(id), 'https://x').hash)).toBe(id)
     expect(howToUseSectionFromHash('#howto-nope')).toBeNull()
     expect(howToUseSectionFromHash('')).toBeNull()
+    expect(howToUseSectionFromHash(new URL(guideTypeHref('t1'), 'https://x').hash)).toBe('activity_types')
     expect(howToUseSectionForPath('/demos/1/run')).toBe('demo_run')
   })
 

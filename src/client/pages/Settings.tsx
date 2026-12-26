@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback, useMemo, type ReactNode } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Cloud, CalendarDays, CheckCircle2, CircleSlash, AlertCircle, LogOut, Plug, Bell, Languages, Clock, CalendarClock, Save, Globe2, DollarSign, KeyRound, Bookmark, Monitor, Settings2, Database, Shield, Briefcase, History, RefreshCcw, Users, CornerDownRight, CalendarOff, PlaneTakeoff, Lock, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Palette, Sun, Moon, MessageSquare, Sparkles, Info, RotateCcw, type LucideIcon } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
+import { Cloud, CalendarDays, CheckCircle2, CircleSlash, AlertCircle, LogOut, Plug, Bell, Languages, Clock, CalendarClock, Save, Globe2, Monitor, RefreshCcw, CornerDownRight, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Palette, Sun, Moon, MessageSquare, Info, RotateCcw, type LucideIcon } from 'lucide-react'
 import { useTheme, type ThemePreference } from '../store/theme.js'
 import { ApiKeysSection } from '../components/settings/ApiKeysSection.js'
 import { TemplatesSection } from '../components/settings/TemplatesSection.js'
@@ -23,6 +24,7 @@ import type { CrmProviderId } from '../../shared/crmProvider.js'
 import { listTimeZones, type TimezoneSource } from '../../shared/timezoneSource.js'
 import { useCrmMe } from '../hooks/useCrmMe.js'
 import { useCurrentUser, clearCurrentUserCache } from '../hooks/useCurrentUser.js'
+import { SETTINGS_GROUP_ICONS, SETTINGS_SECTIONS, settingsSectionFromHash, type SettingsGroupKey, type SettingsSectionId } from '../lib/settingsSections.js'
 import { cn } from '../lib/utils.js'
 
 interface MsStatus {
@@ -563,8 +565,18 @@ function NotificationPrefsCard({ emailConfigured }: { emailConfigured: boolean }
 // occasionally, not on every visit, so keeping them collapsed cuts the
 // initial scroll length without hiding anything (a chevron and the header's
 // single toggle both make it obvious more is there).
-const SETTINGS_GROUP_KEYS = ['connections', 'preferences', 'data', 'security', 'workplace'] as const
-type SettingsGroupKey = typeof SETTINGS_GROUP_KEYS[number]
+const SETTINGS_GROUP_KEYS = Object.keys(SETTINGS_GROUP_ICONS) as SettingsGroupKey[]
+
+function SettingsSectionTitle({ id }: { id: SettingsSectionId }) {
+  const { t } = useTranslation()
+  const { icon: Icon, titleKey } = SETTINGS_SECTIONS[id]
+  return (
+    <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
+      <Icon className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+      {t(titleKey)}
+    </h2>
+  )
+}
 
 export default function Settings() {
   const { t } = useTranslation()
@@ -577,6 +589,19 @@ export default function Settings() {
   const [groupOpen, setGroupOpen] = useState<Record<SettingsGroupKey, boolean>>({
     connections: true, preferences: false, data: false, security: false, workplace: false,
   })
+  // A link to one section (/settings#api-keys, or a search result) opens its group and goes to it.
+  const { hash, key: visit } = useLocation()
+  const linked = settingsSectionFromHash(hash)
+  useEffect(() => {
+    if (linked) setGroupOpen((prev) => ({ ...prev, [SETTINGS_SECTIONS[linked].group]: true }))
+  }, [linked, visit])
+  const linkedOpen = linked !== null && groupOpen[SETTINGS_SECTIONS[linked].group]
+  const scrolledFor = useRef('')
+  useEffect(() => {
+    if (!linkedOpen || !linked || scrolledFor.current === visit) return
+    scrolledFor.current = visit
+    document.getElementById(linked)?.scrollIntoView({ block: 'start' })
+  }, [linked, linkedOpen, visit])
   const allGroupsOpen = SETTINGS_GROUP_KEYS.every((k) => groupOpen[k])
   function toggleGroup(key: SettingsGroupKey) {
     setGroupOpen((prev) => ({ ...prev, [key]: !prev[key] }))
@@ -633,7 +658,7 @@ export default function Settings() {
           long-page gap — an element background-color always extends across
           the full scrollable height, unlike an absolutely positioned child
           pinned to the container's own CSS box. Same fix applied in
-          lockstep to Guide.tsx, HowToUseImpactIQ.tsx, and Admin.tsx. */}
+          lockstep to HowToUseImpactIQ.tsx and Admin.tsx. */}
       {/* World watermark — matches Admin.tsx's treatment exactly (same
           image, opacity, blend mode, and `background-size: cover` at a
           plain `right center` position). See Admin.tsx for the history of
@@ -656,12 +681,9 @@ export default function Settings() {
         }}
       />
       <div className="relative flex flex-col gap-8">
-        <SettingsGroup icon={Plug} title={t('settings.group.connections', 'Connections')} open={groupOpen.connections} onToggle={() => toggleGroup('connections')}>
-        <section>
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <Plug className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.connections.title')}
-          </h2>
+        <SettingsGroup icon={SETTINGS_GROUP_ICONS.connections} title={t('settings.group.connections')} open={groupOpen.connections} onToggle={() => toggleGroup('connections')}>
+        <section id="connections" className="scroll-mt-4">
+          <SettingsSectionTitle id="connections" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
             {crm === 'none'
               ? t('settings.connections.description_no_crm')
@@ -706,23 +728,17 @@ export default function Settings() {
         </section>
         </SettingsGroup>
 
-        <SettingsGroup icon={Settings2} title={t('settings.group.preferences', 'Preferences')} open={groupOpen.preferences} onToggle={() => toggleGroup('preferences')}>
-        <section>
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <Palette className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.appearance.section_title', 'Appearance')}
-          </h2>
+        <SettingsGroup icon={SETTINGS_GROUP_ICONS.preferences} title={t('settings.group.preferences')} open={groupOpen.preferences} onToggle={() => toggleGroup('preferences')}>
+        <section id="appearance" className="scroll-mt-4">
+          <SettingsSectionTitle id="appearance" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
             {t('settings.appearance.description', 'Choose how ImpactIQ looks on this device. Moved here from the sidebar so it lives with your other preferences.')}
           </p>
           <ThemePreferenceCard />
         </section>
 
-        <section>
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <Globe2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.timezone.section_title')}
-          </h2>
+        <section id="timezone" className="scroll-mt-4">
+          <SettingsSectionTitle id="timezone" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{t('settings.timezone.description', { context: crm === 'none' ? 'none' : undefined })}</p>
           {tzSwitchedBanner && (
             <div className="mb-3 flex items-start gap-2 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200">
@@ -746,60 +762,42 @@ export default function Settings() {
           />
         </section>
 
-        <section>
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <Clock className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.work_week.section_title')}
-          </h2>
+        <section id="work-week" className="scroll-mt-4">
+          <SettingsSectionTitle id="work-week" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{t('settings.work_week.description')}</p>
           <WorkWeekCard microsoftConnected={ms.status?.connected ?? false} />
         </section>
 
-        <section>
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <CalendarClock className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.holidays.section_title')}
-          </h2>
+        <section id="holidays" className="scroll-mt-4">
+          <SettingsSectionTitle id="holidays" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{t('settings.holidays.description')}</p>
           <HolidayCalendarsCard />
         </section>
 
-        <section>
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <Languages className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.language.section_title')}
-          </h2>
+        <section id="language" className="scroll-mt-4">
+          <SettingsSectionTitle id="language" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{t('settings.language.section_description')}</p>
           <LanguagePickerCard />
         </section>
 
-        <section>
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <PlaneTakeoff className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.flight_deck.section_title')}
-          </h2>
+        <section id="flight-deck" className="scroll-mt-4">
+          <SettingsSectionTitle id="flight-deck" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{t('settings.flight_deck.section_description')}</p>
           <FlightDeckPreferenceCard />
         </section>
         </SettingsGroup>
 
-        <SettingsGroup icon={Database} title={t('settings.group.data', 'Data & Templates')} open={groupOpen.data} onToggle={() => toggleGroup('data')}>
-        <section>
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <Bookmark className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.templates.section_title')}
-          </h2>
+        <SettingsGroup icon={SETTINGS_GROUP_ICONS.data} title={t('settings.group.data')} open={groupOpen.data} onToggle={() => toggleGroup('data')}>
+        <section id="templates" className="scroll-mt-4">
+          <SettingsSectionTitle id="templates" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{t('settings.templates.description')}</p>
           <div className="flex flex-col gap-4 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
             <TemplatesSection />
           </div>
         </section>
 
-        <section>
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <CalendarOff className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.non_activity_keywords.section_title')}
-          </h2>
+        <section id="non-activity-keywords" className="scroll-mt-4">
+          <SettingsSectionTitle id="non-activity-keywords" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
             {t('settings.non_activity_keywords.description')}
           </p>
@@ -808,20 +806,14 @@ export default function Settings() {
           </div>
         </section>
 
-        <section>
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.ai_notes.section_title')}
-          </h2>
+        <section id="ai-notes" className="scroll-mt-4">
+          <SettingsSectionTitle id="ai-notes" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{t('settings.ai_notes.description')}</p>
           <AiNotesSectionsCard />
         </section>
 
-        <section>
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <Lock className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.private_meetings.section_title', 'Private Meetings')}
-          </h2>
+        <section id="private-meetings" className="scroll-mt-4">
+          <SettingsSectionTitle id="private-meetings" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
             {t('settings.private_meetings.description', "Meetings marked Private or Confidential in Outlook get a distinct card treatment (masked title, lock icon) wherever they appear in ImpactIQ.")}
           </p>
@@ -829,34 +821,25 @@ export default function Settings() {
         </section>
         </SettingsGroup>
 
-        <SettingsGroup icon={Shield} title={t('settings.group.security', 'Security & Access')} open={groupOpen.security} onToggle={() => toggleGroup('security')}>
-        <section>
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <Monitor className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.sessions.section_title')}
-          </h2>
+        <SettingsGroup icon={SETTINGS_GROUP_ICONS.security} title={t('settings.group.security')} open={groupOpen.security} onToggle={() => toggleGroup('security')}>
+        <section id="sessions" className="scroll-mt-4">
+          <SettingsSectionTitle id="sessions" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{t('settings.sessions.description')}</p>
           <div className="flex flex-col gap-4 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
             <SessionsSection />
           </div>
         </section>
 
-        <section>
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <History className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.recent_logins.section_title')}
-          </h2>
+        <section id="recent-logins" className="scroll-mt-4">
+          <SettingsSectionTitle id="recent-logins" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{t('settings.recent_logins.description')}</p>
           <div className="flex flex-col gap-4 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
             <RecentLoginsSection />
           </div>
         </section>
 
-        <section id="api-keys">
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <KeyRound className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.api_keys.section_title')}
-          </h2>
+        <section id="api-keys" className="scroll-mt-4">
+          <SettingsSectionTitle id="api-keys" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{t('settings.api_keys.description')}</p>
           <div className="flex flex-col gap-4 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
             <ApiKeysSection />
@@ -864,22 +847,16 @@ export default function Settings() {
         </section>
         </SettingsGroup>
 
-        <SettingsGroup icon={Briefcase} title={t('settings.group.workplace', 'Work & Notifications')} open={groupOpen.workplace} onToggle={() => toggleGroup('workplace')}>
-        <section>
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <Users className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.teams.section_title', 'Team')}
-          </h2>
+        <SettingsGroup icon={SETTINGS_GROUP_ICONS.workplace} title={t('settings.group.workplace')} open={groupOpen.workplace} onToggle={() => toggleGroup('workplace')}>
+        <section id="team" className="scroll-mt-4">
+          <SettingsSectionTitle id="team" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{t('settings.teams.description', 'Your team and any subteams you’re a member of.')}</p>
           <TeamMembershipCard />
           <DefaultScopeCard />
         </section>
 
-        <section>
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <DollarSign className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.hourly_cost_rate.section_title')}
-          </h2>
+        <section id="hourly-cost-rate" className="scroll-mt-4">
+          <SettingsSectionTitle id="hourly-cost-rate" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{t('settings.hourly_cost_rate.description')}</p>
           <div className="rounded-lg border border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-900">
             <p className="text-sm">
@@ -897,11 +874,8 @@ export default function Settings() {
           </div>
         </section>
 
-        <section>
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <Bell className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            {t('settings.notifications.section_title')}
-          </h2>
+        <section id="notifications" className="scroll-mt-4">
+          <SettingsSectionTitle id="notifications" />
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{t('settings.notifications.section_description')}</p>
           <NotificationPrefsCard key={user?.id} emailConfigured={emailConfigured} />
         </section>

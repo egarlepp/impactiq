@@ -469,7 +469,7 @@ export function ActivityForm({
   const [sfLinkMoved, setSfLinkMoved] = useState(false)
   const teamProducts = useTeamProducts(teamId)
   // v1.256.0: Subtype picker data — subtypesByTypeId is fetched once in the
-  // team store (shared with Guide.tsx/TemplatesSection.tsx); subtypesEnabled
+  // team store (shared with the Guide and TemplatesSection.tsx); subtypesEnabled
   // is looked up by the explicit teamId prop rather than `activeTeam` so it
   // still resolves correctly if this form is ever opened while "All Teams"
   // is the sidebar selection.
@@ -477,7 +477,7 @@ export function ActivityForm({
   const subtypesEnabled = !!allTeams.find((tm) => tm.id === teamId)?.subtypesEnabled
   const currentSubtypes = subtypesByTypeId[form.activityTypeId] ?? []
   const showSubtypePicker = subtypesEnabled && currentSubtypes.length > 0
-  // v1.257.0: name-matched the same way Guide.tsx already special-cases
+  // v1.257.0: name-matched the same way the Guide already special-cases
   // Meeting (activityTypes.filter(at => at.name !== 'Meeting')) — Meeting
   // is a well-known seeded type name, not a hardcoded team/slug.
   const isMeetingType = activityTypes.find((at) => at.id === form.activityTypeId)?.name === 'Meeting'

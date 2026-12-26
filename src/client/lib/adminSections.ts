@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import {
   Building2, ListChecks, ArrowLeftRight, BellRing, Users, Tags, BarChart3, Palette, Plug, ShieldCheck, Sparkles, CalendarClock, FileClock, Monitor, Upload, DollarSign, Handshake, History, Bookmark, Mail, Clock, Bot, Activity as ActivityIcon, Link2, Gauge, RefreshCw, PlaneTakeoff, HeartPulse, Megaphone, DatabaseBackup, Webhook, SpellCheck, ClipboardCheck, Presentation, Milestone, Radar,
 } from 'lucide-react'
+import { AI_FEATURES } from '../../shared/ai.js'
 import { hasPermission, type CurrentUser } from '../hooks/useCurrentUser.js'
 
 // v1.420.0: the Admin section model (keys, categories, icons and who can open
@@ -156,6 +157,27 @@ export const ADMIN_CATEGORIES: { key: string; labelKey: string; items: Section[]
     items: ['demo_data'],
   },
 ]
+
+// Things an admin looks for by a name the menu doesn't show, by the section
+// that holds them, so global search finds the section by them. Locale keys; a
+// new card on Integrations or a new AI feature is listed here (AI features
+// come from the shared list).
+export const SECTION_PARTS: Partial<Record<Section, readonly string[]>> = {
+  integrations: [
+    'admin.integrations.okta.name', 'admin.integrations.azure_sso.name', 'admin.integrations.microsoft.name', 'admin.integrations.smtp.name',
+    'admin.integrations.salesforce.name', 'admin.integrations.hubspot.title', 'admin.integrations.crm_features.title',
+    'admin.integrations.evaluation_source.title', 'admin.integrations.criteriaiq.title',
+    'admin.integrations.transcripts.title', 'admin.integrations.gong.title', 'admin.integrations.granola.title',
+    'admin.integrations.teams_transcripts.title', 'admin.integrations.kaia.title',
+    'admin.integrations.slack.name', 'admin.integrations.github.name', 'admin.rate_limit.title',
+  ],
+  ai_assistant: AI_FEATURES.map((f) => `ai_assistant.features.${f}`),
+  calendars: ['admin.fiscal.title', 'admin.calendars.library_title'],
+  theming: ['admin.themes.login_logo.title', 'admin.themes.card_bar_title', 'admin.themes.phase_colors_title'],
+  db_health: ['admin.health.title', 'admin.db_health.migrations_title'],
+  backup: ['admin.backup.export_title', 'admin.backup.import_title'],
+  demo_data: ['admin.demo_access.title'],
+}
 
 // v1.81.0: for non-app-admins, respect the Role Management matrix's
 // admin.* checkboxes on top of the APP_ADMIN_ONLY floor. Sections whose

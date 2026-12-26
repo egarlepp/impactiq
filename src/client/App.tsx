@@ -29,7 +29,6 @@ const Demos = lazy(() => import('./pages/Demos.js'))
 const DemoLibrary = lazy(() => import('./pages/DemoLibrary.js'))
 const Playbooks = lazy(() => import('./pages/Playbooks.js'))
 const MyHistory = lazy(() => import('./pages/MyHistory.js'))
-const Guide = lazy(() => import('./pages/Guide.js'))
 const HowToUseImpactIQ = lazy(() => import('./pages/HowToUseImpactIQ.js'))
 const Scheduling = lazy(() => import('./pages/Scheduling.js'))
 const NotFound = lazy(() => import('./pages/NotFound.js'))
@@ -301,8 +300,7 @@ export default function App() {
                       <Route path="/demo-library" element={<DemoLibrary />} />
                       <Route path="/playbooks" element={<Playbooks />} />
                       <Route path="/my-history" element={<MyHistory />} />
-                      <Route path="/guide" element={<Guide />} />
-                      <Route path="/guide/how-to-use" element={<HowToUseImpactIQ />} />
+                      <Route path="/guide" element={<HowToUseImpactIQ />} />
                       <Route path="*" element={<NotFound />} />
                     </Routes>
                   </PageShell>
