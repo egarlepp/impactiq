@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertCircle, CheckCircle2, Hourglass, Minus, Target, ThumbsUp, TrendingDown, TrendingUp } from 'lucide-react'
+import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, CircleAlert, Hourglass, Minus, Target, ThumbsUp, TrendingDown, TrendingUp } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { levelBarTone } from '../../lib/assessmentTone.js'
 import { AI_ASSESSMENT_MAX_LEVEL } from '../../../shared/aiAssessments.js'
-import { SKILL_GAP_BELOW_LEVEL, SKILL_GAP_MIN_PEOPLE, SKILL_GAP_MIN_SCORED, type SkillAverage, type SkillGap, type TeamSkillGaps } from '../../../shared/skillGaps.js'
+import { SKILL_GAP_BELOW_LEVEL, SKILL_GAP_MIN_PEOPLE, SKILL_GAP_MIN_SCORED, SKILL_GAPS_SHOWN, totalSkillContent, type SkillAverage, type SkillGap, type TeamSkillGaps } from '../../../shared/skillGaps.js'
 import { SkillContentPills } from '../skills/SkillContentPills.js'
+import { Button } from '../ui/button.js'
+import { cn } from '../../lib/utils.js'
 import { CardHelp } from '../ui/card-help.js'
 import { Spinner } from '../ui/spinner.js'
 import { DashCard } from './dashboardUi.js'
 
 // Team Skill Gaps (v1.621.0): the criteria the team is weakest at, on top of
-// AI Assessment Scores. Team level: the server sends no name and no call.
+// AI Assessment Scores, and which of them have nothing in Playbooks yet
+// (v1.624.0). Team level: the server sends no name and no call.
 
 interface Props { teamId: string; weeksBack: number; productIds: string[]; memberIds: string[] }
 
@@ -65,6 +68,46 @@ function GapRow({ gap, data }: { gap: SkillGap; data: TeamSkillGaps }) {
   )
 }
 
+type Shown = 'top' | 'all' | 'uncovered'
+
+/** The weak skills, the first few until asked, with the ones nothing is written for one click away. */
+function GapList({ data }: { data: TeamSkillGaps }) {
+  const { t } = useTranslation()
+  const [shown, setShown] = useState<Shown>('top')
+  const { gaps, content } = data
+  const uncovered = content ? gaps.filter((g) => { const c = content[g.key]; return !c || totalSkillContent(c) === 0 }) : []
+  // New dates or people can leave nothing uncovered while the filter is on.
+  const view: Shown = shown === 'uncovered' && uncovered.length === 0 ? 'top' : shown
+  const rows = view === 'uncovered' ? uncovered : view === 'all' ? gaps : gaps.slice(0, SKILL_GAPS_SHOWN)
+  const canExpand = view !== 'all' && rows.length < gaps.length
+  const canCollapse = view === 'all' && gaps.length > SKILL_GAPS_SHOWN
+  return (
+    <>
+      {content && (uncovered.length > 0
+        ? (
+          <button
+            type="button"
+            aria-pressed={view === 'uncovered'}
+            onClick={() => setShown(view === 'uncovered' ? 'top' : 'uncovered')}
+            className={cn('mb-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-left text-xs font-medium', view === 'uncovered'
+              ? 'border-amber-700 bg-amber-700 text-white dark:border-amber-300 dark:bg-amber-300 dark:text-gray-900'
+              : 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-900/60')}
+          >
+            <CircleAlert className="h-3.5 w-3.5 shrink-0" />{t('leader.skill_gaps.uncovered', { uncovered: uncovered.length, total: gaps.length })}
+          </button>
+        )
+        : <p className="mb-3 inline-flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5 shrink-0" />{t('leader.skill_gaps.all_covered')}</p>)}
+      <ul>{rows.map((g) => <GapRow key={g.key} gap={g} data={data} />)}</ul>
+      {(canExpand || canCollapse) && (
+        <Button size="sm" variant="outline" className="mt-3" onClick={() => setShown(canExpand ? 'all' : 'top')}>
+          {canExpand ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
+          {canExpand ? t('leader.skill_gaps.show_all', { count: gaps.length }) : t('leader.skill_gaps.show_top', { count: SKILL_GAPS_SHOWN })}
+        </Button>
+      )}
+    </>
+  )
+}
+
 function Message({ icon: Icon, title, text }: { icon: typeof Hourglass; title: string; text: string }) {
   return (
     <div className="flex flex-col items-center gap-1 py-4 text-center">
@@ -112,7 +155,7 @@ export function TeamSkillGapsCard({ teamId, weeksBack, productIds, memberIds }: 
         <>
           {data.gaps.length === 0
             ? <Message icon={CheckCircle2} title={t('leader.skill_gaps.none_title')} text={t('leader.skill_gaps.none_hint', { level: SKILL_GAP_BELOW_LEVEL, max: AI_ASSESSMENT_MAX_LEVEL })} />
-            : <ul>{data.gaps.map((g) => <GapRow key={g.key} gap={g} data={data} />)}</ul>}
+            : <GapList data={data} />}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-gray-100 pt-3 dark:border-gray-800">
             {data.strongest && (
               <p className="inline-flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-300">

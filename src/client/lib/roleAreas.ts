@@ -75,11 +75,6 @@ const DEMO_FEATURES: RolePage[] = [
   { key: 'demos.coaching_patterns', labelKey: 'admin.role_mgmt.page.coaching_patterns', alsoLabelKeys: [] },
 ]
 
-/** Cards in Playbooks. They ride with the one Playbooks switch. */
-const PLAYBOOK_FEATURES: RolePage[] = [
-  { key: 'playbooks.skill_coverage', labelKey: 'admin.role_mgmt.page.skill_coverage', alsoLabelKeys: [] },
-]
-
 const ADMIN_CATEGORY_ICONS: Record<string, LucideIcon> = {
   activities: ListChecks,
   people: Users,
@@ -173,7 +168,6 @@ export function buildRoleSections(): RoleSection[] {
         a.noteKey = 'admin.role_mgmt.note_demos'
       }
       if (p.pageKey === PLAYBOOKS_PAGE_KEY) {
-        a.pages.push(...PLAYBOOK_FEATURES)
         a.noteKey = 'admin.role_mgmt.note_playbooks'
         a.noteCount = PLAYBOOK_GROUPS.reduce((n, g) => n + g.items.length, 0)
       }

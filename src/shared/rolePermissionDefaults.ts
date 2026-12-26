@@ -23,7 +23,7 @@ export const ROLE_PERMISSION_DEFAULTS: Record<DefaultRole, readonly string[]> = 
     'dashboard.mostExpensive', 'dashboard.oppRoi', 'dashboard.planVsActual', 'dashboard.playbookUsage', 'dashboard.productFit', 'dashboard.productsBreakdown',
     'dashboard.projectCosting', 'dashboard.sales_team_breakdown', 'dashboard.seWinRate', 'dashboard.subtypeBreakdown',
     'dashboard.teamActivityDeepDive', 'dashboard.thisWeek', 'dashboard.userLeaderboard', 'dashboard.wonWithoutPoc',
-    'dashboard.wow', 'demos', 'demos.coaching_patterns', 'guide', 'my_history', 'notes', 'playbooks', 'playbooks.skill_coverage', 'scheduling', 'settings',
+    'dashboard.wow', 'demos', 'demos.coaching_patterns', 'guide', 'my_history', 'notes', 'playbooks', 'scheduling', 'settings',
   ],
   team_admin: [
     'activities', 'activities.ai_assessments', 'activities.ai_notes', 'activities.transcripts', 'admin',
@@ -37,7 +37,7 @@ export const ROLE_PERMISSION_DEFAULTS: Record<DefaultRole, readonly string[]> = 
     'dashboard.planVsActual', 'dashboard.playbookUsage', 'dashboard.productFit', 'dashboard.productsBreakdown', 'dashboard.projectCosting',
     'dashboard.sales_team_breakdown', 'dashboard.seWinRate', 'dashboard.subtypeBreakdown', 'dashboard.teamActivityDeepDive',
     'dashboard.thisWeek', 'dashboard.userLeaderboard', 'dashboard.wonWithoutPoc', 'dashboard.wow', 'demos', 'demos.coaching_patterns', 'guide',
-    'my_history', 'notes', 'playbooks', 'playbooks.skill_coverage', 'scheduling', 'settings',
+    'my_history', 'notes', 'playbooks', 'scheduling', 'settings',
   ],
 }
 

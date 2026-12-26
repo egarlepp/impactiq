@@ -19,7 +19,6 @@ const CARD_SETUP = {
   criteria: ['assessments'],
   activities: ['assessments'],
   patterns: ['assessments', 'playbooks'],
-  skill_coverage: ['assessments', 'playbooks'],
   readiness: ['playbooks'],
 } as const satisfies Record<string, readonly SetupPage[]>
 
