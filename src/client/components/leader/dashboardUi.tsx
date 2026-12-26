@@ -15,8 +15,10 @@ type IconType = ComponentType<{ className?: string }>
 
 export type KpiColor = 'indigo' | 'rose' | 'emerald' | 'sky' | 'amber' | 'violet' | 'teal' | 'orange' | 'gray'
 
+// Indigo is a shade stronger than the rest, with a border: at -50 it is nearly the
+// page color of the blue themes, so the card disappeared into the page (v1.623.1).
 const KPI_STYLES: Record<KpiColor, { bg: string; text: string; iconBg: string; iconFg: string; watermark: string }> = {
-  indigo:  { bg: 'bg-indigo-50 dark:bg-indigo-950/40',   text: 'text-indigo-900 dark:text-indigo-100',   iconBg: 'bg-indigo-100 dark:bg-indigo-900/60',   iconFg: 'text-indigo-600 dark:text-indigo-300',   watermark: 'text-indigo-200 dark:text-indigo-800/50' },
+  indigo:  { bg: 'border-indigo-200 bg-indigo-100 dark:border-indigo-800/60 dark:bg-indigo-950/70', text: 'text-indigo-900 dark:text-indigo-100', iconBg: 'bg-indigo-200 dark:bg-indigo-900/80', iconFg: 'text-indigo-700 dark:text-indigo-300', watermark: 'text-indigo-300 dark:text-indigo-700/60' },
   rose:    { bg: 'bg-rose-50 dark:bg-rose-950/40',       text: 'text-rose-900 dark:text-rose-100',       iconBg: 'bg-rose-100 dark:bg-rose-900/60',       iconFg: 'text-rose-600 dark:text-rose-300',       watermark: 'text-rose-200 dark:text-rose-800/50' },
   emerald: { bg: 'bg-emerald-50 dark:bg-emerald-950/40', text: 'text-emerald-900 dark:text-emerald-100', iconBg: 'bg-emerald-100 dark:bg-emerald-900/60', iconFg: 'text-emerald-600 dark:text-emerald-300', watermark: 'text-emerald-200 dark:text-emerald-800/50' },
   sky:     { bg: 'bg-sky-50 dark:bg-sky-950/40',         text: 'text-sky-900 dark:text-sky-100',         iconBg: 'bg-sky-100 dark:bg-sky-900/60',         iconFg: 'text-sky-600 dark:text-sky-300',         watermark: 'text-sky-200 dark:text-sky-800/50' },
