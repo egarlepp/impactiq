@@ -52,6 +52,8 @@ import { ActivityHealth } from '../components/admin/ActivityHealth.js'
 import { DynamicIcon } from '../components/ui/icon-picker.js'
 import { Spinner } from '../components/ui/spinner.js'
 import { ReadOnlyArea } from '../components/admin/ReadOnlyArea.js'
+import { SideMenu } from '../components/ui/side-menu.js'
+import { useIsMobile } from '../hooks/useIsMobile.js'
 import { cn } from '../lib/utils.js'
 
 // Page content; view only for a demo visitor.
@@ -61,6 +63,7 @@ function SectionArea({ readOnly, children }: { readOnly: boolean; children: Reac
 
 export default function Admin() {
   const { t } = useTranslation()
+  const isMobile = useIsMobile()
   const { activeTeam, active, loading, reloadTeams } = useTeam()
   const { user } = useCurrentUser()
   const isAppAdmin = !!user?.isAppAdmin
@@ -169,18 +172,16 @@ export default function Admin() {
         icon={HeaderIcon}
         title={sections.find((s) => s.key === section)?.label ?? ''}
         subtitle={activeCategory ? `${t('nav.admin')} › ${activeCategory.label}` : null}
-        right={!isGlobalSection ? <div className="w-56"><TeamSelector collapsed={false} /></div> : undefined}
+        right={!isGlobalSection && !isMobile ? <div className="w-56"><TeamSelector collapsed={false} /></div> : undefined}
       />
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-      {/* Sidebar */}
-      {/* v1.115.0: widened to w-60 so "Email Communications" (bolded when
-          active) stays on one line without wrapping. Other long labels
-          benefit too. */}
-      <div className="flex w-60 shrink-0 flex-col border-r border-gray-200 bg-white print:hidden dark:border-gray-700 dark:bg-gray-900">
-        {/* v1.138.0: overflow-y-auto so the (long) secondary nav scrolls
-            when it exceeds viewport height. Prior behavior clipped the
-            bottom items on short screens. */}
-        <nav className="flex flex-col gap-0.5 overflow-y-auto p-2">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+      {/* Sidebar; on a phone, a bar that opens it (SideMenu). */}
+      <SideMenu
+        label={t('nav.admin')}
+        current={{ icon: HeaderIcon, name: sectionLabel(section), group: activeCategory?.label }}
+        below={!isGlobalSection ? <TeamSelector collapsed={false} /> : undefined}
+      >
+        {(closeMenu) => <>
           {visibleCategories.map((cat, idx) => {
             const open = expandedCats[cat.key] ?? false
             return (
@@ -206,7 +207,7 @@ export default function Admin() {
                       <button
                         key={key}
                         type="button"
-                        onClick={() => setSection(key)}
+                        onClick={() => { setSection(key); closeMenu() }}
                         aria-current={isActive ? 'page' : undefined}
                         className={cn(
                           'flex items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-colors',
@@ -225,12 +226,12 @@ export default function Admin() {
             </div>
             )
           })}
-        </nav>
-      </div>
+        </>}
+      </SideMenu>
 
       {/* Content */}
-      <div className="flex flex-1 flex-col overflow-hidden">
-        <div className="relative flex-1 overflow-y-auto bg-gray-100 p-6 dark:bg-gray-900">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="relative flex-1 overflow-y-auto bg-gray-100 p-4 md:p-6 dark:bg-gray-900">
           {/* World watermark — background-image (not mask) so the SVG's
               wireframe and dotted continents come through, not just a
               silhouette. mix-blend on the page so it sits behind content.

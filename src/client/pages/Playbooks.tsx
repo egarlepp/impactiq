@@ -6,6 +6,7 @@ import { useCurrentUser, hasPermission } from '../hooks/useCurrentUser.js'
 import { useDemosEnabled, useDemosSettled } from '../store/demos.js'
 import { PageHeader } from '../components/ui/page-header.js'
 import { Spinner } from '../components/ui/spinner.js'
+import { SideMenu } from '../components/ui/side-menu.js'
 import { cn } from '../lib/utils.js'
 import {
   DEFAULT_PLAYBOOK_SECTION, PLAYBOOK_SECTION_ICONS, PLAYBOOKS_PAGE_KEY, isPlaybookSection, visiblePlaybookGroups, type PlaybookSection,
@@ -72,14 +73,14 @@ export default function Playbooks() {
         title={t(`admin.sections.${section}`)}
         subtitle={group ? `${t('nav.playbooks')} › ${t(group.labelKey)}` : t('nav.playbooks')}
       />
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
         {/* Second-tier menu, the same look as Admin's: group headings with their pages underneath. */}
-        <div className="flex shrink-0 flex-col border-b border-gray-200 bg-white print:hidden md:w-60 md:border-b-0 md:border-r dark:border-gray-700 dark:bg-gray-900">
-          <nav aria-label={t('nav.playbooks')} className="flex gap-0.5 overflow-x-auto p-2 md:flex-col md:overflow-y-auto md:overflow-x-visible">
+        <SideMenu label={t('nav.playbooks')} current={{ icon: HeaderIcon, name: t(`admin.sections.${section}`), group: group ? t(group.labelKey) : undefined }}>
+          {(closeMenu) => <>
             {groups.map((g, idx) => (
-              <div key={g.key} className={cn('flex gap-0.5 md:flex-col', idx > 0 && 'md:mt-1')}>
-                <span className="hidden px-3 py-2 text-sm font-medium text-gray-900 md:block dark:text-gray-100">{t(g.labelKey)}</span>
-                <div className="flex gap-0.5 md:ml-2 md:flex-col">
+              <div key={g.key} className={cn('flex flex-col gap-0.5', idx > 0 && 'mt-1')}>
+                <span className="px-3 py-2 text-sm font-medium text-gray-900 dark:text-gray-100">{t(g.labelKey)}</span>
+                <div className="ml-2 flex flex-col gap-0.5">
                   {g.items.map((key) => {
                     const Icon = PLAYBOOK_SECTION_ICONS[key]
                     const isActive = section === key
@@ -87,7 +88,7 @@ export default function Playbooks() {
                       <button
                         key={key}
                         type="button"
-                        onClick={() => setSection(key)}
+                        onClick={() => { setSection(key); closeMenu() }}
                         aria-current={isActive ? 'page' : undefined}
                         className={cn(
                           'flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm transition-colors',
@@ -104,10 +105,10 @@ export default function Playbooks() {
                 </div>
               </div>
             ))}
-          </nav>
-        </div>
+          </>}
+        </SideMenu>
 
-        <div className="flex flex-1 flex-col overflow-hidden">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <div className="relative flex-1 overflow-y-auto bg-gray-100 p-4 md:p-6 dark:bg-gray-900">
             {/* The world watermark, exactly as on Admin (pages/Admin.tsx has the
                 history of why it is sized and blended this way). */}

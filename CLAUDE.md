@@ -642,6 +642,8 @@ The primary contributor screen layout:
   drawer opened from a menu button in `PageHeader` (`store/mobileNav.ts`), and the weekly view shows one pane at a time
   with a List / Calendar toggle in the week bar. The calendar and the panels under it are one `calendarPanel` /
   `calendarExtras` pair shared by both layouts. Desktop classes are unchanged (`md:` restores them)
+- **Second-tier menus on a phone** *(v1.629.0+)*: a page with its own side menu (Admin, Playbooks) draws it with `<SideMenu>`
+  (`components/ui/side-menu.tsx`): a column from `md` up, one bar that opens the whole menu below it. Never a fixed-width column of its own
 
 ---
 
@@ -1268,6 +1270,7 @@ Read-only. All data from submitted activities only. Grouped by section (Capacity
 - **SE Engagement and Win Rate** *(v1.602+)* — `GET /api/dashboards/se-win-rate` (`routes/dashboards/seWinRate.ts`, roll-up in `src/shared/seWinRate.ts`, grant `dashboard.seWinRate`): deals in `crm_opportunity_coverage` closed Won or Lost in the range (by close date, `stageOutcomeOf()`), split by submitted activity from the scope's teams dated on or before the close; whose deals follows `coverageOwnerScope()`. The selection-bias note (`leader.se_win_rate.caveat`) is part of the page: never remove it or word the split as cause. Team level only: no deal, rep or person, no record id
 
 ### Manager
+- **1:1 Prep page** *(v1.628+)* — `GET /api/dashboards/one-to-one` and `/one-to-one/people` (`routes/dashboards/oneToOne.ts`, `services/oneToOne/page.ts`, rules in `src/shared/oneToOne.ts`, grant `dashboard.oneToOne`): one person's Start Here, Workload, Deals, Demos and Skills. It names one person, so it goes by `oneToOnePageTeamIds()` (a leader role on that person's own team, or App Admin; never Global-teams alone, never the person), not `requireDashboardAccess()`. Start Here is `startHere()`: fixed rules, no AI call, no ranking, score or cost. Each card links to its full dashboard, and the 1:1 Prep drawer stays as it is. A page with its own pickers goes in `NO_FILTER_ROW_TABS` (`pages/Dashboard.tsx`)
 - **Team-of-Teams Rollup** *(v1.132+)* — cross-team KPI table with 6 colored stat cards (Total Hours, Cost, ACV, Activities, Most Expensive Account, Biggest Impact User). Requires access to multiple teams
 - **Sales Team Breakdown** — SF Sales-team aggregate
 - **User Leaderboard** *(v1.137+)* — per-user Total ACV, Closed ACV (won-only), Cost, Net Deal Margin, Efficiency Ratio (Closed ACV ÷ Cost)

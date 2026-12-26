@@ -314,7 +314,7 @@ export function KeywordRulesConfig({ teamId }: { teamId: string }) {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
+      <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
         <table className="w-full text-sm text-gray-900 dark:text-gray-100">
           <thead>
             <tr className="border-b border-gray-200 bg-gray-50 text-xs font-medium text-gray-500 uppercase dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">

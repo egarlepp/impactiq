@@ -843,7 +843,7 @@ export function ThemingConfig() {
 
       <div className="flex flex-col gap-3">
         {themes.map((theme) => (
-          <div key={theme.id} className="flex items-center justify-between gap-4 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+          <div key={theme.id} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-2">
                 <p className="font-medium text-gray-900 dark:text-gray-100">{theme.name}</p>

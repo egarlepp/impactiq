@@ -1244,9 +1244,12 @@ export function UserManagement({ teamId, globalView }: { teamId: string; globalV
         </div>
       )}
 
+      {/* The list is wider than most windows, so it scrolls sideways on its own;
+          an open panel stays as wide as the window (100cqw), not the list. */}
       {!globalView && (
-      <div className="flex flex-col gap-1">
-        <div className="mb-2 grid grid-cols-[1fr_180px_90px_220px_140px_130px_130px_140px_200px] gap-6 px-3 text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
+      <div className="@container overflow-x-auto">
+      <div className="flex w-max min-w-full flex-col gap-1">
+        <div className="mb-2 grid grid-cols-[minmax(180px,1fr)_180px_90px_220px_140px_130px_130px_140px_200px] gap-6 px-3 text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
           <span>{t('admin.users.col_user')}</span>
           <span>{t('admin.users.col_sf_user', { context: crmCtx })}</span>
           <span>{t('admin.users.col_connections', 'Connections')}</span>
@@ -1261,7 +1264,7 @@ export function UserManagement({ teamId, globalView }: { teamId: string; globalV
           const dir = allUsers.find((u) => u.id === user.userId)
           return (
           <div key={user.userId} className="flex flex-col rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
-            <div className="grid grid-cols-[1fr_180px_90px_220px_140px_130px_130px_140px_200px] items-center gap-6 px-3 py-2">
+            <div className="grid grid-cols-[minmax(180px,1fr)_180px_90px_220px_140px_130px_130px_140px_200px] items-center gap-6 px-3 py-2">
               <span className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">
                 {user.displayName}
                 {user.isDefaultAdmin && (
@@ -1409,14 +1412,17 @@ export function UserManagement({ teamId, globalView }: { teamId: string; globalV
               </div>
             </div>
 
-            {renderEditPanel(user.userId)}
-            {renderResetPasswordPanel(user.userId)}
+            <div className="sticky left-0 w-[calc(100cqw-2px)]">
+              {renderEditPanel(user.userId)}
+              {renderResetPasswordPanel(user.userId)}
+            </div>
           </div>
           )
         })}
         {users.length === 0 && (
           <p className="py-6 text-center text-sm text-gray-400 dark:text-gray-500">{t('admin.users.empty')}</p>
         )}
+      </div>
       </div>
       )}
 
@@ -1911,12 +1917,14 @@ function GroupedByDefaultTeamView({
               )}
             </div>
             {isOpen && (
-              <div className="flex flex-col gap-1 border-t border-gray-200 p-2 dark:border-gray-700">
+              <div className="border-t border-gray-200 p-2 dark:border-gray-700">
+              <div className="@container overflow-x-auto">
+              <div className="flex w-max min-w-full flex-col gap-1">
                 {visibleMembers.length === 0 ? (
                   <p className="py-4 text-center text-xs text-gray-400 dark:text-gray-500">{t('admin.users.empty')}</p>
                 ) : (
                   <>
-                    <div className="mb-1 grid grid-cols-[1fr_220px_150px_130px_140px_160px] gap-4 px-2 text-[10px] font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                    <div className="mb-1 grid grid-cols-[minmax(180px,1fr)_220px_150px_130px_140px_160px] gap-4 px-2 text-[10px] font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
                       <span>{t('admin.users.col_user')}</span>
                       <span>{t('admin.users.col_email')}</span>
                       <span>{t('admin.users.col_last_login', 'Last Logged In')}</span>
@@ -1932,7 +1940,7 @@ function GroupedByDefaultTeamView({
                       const busy = saving === dir.id || roleSaving === dir.id
                       return (
                         <div key={dir.id} className="flex flex-col rounded-md border border-gray-100 bg-white dark:border-gray-800 dark:bg-gray-900">
-                          <div className="grid grid-cols-[1fr_220px_150px_130px_140px_160px] items-center gap-4 px-2 py-2">
+                          <div className="grid grid-cols-[minmax(180px,1fr)_220px_150px_130px_140px_160px] items-center gap-4 px-2 py-2">
                             <span className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">
                               {dir.displayName}
                               {dir.isDefaultAdmin && (
@@ -2017,13 +2025,17 @@ function GroupedByDefaultTeamView({
                               </button>
                             </div>
                           </div>
-                          {renderEditPanel(dir.id)}
-                          {renderResetPasswordPanel(dir.id)}
+                          <div className="sticky left-0 w-[calc(100cqw-2px)]">
+                            {renderEditPanel(dir.id)}
+                            {renderResetPasswordPanel(dir.id)}
+                          </div>
                         </div>
                       )
                     })}
                   </>
                 )}
+              </div>
+              </div>
               </div>
             )}
           </div>

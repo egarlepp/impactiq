@@ -588,7 +588,7 @@ export function SfFieldMappings({ teamId }: { teamId: string }) {
         </div>
       )}
       <div className="flex flex-col gap-1">
-        <div className={cn('mb-2 grid gap-3 px-3 text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500', gridCols)}>
+        <div className={cn('mb-2 grid min-w-fit gap-3 px-3 text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500', gridCols)}>
           <span>{t('admin.sf_mappings.sf_object', { context: crmCtx })}</span>
           <span>{t('admin.sf_mappings.app_field')}</span>
           <span>{t('admin.sf_mappings.sf_api_field', { context: crmCtx })}</span>
@@ -637,7 +637,7 @@ export function SfFieldMappings({ teamId }: { teamId: string }) {
                 <div className="flex flex-col gap-1">
                   {g.rows.map((m) => (
           <div key={m.id}>
-          <div className={cn('grid items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 dark:border-gray-700 dark:bg-gray-900', gridCols)}>
+          <div className={cn('grid min-w-fit items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 dark:border-gray-700 dark:bg-gray-900', gridCols)}>
             <div className="flex min-w-0 flex-col">
               <span className="break-all font-mono text-xs text-gray-500 dark:text-gray-400">{m.crmObject}</span>
               <Badge
