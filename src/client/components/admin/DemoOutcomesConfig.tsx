@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, AlertTriangle, Lock, Package, Pencil, Plus, Save, Target, Trash2, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
-import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
+import { ApprovalButton, ApprovalPills, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
 import { Button } from '../ui/button.js'
 import { Dialog } from '../ui/dialog.js'
 import { Input } from '../ui/input.js'
@@ -11,6 +11,9 @@ import { SingleSelect } from '../ui/single-select.js'
 import { DEMO_LABEL_MAX, DEMO_OUTCOMES_MAX, type DemoOutcome } from '../../../shared/demoContent.js'
 import { EXPECTED_OUTCOME_KEYS } from '../../../shared/demoRecord.js'
 import { FieldLabel, FormSaveBar } from './FormSection.js'
+import { PlaybookListCard } from './demoContent/PlaybookCard.js'
+import { CardBar } from '../ui/card-bar.js'
+import { THEME_ICON_CLASS } from '../leader/dashboardUi.js'
 import { MUTED_PILL } from './demoContent/ProductContentShell.js'
 import { ProductScopeField, ProductScopePills, scopeIsSet, type ProductScope } from './demoContent/ProductScopeField.js'
 import type { ProductOption } from './demoContent/useProductContent.js'
@@ -168,12 +171,12 @@ export function DemoOutcomesConfig() {
         </div>
       </div>
 
-      <div className="mb-3 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800">
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <Lock className="h-3.5 w-3.5 text-gray-500 dark:text-gray-400" />
-          <h3 className="text-xs font-semibold text-gray-700 dark:text-gray-200">{t('admin.demo_outcomes.builtin_title')}</h3>
+      <div className="mb-3 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
+        <CardBar pad="sm" className="justify-start gap-2">
+          <Lock className={`h-4 w-4 ${THEME_ICON_CLASS}`} />
+          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.demo_outcomes.builtin_title')}</h3>
           <span className={MUTED_PILL}><Target className="h-3 w-3" />{EXPECTED_OUTCOME_KEYS.length}</span>
-        </div>
+        </CardBar>
         <p className="mb-2 text-[11px] text-gray-500 dark:text-gray-400">{t('admin.demo_outcomes.builtin_hint')}</p>
         <ul className="flex flex-wrap gap-1.5">
           {EXPECTED_OUTCOME_KEYS.map((key) => (
@@ -199,10 +202,9 @@ export function DemoOutcomesConfig() {
         <p className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">{t('admin.demo_outcomes.no_match')}</p>
       ) : (
         <>
-          {userCreated.length > 0 && <ApprovedHeading count={approved.length} />}
-          {approved.length > 0 && (
-            <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-700 dark:bg-gray-900">{approved.map(outcomeRow)}</ul>
-          )}
+          <PlaybookListCard section="demo_outcomes" count={approved.length} approvedOnly={userCreated.length > 0} flush>
+            <ul className="divide-y divide-gray-100 dark:divide-gray-800">{approved.map(outcomeRow)}</ul>
+          </PlaybookListCard>
           <UserCreatedGroup key={filter} count={userCreated.length}>
             <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-700 dark:bg-gray-900">{userCreated.map(outcomeRow)}</ul>
           </UserCreatedGroup>

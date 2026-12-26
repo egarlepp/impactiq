@@ -20,6 +20,7 @@ import {
   type DocPageSummary, type DocSearchHit, type DocSource, type DocSourceKind, type DocSyncStatus,
 } from '../../../shared/docSources.js'
 import { FieldLabel, FormSaveBar } from './FormSection.js'
+import { PlaybookListCard } from './demoContent/PlaybookCard.js'
 import { MUTED_PILL, PILL } from './demoContent/ProductContentShell.js'
 import { ProductScopeField, ProductScopePills, WARN_PILL, scopeIsSet } from './demoContent/ProductScopeField.js'
 import type { ProductOption } from './demoContent/useProductContent.js'
@@ -269,118 +270,120 @@ export function DocSourcesConfig() {
           <p className="mx-auto mt-1 max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.doc_sources.empty_hint')}</p>
         </div>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {sources.map((item) => {
-            const stats = item.lastSyncStats
-            const isRunning = item.lastSyncStatus === 'running'
-            const showPages = pagesFor === item.id
-            return (
-              <li key={item.id} className="rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
-                <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{item.name}</p>
-                      <StatusPill source={item} />
-                      {!item.enabled && <span className={MUTED_PILL}><CircleSlash className="h-3 w-3" />{t('admin.doc_sources.off')}</span>}
-                      {item.tokenSet && item.kind !== 'website' && <span className={MUTED_PILL} title={t('admin.doc_sources.token_saved_hint')}><KeyRound className="h-3 w-3" />{t('admin.doc_sources.token_saved')}</span>}
+        <PlaybookListCard section="doc_sources" count={sources.length}>
+          <ul className="flex flex-col gap-2">
+            {sources.map((item) => {
+              const stats = item.lastSyncStats
+              const isRunning = item.lastSyncStatus === 'running'
+              const showPages = pagesFor === item.id
+              return (
+                <li key={item.id} className="rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
+                  <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{item.name}</p>
+                        <StatusPill source={item} />
+                        {!item.enabled && <span className={MUTED_PILL}><CircleSlash className="h-3 w-3" />{t('admin.doc_sources.off')}</span>}
+                        {item.tokenSet && item.kind !== 'website' && <span className={MUTED_PILL} title={t('admin.doc_sources.token_saved_hint')}><KeyRound className="h-3 w-3" />{t('admin.doc_sources.token_saved')}</span>}
+                      </div>
+                      {!item.isSample && (item.kind === 'website' ? (
+                        <a
+                          href={item.location} target="_blank" rel="noopener noreferrer"
+                          className="mt-1 inline-flex items-center gap-1 break-all text-xs text-indigo-700 hover:underline dark:text-indigo-300"
+                        >
+                          <Globe className="h-3 w-3 shrink-0" />{item.location.replace('https://', '')}<ExternalLink className="h-3 w-3 shrink-0" />
+                        </a>
+                      ) : (
+                        <a
+                          href={`https://github.com/${item.location}`} target="_blank" rel="noopener noreferrer"
+                          className="mt-1 inline-flex items-center gap-1 text-xs text-indigo-700 hover:underline dark:text-indigo-300"
+                        >
+                          <FolderGit2 className="h-3 w-3" />{item.location}{item.branch ? ` (${item.branch})` : ''}<ExternalLink className="h-3 w-3" />
+                        </a>
+                      ))}
+                      {item.includePaths.length > 0 && (
+                        <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">{t('admin.doc_sources.folders', { folders: item.includePaths.join(', ') })}</p>
+                      )}
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        <ProductScopePills value={item} productName={productName} />
+                        <span className={MUTED_PILL}><FileText className="h-3 w-3" />{t('admin.doc_sources.pages', { count: item.pageCount })}</span>
+                      </div>
+                      {!item.isSample && (
+                        <p className="mt-1.5 text-[11px] text-gray-500 dark:text-gray-400">
+                          {item.lastSyncFinishedAt && item.lastSyncStatus === 'error'
+                            ? t('admin.doc_sources.last_try', { when: formatDateTimeInTZ(item.lastSyncFinishedAt) })
+                            : item.lastSyncFinishedAt && item.lastSyncStatus !== 'running'
+                            ? t('admin.doc_sources.last_copy', { when: formatDateTimeInTZ(item.lastSyncFinishedAt), added: stats.added, updated: stats.updated, removed: stats.removed, unchanged: stats.unchanged })
+                            : isRunning ? t('admin.doc_sources.copying') : t('admin.doc_sources.never_copied')}
+                          {' · '}
+                          {item.nextSyncAt
+                            ? t('admin.doc_sources.next_copy', { when: formatDateTimeInTZ(item.nextSyncAt) })
+                            : item.syncIntervalHours === 0 ? t('admin.doc_sources.manual_only') : t('admin.doc_sources.no_next_copy')}
+                        </p>
+                      )}
+                      {item.lastSyncStatus === 'error' && item.lastSyncError && (
+                        <p className="mt-1.5 flex items-start gap-1.5 text-xs text-red-700 dark:text-red-300">
+                          <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t(item.kind === 'website' ? [`admin.doc_sources.sync_error_website.${item.lastSyncError}`, `admin.doc_sources.sync_error.${item.lastSyncError}`] : `admin.doc_sources.sync_error.${item.lastSyncError}`)}
+                        </p>
+                      )}
+                      {(stats.failed > 0 || stats.missingFolders.length > 0 || stats.matched !== null || stats.notMarkdown > 0 || stats.offSite > 0) && item.lastSyncStatus !== 'running' && (
+                        <ul className="mt-1.5 flex flex-col gap-0.5 text-xs text-amber-800 dark:text-amber-300">
+                          {stats.failed > 0 && <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.doc_sources.warn_failed', { count: stats.failed })}</li>}
+                          {stats.missingFolders.length > 0 && <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.doc_sources.warn_missing', { folders: stats.missingFolders.join(', ') })}</li>}
+                          {stats.matched !== null && <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t(item.kind === 'website' ? 'admin.doc_sources.warn_limit_website' : 'admin.doc_sources.warn_limit', { matched: stats.matched, max: item.maxPages })}</li>}
+                          {stats.notMarkdown > 0 && <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.doc_sources.warn_not_markdown', { count: stats.notMarkdown })}</li>}
+                          {stats.offSite > 0 && <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.doc_sources.warn_off_site', { count: stats.offSite })}</li>}
+                        </ul>
+                      )}
                     </div>
-                    {!item.isSample && (item.kind === 'website' ? (
-                      <a
-                        href={item.location} target="_blank" rel="noopener noreferrer"
-                        className="mt-1 inline-flex items-center gap-1 break-all text-xs text-indigo-700 hover:underline dark:text-indigo-300"
-                      >
-                        <Globe className="h-3 w-3 shrink-0" />{item.location.replace('https://', '')}<ExternalLink className="h-3 w-3 shrink-0" />
-                      </a>
-                    ) : (
-                      <a
-                        href={`https://github.com/${item.location}`} target="_blank" rel="noopener noreferrer"
-                        className="mt-1 inline-flex items-center gap-1 text-xs text-indigo-700 hover:underline dark:text-indigo-300"
-                      >
-                        <FolderGit2 className="h-3 w-3" />{item.location}{item.branch ? ` (${item.branch})` : ''}<ExternalLink className="h-3 w-3" />
-                      </a>
-                    ))}
-                    {item.includePaths.length > 0 && (
-                      <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">{t('admin.doc_sources.folders', { folders: item.includePaths.join(', ') })}</p>
-                    )}
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      <ProductScopePills value={item} productName={productName} />
-                      <span className={MUTED_PILL}><FileText className="h-3 w-3" />{t('admin.doc_sources.pages', { count: item.pageCount })}</span>
+                    <div className="ml-auto flex shrink-0 items-center gap-1">
+                      {busyId === item.id && <Spinner className="h-3.5 w-3.5" />}
+                      {!item.isSample && (
+                        <Button size="sm" variant="outline" disabled={busyId !== null || isRunning} onClick={() => { void syncNow(item) }}>
+                          <RefreshCw className={`mr-1 h-3.5 w-3.5 ${isRunning ? 'animate-spin' : ''}`} />{t('admin.doc_sources.sync_now')}
+                        </Button>
+                      )}
+                      <Button size="sm" variant="ghost" onClick={() => { void togglePages(item) }} aria-expanded={showPages}>
+                        {showPages ? <ChevronDown className="mr-1 h-3.5 w-3.5" /> : <ChevronRight className="mr-1 h-3.5 w-3.5" />}{t('admin.doc_sources.show_pages')}
+                      </Button>
+                      {!item.isSample && (
+                        <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => open(item)} title={t('common.edit')} aria-label={t('common.edit')}>
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                      <Button size="sm" variant="ghost" disabled={busyId !== null || isRunning} onClick={() => { void remove(item) }} title={t('common.delete')} aria-label={t('common.delete')}>
+                        <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                      </Button>
                     </div>
-                    {!item.isSample && (
-                      <p className="mt-1.5 text-[11px] text-gray-500 dark:text-gray-400">
-                        {item.lastSyncFinishedAt && item.lastSyncStatus === 'error'
-                          ? t('admin.doc_sources.last_try', { when: formatDateTimeInTZ(item.lastSyncFinishedAt) })
-                          : item.lastSyncFinishedAt && item.lastSyncStatus !== 'running'
-                          ? t('admin.doc_sources.last_copy', { when: formatDateTimeInTZ(item.lastSyncFinishedAt), added: stats.added, updated: stats.updated, removed: stats.removed, unchanged: stats.unchanged })
-                          : isRunning ? t('admin.doc_sources.copying') : t('admin.doc_sources.never_copied')}
-                        {' · '}
-                        {item.nextSyncAt
-                          ? t('admin.doc_sources.next_copy', { when: formatDateTimeInTZ(item.nextSyncAt) })
-                          : item.syncIntervalHours === 0 ? t('admin.doc_sources.manual_only') : t('admin.doc_sources.no_next_copy')}
-                      </p>
-                    )}
-                    {item.lastSyncStatus === 'error' && item.lastSyncError && (
-                      <p className="mt-1.5 flex items-start gap-1.5 text-xs text-red-700 dark:text-red-300">
-                        <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t(item.kind === 'website' ? [`admin.doc_sources.sync_error_website.${item.lastSyncError}`, `admin.doc_sources.sync_error.${item.lastSyncError}`] : `admin.doc_sources.sync_error.${item.lastSyncError}`)}
-                      </p>
-                    )}
-                    {(stats.failed > 0 || stats.missingFolders.length > 0 || stats.matched !== null || stats.notMarkdown > 0 || stats.offSite > 0) && item.lastSyncStatus !== 'running' && (
-                      <ul className="mt-1.5 flex flex-col gap-0.5 text-xs text-amber-800 dark:text-amber-300">
-                        {stats.failed > 0 && <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.doc_sources.warn_failed', { count: stats.failed })}</li>}
-                        {stats.missingFolders.length > 0 && <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.doc_sources.warn_missing', { folders: stats.missingFolders.join(', ') })}</li>}
-                        {stats.matched !== null && <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t(item.kind === 'website' ? 'admin.doc_sources.warn_limit_website' : 'admin.doc_sources.warn_limit', { matched: stats.matched, max: item.maxPages })}</li>}
-                        {stats.notMarkdown > 0 && <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.doc_sources.warn_not_markdown', { count: stats.notMarkdown })}</li>}
-                        {stats.offSite > 0 && <li className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t('admin.doc_sources.warn_off_site', { count: stats.offSite })}</li>}
-                      </ul>
-                    )}
                   </div>
-                  <div className="ml-auto flex shrink-0 items-center gap-1">
-                    {busyId === item.id && <Spinner className="h-3.5 w-3.5" />}
-                    {!item.isSample && (
-                      <Button size="sm" variant="outline" disabled={busyId !== null || isRunning} onClick={() => { void syncNow(item) }}>
-                        <RefreshCw className={`mr-1 h-3.5 w-3.5 ${isRunning ? 'animate-spin' : ''}`} />{t('admin.doc_sources.sync_now')}
-                      </Button>
-                    )}
-                    <Button size="sm" variant="ghost" onClick={() => { void togglePages(item) }} aria-expanded={showPages}>
-                      {showPages ? <ChevronDown className="mr-1 h-3.5 w-3.5" /> : <ChevronRight className="mr-1 h-3.5 w-3.5" />}{t('admin.doc_sources.show_pages')}
-                    </Button>
-                    {!item.isSample && (
-                      <Button size="sm" variant="ghost" disabled={busyId !== null} onClick={() => open(item)} title={t('common.edit')} aria-label={t('common.edit')}>
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                    <Button size="sm" variant="ghost" disabled={busyId !== null || isRunning} onClick={() => { void remove(item) }} title={t('common.delete')} aria-label={t('common.delete')}>
-                      <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
-                    </Button>
-                  </div>
-                </div>
-                {showPages && (
-                  <div className="mt-3 border-t border-gray-200 pt-2 dark:border-gray-700">
-                    {!pages || pages.sourceId !== item.id ? <div className="flex justify-center p-2"><Spinner className="h-4 w-4" /></div>
-                      : pages.rows.length === 0 ? <p className="text-xs text-gray-500 dark:text-gray-400">{t('admin.doc_sources.pages_empty')}</p>
-                        : (
-                          <>
-                            <ul className="grid grid-cols-1 gap-x-4 gap-y-1 md:grid-cols-2">
-                              {pages.rows.map((p) => (
-                                <li key={p.id} className="min-w-0">
-                                  <a href={p.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-xs text-gray-800 hover:underline dark:text-gray-200" title={p.path}>
-                                    <FileText className="h-3 w-3 shrink-0 text-gray-400 dark:text-gray-500" />
-                                    <span className="truncate">{p.title}</span>
-                                  </a>
-                                </li>
-                              ))}
-                            </ul>
-                            {pages.total > pages.rows.length && (
-                              <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">{t('admin.doc_sources.pages_more', { shown: pages.rows.length, total: pages.total })}</p>
-                            )}
-                          </>
-                        )}
-                  </div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+                  {showPages && (
+                    <div className="mt-3 border-t border-gray-200 pt-2 dark:border-gray-700">
+                      {!pages || pages.sourceId !== item.id ? <div className="flex justify-center p-2"><Spinner className="h-4 w-4" /></div>
+                        : pages.rows.length === 0 ? <p className="text-xs text-gray-500 dark:text-gray-400">{t('admin.doc_sources.pages_empty')}</p>
+                          : (
+                            <>
+                              <ul className="grid grid-cols-1 gap-x-4 gap-y-1 md:grid-cols-2">
+                                {pages.rows.map((p) => (
+                                  <li key={p.id} className="min-w-0">
+                                    <a href={p.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-xs text-gray-800 hover:underline dark:text-gray-200" title={p.path}>
+                                      <FileText className="h-3 w-3 shrink-0 text-gray-400 dark:text-gray-500" />
+                                      <span className="truncate">{p.title}</span>
+                                    </a>
+                                  </li>
+                                ))}
+                              </ul>
+                              {pages.total > pages.rows.length && (
+                                <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">{t('admin.doc_sources.pages_more', { shown: pages.rows.length, total: pages.total })}</p>
+                              )}
+                            </>
+                          )}
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </PlaybookListCard>
       )}
 
       <div className="mt-5 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">

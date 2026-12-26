@@ -26,7 +26,7 @@ export function InfoPopover({
   const [open, setOpen] = useState(false)
   const btnRef = useRef<HTMLButtonElement>(null)
   const popRef = useRef<HTMLDivElement>(null)
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number } | null>(null)
 
   // Extracted so the scroll handler can re-run it.
   const place = useCallback(() => {
@@ -34,7 +34,8 @@ export function InfoPopover({
     const r = btnRef.current.getBoundingClientRect()
     const MARGIN = 8
     const left = Math.max(MARGIN, Math.min(r.left, window.innerWidth - widthPx - MARGIN))
-    setPos({ top: r.bottom + 4, left })
+    // Low on the screen it opens upward, where there is more room.
+    setPos(r.bottom > window.innerHeight * 0.6 ? { bottom: window.innerHeight - r.top + 4, left } : { top: r.bottom + 4, left })
   }, [widthPx])
 
   useLayoutEffect(() => {
@@ -86,8 +87,8 @@ export function InfoPopover({
       {open && pos && createPortal(
         <div
           ref={popRef}
-          style={{ position: 'fixed', top: pos.top, left: pos.left, width: widthPx }}
-          className="z-[100] max-h-[70vh] overflow-y-auto rounded-lg border border-gray-200 bg-white p-3 text-xs normal-case tracking-normal shadow-lg dark:border-gray-700 dark:bg-gray-900"
+          style={{ position: 'fixed', ...pos, width: widthPx }}
+          className="z-[100] max-h-[55vh] overflow-y-auto rounded-lg border border-gray-200 bg-white p-3 text-xs normal-case tracking-normal shadow-lg dark:border-gray-700 dark:bg-gray-900"
         >
           {children}
         </div>,

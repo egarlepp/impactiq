@@ -53,7 +53,7 @@ export function DemoCompetitorsConfig() {
   return (
     <ProductContentShell
       state={state}
-      icon={Swords}
+      section="demo_competitors"
       description={t('admin.demo_competitors.description')}
       addLabel={t('admin.demo_competitors.add')}
       noProductsText={t('admin.demo_competitors.no_products')}

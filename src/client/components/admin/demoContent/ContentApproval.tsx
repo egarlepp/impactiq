@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BadgeCheck, ChevronDown, ChevronRight, CircleDashed, Undo2, UserRound, UsersRound } from 'lucide-react'
+import { BadgeCheck, CircleDashed, Undo2, UserRound, UsersRound } from 'lucide-react'
 import { api } from '../../../lib/api.js'
 import { Button } from '../../ui/button.js'
+import { FoldBar } from './PlaybookCard.js'
 import type { ApprovalKind, ContentApproval } from '../../../../shared/demoApproval.js'
 
 // Playbooks content approval (src/shared/demoApproval.ts), drawn the same way
@@ -78,18 +79,6 @@ export function ApprovalButton({ item, disabled, onChange }: { item: Approvable;
   )
 }
 
-/** The heading over the main list, shown only when there is a User Created group to tell it from. */
-export function ApprovedHeading({ count }: { count: number }) {
-  const { t } = useTranslation()
-  return (
-    <h3 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-gray-700 dark:text-gray-200">
-      <BadgeCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-      {t('admin.demo_approval.approved_heading')}
-      <span className="rounded-full bg-gray-100 px-1.5 text-[10px] font-semibold tabular-nums text-gray-600 dark:bg-gray-800 dark:text-gray-300">{count}</span>
-    </h3>
-  )
-}
-
 /**
  * The User Created group: folded until opened. Give it a `key` that changes
  * with the product, so it folds again when another product is picked.
@@ -99,17 +88,13 @@ export function UserCreatedGroup({ count, children }: { count: number; children:
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   if (count === 0) return null
-  const Chevron = open ? ChevronDown : ChevronRight
   return (
     <div className="mt-4 rounded-lg border border-amber-200 bg-white dark:border-amber-900 dark:bg-gray-900">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2 text-left">
-        <Chevron className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" />
-        <UsersRound className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
-        <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.demo_approval.user_created')}</span>
+      <FoldBar open={open} onToggle={() => setOpen(!open)} icon={UsersRound} iconClassName="text-amber-700 dark:text-amber-300" title={t('admin.demo_approval.user_created')}>
         <span className="rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold tabular-nums text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">{count}</span>
         {!open && <span className="min-w-0 truncate text-xs text-gray-500 dark:text-gray-400">{t('admin.demo_approval.user_created_hint')}</span>}
-      </button>
-      {open && <div className="border-t border-amber-200 p-2 dark:border-amber-900">{children}</div>}
+      </FoldBar>
+      {open && <div className="p-3">{children}</div>}
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AlertCircle, ChevronDown, ChevronRight, CircleDashed, FolderOpen, Pencil, Plus, Save, Trash2, UsersRound, X } from 'lucide-react'
 import { CardBar } from '../ui/card-bar.js'
 import { api } from '../../lib/api.js'
-import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
+import { ApprovalButton, ApprovalPills, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
 import { Button } from '../ui/button.js'
 import { Dialog } from '../ui/dialog.js'
 import { Input } from '../ui/input.js'
@@ -174,7 +174,6 @@ export function DemoRolesConfig() {
         </div>
       ) : (
         <>
-        {userCreated.length > 0 && <ApprovedHeading count={approved.length} />}
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {groups.map((g) => (
             <div key={g.group} className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">

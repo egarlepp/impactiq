@@ -43,6 +43,7 @@ export function DemoOpenQuestionsConfig() {
     return {
       endpoint: '/api/playbooks/demo-open-questions',
       kind: 'open_questions',
+      section: 'demo_open_questions',
       icon: MessagesSquare,
       i18n: 'admin.demo_open_questions',
       max: SCRIPT_LIBRARY_MAX,

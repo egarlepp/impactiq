@@ -6,6 +6,7 @@ import { format } from 'date-fns'
 import { api, localizeError } from '../../lib/api.js'
 import { buildDashboardUrl } from '../../lib/dashboard-fetch.js'
 import { levelBarTone, scoreTone } from '../../lib/assessmentTone.js'
+import { CardHelp } from '../ui/card-help.js'
 import { Spinner } from '../ui/spinner.js'
 import { SingleSelect } from '../ui/single-select.js'
 import { hasPermission, useCurrentUser } from '../../hooks/useCurrentUser.js'
@@ -162,7 +163,7 @@ export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberI
       </KpiGrid>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <DashCard title={t('leader.ai_assessments.people_title')} icon={Users} bodyClassName={DASH_TABLE_WRAP}>
+        <DashCard title={t('leader.ai_assessments.people_title')} icon={Users} sub={current.people.some((p) => p.canPrep) ? t('leader.one_to_one.open_hint') : undefined} actions={<CardHelp card="people" title={t('leader.ai_assessments.people_title')} />} bodyClassName={DASH_TABLE_WRAP}>
           <table className="w-full text-sm">
             <thead className={DASH_THEAD}>
               <tr>
@@ -193,7 +194,7 @@ export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberI
           </table>
         </DashCard>
 
-        <DashCard title={t('leader.ai_assessments.criteria_title')} icon={ListChecks} bodyClassName={DASH_TABLE_WRAP}>
+        <DashCard title={t('leader.ai_assessments.criteria_title')} icon={ListChecks} actions={<CardHelp card="criteria" title={t('leader.ai_assessments.criteria_title')} />} bodyClassName={DASH_TABLE_WRAP}>
           <table className="w-full text-sm">
             <thead className={DASH_THEAD}>
               <tr>
@@ -240,11 +241,16 @@ export function AiAssessmentScores({ teamId, weeksBack, productIds = [], memberI
       <DashCard
         title={t('leader.ai_assessments.activities_title')}
         icon={ClipboardCheck}
-        actions={current.activities.length < current.scoredCount ? (
-          <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
-            {t('leader.ai_assessments.activities_more', { shown: current.activities.length, total: current.scoredCount })}
-          </span>
-        ) : undefined}
+        actions={(
+          <>
+            {current.activities.length < current.scoredCount && (
+              <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
+                {t('leader.ai_assessments.activities_more', { shown: current.activities.length, total: current.scoredCount })}
+              </span>
+            )}
+            <CardHelp card="activities" title={t('leader.ai_assessments.activities_title')} />
+          </>
+        )}
         bodyClassName={DASH_TABLE_WRAP}
       >
         <table className="w-full text-sm">

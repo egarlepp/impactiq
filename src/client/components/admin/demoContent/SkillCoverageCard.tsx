@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Check, ChevronDown, ChevronRight, CircleCheck, Hourglass, Lock, Plus, Puzzle } from 'lucide-react'
+import { Check, CircleCheck, Hourglass, Lock, Plus, Puzzle } from 'lucide-react'
 import { api } from '../../../lib/api.js'
 import { cn } from '../../../lib/utils.js'
-import { THEME_TEXT } from '../../demos/plan/planUi.js'
+import { CardHelp } from '../../ui/card-help.js'
+import { FoldBar } from './PlaybookCard.js'
 import { AI_ASSESSMENT_MAX_LEVEL } from '../../../../shared/aiAssessments.js'
 import {
-  SKILL_CONTENT_KINDS, SKILL_CONTENT_SECTION, SKILL_GAP_BELOW_LEVEL, SKILL_GAP_MIN_PEOPLE, SKILL_GAP_MIN_SCORED,
+  SKILL_CONTENT_KINDS, SKILL_COVERAGE_WEEKS, SKILL_CONTENT_SECTION, SKILL_GAP_BELOW_LEVEL, SKILL_GAP_MIN_PEOPLE, SKILL_GAP_MIN_SCORED,
   totalSkillContent, type SkillCoverage, type SkillCoverageRow,
 } from '../../../../shared/skillGaps.js'
 import { DASH_THEAD, SortTh, useSort } from '../../leader/dashboardUi.js'
@@ -42,18 +43,15 @@ export function SkillCoverageCard() {
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2 text-left">
-        {open ? <ChevronDown className="h-4 w-4 text-gray-400" /> : <ChevronRight className="h-4 w-4 text-gray-400" />}
-        <Puzzle className={cn('h-4 w-4', THEME_TEXT)} />
-        <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.skill_coverage.title')}</span>
+      <FoldBar open={open} onToggle={() => setOpen((v) => !v)} icon={Puzzle} title={t('admin.skill_coverage.title')} help={<CardHelp card="skill_coverage" title={t('admin.skill_coverage.title')} values={{ weeks: SKILL_COVERAGE_WEEKS }} />}>
         {!message && (
           <span className="ml-auto text-right text-xs text-gray-500 dark:text-gray-400">
             {uncovered === 0 ? t('admin.skill_coverage.all_covered') : t('admin.skill_coverage.summary', { uncovered, total: data.rows.length })}
           </span>
         )}
-      </button>
+      </FoldBar>
       {open && (
-        <div className="border-t border-gray-200 px-3 pb-3 pt-2 dark:border-gray-700">
+        <div className="px-3 pb-3 pt-2">
           {message && (
             <div className="flex flex-col items-center gap-1 py-3 text-center">
               <message.icon className="h-6 w-6 text-gray-400 dark:text-gray-500" />

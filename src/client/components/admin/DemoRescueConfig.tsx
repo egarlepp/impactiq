@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, AlertTriangle, KeyRound, LifeBuoy, Package, Pencil, Plus, Save, Search, Trash2, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
-import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
+import { ApprovalButton, ApprovalPills, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
 import { Button } from '../ui/button.js'
 import { Dialog } from '../ui/dialog.js'
 import { Input } from '../ui/input.js'
@@ -14,6 +14,7 @@ import {
   type DemoRescueAnswer,
 } from '../../../shared/demoContent.js'
 import { FieldLabel, FormSaveBar } from './FormSection.js'
+import { PlaybookListCard } from './demoContent/PlaybookCard.js'
 import { MUTED_PILL } from './demoContent/ProductContentShell.js'
 import { ProductScopeField, ProductScopePills, WARN_PILL, scopeIsSet } from './demoContent/ProductScopeField.js'
 import type { ProductOption } from './demoContent/useProductContent.js'
@@ -216,8 +217,9 @@ export function DemoRescueConfig() {
         <p className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">{t('admin.demo_rescue.no_match')}</p>
       ) : (
         <>
-          {userCreated.length > 0 && <ApprovedHeading count={approved.length} />}
-          <ul className="flex flex-col gap-2">{approved.map(answerRow)}</ul>
+          <PlaybookListCard section="demo_rescue" count={approved.length} approvedOnly={userCreated.length > 0}>
+            <ul className="flex flex-col gap-2">{approved.map(answerRow)}</ul>
+          </PlaybookListCard>
           <UserCreatedGroup key={filter} count={userCreated.length}>
             <ul className="flex flex-col gap-2">{userCreated.map(answerRow)}</ul>
           </UserCreatedGroup>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, AlertTriangle, Flame, Package, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
-import { ApprovalButton, ApprovalPills, ApprovedHeading, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
+import { ApprovalButton, ApprovalPills, UserCreatedGroup, canDelete, canEdit, saveApproval, splitApproved } from './demoContent/ContentApproval.js'
 import { Button } from '../ui/button.js'
 import { Dialog } from '../ui/dialog.js'
 import { Input } from '../ui/input.js'
@@ -10,6 +10,7 @@ import { Spinner } from '../ui/spinner.js'
 import { SingleSelect } from '../ui/single-select.js'
 import { DEMO_LABEL_MAX, DEMO_PAINS_MAX, type DemoPain } from '../../../shared/demoContent.js'
 import { FieldLabel, FormSaveBar } from './FormSection.js'
+import { PlaybookListCard } from './demoContent/PlaybookCard.js'
 import { MUTED_PILL } from './demoContent/ProductContentShell.js'
 import { ProductScopeField, ProductScopePills, scopeIsSet, type ProductScope } from './demoContent/ProductScopeField.js'
 import type { ProductOption } from './demoContent/useProductContent.js'
@@ -183,10 +184,9 @@ export function DemoPainsConfig() {
         <p className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">{t('admin.demo_pains.no_match')}</p>
       ) : (
         <>
-          {userCreated.length > 0 && <ApprovedHeading count={approved.length} />}
-          {approved.length > 0 && (
-            <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-700 dark:bg-gray-900">{approved.map(painRow)}</ul>
-          )}
+          <PlaybookListCard section="demo_pains" count={approved.length} approvedOnly={userCreated.length > 0} flush>
+            <ul className="divide-y divide-gray-100 dark:divide-gray-800">{approved.map(painRow)}</ul>
+          </PlaybookListCard>
           <UserCreatedGroup key={filter} count={userCreated.length}>
             <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-700 dark:bg-gray-900">{userCreated.map(painRow)}</ul>
           </UserCreatedGroup>

@@ -270,8 +270,6 @@ export function DemoCoachingTab({ demo }: { demo: DemoDetail }) {
         </p>
       )}
 
-      <CoachingPatternsCard demoId={demoId} ownerName={demo.ownerName} runAt={result?.runAt ?? null} />
-
       {!result && !view.isOwner && (
         <div className={cn(CARD, 'flex flex-col items-center gap-2 py-8 text-center')}>
           <GraduationCap className="h-7 w-7 text-indigo-500 dark:text-indigo-400" />
@@ -307,6 +305,8 @@ export function DemoCoachingTab({ demo }: { demo: DemoDetail }) {
       )}
 
       {view.isOwner && <RunPanel demoId={demoId} view={view} onChange={onChange} />}
+
+      <CoachingPatternsCard demoId={demoId} ownerName={demo.ownerName} runAt={result?.runAt ?? null} />
     </div>
   )
 }

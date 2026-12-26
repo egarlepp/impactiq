@@ -8,6 +8,8 @@ import { api } from '../../lib/api.js'
 import { Button } from '../ui/button.js'
 import { Input } from '../ui/input.js'
 import { Label } from '../ui/label.js'
+import { CardBar, CardBarNote } from '../ui/card-bar.js'
+import { THEME_ICON_CLASS } from '../leader/dashboardUi.js'
 import { Badge } from '../ui/badge.js'
 import { Spinner } from '../ui/spinner.js'
 import { Select } from '../ui/select.js'
@@ -22,6 +24,7 @@ import {
 } from '../../../shared/demos.js'
 import { TeamAssignmentPicker } from './TeamAssignmentPicker.js'
 import { CriteriaIqProductImport } from './CriteriaIqProductImport.js'
+import { PlaybookListCard } from './demoContent/PlaybookCard.js'
 import { DemoReadinessTable } from './demoContent/DemoReadinessTable.js'
 import { SkillCoverageCard } from './demoContent/SkillCoverageCard.js'
 
@@ -294,80 +297,82 @@ export function ProductsConfig() {
         />
       )}
 
-      <div className="flex flex-col gap-1 rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
-        {visible.map((p) => editingId === p.id ? (
-          <ProductForm
-            key={p.id}
-            title={t('common.edit')}
-            form={editForm}
-            setForm={setEditForm}
-            onSubmit={submitEdit}
-            onCancel={() => setEditingId(null)}
-            saving={saving === p.id}
-            demosEnabled={demosEnabled}
-          />
-        ) : (
-          <div key={p.id} className={rowGrid}>
-            <div className="flex min-w-0 items-center gap-2">
-              <ProductGlyph p={demosEnabled ? p : { ...p, icon: null }} className="h-6 w-6" />
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">{p.name}</p>
-                {demosEnabled && (p.family || p.moduleLabel) && (
-                  <p className="truncate text-[11px] text-gray-600 dark:text-gray-300">{[p.family, p.moduleLabel].filter(Boolean).join(' · ')}</p>
+      <PlaybookListCard section="products" count={visible.length} flush>
+        <div className="flex flex-col gap-1">
+          {visible.map((p) => editingId === p.id ? (
+            <ProductForm
+              key={p.id}
+              title={t('common.edit')}
+              form={editForm}
+              setForm={setEditForm}
+              onSubmit={submitEdit}
+              onCancel={() => setEditingId(null)}
+              saving={saving === p.id}
+              demosEnabled={demosEnabled}
+            />
+          ) : (
+            <div key={p.id} className={rowGrid}>
+              <div className="flex min-w-0 items-center gap-2">
+                <ProductGlyph p={demosEnabled ? p : { ...p, icon: null }} className="h-6 w-6" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">{p.name}</p>
+                  {demosEnabled && (p.family || p.moduleLabel) && (
+                    <p className="truncate text-[11px] text-gray-600 dark:text-gray-300">{[p.family, p.moduleLabel].filter(Boolean).join(' · ')}</p>
+                  )}
+                  {p.space && <p className="truncate text-[11px] text-gray-500 dark:text-gray-400">{p.space}</p>}
+                </div>
+              </div>
+              <span className="text-xs text-gray-600 dark:text-gray-300">{p.abbreviation ?? '—'}</span>
+              <Badge variant={p.isActive ? 'success' : 'outline'} className="inline-flex w-fit items-center gap-1">
+                {p.isActive ? <CheckCircle2 className="h-3 w-3" /> : <CircleSlash className="h-3 w-3" />}
+                {p.isActive ? t('admin.picklist.active') : t('admin.picklist.inactive')}
+              </Badge>
+              <span className="text-xs text-gray-500 dark:text-gray-400">{p.teamIds.length} {t('admin.products.teams')}</span>
+              {demosEnabled && (
+                <div className="flex flex-col items-start gap-1">
+                  <DemoStatusPill status={p.demoStatus} />
+                  {p.demoStatus !== 'retired' && (
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] ${isDemoReviewStale(p.demoReviewedAt) ? 'text-amber-700 dark:text-amber-400' : 'text-gray-500 dark:text-gray-400'}`}
+                      title={t('admin.products.demo_review_hint')}
+                    >
+                      {isDemoReviewStale(p.demoReviewedAt) ? <AlertTriangle className="h-3 w-3" /> : <ClipboardCheck className="h-3 w-3" />}
+                      {p.demoReviewedAt
+                        ? t('admin.products.demo_reviewed_on', { date: new Date(p.demoReviewedAt).toLocaleDateString() })
+                        : t('admin.products.demo_never_reviewed')}
+                    </span>
+                  )}
+                </div>
+              )}
+              <div className="flex items-center gap-1 md:justify-end">
+                {demosEnabled && p.demoStatus === 'draft' && (
+                  <button onClick={() => { void setDemoStatus(p, 'published') }} disabled={saving === p.id} className={`${iconButton} hover:text-emerald-600 dark:hover:text-emerald-400`} title={t('admin.products.demo_publish')} aria-label={t('admin.products.demo_publish')}><Send className="h-3.5 w-3.5" /></button>
                 )}
-                {p.space && <p className="truncate text-[11px] text-gray-500 dark:text-gray-400">{p.space}</p>}
+                {demosEnabled && p.demoStatus === 'published' && (
+                  <button onClick={() => { void setDemoStatus(p, 'draft') }} disabled={saving === p.id} className={iconButton} title={t('admin.products.demo_unpublish')} aria-label={t('admin.products.demo_unpublish')}><Undo2 className="h-3.5 w-3.5" /></button>
+                )}
+                {demosEnabled && p.demoStatus !== 'retired' && (
+                  <button onClick={() => { void setDemoStatus(p, 'retired') }} disabled={saving === p.id} className={iconButton} title={t('admin.products.demo_retire')} aria-label={t('admin.products.demo_retire')}><Archive className="h-3.5 w-3.5" /></button>
+                )}
+                {demosEnabled && p.demoStatus === 'retired' && (
+                  <button onClick={() => { void setDemoStatus(p, 'draft') }} disabled={saving === p.id} className={iconButton} title={t('admin.products.demo_restore')} aria-label={t('admin.products.demo_restore')}><ArchiveRestore className="h-3.5 w-3.5" /></button>
+                )}
+                {demosEnabled && p.demoStatus !== 'retired' && (
+                  <button onClick={() => { void markReviewed(p) }} disabled={saving === p.id} className={`${iconButton} hover:text-indigo-600 dark:hover:text-indigo-400`} title={t('admin.products.demo_mark_reviewed')} aria-label={t('admin.products.demo_mark_reviewed')}><ClipboardCheck className="h-3.5 w-3.5" /></button>
+                )}
+                <button onClick={() => startEdit(p)} className={iconButton} title={t('common.edit')} aria-label={t('common.edit')}><Pencil className="h-3.5 w-3.5" /></button>
+                <button onClick={() => remove(p)} disabled={saving === p.id} className="rounded p-1.5 text-gray-400 hover:text-red-600 disabled:opacity-50 dark:hover:text-red-400" title={t('common.delete')} aria-label={t('common.delete')}><Trash2 className="h-3.5 w-3.5" /></button>
               </div>
             </div>
-            <span className="text-xs text-gray-600 dark:text-gray-300">{p.abbreviation ?? '—'}</span>
-            <Badge variant={p.isActive ? 'success' : 'outline'} className="inline-flex w-fit items-center gap-1">
-              {p.isActive ? <CheckCircle2 className="h-3 w-3" /> : <CircleSlash className="h-3 w-3" />}
-              {p.isActive ? t('admin.picklist.active') : t('admin.picklist.inactive')}
-            </Badge>
-            <span className="text-xs text-gray-500 dark:text-gray-400">{p.teamIds.length} {t('admin.products.teams')}</span>
-            {demosEnabled && (
-              <div className="flex flex-col items-start gap-1">
-                <DemoStatusPill status={p.demoStatus} />
-                {p.demoStatus !== 'retired' && (
-                  <span
-                    className={`inline-flex items-center gap-1 text-[11px] ${isDemoReviewStale(p.demoReviewedAt) ? 'text-amber-700 dark:text-amber-400' : 'text-gray-500 dark:text-gray-400'}`}
-                    title={t('admin.products.demo_review_hint')}
-                  >
-                    {isDemoReviewStale(p.demoReviewedAt) ? <AlertTriangle className="h-3 w-3" /> : <ClipboardCheck className="h-3 w-3" />}
-                    {p.demoReviewedAt
-                      ? t('admin.products.demo_reviewed_on', { date: new Date(p.demoReviewedAt).toLocaleDateString() })
-                      : t('admin.products.demo_never_reviewed')}
-                  </span>
-                )}
-              </div>
-            )}
-            <div className="flex items-center gap-1 md:justify-end">
-              {demosEnabled && p.demoStatus === 'draft' && (
-                <button onClick={() => { void setDemoStatus(p, 'published') }} disabled={saving === p.id} className={`${iconButton} hover:text-emerald-600 dark:hover:text-emerald-400`} title={t('admin.products.demo_publish')} aria-label={t('admin.products.demo_publish')}><Send className="h-3.5 w-3.5" /></button>
-              )}
-              {demosEnabled && p.demoStatus === 'published' && (
-                <button onClick={() => { void setDemoStatus(p, 'draft') }} disabled={saving === p.id} className={iconButton} title={t('admin.products.demo_unpublish')} aria-label={t('admin.products.demo_unpublish')}><Undo2 className="h-3.5 w-3.5" /></button>
-              )}
-              {demosEnabled && p.demoStatus !== 'retired' && (
-                <button onClick={() => { void setDemoStatus(p, 'retired') }} disabled={saving === p.id} className={iconButton} title={t('admin.products.demo_retire')} aria-label={t('admin.products.demo_retire')}><Archive className="h-3.5 w-3.5" /></button>
-              )}
-              {demosEnabled && p.demoStatus === 'retired' && (
-                <button onClick={() => { void setDemoStatus(p, 'draft') }} disabled={saving === p.id} className={iconButton} title={t('admin.products.demo_restore')} aria-label={t('admin.products.demo_restore')}><ArchiveRestore className="h-3.5 w-3.5" /></button>
-              )}
-              {demosEnabled && p.demoStatus !== 'retired' && (
-                <button onClick={() => { void markReviewed(p) }} disabled={saving === p.id} className={`${iconButton} hover:text-indigo-600 dark:hover:text-indigo-400`} title={t('admin.products.demo_mark_reviewed')} aria-label={t('admin.products.demo_mark_reviewed')}><ClipboardCheck className="h-3.5 w-3.5" /></button>
-              )}
-              <button onClick={() => startEdit(p)} className={iconButton} title={t('common.edit')} aria-label={t('common.edit')}><Pencil className="h-3.5 w-3.5" /></button>
-              <button onClick={() => remove(p)} disabled={saving === p.id} className="rounded p-1.5 text-gray-400 hover:text-red-600 disabled:opacity-50 dark:hover:text-red-400" title={t('common.delete')} aria-label={t('common.delete')}><Trash2 className="h-3.5 w-3.5" /></button>
-            </div>
-          </div>
-        ))}
-        {rows.length === 0 && !creating && (
-          <p className="py-6 text-center text-sm text-gray-400 dark:text-gray-500">{t('admin.products.empty')}</p>
-        )}
-        {rows.length > 0 && visible.length === 0 && (
-          <p className="py-6 text-center text-sm text-gray-400 dark:text-gray-500">{t('admin.products.demo_filter_empty')}</p>
-        )}
-      </div>
+          ))}
+          {rows.length === 0 && !creating && (
+            <p className="py-6 text-center text-sm text-gray-400 dark:text-gray-500">{t('admin.products.empty')}</p>
+          )}
+          {rows.length > 0 && visible.length === 0 && (
+            <p className="py-6 text-center text-sm text-gray-400 dark:text-gray-500">{t('admin.products.demo_filter_empty')}</p>
+          )}
+        </div>
+      </PlaybookListCard>
     </div>
   )
 }
@@ -386,12 +391,14 @@ function ProductForm({
   const { t } = useTranslation()
   return (
     <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800">
-      <div className="mb-3 flex items-center justify-between">
-        <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">{title}</p>
-        <button onClick={onCancel} className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+      <CardBar>
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
+          <Package className={`h-4 w-4 shrink-0 ${THEME_ICON_CLASS}`} />{title}
+        </h3>
+        <button type="button" onClick={onCancel} title={t('common.cancel')} aria-label={t('common.cancel')} className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
           <X className="h-4 w-4" />
         </button>
-      </div>
+      </CardBar>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <div className="flex flex-col gap-1">
           <Label>{t('admin.products.name')}</Label>
@@ -422,11 +429,11 @@ function ProductForm({
       </label>
       {demosEnabled && (
         <div className="mt-4 rounded-lg border border-indigo-200 bg-white p-3 dark:border-indigo-900 dark:bg-gray-900">
-          <div className="mb-1 flex items-center gap-2">
-            <Presentation className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">{t('admin.products.demo_section')}</p>
-          </div>
-          <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">{t('admin.products.demo_section_hint')}</p>
+          <CardBar pad="sm" className="justify-start gap-2">
+            <Presentation className={`h-4 w-4 ${THEME_ICON_CLASS}`} />
+            <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.products.demo_section')}</h4>
+          </CardBar>
+          <CardBarNote>{t('admin.products.demo_section_hint')}</CardBarNote>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <div className="flex flex-col gap-1">
               <Label>{t('admin.products.demo_status')}</Label>

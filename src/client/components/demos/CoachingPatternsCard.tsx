@@ -4,14 +4,15 @@ import { CheckCircle2, Hourglass, Lightbulb, Repeat, TrendingUp } from 'lucide-r
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
 import { AI_ASSESSMENT_MAX_LEVEL } from '../../../shared/aiAssessments.js'
-import { COACHING_PATTERN_MIN_DEMOS, type CoachingPatterns, type CoachingTheme } from '../../../shared/skillGaps.js'
+import { COACHING_PATTERN_DEMOS, COACHING_PATTERN_MIN_DEMOS, type CoachingPatterns, type CoachingTheme } from '../../../shared/skillGaps.js'
 import { CardBar } from '../ui/card-bar.js'
+import { CardHelp } from '../ui/card-help.js'
 import { SkillContentPills } from '../skills/SkillContentPills.js'
 import { SkillLevelBoxes } from '../skills/SkillLevelBoxes.js'
 import { CARD } from './demoUi.js'
 import { SECTION_TITLE } from './DemoTabs.js'
 
-// Across Your Demos (v1.621.0), on top of a demo's Coaching tab: what keeps
+// Across Your Demos (v1.621.0), last on a demo's Coaching tab: what keeps
 // coming up in the presenter's newest coached demos. The presenter reads how
 // often and the tip; their leaders also read the levels, which the server
 // sends to nobody else.
@@ -59,7 +60,7 @@ export function CoachingPatternsCard({ demoId, ownerName, runAt }: { demoId: str
 
   useEffect(() => {
     let stale = false
-    // An extra on top of the tab: when it can't be read, the tab stands on its own.
+    // An extra on the tab: when it can't be read, the tab stands on its own.
     void api.get<CoachingPatterns>(`/api/demos/${demoId}/coaching-patterns`).then((res) => {
       if (!stale && res.data) setState({ demoId, data: res.data })
     })
@@ -68,15 +69,19 @@ export function CoachingPatternsCard({ demoId, ownerName, runAt }: { demoId: str
 
   const data = state?.demoId === demoId ? state.data : null
   if (!data?.visible) return null
+  const title = data.seesLevels ? t('demos.patterns.title_leader', { name: ownerName }) : t('demos.patterns.title')
   const few = data.coached < COACHING_PATTERN_MIN_DEMOS
   return (
     <section className={CARD}>
       <CardBar>
         <h3 className={SECTION_TITLE}>
           <Repeat className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-          {data.seesLevels ? t('demos.patterns.title_leader', { name: ownerName }) : t('demos.patterns.title')}
+          {title}
         </h3>
-        {!few && <span className={MUTED}>{t('demos.patterns.last', { count: data.coached })}</span>}
+        <div className="flex items-center gap-2">
+          {!few && <span className={MUTED}>{t('demos.patterns.last', { count: data.coached })}</span>}
+          <CardHelp card="patterns" title={title} values={{ max: COACHING_PATTERN_DEMOS }} />
+        </div>
       </CardBar>
       {few && (
         <Message

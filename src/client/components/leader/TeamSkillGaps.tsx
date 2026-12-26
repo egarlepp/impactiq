@@ -7,6 +7,7 @@ import { levelBarTone } from '../../lib/assessmentTone.js'
 import { AI_ASSESSMENT_MAX_LEVEL } from '../../../shared/aiAssessments.js'
 import { SKILL_GAP_BELOW_LEVEL, SKILL_GAP_MIN_PEOPLE, SKILL_GAP_MIN_SCORED, type SkillAverage, type SkillGap, type TeamSkillGaps } from '../../../shared/skillGaps.js'
 import { SkillContentPills } from '../skills/SkillContentPills.js'
+import { CardHelp } from '../ui/card-help.js'
 import { Spinner } from '../ui/spinner.js'
 import { DashCard } from './dashboardUi.js'
 
@@ -99,6 +100,7 @@ export function TeamSkillGapsCard({ teamId, weeksBack, productIds, memberIds }: 
     <DashCard
       title={t('leader.skill_gaps.title')}
       icon={Target}
+      actions={<CardHelp card="skill_gaps" title={t('leader.skill_gaps.title')} values={{ level: SKILL_GAP_BELOW_LEVEL }} />}
       sub={data && scored > 0 ? t('leader.skill_gaps.sub', { sources: sources(data), people: t('skills.people', { count: data.people }) }) : undefined}
     >
       {loading && <div className="flex justify-center py-6"><Spinner className="h-5 w-5" /></div>}

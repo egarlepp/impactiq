@@ -434,7 +434,7 @@ plus levels, scores and a place for their own overall score.
   runs in the background.
 - **Demo Data** (`services/demo/demoCoachingFixtures.ts`): each Completed sample demo gets coaching that fits its Technical Assessment's category,
   scored against whatever assessment is assigned to the demo team's Demo type; a few carry a leader score.
-- **Across Your Demos** *(v1.621+)*, the tab's top card: `GET /:id/coaching-patterns`
+- **Across Your Demos** *(v1.621+)*, the tab's last card, under "Get coaching on this demo": `GET /:id/coaching-patterns`
   (`services/demos/coachingPatterns.ts`, rules in `src/shared/skillGaps.ts` `findCoachingPatterns()`), over the presenter's
   newest 6 coached demos on the demo's team. A criterion is a theme when it was at level 2 or lower, or not seen, in at
   least two demos and at least half; "Getting better" needs the newest three clear. Nothing before the third coached demo.

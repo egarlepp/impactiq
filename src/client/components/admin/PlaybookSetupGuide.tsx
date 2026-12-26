@@ -2,17 +2,20 @@ import { useState, type ComponentType } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  AlertTriangle, BookOpen, Check, ChevronDown, ChevronRight, ExternalLink, ListChecks, Lock, Package,
+  AlertTriangle, BookOpen, Check, ExternalLink, ListChecks, Lock, Package,
 } from 'lucide-react'
 import { useCurrentUser } from '../../hooks/useCurrentUser.js'
 import { Spinner } from '../ui/spinner.js'
 import { SingleSelect } from '../ui/single-select.js'
+import { CardBar, CardBarNote } from '../ui/card-bar.js'
 import { DynamicIcon } from '../ui/icon-picker.js'
 import { cn } from '../../lib/utils.js'
 import { canOpenAdminSection, isSectionKey, SECTION_ICONS } from '../../lib/adminSections.js'
 import { howToUseHref } from '../../lib/howToUse.js'
 import { isPlaybookSection, PLAYBOOK_SECTION_ICONS } from '../../lib/playbookSections.js'
-import { THEME_BORDER, THEME_FILL, THEME_SOFT, THEME_TEXT } from '../demos/plan/planUi.js'
+import { THEME_BORDER, THEME_FILL, THEME_TEXT } from '../demos/plan/planUi.js'
+import { THEME_ICON_CLASS } from '../leader/dashboardUi.js'
+import { FoldBar } from './demoContent/PlaybookCard.js'
 import { usePlaybookSetup } from './demoContent/usePlaybookSetup.js'
 import { TIER_ICONS } from './demoContent/setupTierIcons.js'
 import {
@@ -25,7 +28,7 @@ import {
 // product is demo ready (a first-time walkthrough), and on the whole install after that; the picker on top
 // switches. The product is in the URL (?product=), so the readiness table on Products can link to it.
 
-const CARD = 'rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800'
+const CARD = 'rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'
 const PILL = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs'
 const PILL_DONE = 'border-emerald-200 bg-emerald-50 font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
 const PILL_WAIT = 'border-amber-200 bg-amber-50 font-medium text-amber-700 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
@@ -83,19 +86,14 @@ export function PlaybookSetupGuide() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className={CARD}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', THEME_SOFT)}>
-            {product ? <ProductMark product={product} className="h-5 w-5" /> : <ListChecks className={cn('h-5 w-5', THEME_TEXT)} />}
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-              {product ? t('admin.playbook_setup.title_product', { name: product.name }) : t('admin.playbook_setup.title_install')}
-            </h2>
-            <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-              {product ? t('admin.playbook_setup.intro_product') : t('admin.playbook_setup.intro_install')}
-            </p>
-          </div>
+      <div className={cn(CARD, 'p-4')}>
+        <CardBar>
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
+            {product
+              ? <span className="card-bar-tile shrink-0"><ProductMark product={product} className="h-4 w-4" /></span>
+              : <ListChecks className={cn('h-4 w-4 shrink-0', THEME_ICON_CLASS)} />}
+            {product ? t('admin.playbook_setup.title_product', { name: product.name }) : t('admin.playbook_setup.title_install')}
+          </h2>
           {status.products.length > 0 && (
             <SingleSelect
               label={t('admin.playbook_setup.view_label')}
@@ -108,8 +106,9 @@ export function PlaybookSetupGuide() {
               ]}
             />
           )}
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        </CardBar>
+        <CardBarNote className="text-sm">{product ? t('admin.playbook_setup.intro_product') : t('admin.playbook_setup.intro_install')}</CardBarNote>
+        <div className="flex flex-wrap items-center gap-2">
           <span className={cn(PILL, progress.requiredDone === progress.requiredTotal ? PILL_DONE : PILL_WAIT)}>
             {progress.requiredDone === progress.requiredTotal ? <Check className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
             {t('admin.playbook_setup.required_progress', { done: progress.requiredDone, total: progress.requiredTotal })}
@@ -153,22 +152,16 @@ function TierCard({ tier, steps, status, product, startOpen }: {
   const warned = steps.some((s) => s.warn)
   const [open, setOpen] = useState(startOpen || warned)
   const done = steps.filter((s) => s.done).length
-  const TierIcon = TIER_ICONS[tier]
   // Numbers run through the Playbooks steps only, in setup order.
   const numbered = tier === 'required' || tier === 'recommended' || tier === 'optional'
   const offset = tier === 'recommended' ? 2 : tier === 'optional' ? 5 : 0
   return (
     <div className={CARD}>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2 text-left">
-        {open ? <ChevronDown className="h-4 w-4 text-gray-400" /> : <ChevronRight className="h-4 w-4 text-gray-400" />}
-        <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-md', THEME_SOFT)}>
-          <TierIcon className={cn('h-4 w-4', THEME_TEXT)} />
-        </span>
-        <span className="text-sm font-semibold text-gray-700 dark:text-gray-200">{t(`admin.playbook_setup.tiers.${tier}`)}</span>
+      <FoldBar open={open} onToggle={() => setOpen((v) => !v)} icon={TIER_ICONS[tier]} title={t(`admin.playbook_setup.tiers.${tier}`)}>
         <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">{t('admin.playbook_setup.tier_done', { done, total: steps.length })}</span>
-      </button>
+      </FoldBar>
       {open && (
-        <ol className="mt-2 divide-y divide-gray-100 dark:divide-gray-700">
+        <ol className="divide-y px-4 divide-gray-100 dark:divide-gray-700">
           {steps.map((s, i) => <StepRow key={s.key} step={s} number={numbered ? offset + i + 1 : null} status={status} product={product} />)}
         </ol>
       )}
