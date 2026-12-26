@@ -44,7 +44,7 @@ export const APP_PAGES: AppPage[] = [
   { to: '/my-history', labelKey: 'nav.my_history', icon: History, pageKey: 'my_history', section: 'insights', needsHistory: true },
   // My Settings (v1.360.0) isn't a sidebar link — it's the SlidersHorizontal
   // icon button in the sidebar footer, next to Logout (SETTINGS_PAGE below).
-  // v1.255.0: in-app reference for when to use each activity type. Seeded
+  // The Guide: How to Use ImpactIQ with the team's activity types. Seeded
   // granted for every role in migration 0128.
   { to: '/guide', labelKey: 'nav.guide', icon: LifeBuoy, pageKey: 'guide', section: 'learn' },
   // v1.499.0: the Demo Library (docs/demos.md), under the Guide. Same page key and switch as Demos.
@@ -61,8 +61,8 @@ export function visibleAppPages(user: CurrentUser | null, demosEnabled: boolean,
     && (!p.needsHistory || historySetUp || user?.isAppAdmin === true))
 }
 
-// A link is active on its own path and anything below it (Guide on
-// /guide/how-to-use), not only on an exact match. Activities also lives at
+// A link is active on its own path and anything below it (Demos on
+// /demos/new), not only on an exact match. Activities also lives at
 // /activities, so the root link claims that path too.
 export function isNavLinkActive(to: string, pathname: string): boolean {
   if (to === '/') return pathname === '/' || pathname === '/activities' || pathname.startsWith('/activities/')

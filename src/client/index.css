@@ -397,3 +397,6 @@
 :is(.card-bar-fading-grid, .card-bar-solid) .card-bar-tile { border-radius: 0.375rem; background: #fff; padding: 0.1875rem; }
 .card-bar-soft-fade { background: linear-gradient(90deg in oklab, color-mix(in oklab, var(--color-primary-light, #2563eb) 32%, #fff), transparent 85%); }
 .dark .card-bar-soft-fade { background: linear-gradient(90deg in oklab, color-mix(in oklab, var(--color-primary-light, #2563eb) 50%, #111827), transparent 85%); }
+
+/* The words a search found in the Guide (hooks/useTextHighlight.ts). Dark text on amber reads the same in both modes. */
+::highlight(guide-find) { background-color: #fcd34d; color: #111827; }

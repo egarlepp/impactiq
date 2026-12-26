@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { format } from 'date-fns'
-import { BookOpenCheck, CalendarCheck, GitCompareArrows, LayoutDashboard, LifeBuoy, Search, X } from 'lucide-react'
+import { BookOpenCheck, CalendarCheck, LayoutDashboard, Search, X } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { cn } from '../../lib/utils.js'
 import { useCurrentUser, hasPermission } from '../../hooks/useCurrentUser.js'
@@ -11,24 +11,30 @@ import { useCrmLabelContext } from '../../store/crmProvider.js'
 import { useProjectsEnabled } from '../../store/evaluationSource.js'
 import { useTeam } from '../../hooks/useTeam.js'
 import { dashboardHref, visibleDashboardGroups } from '../../lib/dashboardTabs.js'
-import { GUIDE_DISTINCTIONS_ANCHOR, guideCardTypes, guideTypeAnchor } from '../../lib/activityTypeGuide.js'
+import { useGuideDistinctions } from '../../hooks/useGuideDistinctions.js'
+import { guideSearchItems } from '../../lib/guideSearch.js'
+import { findMatches, type Searchable } from '../../lib/searchText.js'
+import { SETTINGS_SECTION_IDS, SETTINGS_SECTIONS, settingsSectionHref } from '../../lib/settingsSections.js'
 import { SETTINGS_PAGE, visibleAppPages } from '../../lib/appPages.js'
-import { ADMIN_CATEGORIES, SECTION_ICONS, canOpenAdminSection } from '../../lib/adminSections.js'
-import { PLAYBOOK_SECTION_ICONS, PLAYBOOKS_PAGE_KEY, visiblePlaybookGroups } from '../../lib/playbookSections.js'
+import { ADMIN_CATEGORIES, SECTION_ICONS, SECTION_PARTS, canOpenAdminSection } from '../../lib/adminSections.js'
+import { PLAYBOOK_SECTION_ICONS, PLAYBOOK_SECTION_STEP, PLAYBOOKS_PAGE_KEY, visiblePlaybookGroups } from '../../lib/playbookSections.js'
 import { useDemosEnabled } from '../../store/demos.js'
 import { useHistorySetup } from '../../store/historySetup.js'
-import { howToUseHref, howToUseText, visibleHowToUseGroups } from '../../lib/howToUse.js'
+import { visibleHowToUseGroups } from '../../lib/howToUse.js'
 
 // v1.420.0: VectorIQ-style global search in the page header. Opens from the
-// search button or Ctrl/Cmd+K. Pages, dashboards, Admin sections, the Guide
-// and the How to Use manual are filtered locally from the same lists their own
-// pages use, under the same Role Management keys, so a result never links to
-// something the user can't open (v1.421.0 added dashboards, the Guide's text
-// and the manual's text). The caller's own activities come from
-// GET /api/activities/search.
+// search button or Ctrl/Cmd+K. Pages, dashboards, My Settings, the Guide,
+// Playbooks and Admin sections are filtered locally from the same lists their
+// own pages use, under the same Role Management keys, so a result never links
+// to something the user can't open. Each is found by its name and by the text
+// that explains it: a dashboard by the question it answers, a Playbooks page by
+// what it is used for, an Admin section by what is on it (SECTION_PARTS). The
+// caller's own activities come from GET /api/activities/search.
 
 const MIN_REMOTE_QUERY = 2
 const LOCAL_RESULTS_PER_GROUP = 5
+// The Guide holds the most text, and its sections are all in one group.
+const GUIDE_RESULTS = 8
 const REMOTE_DEBOUNCE_MS = 200
 
 interface ActivityHit {
@@ -40,43 +46,18 @@ interface ActivityHit {
   crmWhoName: string | null
 }
 
-interface ResultItem {
+interface ResultItem extends Searchable {
   key: string
-  label: string
-  detail?: string
   icon: ComponentType<{ className?: string }>
   href: string
+  /** True when only the item's text matched, set by findMatches(). */
+  inText?: boolean
 }
 
 interface ResultGroup {
   key: string
   label: string
   items: ResultItem[]
-}
-
-const SNIPPET_RADIUS = 40
-
-function matches(label: string, needle: string): boolean {
-  return label.toLowerCase().includes(needle)
-}
-
-// Markdown and line breaks flattened to one line of plain text.
-function plainText(text: string): string {
-  return text
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[*_`#>|]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-// The words around the first match, for the result's second line.
-function snippet(text: string, needle: string): string | null {
-  const plain = plainText(text)
-  const at = plain.toLowerCase().indexOf(needle)
-  if (at < 0) return null
-  const start = Math.max(0, at - SNIPPET_RADIUS)
-  const end = Math.min(plain.length, at + needle.length + SNIPPET_RADIUS)
-  return `${start > 0 ? '…' : ''}${plain.slice(start, end).trim()}${end < plain.length ? '…' : ''}`
 }
 
 export function GlobalSearch() {
@@ -122,7 +103,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const { active, activityTypes, subtypesByTypeId } = useTeam()
   const canGuide = hasPermission(user, 'guide')
   const guideTeamId = active && !active.isAll ? active.id : null
-  const [distinctions, setDistinctions] = useState<string | null>(null)
+  const { distinctions } = useGuideDistinctions(canGuide ? guideTeamId : null)
   const [query, setQuery] = useState('')
   const [activities, setActivities] = useState<ActivityHit[]>([])
   const [loadingRemote, setLoadingRemote] = useState(false)
@@ -132,16 +113,6 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const needle = query.trim().toLowerCase()
 
   useEffect(() => { inputRef.current?.focus() }, [])
-
-  // The Guide's team-wide Distinctions text, read once per opening.
-  useEffect(() => {
-    if (!canGuide || !guideTeamId) { setDistinctions(null); return }
-    let cancelled = false
-    api.get<{ guideDistinctions: string | null }>(`/api/teams/${guideTeamId}/guide-distinctions`)
-      .then((res) => { if (!cancelled) setDistinctions(res.data?.guideDistinctions ?? null) })
-      .catch(() => { if (!cancelled) setDistinctions(null) })
-    return () => { cancelled = true }
-  }, [canGuide, guideTeamId])
 
   // The caller's own activities, debounced; a slower earlier response never
   // overwrites a newer one.
@@ -164,97 +135,62 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
 
   const groups = useMemo<ResultGroup[]>(() => {
     if (!needle) return []
-    const pages: ResultItem[] = [
-      ...visibleAppPages(user, demosEnabled, historySetUp).map((p) => ({ key: `page:${p.to}`, label: t(p.labelKey), icon: p.icon, href: p.to })),
-      ...(hasPermission(user, SETTINGS_PAGE.pageKey)
-        ? [{ key: 'page:/settings', label: t(SETTINGS_PAGE.labelKey), icon: SETTINGS_PAGE.icon, href: SETTINGS_PAGE.to }]
-        : []),
-    ].filter((i) => matches(i.label, needle)).slice(0, LOCAL_RESULTS_PER_GROUP)
+    const find = (items: ResultItem[], limit = LOCAL_RESULTS_PER_GROUP) => findMatches(items, needle).slice(0, limit)
+    const canSettings = hasPermission(user, SETTINGS_PAGE.pageKey)
 
-    const dashboards: ResultItem[] = hasPermission(user, 'dashboard')
-      ? visibleDashboardGroups(user, projectsOn, demosEnabled).flatMap((g) => g.tabs.map((tt) => ({
+    const pages = find([
+      ...visibleAppPages(user, demosEnabled, historySetUp).map((p): ResultItem => ({ key: `page:${p.to}`, label: t(p.labelKey), icon: p.icon, href: p.to })),
+      ...(canSettings ? [{ key: 'page:/settings', label: t(SETTINGS_PAGE.labelKey), icon: SETTINGS_PAGE.icon, href: SETTINGS_PAGE.to }] : []),
+    ])
+
+    const dashboards = hasPermission(user, 'dashboard')
+      ? find(visibleDashboardGroups(user, projectsOn, demosEnabled).flatMap((g) => g.tabs.map((tt): ResultItem => ({
         key: `dashboard:${tt.key}`,
         label: t(tt.labelKey, { context: crmCtx }),
         detail: t(g.groupKey),
+        texts: [t(`dashboard_help.tabs.${tt.key}.question`), t(`dashboard_help.tabs.${tt.key}.source`)],
         icon: LayoutDashboard,
         href: dashboardHref(tt.key),
-      })))
-        .filter((i) => matches(i.label, needle) || matches(i.detail, needle))
-        .sort((a, b) => Number(matches(b.label, needle)) - Number(matches(a.label, needle)))
-        .slice(0, LOCAL_RESULTS_PER_GROUP)
+      }))))
       : []
 
-    // The Guide's activity type cards: a match on the type's name or on any
-    // of its Guide text or Subtypes, with the matching words as the detail.
-    const guide: ResultItem[] = canGuide && guideTeamId
-      ? [
-        ...guideCardTypes(activityTypes).flatMap((at): ResultItem[] => {
-          const subtypes = (subtypesByTypeId[at.id] ?? []).map((st) => st.name).join(', ')
-          const texts = [at.useThisWhen, at.usuallyAttachTo, at.examples, subtypes].filter((x): x is string => !!x?.trim())
-          const nameHit = matches(at.name, needle)
-          const textHit = texts.map((x) => snippet(x, needle)).find((x) => x !== null) ?? null
-          if (!nameHit && !textHit) return []
-          return [{
-            key: `guide:${at.id}`,
-            label: at.name,
-            detail: textHit ?? t('guide.title'),
-            icon: LifeBuoy,
-            href: `/guide#${guideTypeAnchor(at.id)}`,
-          }]
-        }),
-        ...(() => {
-          const label = t('guide.distinctions_title')
-          const hit = distinctions?.trim() ? snippet(distinctions, needle) : null
-          if (!hit && !(distinctions?.trim() && matches(label, needle))) return []
-          return [{ key: 'guide:distinctions', label, detail: hit ?? t('guide.title'), icon: GitCompareArrows, href: `/guide#${GUIDE_DISTINCTIONS_ANCHOR}` }]
-        })(),
-      ].slice(0, LOCAL_RESULTS_PER_GROUP)
+    const settings = canSettings
+      ? find(SETTINGS_SECTION_IDS.map((id): ResultItem => {
+        const { group, titleKey, descriptionKey, icon } = SETTINGS_SECTIONS[id]
+        return { key: `settings:${id}`, label: t(titleKey), detail: t(`settings.group.${group}`), texts: [t(descriptionKey, { context: crmCtx })], icon, href: settingsSectionHref(id) }
+      }))
       : []
 
-    const adminItems: ResultItem[] = hasPermission(user, 'admin')
-      ? ADMIN_CATEGORIES.flatMap((cat) => cat.items
+    const guide = canGuide
+      ? find(guideSearchItems({ t, groups: visibleHowToUseGroups(user, demosEnabled), demosEnabled, activityTypes, subtypesByTypeId, distinctions }), GUIDE_RESULTS)
+      : []
+
+    // A demo visitor's Integrations page leaves some cards out, so its cards are not searched for them.
+    const adminItems = hasPermission(user, 'admin')
+      ? find(ADMIN_CATEGORIES.flatMap((cat) => cat.items
         .filter((key) => canOpenAdminSection(user, key))
-        .map((key) => ({
+        .map((key): ResultItem => ({
           key: `admin:${key}`,
           label: t(`admin.sections.${key}`, { context: crmCtx }),
           detail: t(cat.labelKey),
+          texts: user?.signedInWithAccessLink ? [] : (SECTION_PARTS[key] ?? []).map((part) => t(part)),
           icon: SECTION_ICONS[key],
           href: `/admin?section=${key}`,
-        })))
-        .filter((i) => matches(i.label, needle) || (i.detail !== undefined && matches(i.detail, needle)))
-        // A section whose own name matches outranks one matched only by its
-        // category ("audit" → Audit Log before the rest of Monitoring & Audit).
-        .sort((a, b) => Number(matches(b.label, needle)) - Number(matches(a.label, needle)))
-        .slice(0, LOCAL_RESULTS_PER_GROUP)
+        }))))
       : []
 
     // Playbooks: for anyone with the page key; with Demos off only Products shows (v1.562.0).
-    const playbookItems: ResultItem[] = hasPermission(user, PLAYBOOKS_PAGE_KEY)
-      ? visiblePlaybookGroups(demosEnabled).flatMap((group) => group.items.map((key) => ({
+    const playbookItems = hasPermission(user, PLAYBOOKS_PAGE_KEY)
+      ? find(visiblePlaybookGroups(demosEnabled).flatMap((group) => group.items.map((key): ResultItem => ({
         key: `playbooks:${key}`,
         label: t(`admin.sections.${key}`),
         detail: `${t('nav.playbooks')} › ${t(group.labelKey)}`,
+        texts: demosEnabled && key !== 'setup_guide'
+          ? (['why', 'used'] as const).map((part) => t(`admin.playbook_setup.steps.${PLAYBOOK_SECTION_STEP[key]}.${part}`))
+          : [],
         icon: PLAYBOOK_SECTION_ICONS[key],
         href: `/playbooks?section=${key}`,
-      })))
-        .filter((i) => matches(i.label, needle) || matches(i.detail, needle))
-        .sort((a, b) => Number(matches(b.label, needle)) - Number(matches(a.label, needle)))
-        .slice(0, LOCAL_RESULTS_PER_GROUP)
-      : []
-
-    // The manual's sections, matched on their title or their text. A section
-    // about a page the user can't open is left out.
-    const help: ResultItem[] = canGuide
-      ? visibleHowToUseGroups(user, demosEnabled)
-        .flatMap((g) => g.sections)
-        .flatMap(({ id, icon }): ResultItem[] => {
-          const label = t(`how_to_use.toc.${id}`)
-          const titleHit = matches(label, needle) || matches(t(`how_to_use.${id}_title`), needle)
-          const bodyHit = snippet(howToUseText(t(`how_to_use.${id}_body`), demosEnabled), needle)
-          if (!titleHit && !bodyHit) return []
-          return [{ key: `help:${id}`, label, detail: titleHit ? t('how_to_use.title') : bodyHit ?? undefined, icon, href: howToUseHref(id) }]
-        })
-        .slice(0, LOCAL_RESULTS_PER_GROUP)
+      }))))
       : []
 
     const acts: ResultItem[] = activities.map((a) => {
@@ -272,13 +208,13 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     return [
       { key: 'pages', label: t('search.groups.pages'), items: pages },
       { key: 'dashboards', label: t('search.groups.dashboards'), items: dashboards },
+      { key: 'settings', label: t('nav.settings'), items: settings },
       { key: 'guide', label: t('search.groups.guide'), items: guide },
       { key: 'playbooks', label: t('nav.playbooks'), items: playbookItems },
       { key: 'admin', label: t('search.groups.admin'), items: adminItems },
-      { key: 'help', label: t('search.groups.help'), items: help },
       { key: 'activities', label: t('search.groups.activities'), items: acts },
     ].filter((g) => g.items.length > 0)
-  }, [needle, user, t, crmCtx, demosEnabled, historySetUp, activities, projectsOn, canGuide, guideTeamId, activityTypes, subtypesByTypeId, distinctions])
+  }, [needle, user, t, crmCtx, demosEnabled, historySetUp, activities, projectsOn, canGuide, activityTypes, subtypesByTypeId, distinctions])
 
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups])
   useEffect(() => { setHighlight(0) }, [needle])
@@ -288,7 +224,8 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
 
   function go(item: ResultItem) {
     onClose()
-    navigate(item.href)
+    // The Guide marks the words that matched its text (pages/HowToUseImpactIQ.tsx).
+    navigate(item.href, { state: item.inText ? { find: query } : null })
   }
 
   function onKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {

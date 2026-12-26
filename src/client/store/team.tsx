@@ -19,7 +19,7 @@ export interface TeamMembership {
 
 // v1.255.0/1.256.0: a Subtype under a given activity type (e.g. Discovery
 // -> Technical Discovery). Fetched in bulk alongside activityTypes below
-// and grouped by teamActivityTypeId — mirrors Guide.tsx's own fetch of
+// and grouped by teamActivityTypeId — mirrors the Guide's own fetch of
 // the same endpoint, centralized here so ActivityForm/TemplatesSection
 // don't each duplicate the request.
 export interface ActivityTypeSubtype {
@@ -40,7 +40,7 @@ export interface ActivityType {
   icon?: string | null
   // v1.493.0: activities of this type are demos (the checkbox on Activity Types).
   isDemoType?: boolean
-  // v1.255.0: Guide fields, read-only reference content — see Guide.tsx.
+  // v1.255.0: Guide fields, read-only reference content — see components/guide/.
   useThisWhen?: string | null
   usuallyAttachTo?: string | null
   examples?: string | null

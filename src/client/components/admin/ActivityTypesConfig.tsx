@@ -59,7 +59,7 @@ interface ActivityType {
   // v1.493.0: activities of this type get the demo button (docs/demos.md).
   isDemoType?: boolean
   // v1.255.0: Guide fields — see the "Classify Activity" section below
-  // and the Guide page (src/client/pages/Guide.tsx) that reads them.
+  // and the Guide (src/client/components/guide/ActivityTypeCards.tsx) that reads them.
   useThisWhen?: string | null
   usuallyAttachTo?: string | null
   examples?: string | null

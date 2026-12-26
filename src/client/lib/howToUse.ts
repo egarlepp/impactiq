@@ -1,12 +1,13 @@
-import { Sparkles, CalendarDays, CalendarClock, Cloud, Bell, LineChart, NotebookPen, Presentation, MonitorPlay, ClipboardList, LibraryBig, FileAudio, Footprints, ListVideo, ShieldCheck, ClipboardCheck, SlidersHorizontal, HelpCircle, Radar, type LucideIcon } from 'lucide-react'
+import { Sparkles, CalendarDays, CalendarClock, Cloud, Bell, LineChart, NotebookPen, Presentation, MonitorPlay, ClipboardList, LibraryBig, FileAudio, Footprints, ListVideo, ShieldCheck, ClipboardCheck, SlidersHorizontal, HelpCircle, Radar, GitCompareArrows, ListChecks, type LucideIcon } from 'lucide-react'
 import { hasPermission, type CurrentUser } from '../hooks/useCurrentUser.js'
+import { GUIDE_TYPE_HASH } from './activityTypeGuide.js'
 import { PLAYBOOKS_ICON, PLAYBOOKS_PAGE_KEY } from './playbookSections.js'
 
 // v1.420.0: the How to Use ImpactIQ manual's sections, shared by the page
 // itself, the header's ? button (help for the page you're on) and the global
 // search, so all three point at the same section.
 
-export type HowToUseSectionId = 'overview' | 'first_day' | 'contributor' | 'salesforce' | 'transcripts' | 'nudges' | 'leader' | 'what_changed' | 'scheduling' | 'notes'
+export type HowToUseSectionId = 'overview' | 'first_day' | 'contributor' | 'activity_types' | 'distinctions' | 'salesforce' | 'transcripts' | 'nudges' | 'leader' | 'what_changed' | 'scheduling' | 'notes'
   | 'demos' | 'demo_script' | 'demo_run' | 'demo_after' | 'demo_library' | 'playbooks' | 'admin' | 'criteriaiq' | 'settings' | 'faq'
 
 export type HowToUseGroupKey = 'start' | 'week' | 'demo' | 'lead' | 'setup' | 'help'
@@ -30,6 +31,9 @@ export const HOW_TO_USE_GROUPS: HowToUseGroup[] = [
     key: 'week',
     sections: [
       { id: 'contributor', icon: CalendarDays },
+      // These two show the team's own text (Admin → Activity Types) under theirs.
+      { id: 'activity_types', icon: ListChecks },
+      { id: 'distinctions', icon: GitCompareArrows },
       { id: 'salesforce', icon: Cloud },
       { id: 'transcripts', icon: FileAudio },
       { id: 'notes', icon: NotebookPen },
@@ -119,14 +123,15 @@ export function howToUseText(body: string, demosEnabled: boolean): string {
     .trim()
 }
 
-/** The section a `#howto-<id>` hash names, or null for anything else. */
+/** The section a `#howto-<id>` hash names, the activity types for a link to one type's card, or null for anything else. */
 export function howToUseSectionFromHash(hash: string): HowToUseSectionId | null {
+  if (hash.startsWith(GUIDE_TYPE_HASH)) return 'activity_types'
   const id = hash.startsWith('#howto-') ? hash.slice('#howto-'.length) : ''
   return HOW_TO_USE_GROUPS.flatMap((g) => g.sections).find((s) => s.id === id)?.id ?? null
 }
 
 export function howToUseHref(id: HowToUseSectionId): string {
-  return `/guide/how-to-use#howto-${id}`
+  return `/guide#howto-${id}`
 }
 
 // Which section of the manual covers the page at this path. Pages with no

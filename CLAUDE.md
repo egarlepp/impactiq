@@ -503,16 +503,17 @@ Default Content and demo data resolve it with `evalWorkTypeName(await getTermino
 "Eval Work" were pinned to Eval (migration 0171). Changing the term renames exact-name types in one transaction and
 gives a type with no CRM picklist override the old name as its override, so the CRM keeps getting the same Type value.
 
-### Activity Type Guide page and per-type Guide fields *(v1.255+)*
+### Activity types and Distinctions in the Guide, and per-type Guide fields *(v1.255+)*
 
-A new sidebar page (all roles) reads `team_activity_types.use_this_when` /
+*(v1.630.0+)* The Guide (`/guide`) is one page, `HowToUseImpactIQ.tsx`; its Log Your Week group holds both of these as
+sections (`activity_types` and `distinctions`, drawn by `components/guide/`). The first reads `team_activity_types.use_this_when` /
 `usually_attach_to` / `examples` — free text an admin fills in from a "Classify
 Activity" section on Admin → Activity Types — and renders one card per activity
 type that has any of the three set (a type with all three blank is silently
 skipped, not shown empty). *(v1.377+: every active type except Meeting now gets a card, with
-its icon in its icon color; a type with no Guide text shows a short "no details yet" line.)* Below the per-type cards, a team-wide **Distinctions**
+its icon in its icon color; a type with no Guide text shows a short "no details yet" line.)* The team-wide **Distinctions**
 section renders `teams.guide_distinctions` (e.g. "Discovery vs Demo"), edited from
-the top of Admin → Activity Types since it isn't per-type. Both the page and the
+the top of Admin → Activity Types since it isn't per-type. Both the Guide and the
 admin Preview toggle render full Markdown, including single soft line breaks (a
 line typed without a blank neighbor still gets its own visual break, not silently
 merged into the paragraph per strict CommonMark rules) — this took several passes
@@ -2207,6 +2208,8 @@ Ctrl/Cmd+K) all read these, so a new page or Admin section is added there once. 
   Point to another section with a `[name](#howto-<id>)` link, never "above" or "below".
   Outside the Demos sections, text about Demos sits between `[[demos]]` and `[[/demos]]` (wording for when it's off:
   `[[no-demos]]`), and `howToUseText()` keeps the right one; `howToUse.test.ts` fails on a demo mention left outside.
+  *(v1.630.0+)* The section fills the page like an Admin page (no max width), and the guide's own search
+  (`lib/guideSearch.ts`) covers what the reader can open, the team's type cards and Distinctions included.
 - **Admin URLs.** The open Admin section is in the URL (`/admin?section=<key>`), so link to a section that way.
 - **Unknown paths** render `pages/NotFound.tsx`.
 - **My History waits for History** *(v1.533+)*: `needsHistory` in `APP_PAGES` hides a page from everyone but App Admins
@@ -2215,9 +2218,13 @@ Ctrl/Cmd+K) all read these, so a new page or Admin section is added there once. 
   (`index.css` `@media print`), and prints in light mode (`usePrintInLightMode`).
 - **Search API.** `GET /api/activities/search?q=` returns only the caller's own activities.
 - **Search scope** *(v1.421+)*: search also lists dashboards (`lib/dashboardTabs.ts`, the same list and grants as the
-  Dashboard picker; open one with `/dashboard?tab=<key>`), the Guide's activity type cards and Distinctions
-  (`lib/activityTypeGuide.ts`, `/guide#guide-type-<id>`), and the text of How to Use ImpactIQ. Every group uses the
+  Dashboard picker; open one with `/dashboard?tab=<key>`), My Settings sections and the Guide. Every group uses the
   same Role Management key as the page it links to, so a result never points at a page the user can't open.
+  *(v1.630.0+)* All of it is matched by `findMatches()` (`lib/searchText.ts`: a name first, then text, with a snippet), never by
+  a second matcher. A dashboard is also found by its info icon's text and a Playbooks page by what it's for, with nothing to
+  add. Two lists need a line: something new on an Admin section that people look for by name (an integration, an AI feature)
+  goes in `SECTION_PARTS` (`lib/adminSections.ts`), and a My Settings section in `SETTINGS_SECTIONS` (`lib/settingsSections.ts`),
+  whose id is also its link (`/settings#<id>`). `guideSearch.test.ts` checks both.
 
 ---
 

@@ -285,7 +285,7 @@ export default function Admin() {
               container's own CSS box, so scrolling past the image's bottom
               edge reveals this same tone instead of a mismatched blank patch.
               Do not reintroduce the grid wrapper — same fix applied in
-              lockstep to Guide.tsx, HowToUseImpactIQ.tsx, and Settings.tsx. */}
+              lockstep to HowToUseImpactIQ.tsx and Settings.tsx. */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 opacity-20 mix-blend-multiply dark:opacity-20 dark:mix-blend-screen dark:[filter:invert(1)]"
