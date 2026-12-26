@@ -1,4 +1,4 @@
-// Who sees Skill Coverage and the Skill slipped line of What Changed
+// Who sees the Skill slipped line of What Changed
 // (v1.622.0), against pglite: only readers who may see assessment scores, no
 // person named, and nothing in what goes out the same for everyone.
 import { describe, it, expect, beforeAll, vi } from 'vitest'
@@ -105,30 +105,5 @@ describe('Skill slipped on What Changed', () => {
     const out = await withSkillSlip(full, ids.lee, { teamIds: [ids.team], productIds: [], weekShift: 0 })
     expect(out.anomalies).toEqual(everyone.anomalies)
     expect(out.suppressed).toBe(everyone.suppressed + 1)
-  })
-})
-
-describe('Skill Coverage', () => {
-  const load = async (readerId: string) => (await import('./coverage.js')).loadSkillCoverage(readerId)
-
-  it('lists the weak skill and counts approved content only', async () => {
-    await testDb.insert(schema.demoOpenQuestions).values({ question: 'Has the budget been signed off?', approvedAt: null })
-    const before = await load(ids.lee)
-    expect(before).toMatchObject({ visible: true, enough: true, rows: [{ name: 'Budget confirmed', avgLevel: 2.8, counts: { open_question: 0, story: 0 } }] })
-    await testDb.insert(schema.demoOpenQuestions).values({ question: 'Who confirmed the budget?' })
-    expect((await load(ids.lee)).rows[0]!.counts.open_question).toBe(1)
-    for (const name of people) expect(JSON.stringify(before)).not.toContain(name)
-  })
-
-  it('is hidden without score access or its own Role Management row', async () => {
-    expect(await load(ids.ann)).toEqual({ visible: false, enough: false, rows: [] })
-    for (const key of ['playbooks.skill_coverage', 'activities.ai_assessments']) {
-      await setGrant(key, false)
-      try {
-        expect((await load(ids.lee)).visible).toBe(false)
-      } finally {
-        await setGrant(key, true)
-      }
-    }
   })
 })

@@ -6,11 +6,10 @@ import { flagWords } from './demoPlanPage.js'
 // and finds Playbooks content by matching words.
 //
 // - Team Skill Gaps (Dashboard, AI Assessment Scores): the team's weakest
-//   criteria. Team level only, never a person.
+//   criteria, and which of them have nothing in Playbooks to practice with.
+//   Team level only, never a person.
 // - Across Your Demos (a demo's Coaching tab): what keeps coming up for one
 //   presenter. They read the themes and tips; only their leaders read levels.
-// - Skill Coverage (Playbooks, Products; v1.622.0): the team's weak criteria
-//   that have nothing in Playbooks to practice with.
 // - 1:1 Prep (AI Assessment Scores, By Person; v1.622.0): one person's newest
 //   scored work, for the leaders of their own team only.
 // - The skill check on What Changed (v1.622.0): a criterion that slipped last
@@ -19,7 +18,6 @@ import { flagWords } from './demoPlanPage.js'
 /** Role Management keys (src/client/lib/roleAreas.ts lists them). */
 export const SKILL_GAPS_PAGE_KEY = 'assessments.skill_gaps'
 export const COACHING_PATTERNS_PAGE_KEY = 'demos.coaching_patterns'
-export const SKILL_COVERAGE_PAGE_KEY = 'playbooks.skill_coverage'
 export const ONE_TO_ONE_PAGE_KEY = 'assessments.one_to_one'
 
 /** A criterion is a gap when its average level is under this (levels run 1 to 5). */
@@ -27,7 +25,8 @@ export const SKILL_GAP_BELOW_LEVEL = 3
 /** A criterion needs this many observed scores, from this many people, before it is judged at all. */
 export const SKILL_GAP_MIN_SCORED = 8
 export const SKILL_GAP_MIN_PEOPLE = 3
-export const SKILL_GAPS_MAX = 5
+/** Rows on the card before Show All. */
+export const SKILL_GAPS_SHOWN = 5
 /** The best criterion is named only when it is truly good. */
 const STRONGEST_FROM_LEVEL = 3.5
 const TOP_LEVEL = 5
@@ -142,6 +141,7 @@ export interface TeamSkillGapsSummary {
   people: number
   /** At least one criterion has enough scores to be judged. */
   enough: boolean
+  /** Every weak criterion; the card shows the first SKILL_GAPS_SHOWN until asked. */
   gaps: SkillGap[]
   strongest: SkillAverage | null
 }
@@ -196,55 +196,12 @@ export function summarizeSkillGaps(current: readonly SkillScore[], previous: rea
     gaps: judged
       .filter((s) => s.avgLevel < SKILL_GAP_BELOW_LEVEL)
       .sort((a, b) => pull(b) - pull(a) || a.name.localeCompare(b.name))
-      .slice(0, SKILL_GAPS_MAX)
       .map((s) => {
         const was = before.get(s.key)
         return { ...s, change: was === undefined ? null : round1(s.avgLevel - was) }
       }),
     strongest: best && best.avgLevel >= STRONGEST_FROM_LEVEL ? best : null,
   }
-}
-
-// ---- Skill Coverage ---------------------------------------------------------
-
-export const SKILL_COVERAGE_WEEKS = 12
-const SKILL_COVERAGE_MAX = 12
-
-export interface SkillCoverageRow {
-  key: string
-  name: string
-  assessmentName: string
-  avgLevel: number
-  counts: SkillContentCounts
-}
-
-export interface SkillCoverage {
-  /** false: nothing is drawn (no score access, no grant, or Demos is off). */
-  visible: boolean
-  /** At least one criterion has enough scores to be judged. */
-  enough: boolean
-  /** Every weak skill, the ones with nothing written first. */
-  rows: SkillCoverageRow[]
-}
-
-export const HIDDEN_SKILL_COVERAGE: SkillCoverage = { visible: false, enough: false, rows: [] }
-
-/** The criteria under SKILL_GAP_BELOW_LEVEL, weakest first. */
-export function weakSkills(scores: readonly SkillScore[]): { enough: boolean; weak: SkillAverage[] } {
-  const judged = judgedSkills(scores)
-  return {
-    enough: judged.length > 0,
-    weak: judged.filter((s) => s.avgLevel < SKILL_GAP_BELOW_LEVEL)
-      .sort((a, b) => a.avgLevel - b.avgLevel || b.weight - a.weight || a.name.localeCompare(b.name))
-      .slice(0, SKILL_COVERAGE_MAX),
-  }
-}
-
-/** Weak skills with their Playbooks content, the ones with nothing to practice with first. */
-export function skillCoverageRows(weak: readonly SkillAverage[], content: Record<string, SkillContentCounts>): SkillCoverageRow[] {
-  const rows = weak.map((s) => ({ key: s.key, name: s.name, assessmentName: s.assessmentName, avgLevel: s.avgLevel, counts: content[s.key] ?? { ...EMPTY_COUNTS } }))
-  const covered = (r: SkillCoverageRow): number => (totalSkillContent(r.counts) > 0 ? 1 : 0)
-  return rows.sort((a, b) => covered(a) - covered(b))
 }
 
 // ---- The skill check on What Changed ----------------------------------------

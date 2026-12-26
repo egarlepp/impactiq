@@ -15,16 +15,18 @@ type IconType = ComponentType<{ className?: string }>
 
 export type KpiColor = 'indigo' | 'rose' | 'emerald' | 'sky' | 'amber' | 'violet' | 'teal' | 'orange' | 'gray'
 
+// Every color has the same recipe: a -100 tint with a -200 border. A -50 tint is nearly
+// the page color of some themes, so a card disappeared into the page (v1.623.1).
 const KPI_STYLES: Record<KpiColor, { bg: string; text: string; iconBg: string; iconFg: string; watermark: string }> = {
-  indigo:  { bg: 'bg-indigo-50 dark:bg-indigo-950/40',   text: 'text-indigo-900 dark:text-indigo-100',   iconBg: 'bg-indigo-100 dark:bg-indigo-900/60',   iconFg: 'text-indigo-600 dark:text-indigo-300',   watermark: 'text-indigo-200 dark:text-indigo-800/50' },
-  rose:    { bg: 'bg-rose-50 dark:bg-rose-950/40',       text: 'text-rose-900 dark:text-rose-100',       iconBg: 'bg-rose-100 dark:bg-rose-900/60',       iconFg: 'text-rose-600 dark:text-rose-300',       watermark: 'text-rose-200 dark:text-rose-800/50' },
-  emerald: { bg: 'bg-emerald-50 dark:bg-emerald-950/40', text: 'text-emerald-900 dark:text-emerald-100', iconBg: 'bg-emerald-100 dark:bg-emerald-900/60', iconFg: 'text-emerald-600 dark:text-emerald-300', watermark: 'text-emerald-200 dark:text-emerald-800/50' },
-  sky:     { bg: 'bg-sky-50 dark:bg-sky-950/40',         text: 'text-sky-900 dark:text-sky-100',         iconBg: 'bg-sky-100 dark:bg-sky-900/60',         iconFg: 'text-sky-600 dark:text-sky-300',         watermark: 'text-sky-200 dark:text-sky-800/50' },
-  amber:   { bg: 'bg-amber-50 dark:bg-amber-950/40',     text: 'text-amber-900 dark:text-amber-100',     iconBg: 'bg-amber-100 dark:bg-amber-900/60',     iconFg: 'text-amber-600 dark:text-amber-300',     watermark: 'text-amber-200 dark:text-amber-800/50' },
-  violet:  { bg: 'bg-violet-50 dark:bg-violet-950/40',   text: 'text-violet-900 dark:text-violet-100',   iconBg: 'bg-violet-100 dark:bg-violet-900/60',   iconFg: 'text-violet-600 dark:text-violet-300',   watermark: 'text-violet-200 dark:text-violet-800/50' },
-  teal:    { bg: 'bg-teal-50 dark:bg-teal-950/40',       text: 'text-teal-900 dark:text-teal-100',       iconBg: 'bg-teal-100 dark:bg-teal-900/60',       iconFg: 'text-teal-600 dark:text-teal-300',       watermark: 'text-teal-200 dark:text-teal-800/50' },
-  orange:  { bg: 'bg-orange-50 dark:bg-orange-950/40',   text: 'text-orange-900 dark:text-orange-100',   iconBg: 'bg-orange-100 dark:bg-orange-900/60',   iconFg: 'text-orange-600 dark:text-orange-300',   watermark: 'text-orange-200 dark:text-orange-800/50' },
-  gray:    { bg: 'bg-gray-50 dark:bg-gray-900/60',       text: 'text-gray-900 dark:text-gray-100',       iconBg: 'bg-gray-100 dark:bg-gray-800',          iconFg: 'text-gray-600 dark:text-gray-300',       watermark: 'text-gray-200 dark:text-gray-700/60' },
+  indigo:  { bg: 'border-indigo-200 bg-indigo-100 dark:border-indigo-800/60 dark:bg-indigo-950/70', text: 'text-indigo-900 dark:text-indigo-100', iconBg: 'bg-indigo-200 dark:bg-indigo-900/80', iconFg: 'text-indigo-700 dark:text-indigo-300', watermark: 'text-indigo-300 dark:text-indigo-700/60' },
+  rose:    { bg: 'border-rose-200 bg-rose-100 dark:border-rose-800/60 dark:bg-rose-950/70', text: 'text-rose-900 dark:text-rose-100', iconBg: 'bg-rose-200 dark:bg-rose-900/80', iconFg: 'text-rose-700 dark:text-rose-300', watermark: 'text-rose-300 dark:text-rose-700/60' },
+  emerald: { bg: 'border-emerald-200 bg-emerald-100 dark:border-emerald-800/60 dark:bg-emerald-950/70', text: 'text-emerald-900 dark:text-emerald-100', iconBg: 'bg-emerald-200 dark:bg-emerald-900/80', iconFg: 'text-emerald-700 dark:text-emerald-300', watermark: 'text-emerald-300 dark:text-emerald-700/60' },
+  sky:     { bg: 'border-sky-200 bg-sky-100 dark:border-sky-800/60 dark:bg-sky-950/70', text: 'text-sky-900 dark:text-sky-100', iconBg: 'bg-sky-200 dark:bg-sky-900/80', iconFg: 'text-sky-700 dark:text-sky-300', watermark: 'text-sky-300 dark:text-sky-700/60' },
+  amber:   { bg: 'border-amber-200 bg-amber-100 dark:border-amber-800/60 dark:bg-amber-950/70', text: 'text-amber-900 dark:text-amber-100', iconBg: 'bg-amber-200 dark:bg-amber-900/80', iconFg: 'text-amber-700 dark:text-amber-300', watermark: 'text-amber-300 dark:text-amber-700/60' },
+  violet:  { bg: 'border-violet-200 bg-violet-100 dark:border-violet-800/60 dark:bg-violet-950/70', text: 'text-violet-900 dark:text-violet-100', iconBg: 'bg-violet-200 dark:bg-violet-900/80', iconFg: 'text-violet-700 dark:text-violet-300', watermark: 'text-violet-300 dark:text-violet-700/60' },
+  teal:    { bg: 'border-teal-200 bg-teal-100 dark:border-teal-800/60 dark:bg-teal-950/70', text: 'text-teal-900 dark:text-teal-100', iconBg: 'bg-teal-200 dark:bg-teal-900/80', iconFg: 'text-teal-700 dark:text-teal-300', watermark: 'text-teal-300 dark:text-teal-700/60' },
+  orange:  { bg: 'border-orange-200 bg-orange-100 dark:border-orange-800/60 dark:bg-orange-950/70', text: 'text-orange-900 dark:text-orange-100', iconBg: 'bg-orange-200 dark:bg-orange-900/80', iconFg: 'text-orange-700 dark:text-orange-300', watermark: 'text-orange-300 dark:text-orange-700/60' },
+  gray:    { bg: 'border-gray-300 bg-gray-100 dark:border-gray-700 dark:bg-gray-900', text: 'text-gray-900 dark:text-gray-100', iconBg: 'bg-gray-200 dark:bg-gray-800', iconFg: 'text-gray-700 dark:text-gray-300', watermark: 'text-gray-300 dark:text-gray-700/60' },
 }
 
 // The KPI card colors in order, for dashboards that hand them out by index.
@@ -50,7 +52,7 @@ export function KpiCard({
 }) {
   const c = KPI_STYLES[color]
   return (
-    <div className={cn('relative flex items-start gap-3 overflow-hidden rounded-xl border border-transparent p-4', c.bg)} title={title}>
+    <div className={cn('relative flex items-start gap-3 overflow-hidden rounded-xl border p-4', c.bg)} title={title}>
       <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', c.iconBg)}>
         <Icon className={cn('h-5 w-5', c.iconFg)} />
       </div>
