@@ -2197,6 +2197,11 @@ heading and Role Management page key), and Admin sections in `lib/adminSections.
 Ctrl/Cmd+K) all read these, so a new page or Admin section is added there once. Other rules:
 - **Help links.** The header's ? opens How to Use ImpactIQ at the section for the current page (`lib/howToUse.ts`,
   `howToUseSectionForPath()`). The support mailbox is the envelope icon beside it.
+  *(v1.625.0+)* The guide shows one section beside a menu of groups in a new user's order (`HOW_TO_USE_GROUPS`; open section
+  is the URL's `#howto-<id>`). A section whose page the reader can't open is left out (`visibleHowToUseGroups()`, search too).
+  Point to another section with a `[name](#howto-<id>)` link, never "above" or "below".
+  Outside the Demos sections, text about Demos sits between `[[demos]]` and `[[/demos]]` (wording for when it's off:
+  `[[no-demos]]`), and `howToUseText()` keeps the right one; `howToUse.test.ts` fails on a demo mention left outside.
 - **Admin URLs.** The open Admin section is in the URL (`/admin?section=<key>`), so link to a section that way.
 - **Unknown paths** render `pages/NotFound.tsx`.
 - **My History waits for History** *(v1.533+)*: `needsHistory` in `APP_PAGES` hides a page from everyone but App Admins

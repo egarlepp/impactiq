@@ -17,7 +17,7 @@ import { ADMIN_CATEGORIES, SECTION_ICONS, canOpenAdminSection } from '../../lib/
 import { PLAYBOOK_SECTION_ICONS, PLAYBOOKS_PAGE_KEY, visiblePlaybookGroups } from '../../lib/playbookSections.js'
 import { useDemosEnabled } from '../../store/demos.js'
 import { useHistorySetup } from '../../store/historySetup.js'
-import { HOW_TO_USE_SECTION_PAGE_KEY, howToUseHref, howToUseSections } from '../../lib/howToUse.js'
+import { howToUseHref, howToUseText, visibleHowToUseGroups } from '../../lib/howToUse.js'
 
 // v1.420.0: VectorIQ-style global search in the page header. Opens from the
 // search button or Ctrl/Cmd+K. Pages, dashboards, Admin sections, the Guide
@@ -245,15 +245,12 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     // The manual's sections, matched on their title or their text. A section
     // about a page the user can't open is left out.
     const help: ResultItem[] = canGuide
-      ? howToUseSections(demosEnabled)
-        .filter(({ id }) => {
-          const pageKey = HOW_TO_USE_SECTION_PAGE_KEY[id]
-          return !pageKey || hasPermission(user, pageKey)
-        })
+      ? visibleHowToUseGroups(user, demosEnabled)
+        .flatMap((g) => g.sections)
         .flatMap(({ id, icon }): ResultItem[] => {
           const label = t(`how_to_use.toc.${id}`)
           const titleHit = matches(label, needle) || matches(t(`how_to_use.${id}_title`), needle)
-          const bodyHit = snippet(t(`how_to_use.${id}_body`), needle)
+          const bodyHit = snippet(howToUseText(t(`how_to_use.${id}_body`), demosEnabled), needle)
           if (!titleHit && !bodyHit) return []
           return [{ key: `help:${id}`, label, detail: titleHit ? t('how_to_use.title') : bodyHit ?? undefined, icon, href: howToUseHref(id) }]
         })

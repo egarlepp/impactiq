@@ -722,5 +722,5 @@ ImpactIQ to a new install, or keep an offline copy.
 
 Guided demos (plan, run sheet, templates, review, team board, AI coaching, Demo Library, and the Playbooks → Demo Content
 pages) have their own write-up: [`docs/demos.md`](demos.md). It lists what each phase shipped, the rules that hold for
-every phase, and what is still to build. The user-facing walkthrough is the **Planning and running demos** section of
-How to Use ImpactIQ (`how_to_use.demos_body`, shown only while Demos is on).
+every phase, and what is still to build. The user-facing walkthrough is the **Run a Demo** group of
+How to Use ImpactIQ (`DEMO_SECTIONS` in `src/client/lib/howToUse.ts`, shown only while Demos is on).
