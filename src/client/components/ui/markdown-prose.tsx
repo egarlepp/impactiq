@@ -1,4 +1,4 @@
-import ReactMarkdown from 'react-markdown'
+import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
 import { cn } from '../../lib/utils.js'
@@ -27,10 +27,11 @@ import { cn } from '../../lib/utils.js'
 // existing heading/list/blockquote/code/table/hr styles cover the full
 // standard Markdown feature set. `skipHtml` is a deliberate security
 // default (no raw HTML passthrough) matching NotesDrawer's convention.
-export function MarkdownProse({ children, className }: { children: string; className?: string }) {
+// `components` lets a page draw an element its own way, e.g. links that stay in the app.
+export function MarkdownProse({ children, className, components }: { children: string; className?: string; components?: Components }) {
   return (
     <div className={cn('md-body md-body-spaced', className)}>
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} skipHtml>{children}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} skipHtml components={components}>{children}</ReactMarkdown>
     </div>
   )
 }

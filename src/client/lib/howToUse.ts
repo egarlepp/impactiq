@@ -1,50 +1,76 @@
-import { Sparkles, CalendarDays, CalendarClock, Cloud, Bell, LineChart, NotebookPen, Presentation, MonitorPlay, ClipboardList, LibraryBig, FileAudio, ShieldCheck, ClipboardCheck, SlidersHorizontal, HelpCircle, Radar, type LucideIcon } from 'lucide-react'
+import { Sparkles, CalendarDays, CalendarClock, Cloud, Bell, LineChart, NotebookPen, Presentation, MonitorPlay, ClipboardList, LibraryBig, FileAudio, Footprints, ListVideo, ShieldCheck, ClipboardCheck, SlidersHorizontal, HelpCircle, Radar, type LucideIcon } from 'lucide-react'
+import { hasPermission, type CurrentUser } from '../hooks/useCurrentUser.js'
 import { PLAYBOOKS_ICON, PLAYBOOKS_PAGE_KEY } from './playbookSections.js'
 
 // v1.420.0: the How to Use ImpactIQ manual's sections, shared by the page
 // itself, the header's ? button (help for the page you're on) and the global
-// search, so all three point at the same anchors.
+// search, so all three point at the same section.
 
-export type HowToUseSectionId = 'overview' | 'contributor' | 'salesforce' | 'transcripts' | 'nudges' | 'leader' | 'what_changed' | 'scheduling' | 'notes'
-  | 'demos' | 'demo_run' | 'demo_after' | 'demo_library' | 'playbooks' | 'admin' | 'criteriaiq' | 'settings' | 'faq'
+export type HowToUseSectionId = 'overview' | 'first_day' | 'contributor' | 'salesforce' | 'transcripts' | 'nudges' | 'leader' | 'what_changed' | 'scheduling' | 'notes'
+  | 'demos' | 'demo_script' | 'demo_run' | 'demo_after' | 'demo_library' | 'playbooks' | 'admin' | 'criteriaiq' | 'settings' | 'faq'
 
-// Icons mirror the real sidebar's own icon for each page (nav.tsx) where one
-// exists — CalendarDays/CalendarClock/NotebookPen match Activities/
-// Scheduling/My Notes exactly — so the table of contents reads as the same
-// visual language as the app itself, not a set of icons invented for this
-// page alone.
-export const HOW_TO_USE_SECTIONS: { id: HowToUseSectionId; icon: LucideIcon }[] = [
-  { id: 'overview', icon: Sparkles },
-  { id: 'contributor', icon: CalendarDays },
-  { id: 'salesforce', icon: Cloud },
-  // v1.564.0: the activity drawer's Transcripts, AI Notes and Assessments tabs.
-  { id: 'transcripts', icon: FileAudio },
-  { id: 'nudges', icon: Bell },
-  { id: 'leader', icon: LineChart },
-  // v1.603.0: the dashboards' What Changed panel and its Admin settings.
-  { id: 'what_changed', icon: Radar },
-  { id: 'scheduling', icon: CalendarClock },
-  { id: 'notes', icon: NotebookPen },
-  // v1.499.0: Demos and the Demo Library. v1.564.0 split it into planning,
-  // presenting, after the demo and the Library (DEMO_SECTIONS: listed only
-  // while Demos is on, howToUseSections()), plus Playbooks, which holds
-  // Products and so is listed either way.
-  { id: 'demos', icon: Presentation },
-  { id: 'demo_run', icon: MonitorPlay },
-  { id: 'demo_after', icon: ClipboardList },
-  { id: 'demo_library', icon: LibraryBig },
-  { id: 'playbooks', icon: PLAYBOOKS_ICON },
-  { id: 'admin', icon: ShieldCheck },
-  // v1.453.0: setting up the CriteriaIQ link end to end, in both apps. Same
-  // icon as the CriteriaIQ source on Admin → Integrations.
-  { id: 'criteriaiq', icon: ClipboardCheck },
-  { id: 'settings', icon: SlidersHorizontal },
-  { id: 'faq', icon: HelpCircle },
+export type HowToUseGroupKey = 'start' | 'week' | 'demo' | 'lead' | 'setup' | 'help'
+
+export interface HowToUseSection { id: HowToUseSectionId; icon: LucideIcon }
+export interface HowToUseGroup { key: HowToUseGroupKey; sections: HowToUseSection[] }
+
+// v1.625.0: grouped in the order a new user needs them; a new section goes in
+// the group it serves. Icons mirror the real sidebar's own icon for each page
+// where one exists, so the menu reads as the same visual language as the app.
+export const HOW_TO_USE_GROUPS: HowToUseGroup[] = [
+  {
+    key: 'start',
+    sections: [
+      { id: 'overview', icon: Sparkles },
+      { id: 'first_day', icon: Footprints },
+      { id: 'settings', icon: SlidersHorizontal },
+    ],
+  },
+  {
+    key: 'week',
+    sections: [
+      { id: 'contributor', icon: CalendarDays },
+      { id: 'salesforce', icon: Cloud },
+      { id: 'transcripts', icon: FileAudio },
+      { id: 'notes', icon: NotebookPen },
+      { id: 'nudges', icon: Bell },
+      { id: 'scheduling', icon: CalendarClock },
+    ],
+  },
+  {
+    key: 'demo',
+    sections: [
+      { id: 'demo_library', icon: LibraryBig },
+      { id: 'demos', icon: Presentation },
+      { id: 'demo_script', icon: ListVideo },
+      { id: 'demo_run', icon: MonitorPlay },
+      { id: 'demo_after', icon: ClipboardList },
+    ],
+  },
+  {
+    key: 'lead',
+    sections: [
+      { id: 'leader', icon: LineChart },
+      { id: 'what_changed', icon: Radar },
+      // Holds Products, so it is listed with Demos off too.
+      { id: 'playbooks', icon: PLAYBOOKS_ICON },
+    ],
+  },
+  {
+    key: 'setup',
+    sections: [
+      { id: 'admin', icon: ShieldCheck },
+      // Same icon as the CriteriaIQ source on Admin → Integrations.
+      { id: 'criteriaiq', icon: ClipboardCheck },
+    ],
+  },
+  { key: 'help', sections: [{ id: 'faq', icon: HelpCircle }] },
 ]
 
-// v1.421.0: the page a section explains, by Role Management key. Search only
-// offers a section whose page the user can open; sections about the app as a
-// whole (overview, Salesforce, nudges, FAQ) are for everyone.
+// v1.421.0: the page a section explains, by Role Management key. A section
+// whose page the user can't open is left out of the manual and of search;
+// sections about the app as a whole (overview, first day, CRM, nudges, FAQ)
+// are for everyone.
 export const HOW_TO_USE_SECTION_PAGE_KEY: Partial<Record<HowToUseSectionId, string>> = {
   contributor: 'activities',
   leader: 'dashboard',
@@ -53,6 +79,7 @@ export const HOW_TO_USE_SECTION_PAGE_KEY: Partial<Record<HowToUseSectionId, stri
   notes: 'notes',
   transcripts: 'activities',
   demos: 'demos',
+  demo_script: 'demos',
   demo_run: 'demos',
   demo_after: 'demos',
   demo_library: 'demos',
@@ -63,11 +90,25 @@ export const HOW_TO_USE_SECTION_PAGE_KEY: Partial<Record<HowToUseSectionId, stri
 }
 
 /** The sections about Demos, left out while Demos is off. */
-export const DEMO_SECTIONS: readonly HowToUseSectionId[] = ['demos', 'demo_run', 'demo_after', 'demo_library']
+export const DEMO_SECTIONS: readonly HowToUseSectionId[] = ['demo_library', 'demos', 'demo_script', 'demo_run', 'demo_after']
 
-/** The manual's sections for this install: the Demos sections only while Demos is on. */
-export function howToUseSections(demosEnabled: boolean): { id: HowToUseSectionId; icon: LucideIcon }[] {
-  return HOW_TO_USE_SECTIONS.filter((s) => demosEnabled || !DEMO_SECTIONS.includes(s.id))
+/** The groups this user sees: only sections whose page they can open, the Demos ones only while Demos is on, and no empty group. */
+export function visibleHowToUseGroups(user: CurrentUser | null, demosEnabled: boolean): HowToUseGroup[] {
+  return HOW_TO_USE_GROUPS
+    .map((g) => ({
+      ...g,
+      sections: g.sections.filter(({ id }) => {
+        const pageKey = HOW_TO_USE_SECTION_PAGE_KEY[id]
+        return (demosEnabled || !DEMO_SECTIONS.includes(id)) && (!pageKey || hasPermission(user, pageKey))
+      }),
+    }))
+    .filter((g) => g.sections.length > 0)
+}
+
+/** The section a `#howto-<id>` hash names, or null for anything else. */
+export function howToUseSectionFromHash(hash: string): HowToUseSectionId | null {
+  const id = hash.startsWith('#howto-') ? hash.slice('#howto-'.length) : ''
+  return HOW_TO_USE_GROUPS.flatMap((g) => g.sections).find((s) => s.id === id)?.id ?? null
 }
 
 export function howToUseHref(id: HowToUseSectionId): string {
