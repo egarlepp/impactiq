@@ -59,7 +59,7 @@ export const GLOBAL_SECTIONS: Section[] = ['teams', 'theming', 'integrations', '
 // can never see even if the Role Management matrix would grant it, because
 // they'd let a team_admin escalate their own or a peer's access. Everything
 // else is governed by SECTION_TO_PAGE_KEY + hasPermission below.
-// Terminology (v1.446.0) renames Activity Types on every team. Demo Settings
+// Terminology (v1.446.0) renames Activity Types on every team. Demo Feature
 // (v1.483.0) shows or hides Demos for every team.
 export const APP_ADMIN_ONLY: Section[] = ['teams', 'role_management', 'email_communications', 'historical_import', 'backup', 'ai_assistant', 'event_webhooks', 'terminology', 'sales_stages', 'demo_settings']
 
@@ -136,7 +136,7 @@ export const ADMIN_CATEGORIES: { key: string; labelKey: string; items: Section[]
   {
     key: 'integrations_cat',
     labelKey: 'admin.categories.integrations',
-    // Demo Settings (the Demos on/off switch) sits here since v1.504.0, when the
+    // Demo Feature (the Demos on/off switch) sits here since v1.504.0, when the
     // demo content pages moved to Playbooks (lib/playbookSections.ts).
     items: ['integrations', 'ai_assistant', 'event_webhooks', 'email_communications', 'mcp_server', 'historical_import', 'demo_settings'],
   },

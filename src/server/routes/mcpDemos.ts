@@ -21,7 +21,7 @@ import type { DemoRole } from '../../shared/demoContent.js'
 // Read-only MCP tools for Demos, Playbooks and copied documentation (v1.556.0), registered by routes/mcp.ts.
 //
 // They answer exactly what the caller could read in the app, through the same helpers:
-// - Demos must be on (Admin → Integrations → Demo Settings) and the caller needs the "demos" page key, as for the
+// - Demos must be on (Admin → Integrations → Demo Feature) and the caller needs the "demos" page key, as for the
 //   Demos page and the Demo Library.
 // - demos.list / demos.get read through summarize() (routes/demos.ts), so a teammate's linked activity names follow
 //   the page's rule (submitted or the caller's own). Never sent, as for demo event webhooks: notes, step notes, review

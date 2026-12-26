@@ -150,8 +150,8 @@ export function KaiaConnectionCard({ onChange }: { onChange?: () => void }) {
         <div className="flex justify-center py-2"><Spinner className="h-4 w-4" /></div>
       ) : (
         <>
-          <p className="max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.kaia.how_note')}</p>
-          <p className="max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.kaia.privacy_note')}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.kaia.how_note')}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.kaia.privacy_note')}</p>
 
           <div className="grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1">
@@ -189,7 +189,7 @@ export function KaiaConnectionCard({ onChange }: { onChange?: () => void }) {
               />
             </div>
           </div>
-          <p className="max-w-prose text-xs text-gray-500 dark:text-gray-400">
+          <p className="text-xs text-gray-500 dark:text-gray-400">
             {t(form.kind === 's3' ? 'admin.integrations.kaia.s3_hint' : 'admin.integrations.kaia.azure_hint')}
           </p>
 

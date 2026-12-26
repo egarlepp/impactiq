@@ -1580,7 +1580,7 @@ All team-scoped screens require an active team; global sections live under Globa
 - **Terminology** *(v1.446+, App Admin only)* — the org's word for an evaluation (§7).
 
 **Demo Content** *(v1.483+)* — Demos, built in phases; read `docs/demos.md` before working on it.
-- **Demo Settings** (App Admin only) — the one on/off switch (`system_settings.demos_settings`, off by default for now).
+- **Demo Feature** (App Admin only; section key `demo_settings`) — the one on/off switch, with what Demos does for people (`system_settings.demos_settings`, off by default for now).
   Every Demos screen checks `useDemosEnabled()` and every Demos route `isDemosEnabled()` (`services/demos/settings.ts`).
 - Products (Playbooks → Products since v1.562, `routes/playbooks/products.ts`, page key `playbooks`, open with Demos off) carries the demo fields and a `demo_status` (draft / published / retired) that is separate from
   `is_active`: only published products are offered when planning a demo. Keep "Products" as the name; no Solutions rename.
@@ -1668,7 +1668,7 @@ All team-scoped screens require an active team; global sections live under Globa
 - *(v1.504+)* **Playbooks** (`pages/Playbooks.tsx`, `lib/playbookSections.ts`, `/api/playbooks` in `routes/playbooks/`):
   the demo content pages are a sidebar entry after Demos, not Admin sections. One page key, `playbooks`
   (`hasPlaybooksAccess()`, `middleware/playbooks.ts`), covers them and system Demo Templates; Leaders and Team Admins hold it by default (v1.535+), removable in Role Management.
-  Never mount a Playbooks route on `adminRouter`. Demo Settings is Admin → Integrations.
+  Never mount a Playbooks route on `adminRouter`. Demo Feature is Admin → Integrations.
 - *(v1.591+)* **Setup Guide and Demo Readiness** (`src/shared/playbookSetup.ts`, `GET /api/playbooks/setup`,
   `components/admin/PlaybookSetupGuide.tsx`, `demoContent/DemoReadinessTable.tsx`): Playbooks opens on the guide. A product is
   demo ready when `productReadiness()` says so (published, on a team, approved Use Case steps); counts are approved rows
@@ -1715,7 +1715,7 @@ All team-scoped screens require an active team; global sections live under Globa
   reads approved rows only (`isNotNull(approvedAt)`), except Plan a Demo's questions, pains and outcomes (v1.536+). Leaders and Team Admins hold the `playbooks` key by default.
 - *(v1.580+)* **After The Demo lists** (`src/shared/demoReviewChoices.ts`, `routes/playbooks/demoReviewChoices.ts`, `admin/DemoReviewChoicesConfig.tsx`): Playbooks pages What Came of It (Technical Assessment, Technical Sentiment, Next Steps) and Follow-Ups, one table `demo_review_choices` by `kind`, scoped and approved like pains (kind `review_choices`), with icon, color, `position` and, on Assessment and Sentiment, a `category` checked by `categoryFits()`. Base items (`BASE_REVIEW_CHOICES`, migration 0232) have a `key` and no label: show them through `reviewChoiceText()`; change the list, the migration and the locales together (`demoReviewChoices.test.ts`).
 - *(v1.582+)* **The review** (`src/shared/demoReview.ts`, `PATCH /api/demos/:id/review`, `services/demos/reviewChoices.ts`, `demos/ReviewChoicePicker.tsx`, `demos/DemoFollowUps.tsx`): `demos.disposition` (Completed / No-Show / Cancelled) plus `review_assessment` / `review_sentiment` / `review_next_step`, each a `DemoReviewPick` snapshot (read with `cleanReviewPick()`, show with `reviewPickText()`). The server requires Assessment and Sentiment for Completed and refuses them otherwise; a write-in becomes a User Created item through `resolveReviewPick()`. "Held" means Completed (`demoWasHeld()`); the dashboard, webhooks and MCP use the picks' `category`, never their labels. The Reviewed pill is `DemoReviewedPill`.
-- *(v1.583+)* **The call transcript** (`src/shared/demoTranscript.ts`, `services/demos/transcript.ts`, `routes/demoTranscript.ts`, `demos/DemoTranscript.tsx`): attached once per demo, from the provider (a link to the activity's calls, never copied in), an upload or a paste (kept in `demo_transcripts`, no time limit). Coaching and wrap-up's From Transcript read it through `demoTranscriptText()` (kept text wins over linked calls) and take no transcript in their requests. Owner only; the text is never sent back to the browser. App Health warns past Demo Settings' `transcriptWarnMb`.
+- *(v1.583+)* **The call transcript** (`src/shared/demoTranscript.ts`, `services/demos/transcript.ts`, `routes/demoTranscript.ts`, `demos/DemoTranscript.tsx`): attached once per demo, from the provider (a link to the activity's calls, never copied in), an upload or a paste (kept in `demo_transcripts`, no time limit). Coaching and wrap-up's From Transcript read it through `demoTranscriptText()` (kept text wins over linked calls) and take no transcript in their requests. Owner only; the text is never sent back to the browser. App Health warns past Demo Feature' `transcriptWarnMb`.
 - *(v1.584+)* **Ask During** (`src/shared/demoQuestionLinks.ts`, `services/playbooks/questionLinks.ts`, `demoContent/AskDuringField.tsx`, table `demo_question_links`): a Discovery or Open-Ended Question's optional ties to use cases and steps (`askDuring`). An Open-Ended Question's whole use case tie is the use case's own pick (`demo_use_case_links.question_id`), never a second row. Save through `checkedAsks()` (refused outside the question's products) and `writeDiscoveryAsks()` / `writeOpenAsks()`; a tied question is shown only where tied (`askedAtStep()`), never word-matched as well. No AI call.
 - *(v1.509+)* **Documentation Sources** (Playbooks, `routes/playbooks/docSources.ts`, `services/docSources/`,
   `src/shared/docSources.ts`): a GitHub repository's Markdown pages copied on a schedule (`doc_source_sync`) and searched
@@ -2253,7 +2253,11 @@ vertical padding, keep controls in it at `size="sm"` or smaller, and put text ab
 today on Activities is taller. *(v1.623.0+)* On a Playbooks page the list goes in `PlaybookListCard` and a card that folds uses
 `FoldBar` (`admin/demoContent/PlaybookCard.tsx`). A card whose figures need explaining
 gets `<CardHelp>` (`ui/card-help.tsx`) in its bar: where they come from, where they are set up. A new card adds a line to
-`CARD_SETUP` and its two texts in every locale.
+`CARD_SETUP` and its two texts in every locale. *(v1.627.0+)* **In Admin** a card with a title is
+an `<AdminCard>` (`admin/AdminCard.tsx`): icon, title, badges and buttons in the bar, the description under it. A connection's card on
+Integrations uses `ConnectionCardHeader`. Plain on purpose: rows in a list, `FormSection`, tinted notices, tables with no title and
+folded cards, except the Active / Not active headers on Integrations. Text about a card runs its full width: no `max-w-prose` in
+Admin but on a centered empty-state hint (`card-bar.test.ts` checks).
 
 ## 20c. Brand assets (MANDATORY — never regenerate)
 

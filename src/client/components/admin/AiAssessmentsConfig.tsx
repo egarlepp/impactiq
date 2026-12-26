@@ -455,7 +455,7 @@ function AssessmentsTab({ teamId, view, onView, profiles }: { teamId: string; vi
   ) : null
 
   return (
-    <div className="flex max-w-4xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <IntroBanner text={t('admin.ai_assessments.intro')} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-gray-600 dark:text-gray-400">{t('admin.ai_assessments.count', { count: view.assessments.length })}</p>

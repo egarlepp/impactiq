@@ -5,7 +5,7 @@ import { logAudit } from '../../services/audit/log.js'
 import { getDemosSettings, setDemosSettings } from '../../services/demos/settings.js'
 import { DEMOS_TRANSCRIPT_WARN_MB_MAX } from '../../../shared/demos.js'
 
-// Admin → Integrations → Demo Settings (src/shared/demos.ts). App Admin only:
+// Admin → Integrations → Demo Feature (src/shared/demos.ts). App Admin only:
 // the switch shows or hides Demos for every team. Everyone reads it via
 // GET /api/demos/settings.
 export const demosAdminRoutes = Router()

@@ -168,7 +168,7 @@ export function HistoricalSettings({
           {t('admin.historical_import.settings.title')}
         </h3>
       </CardBar>
-      <p className="mt-0.5 max-w-2xl text-xs text-gray-500 dark:text-gray-400">
+      <p className="text-xs text-gray-500 dark:text-gray-400">
         {t('admin.historical_import.settings.all_day_cap_help', { context: crmCtx })}
       </p>
 

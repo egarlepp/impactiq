@@ -58,7 +58,7 @@ export const AUDIT_ACTIONS = [
   'what_changed.team_update',
   'what_changed.team_reset',
   'sales_stages.update',
-  // v1.483.0: Demos. The on/off switch (Admin → Integrations → Demo Settings)
+  // v1.483.0: Demos. The on/off switch (Admin → Integrations → Demo Feature)
   // and a product's demo status (draft / published / retired) or review stamp.
   'demos.settings.update',
   'product.demo_status.update',

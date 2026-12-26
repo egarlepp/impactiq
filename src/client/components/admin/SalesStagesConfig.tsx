@@ -7,6 +7,7 @@ import { Select } from '../ui/select.js'
 import { Spinner } from '../ui/spinner.js'
 import { setStageOutcomeMap } from '../../store/stageOutcomes.js'
 import { STAGE_OUTCOMES, stageOutcomeMapOf, type StageOutcome } from '../../../shared/stageOutcomes.js'
+import { AdminCard } from './AdminCard.js'
 
 interface StageRow {
   stage: string
@@ -94,14 +95,8 @@ export function SalesStagesConfig() {
   if (!list && !error) return <div className="flex justify-center p-6"><Spinner /></div>
 
   return (
-    <section>
-      <div className="mb-2 flex items-center gap-2">
-        <Milestone className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.sales_stages.title')}</h2>
-      </div>
-      <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{t('admin.sales_stages.description')}</p>
-
-      <div className="mb-4 grid grid-cols-1 gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 sm:grid-cols-2 lg:grid-cols-3 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-100">
+    <AdminCard icon={Milestone} title={t('admin.sales_stages.title')} description={t('admin.sales_stages.description')}>
+      <div className="grid grid-cols-1 gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 sm:grid-cols-2 lg:grid-cols-3 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-100">
         {STAGE_OUTCOMES.map((o) => {
           const Icon = OUTCOME_ICON[o]
           return (
@@ -117,13 +112,13 @@ export function SalesStagesConfig() {
       </div>
 
       {list && !list.crm && (
-        <p className="rounded-lg border border-gray-200 bg-white p-6 text-center text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400">
+        <p className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">
           {t('admin.sales_stages.no_crm')}
         </p>
       )}
 
       {list?.crm && (
-        <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+        <div>
           {!list.live && (
             <div className="mb-3 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
               <CloudOff className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -208,15 +203,15 @@ export function SalesStagesConfig() {
           </div>
         </div>
       )}
-      {error && <p className="mt-3 text-sm text-red-600 dark:text-red-400">{t(error)}</p>}
+      {error && <p className="text-sm text-red-600 dark:text-red-400">{t(error)}</p>}
 
-      <div className="mt-4 flex items-start gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-800/40 dark:text-gray-300">
+      <div className="flex items-start gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-800/40 dark:text-gray-300">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <div>
           <div className="font-semibold">{t('admin.sales_stages.affects_title')}</div>
           <div>{t('admin.sales_stages.affects_desc')}</div>
         </div>
       </div>
-    </section>
+    </AdminCard>
   )
 }

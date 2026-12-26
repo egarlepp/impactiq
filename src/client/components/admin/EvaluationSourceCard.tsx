@@ -231,19 +231,19 @@ export function EvaluationSourceCard() {
                 )
               })}
             </div>
-            <p className="max-w-prose text-xs text-gray-500 dark:text-gray-400">
+            <p className="text-xs text-gray-500 dark:text-gray-400">
               {state.locked
                 ? t('admin.integrations.evaluation_source.locked_body', { source: name(state.dataSource), formatted: state.projectLinks.toLocaleString(i18n.language) })
                 : t('admin.integrations.evaluation_source.unlocked_body')}
             </p>
             {state.primary === 'criteriaiq' && (
-              <p className="flex max-w-prose items-start gap-1.5 rounded-md bg-blue-50 px-2.5 py-2 text-xs text-blue-800 dark:bg-blue-950/40 dark:text-blue-200">
+              <p className="flex items-start gap-1.5 rounded-md bg-blue-50 px-2.5 py-2 text-xs text-blue-800 dark:bg-blue-950/40 dark:text-blue-200">
                 <ClipboardCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 {t('admin.integrations.evaluation_source.criteriaiq_primary_body')}
               </p>
             )}
             {state.primary === 'off' && (
-              <p className="flex max-w-prose items-start gap-1.5 rounded-md bg-amber-50 px-2.5 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+              <p className="flex items-start gap-1.5 rounded-md bg-amber-50 px-2.5 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
                 <Ban className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 {t('admin.integrations.evaluation_source.off_body')}
               </p>
@@ -255,7 +255,7 @@ export function EvaluationSourceCard() {
               <Layers className="mt-0.5 h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" />
               <div>
                 <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{t('admin.integrations.evaluation_source.secondary_label')}</p>
-                <p className="mt-0.5 max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.evaluation_source.secondary_hint')}</p>
+                <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.evaluation_source.secondary_hint')}</p>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -286,7 +286,7 @@ export function EvaluationSourceCard() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{t('admin.integrations.criteriaiq.title')}</p>
-            <p className="mt-0.5 max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.criteriaiq.description')}</p>
+            <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.criteriaiq.description')}</p>
             <Link
               to={howToUseHref('criteriaiq')}
               className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
@@ -326,7 +326,7 @@ export function EvaluationSourceCard() {
             />
           </div>
         </div>
-        <p className="max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.criteriaiq.key_hint')}</p>
+        <p className="text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.criteriaiq.key_hint')}</p>
         <label className="flex items-start gap-2 text-xs text-gray-700 dark:text-gray-300">
           <input type="checkbox" className="mt-0.5" checked={allowPrivate} onChange={(e) => setAllowPrivate(e.target.checked)} />
           <span>{t('admin.integrations.criteriaiq.private_network_label')}</span>
@@ -356,7 +356,7 @@ export function EvaluationSourceCard() {
         {cfg?.configured && (
           <div className="flex flex-col gap-2 rounded-md border border-gray-100 px-3 py-2.5 dark:border-gray-800">
             <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{t('admin.integrations.criteriaiq.lookup_title')}</p>
-            <p className="max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.criteriaiq.lookup_hint')}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.criteriaiq.lookup_hint')}</p>
             <div className="flex flex-wrap gap-2">
               <Input className="max-w-xs" value={recordId} placeholder={t('admin.integrations.criteriaiq.lookup_placeholder')} onChange={(e) => setRecordId(e.target.value)} />
               <Button size="sm" variant="outline" onClick={() => { void lookup() }} disabled={recordId.trim() === '' || lookupBusy}>

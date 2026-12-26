@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import {
-  HeartPulse, CheckCircle2, AlertTriangle, XCircle, CircleSlash, RefreshCw, Timer, Database, CalendarClock, Layers,
-  Plug, Mail, Sparkles, Server, ArrowRight, DatabaseBackup, Radar, Copy, Check, ChevronDown, ChevronRight,
-} from 'lucide-react'
+import { HeartPulse, CheckCircle2, AlertTriangle, XCircle, CircleSlash, RefreshCw, Timer, Database, CalendarClock, Layers, Plug, Mail, Sparkles, Server, ArrowRight, DatabaseBackup, Radar, Copy, Check } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { SingleSelect } from '../ui/single-select.js'
 import type { HealthLine, HealthOverview as HealthOverviewData, HealthStatus, HealthTileId, ReadinessCalls } from '../../../shared/healthOverview.js'
+import { AdminCard } from './AdminCard.js'
+import { FoldBar } from './demoContent/PlaybookCard.js'
 
 // v1.440.0: System Health Overview at the top of App Health. One tile per
 // area, computed server-side (services/health/overview.ts); this component
@@ -132,22 +131,16 @@ function ReadinessReminder({ readiness, now }: { readiness: ReadinessCalls; now:
   const statusText = lastAt !== null
     ? t('admin.health.ready.last_called', { age: fmtDuration(Math.max(0, Math.round((now - lastAt) / 1000))), count: readiness.callsLast24h })
     : t('admin.health.ready.never_called', { age: fmtDuration(Math.max(0, Math.round((now - new Date(readiness.processStartedAt).getTime()) / 1000))) })
-  const Chevron = open ? ChevronDown : ChevronRight
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full flex-wrap items-center justify-between gap-2 text-left">
-        <span className="flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-100">
-          <Chevron className="h-4 w-4 text-gray-400" />
-          <Radar className="h-5 w-5 text-sky-600 dark:text-sky-400" />
-          {t('admin.health.ready.title')}
-        </span>
-        <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${s.card} ${s.text}`}>
+    <div className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+      <FoldBar open={open} onToggle={() => setOpen((v) => !v)} icon={Radar} title={t('admin.health.ready.title')}>
+        <span className={`ml-auto inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${s.card} ${s.text}`}>
           <StatusIcon className="h-3.5 w-3.5" /> {statusText}
         </span>
-      </button>
+      </FoldBar>
       {open && (
-        <div className="mt-3 space-y-3 text-sm text-gray-700 dark:text-gray-300">
+        <div className="space-y-3 p-4 text-sm text-gray-700 dark:text-gray-300">
           <p>{t('admin.health.ready.intro')}</p>
           <div className="flex flex-wrap items-center gap-2">
             <code className="break-all rounded-md border border-gray-200 bg-gray-50 px-2 py-1 font-mono text-xs text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">{url}</code>
@@ -252,31 +245,23 @@ export function HealthOverview() {
 
   return (
     <section className="space-y-4">
-      <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300">
-              <HeartPulse className="h-7 w-7" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">{t('admin.health.title')}</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400">{t('admin.health.subtitle')}</p>
-            </div>
-          </div>
-          {data && (
-            <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLE[overall].card} ${STATUS_STYLE[overall].text}`}>
-              <OverallIcon className="h-3.5 w-3.5" /> {t(`admin.health.overall.${overall}`)}
-            </span>
-          )}
-        </div>
-
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+      <AdminCard
+        icon={HeartPulse}
+        title={t('admin.health.title')}
+        description={t('admin.health.subtitle')}
+        actions={data && (
+          <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLE[overall].card} ${STATUS_STYLE[overall].text}`}>
+            <OverallIcon className="h-3.5 w-3.5" /> {t(`admin.health.overall.${overall}`)}
+          </span>
+        )}
+      >
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <SummaryCard status="ok" count={count('ok')} title={t('admin.health.summary.healthy')} sub={t('admin.health.summary.healthy_sub')} />
           <SummaryCard status="warning" count={count('warning')} title={t('admin.health.summary.warnings')} sub={t('admin.health.summary.warnings_sub')} />
           <SummaryCard status="error" count={count('error')} title={t('admin.health.summary.errors')} sub={t('admin.health.summary.errors_sub')} />
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
           <p className="text-gray-500 dark:text-gray-400">
             {data
               ? t('admin.health.last_checked', { time: new Date(data.checkedAt).toLocaleString() })
@@ -303,7 +288,7 @@ export function HealthOverview() {
             />
           </div>
         </div>
-      </div>
+      </AdminCard>
 
       {tiles.length > 0 && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -45,6 +45,7 @@ import {
   type AiModelsResult,
   type AiProviderKind,
 } from '../../../../shared/ai.js'
+import { AdminCard } from '../AdminCard.js'
 import { FEATURE_ICONS, StatusPill, usd } from './aiUsageShared.js'
 import { AiUsagePanel } from './AiUsagePanel.js'
 import {
@@ -297,18 +298,12 @@ export function AiAssistantConfig() {
       {error && <ErrorBox message={error} />}
 
       {/* Switch and budget */}
-      <div className={CARD}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="rounded-md bg-gray-100 p-2 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="font-medium text-gray-900 dark:text-gray-100">{t('ai_assistant.title')}</p>
-              <p className="mt-1 max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('ai_assistant.description')}</p>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
+      <AdminCard
+        icon={Sparkles}
+        title={t('ai_assistant.title')}
+        description={t('ai_assistant.description')}
+        actions={(
+          <>
             <Badge variant={settings.enabled ? 'success' : 'secondary'} className="inline-flex items-center gap-1">
               {settings.enabled ? <CheckCircle2 className="h-3 w-3" /> : <CircleSlash className="h-3 w-3" />}
               {settings.enabled ? t('ai_assistant.on') : t('ai_assistant.off')}
@@ -317,9 +312,9 @@ export function AiAssistantConfig() {
               {busy === 'enabled' ? <Spinner className="mr-1 h-3.5 w-3.5" /> : settings.enabled ? <PowerOff className="mr-1 h-3.5 w-3.5" /> : <Power className="mr-1 h-3.5 w-3.5" />}
               {settings.enabled ? t('ai_assistant.turn_off') : t('ai_assistant.turn_on')}
             </Button>
-          </div>
-        </div>
-
+          </>
+        )}
+      >
         {settings.enabled && activeProviders.length === 0 && (
           <Notice tone="amber" message={t('ai_assistant.no_provider_warning')} />
         )}
@@ -327,7 +322,7 @@ export function AiAssistantConfig() {
           <Notice tone="red" message={t('ai_assistant.budget_reached_banner', { budget: usd(settings.monthlyBudgetUsd ?? 0) })} />
         )}
 
-        <div className="flex flex-wrap items-end gap-4 rounded-md border border-gray-100 px-3 py-3 dark:border-gray-800">
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-1.5 rounded-md border border-gray-100 px-3 py-3 dark:border-gray-800">
           <div className="flex flex-col gap-1.5">
             <Label className="inline-flex items-center gap-1"><Wallet className="h-3.5 w-3.5" />{t('ai_assistant.budget_label')}</Label>
             <div className="flex items-center gap-2">
@@ -345,7 +340,6 @@ export function AiAssistantConfig() {
                 {t('common.save')}
               </Button>
             </div>
-            <p className="max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('ai_assistant.budget_hint')}</p>
           </div>
           <div className="flex flex-col">
             <span className="text-xs text-gray-500 dark:text-gray-400">{t('ai_assistant.spent_this_month')}</span>
@@ -354,26 +348,21 @@ export function AiAssistantConfig() {
               {settings.monthlyBudgetUsd != null && <span className="text-sm font-normal text-gray-500 dark:text-gray-400"> / {usd(settings.monthlyBudgetUsd)}</span>}
             </span>
           </div>
+          <p className="basis-full text-xs text-gray-500 dark:text-gray-400">{t('ai_assistant.budget_hint')}</p>
         </div>
-      </div>
+      </AdminCard>
 
       {/* Providers */}
-      <div className={CARD}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="rounded-md bg-gray-100 p-2 text-gray-600 dark:bg-gray-800 dark:text-gray-300"><Plug className="h-4 w-4" /></div>
-            <div>
-              <p className="font-medium text-gray-900 dark:text-gray-100">{t('ai_assistant.providers_title')}</p>
-              <p className="mt-1 max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('ai_assistant.providers_hint')}</p>
-            </div>
-          </div>
-          {!form && (
-            <Button size="sm" onClick={() => openForm(formFor(null))} disabled={busy !== null}>
-              <Plus className="mr-1 h-3.5 w-3.5" />{t('ai_assistant.add_provider')}
-            </Button>
-          )}
-        </div>
-
+      <AdminCard
+        icon={Plug}
+        title={t('ai_assistant.providers_title')}
+        description={t('ai_assistant.providers_hint')}
+        actions={!form && (
+          <Button size="sm" onClick={() => openForm(formFor(null))} disabled={busy !== null}>
+            <Plus className="mr-1 h-3.5 w-3.5" />{t('ai_assistant.add_provider')}
+          </Button>
+        )}
+      >
         {providers.length === 0 && !form && (
           <p className="rounded-md border border-dashed border-gray-200 px-3 py-4 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
             {t('ai_assistant.no_providers')}
@@ -545,32 +534,25 @@ export function AiAssistantConfig() {
             </div>
           </div>
         )}
-      </div>
+      </AdminCard>
 
       {/* AI features: an on/off switch per feature, and its provider once there is more than one active provider */}
-      <div className={CARD}>
-        <div className="flex items-start gap-3">
-          <div className="rounded-md bg-gray-100 p-2 text-gray-600 dark:bg-gray-800 dark:text-gray-300"><Route className="h-4 w-4" /></div>
-          <div>
-            <p className="font-medium text-gray-900 dark:text-gray-100">{t('ai_assistant.features_title')}</p>
-            <p className="mt-1 max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('ai_assistant.features_hint')}</p>
-            {providers.length > 0 && (
-              <p className="mt-1 max-w-prose text-xs text-gray-500 dark:text-gray-400">{t(routingVisible ? 'ai_assistant.routing_hint' : 'ai_assistant.routing_single')}</p>
-            )}
-            {!settings.enabled && (
-              <p className="mt-1 inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
-                <AlertCircle className="h-3.5 w-3.5" />
-                {t('ai_assistant.features_master_off')}
-              </p>
-            )}
-          </div>
-        </div>
+      <AdminCard icon={Route} title={t('ai_assistant.features_title')} description={t('ai_assistant.features_hint')}>
+        {providers.length > 0 && (
+          <p className="-mt-2 text-xs text-gray-500 dark:text-gray-400">{t(routingVisible ? 'ai_assistant.routing_hint' : 'ai_assistant.routing_single')}</p>
+        )}
+        {!settings.enabled && (
+          <p className="inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
+            <AlertCircle className="h-3.5 w-3.5" />
+            {t('ai_assistant.features_master_off')}
+          </p>
+        )}
         <div className="flex flex-col divide-y divide-gray-100 dark:divide-gray-800">
           {AI_FEATURES.map((f) => {
             const FeatureIcon = FEATURE_ICONS[f]
             const on = !settings.disabledFeatures.includes(f)
             return (
-              <div key={f} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <div key={f} className="flex flex-wrap items-center justify-between gap-2 py-2 md:flex-nowrap md:gap-4">
                 <div className={`flex min-w-0 items-start gap-2 ${on ? '' : 'opacity-60'}`}>
                   <FeatureIcon className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
                   <div className="min-w-0">
@@ -584,7 +566,7 @@ export function AiAssistantConfig() {
                     )}
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
                   {routingVisible && (
                     <Select
                       className="w-64"
@@ -630,17 +612,10 @@ export function AiAssistantConfig() {
             </Button>
           </div>
         )}
-      </div>
+      </AdminCard>
 
       {/* Usage */}
-      <div className={CARD}>
-        <div className="flex items-start gap-3">
-          <div className="rounded-md bg-gray-100 p-2 text-gray-600 dark:bg-gray-800 dark:text-gray-300"><BarChart3 className="h-4 w-4" /></div>
-          <div>
-            <p className="font-medium text-gray-900 dark:text-gray-100">{t('ai_assistant.usage_title')}</p>
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('ai_assistant.usage_description')}</p>
-          </div>
-        </div>
+      <AdminCard icon={BarChart3} title={t('ai_assistant.usage_title')} description={t('ai_assistant.usage_description')}>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {[
             { key: 'requests', label: t('ai_assistant.usage.requests'), value: monthTotals.requests.toLocaleString() },
@@ -686,7 +661,7 @@ export function AiAssistantConfig() {
         )}
         {!user?.signedInWithAccessLink && <AiUsagePanel providersVersion={providers.length} />}
         <p className="text-[11px] text-gray-500 dark:text-gray-400">{t('ai_assistant.cost_note')}</p>
-      </div>
+      </AdminCard>
     </div>
   )
 }

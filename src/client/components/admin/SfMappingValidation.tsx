@@ -9,6 +9,7 @@ import { Button } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
 import { cn } from '../../lib/utils.js'
 import { useCrmViewTranslation } from '../../store/crmProvider.js'
+import { AdminCard } from './AdminCard.js'
 
 // v1.219.0: pre-flight validation + dry run for the team's SF field mappings.
 //
@@ -106,32 +107,26 @@ export function SfMappingValidation({ teamId, crm }: { teamId: string; crm: 'sal
   const clean = result && result.counts.error === 0 && result.counts.warning === 0
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-col">
-          <span className="flex items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            <FlaskConical className="h-4 w-4 shrink-0 text-gray-400" />
-            {t('admin.sf_mappings.validate.title')}
-          </span>
-          <span className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-            {t('admin.sf_mappings.validate.subtitle', { context: crmCtx })}
-          </span>
-        </div>
+    <AdminCard
+      icon={FlaskConical}
+      title={t('admin.sf_mappings.validate.title')}
+      description={t('admin.sf_mappings.validate.subtitle', { context: crmCtx })}
+      actions={(
         <Button size="sm" onClick={() => { void run() }} disabled={running}>
           {running ? <Spinner className="mr-1 h-3.5 w-3.5" /> : <FlaskConical className="mr-1 h-3.5 w-3.5" />}
           {t('admin.sf_mappings.validate.run')}
         </Button>
-      </div>
-
+      )}
+    >
       {failed && (
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-red-600 dark:text-red-400">
+        <p className="flex items-center gap-1.5 text-xs text-red-600 dark:text-red-400">
           <XCircle className="h-3.5 w-3.5 shrink-0" />
           {t('admin.sf_mappings.validate.failed', { context: crmCtx })}
         </p>
       )}
 
       {result && (
-        <div className="mt-3 flex flex-col gap-3">
+        <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <CountPill level="error" n={result.counts.error} />
             <CountPill level="warning" n={result.counts.warning} />
@@ -326,7 +321,7 @@ export function SfMappingValidation({ teamId, crm }: { teamId: string; crm: 'sal
           ))}
         </div>
       )}
-    </div>
+    </AdminCard>
   )
 }
 

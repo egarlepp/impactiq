@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, Pencil, Trash2, Save, X, Users, RefreshCw, Building2 } from 'lucide-react'
+import { Plus, Pencil, Trash2, Save, X, Users, RefreshCw, Building2, DollarSign } from 'lucide-react'
 import { Button } from '../ui/button.js'
 import { Input } from '../ui/input.js'
 import { Label } from '../ui/label.js'
 import { Select } from '../ui/select.js'
 import { Spinner } from '../ui/spinner.js'
 import { api } from '../../lib/api.js'
+import { AdminCard } from './AdminCard.js'
 import { OverridesPanel, type OverrideRow } from './CapacityGroupsConfig.js'
 import { ROLE_TYPES, CURRENCIES } from './common-lists.js'
 
@@ -72,7 +73,7 @@ export function CostGroupsConfig() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <p className="text-sm text-gray-600 dark:text-gray-300">{t('admin.cost_groups.description', 'Set the hourly cost of an SE\'s time so revenue dashboards can compute ROI. Groups apply to any number of teams; per-user overrides can be dated for rate changes.')}</p>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <FxRatesButton />
           <Button size="sm" onClick={() => setCreating(true)} disabled={creating}>
             <Plus className="mr-1 h-4 w-4" />
@@ -274,63 +275,11 @@ function GroupCard({ group, teams, users, overrides, fxByCurrency, onChanged }: 
   const availableTeams = teams.filter((tm) => tm.isActive && !group.teamIds.includes(tm.id))
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-      <div className="mb-3 flex items-start justify-between gap-4">
-        {editing ? (
-          <div className="grid flex-1 grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1"><Label>{t('admin.cost_groups.name', 'Name')}</Label><Input value={name} onChange={(e) => setName(e.target.value)} /></div>
-            <div className="flex flex-col gap-1"><Label>{t('admin.cost_groups.rate', 'Hourly rate')}</Label><Input type="number" min="0" step="0.01" value={rate} onChange={(e) => setRate(e.target.value)} /></div>
-            <div className="flex flex-col gap-1">
-              <Label>{t('admin.cost_groups.currency', 'Currency')}</Label>
-              <Select value={currency} onChange={(e) => setCurrency(e.target.value)}>
-                {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code} — {c.name}</option>)}
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1"><Label>{t('admin.cost_groups.region', 'Region')}</Label><Input value={region} onChange={(e) => setRegion(e.target.value)} /></div>
-            <div className="flex flex-col gap-1">
-              <Label>{t('admin.cost_groups.role_type', 'Role type')}</Label>
-              <Input value={roleType} onChange={(e) => setRoleType(e.target.value)} list="cost-group-role-types" />
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-1">
-            <p className="text-base font-semibold text-gray-900 dark:text-gray-100">{group.name}</p>
-            <div className="flex flex-wrap gap-3 text-xs text-gray-500 dark:text-gray-400">
-              {(() => {
-                const rate = Number(group.hourlyCostRate)
-                const fx = fxByCurrency[group.currency]
-                const usdEquivalent = fx && fx.ratePerUsd > 0 ? rate / fx.ratePerUsd : null
-                const tooltip = usdEquivalent != null
-                  ? t('admin.cost_groups.usd_equivalent', '≈ USD {{value}} at 1 USD = {{fx}} {{currency}}', {
-                      value: usdEquivalent.toFixed(2),
-                      fx: fx!.ratePerUsd.toFixed(4),
-                      currency: group.currency,
-                    })
-                  : t('admin.cost_groups.no_fx_yet', 'No FX rate cached — click FX rates → Refresh')
-                return (
-                  <span title={tooltip}>
-                    {t('admin.cost_groups.rate', 'Rate')}: <strong>{group.currency} {rate.toFixed(2)}</strong>
-                    {usdEquivalent != null && group.currency !== 'USD' && (
-                      <span className="ml-1 text-gray-400">(≈ USD {usdEquivalent.toFixed(2)})</span>
-                    )}
-                  </span>
-                )
-              })()}
-              {group.region && <span>{t('admin.cost_groups.region', 'Region')}: <strong>{group.region}</strong></span>}
-              {group.roleType && <span>{t('admin.cost_groups.role_type', 'Role')}: <strong>{group.roleType}</strong></span>}
-              {group.currency !== 'USD' && (() => {
-                const fx = fxByCurrency[group.currency]
-                if (!fx) return null
-                return (
-                  <span title={t('admin.cost_groups.fx_as_of', 'Rate as of {{asOf}}', { asOf: fx.asOf })} className="cursor-help border-b border-dotted border-gray-400 text-gray-500">
-                    {t('admin.cost_groups.fx_short', 'FX')}: 1 USD = {fx.ratePerUsd.toFixed(4)} {group.currency}
-                  </span>
-                )
-              })()}
-            </div>
-          </div>
-        )}
-        <div className="flex shrink-0 items-center gap-1">
+    <AdminCard
+      icon={DollarSign}
+      title={editing ? name || group.name : group.name}
+      actions={(
+        <>
           {editing ? (
             <>
               <Button size="sm" onClick={saveEdit}><Save className="mr-1 h-3.5 w-3.5" />{t('common.save')}</Button>
@@ -342,10 +291,62 @@ function GroupCard({ group, teams, users, overrides, fxByCurrency, onChanged }: 
               <button onClick={del} className="rounded p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400"><Trash2 className="h-4 w-4" /></button>
             </>
           )}
+        </>
+      )}
+    >
+      {editing ? (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-1"><Label>{t('admin.cost_groups.name', 'Name')}</Label><Input value={name} onChange={(e) => setName(e.target.value)} /></div>
+          <div className="flex flex-col gap-1"><Label>{t('admin.cost_groups.rate', 'Hourly rate')}</Label><Input type="number" min="0" step="0.01" value={rate} onChange={(e) => setRate(e.target.value)} /></div>
+          <div className="flex flex-col gap-1">
+            <Label>{t('admin.cost_groups.currency', 'Currency')}</Label>
+            <Select value={currency} onChange={(e) => setCurrency(e.target.value)}>
+              {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code} — {c.name}</option>)}
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1"><Label>{t('admin.cost_groups.region', 'Region')}</Label><Input value={region} onChange={(e) => setRegion(e.target.value)} /></div>
+          <div className="flex flex-col gap-1">
+            <Label>{t('admin.cost_groups.role_type', 'Role type')}</Label>
+            <Input value={roleType} onChange={(e) => setRoleType(e.target.value)} list="cost-group-role-types" />
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-wrap gap-3 text-xs text-gray-500 dark:text-gray-400">
+          {(() => {
+            const rate = Number(group.hourlyCostRate)
+            const fx = fxByCurrency[group.currency]
+            const usdEquivalent = fx && fx.ratePerUsd > 0 ? rate / fx.ratePerUsd : null
+            const tooltip = usdEquivalent != null
+              ? t('admin.cost_groups.usd_equivalent', '≈ USD {{value}} at 1 USD = {{fx}} {{currency}}', {
+                  value: usdEquivalent.toFixed(2),
+                  fx: fx!.ratePerUsd.toFixed(4),
+                  currency: group.currency,
+                })
+              : t('admin.cost_groups.no_fx_yet', 'No FX rate cached — click FX rates → Refresh')
+            return (
+              <span title={tooltip}>
+                {t('admin.cost_groups.rate', 'Rate')}: <strong>{group.currency} {rate.toFixed(2)}</strong>
+                {usdEquivalent != null && group.currency !== 'USD' && (
+                  <span className="ml-1 text-gray-400">(≈ USD {usdEquivalent.toFixed(2)})</span>
+                )}
+              </span>
+            )
+          })()}
+          {group.region && <span>{t('admin.cost_groups.region', 'Region')}: <strong>{group.region}</strong></span>}
+          {group.roleType && <span>{t('admin.cost_groups.role_type', 'Role')}: <strong>{group.roleType}</strong></span>}
+          {group.currency !== 'USD' && (() => {
+            const fx = fxByCurrency[group.currency]
+            if (!fx) return null
+            return (
+              <span title={t('admin.cost_groups.fx_as_of', 'Rate as of {{asOf}}', { asOf: fx.asOf })} className="cursor-help border-b border-dotted border-gray-400 text-gray-500">
+                {t('admin.cost_groups.fx_short', 'FX')}: 1 USD = {fx.ratePerUsd.toFixed(4)} {group.currency}
+              </span>
+            )
+          })()}
+        </div>
+      )}
 
-      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
           <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
             <Users className="h-3.5 w-3.5" />
@@ -381,6 +382,6 @@ function GroupCard({ group, teams, users, overrides, fxByCurrency, onChanged }: 
           currencyField="currency"
         />
       </div>
-    </div>
+    </AdminCard>
   )
 }

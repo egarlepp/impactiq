@@ -67,7 +67,7 @@ calendarsRoutes.post('/demo-data/generate', requireAppAdmin, async (req, res) =>
         targetId: result.teamId,
         meta: { users: result.usersCreated, activities: result.activitiesCreated, leaderLogin: result.leaderLogin?.email ?? null, timezone: parsed.data.timezone ?? null, demosTurnedOn: result.demosTurnedOn },
       })
-      // The same audit row the Demo Settings switch writes, so the change shows where admins look for it.
+      // The same audit row the Demo Feature switch writes, so the change shows where admins look for it.
       if (result.demosTurnedOn) await logAudit(req, { action: 'demos.settings.update', targetType: 'system_setting', targetId: 'demos_settings', meta: { before: { enabled: false }, after: { enabled: true }, source: 'demo_data' } })
       res.json({ data: result, error: null, meta: {} })
     } catch (err) {

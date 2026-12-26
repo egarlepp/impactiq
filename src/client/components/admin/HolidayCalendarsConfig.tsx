@@ -5,6 +5,7 @@ import { Input } from '../ui/input.js'
 import { api } from '../../lib/api.js'
 import { Button } from '../ui/button.js'
 import { Spinner } from '../ui/spinner.js'
+import { AdminCard } from './AdminCard.js'
 
 interface CalendarRow { id: string; code: string; name: string; locale: string; isActive: boolean; dateCount: number }
 interface HolidayDate { id: string; calendarId: string; date: string; name: string }
@@ -79,17 +80,19 @@ export function HolidayCalendarsConfig() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section>
-        <div className="mb-2 flex items-center gap-2">
-          <CalendarClock className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-          <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.calendars.library_title')}</h2>
-          <div className="ml-auto flex items-center gap-2">
+      <AdminCard
+        icon={CalendarClock}
+        title={t('admin.calendars.library_title')}
+        description={t('admin.calendars.library_description')}
+        flush
+        actions={(
+          <>
             <RefreshAllButton onDone={reload} />
             <NewCalendarButton onCreated={reload} />
-          </div>
-        </div>
-        <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{t('admin.calendars.library_description')}</p>
-        <div className="flex flex-col gap-1 rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+          </>
+        )}
+      >
+        <div className="flex flex-col gap-1">
           {cals.map((c) => {
             const isCountry = /^[A-Z]{2}$/.test(c.code)
             return (
@@ -124,15 +127,15 @@ export function HolidayCalendarsConfig() {
             )
           })}
         </div>
-      </section>
+      </AdminCard>
 
-      <section>
-        <div className="mb-2 flex items-center gap-2">
-          <Users2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-          <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.calendars.team_assignments_title')}</h2>
-        </div>
-        <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{t('admin.calendars.team_assignments_description')}</p>
-        <div className="flex flex-col gap-1 rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+      <AdminCard
+        icon={Users2}
+        title={t('admin.calendars.team_assignments_title')}
+        description={t('admin.calendars.team_assignments_description')}
+        flush
+      >
+        <div className="flex flex-col gap-1">
           {teams.map((tm) => (
             <AssignmentRow
               key={tm.id}
@@ -148,15 +151,15 @@ export function HolidayCalendarsConfig() {
             <p className="px-3 py-3 text-xs text-gray-400">{t('admin.calendars.no_teams')}</p>
           )}
         </div>
-      </section>
+      </AdminCard>
 
-      <section>
-        <div className="mb-2 flex items-center gap-2">
-          <UserRound className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-          <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('admin.calendars.assignments_title')}</h2>
-        </div>
-        <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{t('admin.calendars.assignments_description')}</p>
-        <div className="flex flex-col gap-1 rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+      <AdminCard
+        icon={UserRound}
+        title={t('admin.calendars.assignments_title')}
+        description={t('admin.calendars.assignments_description')}
+        flush
+      >
+        <div className="flex flex-col gap-1">
           {users.map((u) => {
             const assigned = assignedFor(u.id)
             return (
@@ -175,7 +178,7 @@ export function HolidayCalendarsConfig() {
             <p className="px-3 py-3 text-xs text-gray-400">{t('admin.calendars.no_users')}</p>
           )}
         </div>
-      </section>
+      </AdminCard>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CheckCircle2, XCircle, Clock, Power, PowerOff, Pencil, Save, X, PlayCircle, HelpCircle, BellOff, AlertOctagon, Hourglass, Plug, PlugZap, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, ListFilter, Eraser, CirclePause } from 'lucide-react'
+import { CheckCircle2, XCircle, Clock, Power, PowerOff, Pencil, Save, X, PlayCircle, HelpCircle, BellOff, AlertOctagon, Hourglass, Plug, PlugZap, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, ListFilter, Eraser, CirclePause, History as HistoryIcon } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Spinner } from '../ui/spinner.js'
 import { SingleSelect } from '../ui/single-select.js'
@@ -8,6 +8,7 @@ import { TablePagination } from '../ui/table-controls.js'
 import { JOB_CATEGORIES, RECENT_RUN_LIMITS, jobCategory, type JobCategory, type RecentRunLimit } from '../../../shared/jobCategories.js'
 import { cn } from '../../lib/utils.js'
 import type { JobPauseState } from '../../../shared/jobPause.js'
+import { AdminCard } from './AdminCard.js'
 import { SchedulingPauseCard } from './SchedulingPauseCard.js'
 
 interface JobRegistryEntry {
@@ -479,12 +480,12 @@ export function SchedulingConfig() {
       </div>
       </div>
 
-      <div>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-            {t('admin.scheduling.recent_title_paged', { n: recentTotal })}
-          </h3>
-          <div className="flex items-center gap-2">
+      <AdminCard
+        icon={HistoryIcon}
+        title={t('admin.scheduling.recent_title_paged', { n: recentTotal })}
+        flush
+        actions={(
+          <>
             <div data-view-control>
               <SingleSelect
                 label={t('admin.scheduling.recent_show')}
@@ -504,9 +505,10 @@ export function SchedulingConfig() {
             >
               {clearingRuns ? <Spinner className="h-3.5 w-3.5" /> : <Eraser className="h-3.5 w-3.5" />}
             </button>
-          </div>
-        </div>
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
+          </>
+        )}
+      >
+        <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
               <tr>
@@ -546,7 +548,7 @@ export function SchedulingConfig() {
           </table>
           <TablePagination page={Math.min(recentPage, recentTotalPages)} totalPages={recentTotalPages} onPageChange={setRecentPage} />
         </div>
-      </div>
+      </AdminCard>
     </div>
   )
 }

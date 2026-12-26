@@ -74,7 +74,7 @@ export function CriteriaIqLiveRefresh({ summary, onChange }: { summary: Criteria
             <Zap className="h-4 w-4 text-amber-500 dark:text-amber-400" />
             {t('admin.integrations.criteriaiq.live_refresh.title')}
           </p>
-          <p className="mt-0.5 max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.criteriaiq.live_refresh.description')}</p>
+          <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.criteriaiq.live_refresh.description')}</p>
         </div>
         <Badge variant={summary.enabled ? 'success' : 'secondary'} className="inline-flex shrink-0 items-center gap-1">
           {summary.enabled ? <CheckCircle2 className="h-3 w-3" /> : <CircleSlash className="h-3 w-3" />}
@@ -102,7 +102,7 @@ export function CriteriaIqLiveRefresh({ summary, onChange }: { summary: Criteria
               {t('admin.integrations.criteriaiq.live_refresh.secret_on_file', { hint: summary.secretHint ?? '' })}
             </p>
           )}
-          <p className="max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.criteriaiq.live_refresh.setup')}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.criteriaiq.live_refresh.setup')}</p>
           <p className="text-xs text-gray-600 dark:text-gray-400">
             {summary.lastWebhookAt
               ? t('admin.integrations.criteriaiq.live_refresh.last_received', { when: new Date(summary.lastWebhookAt).toLocaleString(i18n.language) })

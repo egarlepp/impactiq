@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Copy, Power, PowerOff, KeyRound, ChevronDown, ChevronRight, Plug } from 'lucide-react'
+import { Copy, Power, PowerOff, KeyRound, Plug, Bot } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { useCurrentUser } from '../../hooks/useCurrentUser.js'
 import { Spinner } from '../ui/spinner.js'
+import { AdminCard } from './AdminCard.js'
+import { FoldBar } from './demoContent/PlaybookCard.js'
 import { McpActivity } from './McpActivity.js'
 
 export function McpServerConfig() {
@@ -53,16 +55,13 @@ export function McpServerConfig() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="font-semibold text-gray-800 dark:text-gray-100">{t('admin.mcp_server.status_label', 'MCP server')}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {enabled
-                ? t('admin.mcp_server.status_on', 'Enabled — MCP clients with a mcp:read token can call read tools.')
-                : t('admin.mcp_server.status_off', 'Disabled — every MCP call returns 503.')}
-            </p>
-          </div>
+      <AdminCard
+        icon={Bot}
+        title={t('admin.mcp_server.status_label', 'MCP server')}
+        description={enabled
+          ? t('admin.mcp_server.status_on', 'Enabled — MCP clients with a mcp:read token can call read tools.')
+          : t('admin.mcp_server.status_off', 'Disabled — every MCP call returns 503.')}
+        actions={(
           <button
             onClick={toggle}
             disabled={saving}
@@ -71,26 +70,15 @@ export function McpServerConfig() {
             {enabled ? <PowerOff className="h-3.5 w-3.5" /> : <Power className="h-3.5 w-3.5" />}
             {enabled ? t('admin.mcp_server.toggle_off', 'Turn off') : t('admin.mcp_server.toggle_on', 'Turn on')}
           </button>
-        </div>
-      </div>
+        )}
+      />
 
       {/* Connection details — combined into one collapsible card, collapsed
           by default so the activity KPIs below lead once configured. */}
       <div className="rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
-        <button
-          type="button"
-          onClick={() => setConnOpen((o) => !o)}
-          aria-expanded={connOpen}
-          className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
-        >
-          <span className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-100">
-            <Plug className="h-4 w-4 text-gray-500" />
-            {t('admin.mcp_server.connection_details', 'Connection details')}
-          </span>
-          {connOpen ? <ChevronDown className="h-4 w-4 text-gray-400" /> : <ChevronRight className="h-4 w-4 text-gray-400" />}
-        </button>
+        <FoldBar open={connOpen} onToggle={() => setConnOpen((o) => !o)} icon={Plug} title={t('admin.mcp_server.connection_details', 'Connection details')} />
         {connOpen && (
-          <div className="space-y-4 border-t border-gray-200 p-4 dark:border-gray-800">
+          <div className="space-y-4 p-4">
             <div>
               <p className="mb-2 text-sm font-semibold text-gray-800 dark:text-gray-100">{t('admin.mcp_server.url_label', 'Server URL')}</p>
               <div className="flex items-center gap-2">

@@ -10,6 +10,7 @@ import { Spinner } from '../ui/spinner.js'
 import { api } from '../../lib/api.js'
 import { useCrmLabelContext, useCrmProvider } from '../../store/crmProvider.js'
 import type { HubspotProjectObject } from '../../../shared/hubspot.js'
+import { AdminCard } from './AdminCard.js'
 
 type MatchType = 'equals' | 'includes'
 interface AttachField {
@@ -246,16 +247,15 @@ export function AttachRateFieldsConfig({ teamId }: { teamId: string }) {
         </table>
       </div>
 
-      <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-        <p className="mb-3 text-sm font-medium text-gray-700 dark:text-gray-200">{t('admin.attach_rate_fields.add_title')}</p>
+      <AdminCard icon={Plus} title={t('admin.attach_rate_fields.add_title')}>
         <div className="flex flex-wrap items-end gap-3">
           {draftFields(add, setAdd)}
           <Button onClick={create} disabled={saving || !add.fieldApi}>
             <Plus className="mr-1 h-4 w-4" />{t('admin.attach_rate_fields.add')}
           </Button>
         </div>
-        <p className="mt-2 flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500"><Link2 className="h-3 w-3" /> {t('admin.attach_rate_fields.field_hint', { context: crmCtx })}</p>
-      </div>
+        <p className="flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500"><Link2 className="h-3 w-3" /> {t('admin.attach_rate_fields.field_hint', { context: crmCtx })}</p>
+      </AdminCard>
     </div>
   )
 }

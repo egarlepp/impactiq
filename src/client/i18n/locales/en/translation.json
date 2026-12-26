@@ -2602,7 +2602,7 @@
       "terminology": "Terminology",
       "ai_notes": "AI Notes",
       "ai_assessments": "AI Assessments",
-      "demo_settings": "Demo Settings",
+      "demo_settings": "Demo Feature",
       "demo_steps": "Use Cases",
       "demo_discovery": "Discovery Questions",
       "demo_objections": "Objections",
@@ -2877,7 +2877,7 @@
       "gong_note": "Includes sample Gong calls with transcripts on recent customer meetings, some with AI Notes waiting for review or already reviewed. They show without a Gong connection, and nothing is sent to Gong or the AI.",
       "demos_note": "Includes sample demo content for four of the demo products: demo steps, discovery questions, objections, competitor cards, demo personas, pains and Rescue Me answers. It shows under Playbooks while Demos is on, and is removed with the demo data. Two sample Documentation Sources are added as well; they are searchable and never copied from GitHub.",
       "enable_demos_label": "Turn on Demos",
-      "enable_demos_hint": "Demos is off. Tick to turn it on (Admin → Integrations → Demo Settings) so the sample demos, Playbooks and the Demo Library show. It stays on after Remove."
+      "enable_demos_hint": "Demos is off. Tick to turn it on (Admin → Integrations → Demo Feature) so the sample demos, Playbooks and the Demo Library show. It stays on after Remove."
     },
     "role_mgmt": {
       "intro": "Set what each role can open, one area at a time. Click a level to change it. App Admins always have everything.",
@@ -5439,9 +5439,17 @@
       "all_required_filled": "All required fields filled"
     },
     "demo_settings": {
-      "title": "Demo Settings",
-      "description": "Demos lets people plan a demo for a calendar meeting, follow it step by step while they present, and wrap it up into the activity. This switch applies to every team.",
-      "switch_label": "Demos",
+      "title": "Demo Feature",
+      "description": "Turn the Demos capability on or off for the whole app. The switch applies to every team, and Role Management decides who sees each Demos page.",
+      "can_title": "With Demos on, people can:",
+      "can_plan": "Plan a demo for a calendar meeting: the audience, the use cases to show, the questions to ask and the time for each step.",
+      "can_prep": "Prepare with a run sheet, and a prep brief when the AI Assistant is set up.",
+      "can_present": "Present from the presenter view, step by step, with the script, a clock, objections and Rescue Me answers at hand.",
+      "can_review": "Record how it went and what comes next, and add the wrap-up to the activity.",
+      "can_coach": "Get coaching from the call transcript when the AI Assistant is set up.",
+      "can_library": "Browse every product's full demo in the Demo Library, and reuse a setup with Demo Templates.",
+      "can_playbooks": "Write the demo content in Playbooks: use cases, questions, objections, competitor cards and more.",
+      "transcripts_title": "Demo Transcripts",
       "switch_hint_on": "On. People see the Demos screens they have access to, and Products shows its demo fields.",
       "switch_hint_off": "Off. Every Demos screen and the demo fields on Products are hidden. Nothing already saved is removed.",
       "on": "On",
@@ -6115,7 +6123,7 @@
         "demos_on": {
           "title": "Demos turned on",
           "why": "The one switch for Demos, the Demo Library and every Playbooks page but Products.",
-          "used": "Admin → Integrations → Demo Settings"
+          "used": "Admin → Integrations → Demo Feature"
         },
         "demo_type": {
           "title": "A demo activity type",
@@ -7005,7 +7013,7 @@
     },
     "demos": {
       "settings_invalid": "Send whether Demos is on or off.",
-      "disabled": "Demos is turned off. An App Admin can turn it on under Admin → Integrations → Demo Settings.",
+      "disabled": "Demos is turned off. An App Admin can turn it on under Admin → Integrations → Demo Feature.",
       "step_invalid": "Check the step: it needs a title and a length between 0 and 120 minutes.",
       "product_not_found": "That product no longer exists.",
       "step_limit": "This product already has the most steps it can hold.",

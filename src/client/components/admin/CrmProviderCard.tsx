@@ -149,7 +149,7 @@ export function CrmProviderCard({ children, refreshKey }: { children?: ReactNode
               <span>{t('admin.integrations.crm_provider.not_configured_warning', { name: name(state.provider) })}</span>
             </div>
           )}
-          <p className="max-w-prose text-xs text-gray-500 dark:text-gray-400">
+          <p className="text-xs text-gray-500 dark:text-gray-400">
             {state.locked
               ? t('admin.integrations.crm_provider.locked_body', {
                 crm: name(state.dataProvider),
@@ -166,7 +166,7 @@ export function CrmProviderCard({ children, refreshKey }: { children?: ReactNode
             </div>
           ))}
           {linkedTotal === 0 && state.provider === 'none' && (
-            <p className="max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.crm_provider.none_body')}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.crm_provider.none_body')}</p>
           )}
         </>
       )}

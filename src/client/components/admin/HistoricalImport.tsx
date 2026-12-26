@@ -211,7 +211,7 @@ export function HistoricalImport() {
             {t(`admin.historical_import.status.${state?.status ?? 'idle'}`)}
           </span>
         </CardBar>
-        <CardBarNote className="max-w-2xl">{t('admin.historical_import.description', { context: crmCtx })}</CardBarNote>
+        <CardBarNote>{t('admin.historical_import.description', { context: crmCtx })}</CardBarNote>
 
         {/* Progress */}
         <div className="mb-3">

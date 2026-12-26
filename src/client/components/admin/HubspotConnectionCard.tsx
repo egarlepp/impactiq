@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Activity, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, CircleHelp, Database, KeyRound, Lock, RefreshCw, Save,
-  Settings as SettingsIcon, ShieldCheck, ShieldAlert, Trash2, Users, XCircle,
-} from 'lucide-react'
+import { Activity, AlertCircle, CheckCircle2, CircleHelp, Database, KeyRound, RefreshCw, Save, ShieldCheck, ShieldAlert, Trash2, Users, XCircle } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { Badge } from '../ui/badge.js'
 import { Button } from '../ui/button.js'
 import { Input } from '../ui/input.js'
 import { Label } from '../ui/label.js'
 import { Spinner } from '../ui/spinner.js'
+import { ConnectionCardHeader } from './ConnectionCardHeader.js'
 import { CrmLockedOutNote, InactiveCrmNote, useCrmLockedOut } from './CrmProviderCard.js'
 import { HubspotDealEditSection } from './HubspotDealEditSection.js'
 import { useCrmProvider } from '../../store/crmProvider.js'
@@ -113,40 +111,15 @@ export function HubspotConnectionCard({ onChanged }: { onChanged?: () => void })
 
   return (
     <div className="flex flex-col rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
-      <div className="flex items-start justify-between gap-3 p-5">
-        <div className="flex items-center gap-3">
-          <div className={`rounded-md p-2 ${configured ? 'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'}`}>
-            <Database className="h-4 w-4" />
-          </div>
-          <div>
-            <p className="font-medium text-gray-900 dark:text-gray-100">{t('admin.integrations.hubspot.title')}</p>
-            <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.hubspot.description')}</p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <Badge variant={configured ? 'success' : 'secondary'} className="inline-flex items-center gap-1">
-            {configured ? <CheckCircle2 className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
-            {configured ? t('admin.integrations.configured') : t('admin.integrations.not_configured')}
-          </Badge>
-          {lockedOut ? (
-            <Badge variant="secondary" className="inline-flex items-center gap-1">
-              <Lock className="h-3 w-3" />
-              {t('admin.integrations.crm_provider.locked')}
-            </Badge>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setOpen((o) => !o)}
-              aria-expanded={open}
-              className="flex items-center gap-1 rounded-md border border-gray-200 px-2.5 py-1 text-xs text-gray-600 transition-colors hover:bg-gray-100 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
-            >
-              <SettingsIcon className="h-3 w-3" />
-              {open ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-              {t('admin.integrations.configure')}
-            </button>
-          )}
-        </div>
-      </div>
+      <ConnectionCardHeader
+        icon={Database}
+        title={t('admin.integrations.hubspot.title')}
+        description={t('admin.integrations.hubspot.description')}
+        configured={configured}
+        locked={!!lockedOut}
+        open={open}
+        onToggle={() => setOpen((o) => !o)}
+      />
 
       {lockedOut && (
         <div className="px-5 pb-5">
@@ -154,7 +127,7 @@ export function HubspotConnectionCard({ onChanged }: { onChanged?: () => void })
         </div>
       )}
       {open && !lockedOut && (
-      <div className="flex flex-col gap-4 border-t border-gray-200 px-5 pb-5 pt-4 dark:border-gray-700">
+      <div className="flex flex-col gap-4 px-5 pb-5 pt-2">
       <InactiveCrmNote crm="hubspot" />
 
       {error && <ErrorBox message={error} />}
@@ -182,7 +155,7 @@ export function HubspotConnectionCard({ onChanged }: { onChanged?: () => void })
               placeholder={summary?.tokenHint ? t('admin.integrations.hubspot.token_on_file', { hint: summary.tokenHint }) : t('admin.integrations.hubspot.token_placeholder')}
               onChange={(e) => setToken(e.target.value)}
             />
-            <p className="max-w-prose text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.hubspot.token_hint')}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{t('admin.integrations.hubspot.token_hint')}</p>
           </div>
 
           {!configured && (

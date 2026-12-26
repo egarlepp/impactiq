@@ -15,7 +15,7 @@ export interface AppPage {
   // Role Management page key; the page is hidden when the user lacks it.
   pageKey: string
   section: NavSectionKey
-  // True for a Demos page: hidden while Demos is switched off (Admin → Integrations → Demo Settings).
+  // True for a Demos page: hidden while Demos is switched off (Admin → Integrations → Demo Feature).
   needsDemos?: boolean
   // True for My History: shown only to App Admins until History is set up
   // (a historical import has brought in at least one event, v1.533.0).

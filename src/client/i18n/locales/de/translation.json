@@ -2582,7 +2582,7 @@
       "terminology": "Terminologie",
       "ai_notes": "KI-Notizen",
       "ai_assessments": "KI-Bewertungen",
-      "demo_settings": "Demo-Einstellungen",
+      "demo_settings": "Demo-Funktion",
       "demo_steps": "Anwendungsfälle",
       "demo_discovery": "Discovery-Fragen",
       "demo_objections": "Einwände",
@@ -4150,7 +4150,7 @@
       "gong_note": "Enthält Beispiel-Gong-Anrufe mit Transkripten zu aktuellen Kundenterminen, teils mit KI-Notizen, die noch geprüft werden müssen oder bereits geprüft sind. Sie werden ohne Gong-Verbindung angezeigt, und nichts wird an Gong oder die KI gesendet.",
       "demos_note": "Enthält Beispiel-Demo-Inhalte für vier der Demo-Produkte: Demo-Schritte, Discovery-Fragen, Einwände, Wettbewerberkarten, Demo-Personas, Pain Points und Rettungsanker-Antworten. Sie erscheinen unter Playbooks, solange Demos aktiviert ist, und werden mit den Demodaten entfernt. Außerdem werden zwei Beispiel-Dokumentationsquellen angelegt; sie sind durchsuchbar und werden nie von GitHub kopiert.",
       "enable_demos_label": "Demos einschalten",
-      "enable_demos_hint": "Demos ist aus. Anhaken, um es einzuschalten (Admin → Integrationen → Demo-Einstellungen), damit die Beispieldemos, Playbooks und die Demo-Bibliothek erscheinen. Es bleibt nach Entfernen eingeschaltet."
+      "enable_demos_hint": "Demos ist aus. Anhaken, um es einzuschalten (Admin → Integrationen → Demo-Funktion), damit die Beispieldemos, Playbooks und die Demo-Bibliothek erscheinen. Es bleibt nach Entfernen eingeschaltet."
     },
     "calendars": {
       "library_title": "Feiertagskalender-Bibliothek",
@@ -5419,9 +5419,17 @@
       "all_required_filled": "Alle Pflichtfelder ausgefüllt"
     },
     "demo_settings": {
-      "title": "Demo-Einstellungen",
-      "description": "Mit Demos planen Mitarbeitende eine Demo für einen Kalendertermin, folgen ihr beim Präsentieren Schritt für Schritt und schließen sie in der Aktivität ab. Dieser Schalter gilt für alle Teams.",
-      "switch_label": "Demos",
+      "title": "Demo-Funktion",
+      "description": "Schalten Sie die Demos-Funktion für die gesamte App ein oder aus. Der Schalter gilt für alle Teams; wer welche Demos-Seite sieht, legt die Rollenverwaltung fest.",
+      "can_title": "Wenn Demos an ist, können Mitarbeitende:",
+      "can_plan": "Eine Demo für einen Kalendertermin planen: das Publikum, die gezeigten Anwendungsfälle, die Fragen und die Zeit für jeden Schritt.",
+      "can_prep": "Sich mit einem Ablaufplan vorbereiten, und mit einem Briefing, wenn der KI-Assistent eingerichtet ist.",
+      "can_present": "In der Präsentationsansicht Schritt für Schritt präsentieren, mit Skript, Uhr, Einwänden und Rettungsanker-Antworten griffbereit.",
+      "can_review": "Festhalten, wie es lief und was als Nächstes kommt, und den Abschluss in die Aktivität übernehmen.",
+      "can_coach": "Coaching aus dem Gesprächstranskript erhalten, wenn der KI-Assistent eingerichtet ist.",
+      "can_library": "In der Demo-Bibliothek die vollständige Demo jedes Produkts ansehen und Einstellungen mit Demo-Vorlagen wiederverwenden.",
+      "can_playbooks": "Die Demo-Inhalte in den Playbooks schreiben: Anwendungsfälle, Fragen, Einwände, Wettbewerberkarten und mehr.",
+      "transcripts_title": "Demo-Transkripte",
       "switch_hint_on": "An. Mitarbeitende sehen die Demos-Bildschirme, auf die sie Zugriff haben, und Produkte zeigt die Demo-Felder.",
       "switch_hint_off": "Aus. Alle Demos-Bildschirme und die Demo-Felder bei Produkten sind ausgeblendet. Bereits Gespeichertes bleibt erhalten.",
       "on": "An",
@@ -6095,7 +6103,7 @@
         "demos_on": {
           "title": "Demos eingeschaltet",
           "why": "Der eine Schalter für Demos, die Demo-Bibliothek und alle Playbook-Seiten außer Produkte.",
-          "used": "Verwaltung → Integrationen → Demo-Einstellungen"
+          "used": "Verwaltung → Integrationen → Demo-Funktion"
         },
         "demo_type": {
           "title": "Ein Demo-Aktivitätstyp",
@@ -6985,7 +6993,7 @@
     },
     "demos": {
       "settings_invalid": "Geben Sie an, ob Demos ein- oder ausgeschaltet ist.",
-      "disabled": "Demos ist ausgeschaltet. Ein App-Admin kann es unter Admin → Integrationen → Demo-Einstellungen einschalten.",
+      "disabled": "Demos ist ausgeschaltet. Ein App-Admin kann es unter Admin → Integrationen → Demo-Funktion einschalten.",
       "step_invalid": "Prüfen Sie den Schritt: Er braucht einen Titel und eine Dauer zwischen 0 und 120 Minuten.",
       "product_not_found": "Dieses Produkt existiert nicht mehr.",
       "step_limit": "Dieses Produkt hat bereits die maximale Anzahl an Schritten.",

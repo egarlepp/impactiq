@@ -10,6 +10,7 @@ import { Label } from '../ui/label.js'
 import { Select } from '../ui/select.js'
 import { Badge } from '../ui/badge.js'
 import { Spinner } from '../ui/spinner.js'
+import { AdminCard } from './AdminCard.js'
 import { TeamAssignmentPicker } from './TeamAssignmentPicker.js'
 import { useTeam } from '../../hooks/useTeam.js'
 import { useCurrentUser } from '../../hooks/useCurrentUser.js'
@@ -1471,14 +1472,12 @@ export function GuideDistinctionsEditor({ teamId, reloadKey }: { teamId: string;
   if (loading) return <div className="flex justify-center py-4"><Spinner className="h-4 w-4" /></div>
 
   return (
-    <div className="mb-3 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800/50">
-      <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-gray-700 dark:text-gray-300">
-        <LifeBuoy className="h-4 w-4" />
-        {t('admin.activity_types.guide_distinctions_section', 'Guide: Distinctions')}
-      </p>
-      <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">
-        {t('admin.activity_types.guide_distinctions_hint', "Free text rendered as the Distinctions section at the bottom of the Guide page (e.g. Discovery vs Demo). Team-scoped, not tied to any single activity type. Supports Markdown.")}
-      </p>
+    <AdminCard
+      icon={LifeBuoy}
+      title={t('admin.activity_types.guide_distinctions_section', 'Guide: Distinctions')}
+      description={t('admin.activity_types.guide_distinctions_hint', "Free text rendered as the Distinctions section at the bottom of the Guide page (e.g. Discovery vs Demo). Team-scoped, not tied to any single activity type. Supports Markdown.")}
+      className="mb-3"
+    >
       {previewing ? (
         <div className="min-h-[10rem] rounded-md border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
           {value.trim() ? (
@@ -1495,7 +1494,7 @@ export function GuideDistinctionsEditor({ teamId, reloadKey }: { teamId: string;
           placeholder={t('admin.activity_types.guide_distinctions_placeholder', 'Discovery vs Demo:\nDiscovery = "Tell me about your world."\nDemo = "Let me show you how we address what we learned."')}
         />
       )}
-      <div className="mt-2 flex items-center gap-2">
+      <div className="flex items-center gap-2">
         <Button size="sm" onClick={() => void save()} disabled={saving || !dirty || previewing}>
           {saving && <Spinner className="mr-1 h-3 w-3" />}
           <Save className="mr-1 h-3.5 w-3.5" />{t('common.save')}
@@ -1506,6 +1505,6 @@ export function GuideDistinctionsEditor({ teamId, reloadKey }: { teamId: string;
         </Button>
         {saved && <span className="text-xs text-green-600 dark:text-green-400">{t('admin.activity_types.guide_distinctions_saved', 'Saved')}</span>}
       </div>
-    </div>
+    </AdminCard>
   )
 }
