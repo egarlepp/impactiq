@@ -349,8 +349,8 @@ Phase 2 is complete with this.
   in tabs, and a context rail. Each pane scrolls by itself; below 768px one pane shows at a time, and below `xl` the rail
   moves under the tabs. The open tab, the team filter and the board are in the URL (`?tab=`, `?scope=team`,
   `?view=board`). On a wide screen the first demo opens by itself.
-- **List** (`DemoSideList.tsx`): grouped Today / This week / This quarter (v1.496.0: the fiscal quarter, folded by month,
-  the current month open) / Last quarter (v1.505.0, folded) / Other quarters and no time (folded) by default, or by status (Upcoming, Needs review,
+- **List** (`DemoSideList.tsx`): grouped Today / This week / This quarter (v1.496.0: the fiscal quarter, by month; folded since
+  v1.631.1, with the current month open inside it) / Last quarter (v1.505.0, folded) / Other quarters and no time (folded) by default, or by status (Upcoming, Needs review,
   Reviewed folded, each heading in its color with an icon). A reviewed demo reads "Reviewed" everywhere (v1.582+: its Reviewed pill shows the review, see "The review" below). Under My Demos a third toggle shows only the demos waiting for a review; it is red with a
   count when there are any. The Show filter (My Demos / My Team's Demos) is offered to anyone on a team.
   *(v1.505.0)* The list holds only demos from the start of the previous fiscal quarter onward (`recentDemos()`): older

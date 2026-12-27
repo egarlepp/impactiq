@@ -9,7 +9,8 @@ import { DemoStatusIcon, DemoStatusPill, DemoAutoEndedMark, DemoTemplateMark, SI
 
 // The left pane of the Demos page: the demos, grouped by date (Today, This
 // week, This quarter month by month, Last quarter, Other) or by status (Upcoming, Needs
-// review, Reviewed), or only the ones waiting for a review. v1.550.0: demos
+// review, Reviewed), or only the ones waiting for a review. By date, only Today
+// and This week start open; every later group starts folded. v1.550.0: demos
 // being presented sit in their own In progress group at the top of every
 // grouping, with Resume for their owner, and the In progress button lists only them.
 
@@ -156,7 +157,7 @@ export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewC
         {liveSection}
         {section(t('demos.list.group_today'), g.today)}
         {section(t('demos.list.group_week'), g.week)}
-        {fold('quarter', t('demos.list.group_quarter', { quarter: quarterLabel }), inQuarter, true, () => g.quarter.map((m) => (
+        {fold('quarter', t('demos.list.group_quarter', { quarter: quarterLabel }), inQuarter, false, () => g.quarter.map((m) => (
           <Fragment key={m.monthStart}>
             {fold(`month-${m.monthStart}`, new Date(m.monthStart).toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' }), m.demos.length, m.monthStart === thisMonth, () => m.demos.map(item), 'plain', true)}
           </Fragment>
