@@ -1649,8 +1649,8 @@ All team-scoped screens require an active team; global sections live under Globa
   activity (hours, Opportunity, Account, Project) is sent only when that activity is submitted or the caller's own.
   *(v1.496+)* History lists activities by Opportunity (`DemoHistory`): keep its read rule (submitted in a team the
   caller can see, or their own) in any change. Date grouping takes the fiscal calendar (`groupDemosByDate(demos, now, fiscal)`).
-  *(v1.505+)* The list shows only `recentDemos()` (from the previous fiscal quarter on, plus any demo still needing its
-  review); side column cards use `SIDE_CARD_TONE` so the white middle pane stands out.
+  *(v1.505+)* The list shows every loaded demo, by quarter and month (`groupDemosByDate()`, v1.632+), with only the current
+  week open; side column cards use `SIDE_CARD_TONE` so the white middle pane stands out.
 - *(v1.497+)* **Demo AI assessment, the Coaching tab** (`services/demos/assessment.ts`, `src/shared/demoAssessment.ts`,
   table `demo_assessments`, AI feature `demo_assessment`): the presenter runs it on the demo's attached transcript (v1.583+, below).
   The presenter gets coaching only; levels, scores and the leader's overall score go only to leaders

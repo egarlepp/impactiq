@@ -349,16 +349,16 @@ Phase 2 is complete with this.
   in tabs, and a context rail. Each pane scrolls by itself; below 768px one pane shows at a time, and below `xl` the rail
   moves under the tabs. The open tab, the team filter and the board are in the URL (`?tab=`, `?scope=team`,
   `?view=board`). On a wide screen the first demo opens by itself.
-- **List** (`DemoSideList.tsx`): grouped Today / This week / This quarter (v1.496.0: the fiscal quarter, by month; folded since
-  v1.631.1, with the current month open inside it) / Last quarter (v1.505.0, folded) / Other quarters and no time (folded) by default, or by status (Upcoming, Needs review,
+- **List** (`DemoSideList.tsx`): grouped Today / This week / This quarter / Next quarter / Later quarters / Last quarter / Past quarters /
+  No meeting time by default (`groupDemosByDate()`, fiscal quarters), or by status (Upcoming, Needs review,
   Reviewed folded, each heading in its color with an icon). A reviewed demo reads "Reviewed" everywhere (v1.582+: its Reviewed pill shows the review, see "The review" below). Under My Demos a third toggle shows only the demos waiting for a review; it is red with a
   count when there are any. The Show filter (My Demos / My Team's Demos) is offered to anyone on a team.
-  *(v1.505.0)* The list holds only demos from the start of the previous fiscal quarter onward (`recentDemos()`): older
-  ones leave it, except one that still needs its review; a demo with no time or in a later quarter stays. The metric
-  cards and the board still count every demo. List and rail cards use `SIDE_CARD_TONE` (light gray), the middle stays white.
+  *(v1.632.0)* Only Today and This week start open. Every quarter is split by month and year, and opening a group shows its
+  first month. A demo with no meeting time goes by the month it was created ("Created December 2026"). The list holds every
+  demo the page loaded (`DEMO_LIST_MAX`, latest first); older reviewed ones no longer leave it. List and rail cards use `SIDE_CARD_TONE` (light gray), the middle stays white.
   *(v1.550.0)* Demos being presented (run started, not ended: `runningDemos()`) are listed once, in an **In progress**
   group at the top of the date and status groupings, with **Resume** for the owner; a group button (`'live'`) lists only
-  them, theme-filled with a count while one runs. `recentDemos()` keeps a running demo however old its meeting.
+  them, theme-filled with a count while one runs.
   *(v1.551.0)* A demo in progress shows **Live** or **Paused** with the time in that state (`demoLiveState()`, `DemoLivePill`), in the list and at the top right of the open demo. Live counts time presented, less pauses; Paused counts from the pause.
   *(v1.552.0)* A run paused for more than 6 hours (`DEMO_AUTO_END_PAUSE_HOURS`) is ended by the `demo_run_auto_end` job at the moment it was paused, and the Audit Log records `demo.run.auto_ended` with no actor; End Demo records `demo.run.ended`.
   *(v1.558.0)* The auto-end now ends the run when the limit ran out and counts the 6 hours as paused, and marks it `run_auto_ended`; the Review's run card and banner say it ended automatically.
