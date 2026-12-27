@@ -3,13 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { CalendarClock, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, ListChecks, MonitorPlay, Play, PlayCircle, Presentation } from 'lucide-react'
 import { cn } from '../../lib/utils.js'
-import { demoCardIsDone, demoCardStatus, groupDemosByDate, groupDemosByStatus, runningDemos, type DemoQuarterConfig } from '../../../shared/demoBoard.js'
+import { demoCardIsDone, demoCardStatus, groupDemosByDate, groupDemosByStatus, runningDemos, type DemoMonthGroup, type DemoQuarterConfig } from '../../../shared/demoBoard.js'
 import type { DemoSummary } from '../../../shared/demoRecord.js'
 import { DemoStatusIcon, DemoStatusPill, DemoAutoEndedMark, DemoTemplateMark, SIDE_CARD_TONE, demoStatusEdge, formatDemoTime } from './demoUi.js'
 
 // The left pane of the Demos page: the demos, grouped by date (Today, This
-// week, This quarter month by month, Last quarter, Other) or by status (Upcoming, Needs
-// review, Reviewed), or only the ones waiting for a review. v1.550.0: demos
+// week, then This, Next, Later, Last and Past quarters and No meeting time, each by month) or by status (Upcoming, Needs
+// review, Reviewed), or only the ones waiting for a review. By date, only Today
+// and This week start open; every later group starts folded. v1.550.0: demos
 // being presented sit in their own In progress group at the top of every
 // grouping, with Resume for their owner, and the In progress button lists only them.
 
@@ -79,7 +80,7 @@ const TONE: Record<Tone, { className: string; icon: typeof CalendarDays | null }
   reviewed: { className: 'font-bold text-emerald-700 dark:text-emerald-300', icon: CheckCircle2 },
 }
 
-export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewCount, hrefFor, fiscal, quarterLabel, previousQuarterLabel }: {
+export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewCount, hrefFor, fiscal, quarterLabel, nextQuarterLabel, previousQuarterLabel }: {
   demos: DemoSummary[]
   selectedId: string | null
   scope: 'mine' | 'team'
@@ -91,6 +92,7 @@ export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewC
   /** The app's fiscal calendar, which decides what "this quarter" is. */
   fiscal: DemoQuarterConfig
   quarterLabel: string
+  nextQuarterLabel: string
   previousQuarterLabel: string
 }) {
   const { t, i18n } = useTranslation()
@@ -147,22 +149,25 @@ export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewC
       ? <>{section(t('demos.list.group_needs_review'), waiting, 'review')}<p className="px-1 text-xs text-gray-500 dark:text-gray-400">{t('demos.list.review_hint')}</p></>
       : <p className="px-1 pt-2 text-xs text-gray-500 dark:text-gray-400">{t('demos.list.review_empty')}</p>
   } else if (group === 'date') {
-    const now = new Date()
-    const g = groupDemosByDate(rest, now, fiscal)
-    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
-    const inQuarter = g.quarter.reduce((n, m) => n + m.demos.length, 0)
+    const g = groupDemosByDate(rest, new Date(), fiscal)
+    // A group folded by month: opening it shows its first month, the others stay folded.
+    const months = (key: string, label: string, list: DemoMonthGroup<DemoSummary>[], monthLabel: (month: string) => string = (month) => month) =>
+      fold(key, label, list.reduce((n, m) => n + m.demos.length, 0), false, () => list.map((m, i) => (
+        <Fragment key={m.monthStart}>
+          {fold(`${key}-${m.monthStart}`, monthLabel(new Date(m.monthStart).toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' })), m.demos.length, i === 0, () => m.demos.map(item), 'plain', true)}
+        </Fragment>
+      )))
     body = (
       <>
         {liveSection}
         {section(t('demos.list.group_today'), g.today)}
         {section(t('demos.list.group_week'), g.week)}
-        {fold('quarter', t('demos.list.group_quarter', { quarter: quarterLabel }), inQuarter, true, () => g.quarter.map((m) => (
-          <Fragment key={m.monthStart}>
-            {fold(`month-${m.monthStart}`, new Date(m.monthStart).toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' }), m.demos.length, m.monthStart === thisMonth, () => m.demos.map(item), 'plain', true)}
-          </Fragment>
-        )))}
-        {fold('previous', t('demos.list.group_prev_quarter', { quarter: previousQuarterLabel }), g.previous.length, false, () => g.previous.map(item))}
-        {fold('other', t('demos.list.group_other'), g.other.length, false, () => g.other.map(item))}
+        {months('quarter', t('demos.list.group_quarter', { quarter: quarterLabel }), g.quarter)}
+        {months('next', t('demos.list.group_next_quarter', { quarter: nextQuarterLabel }), g.next)}
+        {months('later', t('demos.list.group_later'), g.later)}
+        {months('previous', t('demos.list.group_prev_quarter', { quarter: previousQuarterLabel }), g.previous)}
+        {months('past', t('demos.list.group_past_quarters'), g.past)}
+        {months('no-time', t('demos.no_time'), g.noTime, (month) => t('demos.list.month_created', { month }))}
       </>
     )
   } else {

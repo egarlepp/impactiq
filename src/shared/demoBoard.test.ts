@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest'
-import { demoBoardColumn, demoCardIsDone, demoCardStage, demoCardStatus, demoMeetingEnd, demoStartState, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, previousQuarterBounds, quarterBounds, recentDemos, demoLiveState, runningDemos, weekBounds } from './demoBoard.js'
+import { demoBoardColumn, demoCardIsDone, demoCardStage, demoCardStatus, demoMeetingEnd, demoStartState, firstDemoByDate, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, nextQuarterBounds, previousQuarterBounds, quarterBounds, demoLiveState, runningDemos, weekBounds } from './demoBoard.js'
 import { cleanFollowUps, cleanReviewPick, demoReviewLine, followUpProgress, groupFollowUps } from './demoReview.js'
 import type { DemoPipeline, DemoSummary } from './demoRecord.js'
 
 // Wednesday 2 December 2026, 10:00 local time.
 const now = new Date(2026, 11, 2, 10, 0)
 const at = (day: number, hour: number, month = 11) => new Date(2026, month, day, hour, 0).toISOString()
-type D = Pick<DemoSummary, 'id' | 'status' | 'scheduledStart' | 'meetingMinutes' | 'reviewedAt' | 'effortHours'>
+type D = Pick<DemoSummary, 'id' | 'status' | 'scheduledStart' | 'meetingMinutes' | 'reviewedAt' | 'effortHours' | 'createdAt'>
 const demo = (id: string, scheduledStart: string | null, extra: Partial<D> = {}): D =>
-  ({ id, status: 'planned', scheduledStart, meetingMinutes: 60, reviewedAt: null, effortHours: null, ...extra })
+  ({ id, status: 'planned', scheduledStart, meetingMinutes: 60, reviewedAt: null, effortHours: null, createdAt: at(1, 8), ...extra })
 
 const list: D[] = [
   demo('soon', at(2, 10)), // starts now
@@ -21,6 +21,9 @@ const list: D[] = [
   demo('dropped', at(1, 9), { status: 'abandoned' }),
 ]
 
+const months = (list: { monthStart: number; demos: D[] }[]) =>
+  list.map((m) => { const d = new Date(m.monthStart); return [`${d.getFullYear()}-${d.getMonth() + 1}`, m.demos.map((x) => x.id)] })
+
 describe('demoBoard', () => {
   it('needs review once the meeting ended with no review', () => {
     expect(list.filter((d) => demoNeedsReview(d, now)).map((d) => d.id)).toEqual(['monday-ended'])
@@ -30,37 +33,55 @@ describe('demoBoard', () => {
     const g = groupDemosByDate(list, now)
     expect(g.today.map((d) => d.id)).toEqual(['soon', 'later-today'])
     expect(g.week.map((d) => d.id)).toEqual(['monday-ended', 'dropped', 'friday'])
-    // The rest of the quarter by month, the current month first; no time goes to "other".
+    // The rest of the quarter by month, the current month first; no time has its own group.
     expect(g.quarter.map((m) => [new Date(m.monthStart).getMonth(), m.demos.map((d) => d.id)])).toEqual([[11, ['next-week']], [9, ['october']]])
-    expect(g.other.map((d) => d.id)).toEqual(['no-time'])
+    expect(months(g.noTime)).toEqual([['2026-12', ['no-time']]])
     // A fiscal year starting in November: October belongs to the quarter before.
     const fiscal = groupDemosByDate(list, now, { mode: 'fiscal', startMonth: 11 })
     expect(fiscal.quarter.map((m) => m.demos.map((d) => d.id))).toEqual([['next-week']])
-    expect(fiscal.previous.map((d) => d.id)).toEqual(['october'])
-    expect(fiscal.other.map((d) => d.id)).toEqual(['no-time'])
+    expect(months(fiscal.previous)).toEqual([['2026-10', ['october']]])
     const week = weekBounds(now)
     expect([new Date(week.start).getDay(), (week.end - week.start) / 86_400_000]).toEqual([1, 7])
   })
 
-  it('lists only this quarter and the one before it', () => {
+  it('splits every other quarter by month, and loses no demo', () => {
     const day = (y: number, m: number, d: number) => new Date(y, m, d).getTime()
     expect(previousQuarterBounds(now)).toEqual({ start: day(2026, 6, 1), end: day(2026, 9, 1) })
-    // Fiscal year from February: this quarter is Nov-Jan, the one before Aug-Oct.
-    expect(previousQuarterBounds(now, { mode: 'fiscal', startMonth: 2 })).toEqual({ start: day(2026, 7, 1), end: day(2026, 10, 1) })
+    expect(nextQuarterBounds(now)).toEqual({ start: day(2027, 0, 1), end: day(2027, 3, 1) })
+    // Fiscal year from February: this quarter is Nov-Jan, the one before Aug-Oct, the next Feb-Apr.
+    const feb = { mode: 'fiscal', startMonth: 2 } as const
+    expect(previousQuarterBounds(now, feb)).toEqual({ start: day(2026, 7, 1), end: day(2026, 10, 1) })
+    expect(nextQuarterBounds(now, feb)).toEqual({ start: day(2027, 1, 1), end: day(2027, 4, 1) })
+    const on = (y: number, m: number, d: number) => new Date(y, m, d, 9, 0).toISOString()
     const more: D[] = [
       ...list,
-      demo('august', at(10, 9, 7), { status: 'completed' }),
-      demo('july', at(10, 9, 6), { status: 'completed' }),
-      demo('june', at(10, 9, 5), { status: 'completed' }),
-      demo('june-unreviewed', at(11, 9, 5)), // older, but still waiting for its review
-      demo('next-year', new Date(2027, 3, 1, 9, 0).toISOString()),
+      demo('august', on(2026, 7, 10), { status: 'completed' }),
+      demo('july', on(2026, 6, 10), { status: 'completed' }),
+      demo('june', on(2026, 5, 10), { status: 'completed' }),
+      demo('june-unreviewed', on(2026, 5, 11)),
+      demo('june-2025', on(2025, 5, 11), { status: 'completed' }),
+      demo('february', on(2027, 1, 3)),
+      demo('january', on(2027, 0, 20)),
+      demo('april', on(2027, 3, 1)),
+      demo('no-time-old', null, { createdAt: on(2026, 9, 5) }),
     ]
-    const ids = (cfg?: Parameters<typeof recentDemos>[2]) => recentDemos(more, now, cfg).map((d) => d.id)
-    expect(ids()).toEqual([...list.map((d) => d.id), 'august', 'july', 'june-unreviewed', 'next-year'])
-    expect(ids({ mode: 'fiscal', startMonth: 2 })).toEqual([...list.map((d) => d.id), 'august', 'june-unreviewed', 'next-year'])
-    const g = groupDemosByDate(recentDemos(more, now), now)
-    expect(g.previous.map((d) => d.id)).toEqual(['august', 'july'])
-    expect(g.other.map((d) => d.id)).toEqual(['next-year', 'june-unreviewed', 'no-time'])
+    const g = groupDemosByDate(more, now)
+    expect(months(g.next)).toEqual([['2027-1', ['january']], ['2027-2', ['february']]])
+    expect(months(g.later)).toEqual([['2027-4', ['april']]])
+    expect(months(g.previous)).toEqual([['2026-8', ['august']], ['2026-7', ['july']]])
+    // The same month of two years stays apart.
+    expect(months(g.past)).toEqual([['2026-6', ['june-unreviewed', 'june']], ['2025-6', ['june-2025']]])
+    // No meeting time: by the month the demo was created.
+    expect(months(g.noTime)).toEqual([['2026-12', ['no-time']], ['2026-10', ['no-time-old']]])
+    const grouped = [g.quarter, g.next, g.later, g.previous, g.past, g.noTime].flat().flatMap((m) => m.demos)
+    expect([...g.today, ...g.week, ...grouped].map((d) => d.id).sort()).toEqual(more.map((d) => d.id).sort())
+    expect(months(groupDemosByDate(more, now, feb).next)).toEqual([['2027-2', ['february']], ['2027-4', ['april']]])
+  })
+
+  it('opens the first demo the list shows', () => {
+    expect(firstDemoByDate(list, now)?.id).toBe('soon')
+    expect(firstDemoByDate([demo('no-time', null), demo('january', new Date(2027, 0, 20).toISOString())], now)?.id).toBe('january')
+    expect(firstDemoByDate([], now)).toBeNull()
   })
 
   it('groups by status', () => {
@@ -238,7 +259,7 @@ describe('demoCardStatus', () => {
   it('grays out only reviewed and abandoned demos', () => {
     expect(['planned', 'soon', 'running', 'review', 'reviewed', 'abandoned'].filter((s) => demoCardIsDone(s as never))).toEqual(['reviewed', 'abandoned'])
   })
-  it('lists demos being presented, the run started last first, and keeps an old one in the list', () => {
+  it('lists demos being presented, the run started last first, however old the meeting', () => {
     const run = (id: string, start: string, extra: Partial<DemoSummary> = {}) =>
       ({ ...demo(id, at(1, 9, 3)), status: 'in_progress' as const, runStartedAt: start, runEndedAt: null, ...extra })
     const demos = [
@@ -249,7 +270,6 @@ describe('demoCardStatus', () => {
       { ...demo('planned', at(3, 9)), runStartedAt: null, runEndedAt: null },
     ]
     expect(runningDemos(demos).map((d) => d.id)).toEqual(['today-run', 'april-run'])
-    expect(recentDemos(demos, now).map((d) => d.id)).toEqual(['april-run', 'today-run', 'ended', 'planned'])
   })
 })
 

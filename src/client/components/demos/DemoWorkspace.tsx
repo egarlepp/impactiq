@@ -12,7 +12,7 @@ import { Button, buttonVariants } from '../ui/button.js'
 import { SingleSelect } from '../ui/single-select.js'
 import { Spinner } from '../ui/spinner.js'
 import { cn } from '../../lib/utils.js'
-import { demoIsRunning, demoMetrics, demoNeedsReview, groupDemosByDate, previousQuarterBounds, recentDemos } from '../../../shared/demoBoard.js'
+import { demoIsRunning, demoMetrics, demoNeedsReview, firstDemoByDate, nextQuarterBounds, previousQuarterBounds } from '../../../shared/demoBoard.js'
 import type { DemoDetail, DemoHistory, DemoSummary } from '../../../shared/demoRecord.js'
 import { EMPTY_DEMO_PROJECTS, type DemoProjects } from '../../../shared/demoProjects.js'
 import { DemoBoard } from './DemoBoard.js'
@@ -65,8 +65,6 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
 
   // The quarter card and the list's quarter group follow the fiscal calendar set in Admin.
   const fiscal = useFiscalConfig()
-  // The list keeps this quarter and the one before it; the cards and the board still count every demo.
-  const listed = useMemo(() => (demos ? recentDemos(demos, new Date(), fiscal) : null), [demos, fiscal])
   const board = isLeader && search.get('view') === 'board'
   const scope: 'mine' | 'team' = board || (canSeeTeam && search.get('scope') === 'team') ? 'team' : 'mine'
   const wantsTeam = search.get('scope') === 'team' || search.get('view') === 'board'
@@ -135,11 +133,7 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
   const setTab = (next: DemoTab) => setParams({ tab: next === 'overview' ? null : next })
 
   // On a wide screen the first demo opens by itself, so the middle pane is never empty.
-  const firstId = useMemo(() => {
-    if (!demos || demos.length === 0) return null
-    const g = groupDemosByDate(listed ?? [], new Date(), fiscal)
-    return (g.today[0] ?? g.week[0] ?? g.quarter[0]?.demos[0] ?? g.previous[0] ?? g.other[0])?.id ?? null
-  }, [demos, listed, fiscal])
+  const firstId = useMemo(() => (demos ? firstDemoByDate(demos, new Date(), fiscal)?.id ?? null : null), [demos, fiscal])
   useEffect(() => {
     if (selectedId || isMobile || board || !firstId) return
     navigate(hrefFor(firstId), { replace: true })
@@ -279,7 +273,7 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
   }
 
   const list = demos && (
-    <DemoSideList demos={listed ?? demos} selectedId={selectedId} scope={scope} group={scope === 'team' && group === 'review' ? 'date' : group} onGroup={setGroup} reviewCount={reviewCount} hrefFor={hrefFor} fiscal={fiscal} quarterLabel={quarterLabel} previousQuarterLabel={fiscalLabelOf(new Date(previousQuarterBounds(new Date(), fiscal).start), fiscal)} />
+    <DemoSideList demos={demos} selectedId={selectedId} scope={scope} group={scope === 'team' && group === 'review' ? 'date' : group} onGroup={setGroup} reviewCount={reviewCount} hrefFor={hrefFor} fiscal={fiscal} quarterLabel={quarterLabel} nextQuarterLabel={fiscalLabelOf(new Date(nextQuarterBounds(new Date(), fiscal).start), fiscal)} previousQuarterLabel={fiscalLabelOf(new Date(previousQuarterBounds(new Date(), fiscal).start), fiscal)} />
   )
 
   return (
@@ -296,7 +290,7 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
               {middle}
             </div>
           ) : list
-        ) : (listed ?? demos).length === 0 && !selectedId ? (
+        ) : demos.length === 0 && !selectedId ? (
           // Nothing to list: the list and its empty card take the full width, like other pages' empty states.
           <div className="md:min-h-0 md:flex-1 md:overflow-y-auto">{list}</div>
         ) : (
