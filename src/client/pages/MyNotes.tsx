@@ -22,6 +22,7 @@ import { sfIcon } from '../lib/sf-icons.js'
 import { useOpportunityAccounts } from '../hooks/useOpportunityAccounts.js'
 import { useCrmProjects } from '../store/evaluationSource.js'
 import { useCrmLabelContext, crmApiBase } from '../store/crmProvider.js'
+import { NoteBarButton, NotesBarButton, NotesListCard, NoteTitleBar } from '../components/notes/NotesBars.js'
 import { MyAiNotesPane } from '../components/aiNotes/MyAiNotesPane.js'
 import type { AiNotesView, MyAiNotesList } from '../../shared/aiNotes.js'
 
@@ -367,6 +368,33 @@ export default function MyNotes() {
     setSelectedId((prev) => (prev === id ? null : prev))
   }, [])
 
+  // The list's own buttons, in the title bar of whichever list is showing.
+  const listTools = (
+    <>
+      <NotesBarButton
+        icon={Group}
+        pressed={viewMode === 'by_account'}
+        onClick={() => setViewMode((v) => (v === 'by_account' ? 'link_type' : 'by_account'))}
+        label={t('my_notes.group_by_account_aria')}
+        hint={viewMode === 'by_account' ? t('my_notes.group_by_account_off') : t('my_notes.group_by_account_on')}
+      />
+      <NotesBarButton
+        icon={dateSort === 'desc' ? CalendarArrowDown : CalendarArrowUp}
+        onClick={() => setDateSort((v) => (v === 'desc' ? 'asc' : 'desc'))}
+        label={t('my_notes.date_sort_aria')}
+        hint={dateSort === 'desc' ? t('my_notes.date_sort_desc_active') : t('my_notes.date_sort_asc_active')}
+      />
+      <NotesBarButton
+        icon={nameSort === 'asc' ? ArrowDownAZ : ArrowDownZA}
+        onClick={() => setNameSort((v) => (v === 'asc' ? 'desc' : 'asc'))}
+        label={t('my_notes.name_sort_aria')}
+        hint={nameSort === 'asc' ? t('my_notes.name_sort_asc_active') : t('my_notes.name_sort_desc_active')}
+      />
+      <NotesBarButton icon={Expand} onClick={() => setExpandTick((n) => n + 1)} label={t('activity.expand_all')} hint={t('activity.expand_all')} />
+      <NotesBarButton icon={Minimize} onClick={() => setCollapseTick((n) => n + 1)} label={t('activity.collapse_all')} hint={t('activity.collapse_all')} />
+    </>
+  )
+
   return (
     // Match Settings / Dashboard: outer has NO padding so the
     // PageHeader sits flush with the top nav edge. Inner content
@@ -420,99 +448,37 @@ export default function MyNotes() {
             className="pl-7"
           />
         </div>
-        {/* Icon-button row — packed tight, no gap between siblings. */}
-        <div className="inline-flex items-center gap-0">
-          {/* v1.127.0: show all users' notes. Widens the query to every
-              note on activities the caller has team access to (server
-              still filters out private notes not owned by the caller
-              unless the caller is App Admin). */}
-          {showAi ? (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setAiReviewOnly((v) => !v)}
-              className={aiReviewOnly ? 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/50 dark:text-blue-200 dark:hover:bg-blue-900/50' : undefined}
-              aria-pressed={aiReviewOnly}
-              title={aiReviewOnly ? t('my_notes.ai.review_only_off') : t('my_notes.ai.review_only_on')}
-              aria-label={t('my_notes.ai.review_only_aria')}
-            >
-              <Inbox className="h-3.5 w-3.5" />
-            </Button>
-          ) : (
+        {/* v1.127.0: show all users' notes. Widens the query to every
+            note on activities the caller has team access to (server
+            still filters out private notes not owned by the caller
+            unless the caller is App Admin). */}
+        {showAi ? (
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setAllUsers((v) => !v)}
-            className={allUsers ? 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/50 dark:text-blue-200 dark:hover:bg-blue-900/50' : undefined}
-            aria-pressed={allUsers}
-            title={allUsers
-              ? t('my_notes.all_users_off', 'Showing every teammate\'s notes — click to see only yours')
-              : t('my_notes.all_users_on', 'Show all teammates\' notes on activities you can access')}
-            aria-label={t('my_notes.all_users_aria', 'Toggle all users notes')}
+            onClick={() => setAiReviewOnly((v) => !v)}
+            className={aiReviewOnly ? 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/50 dark:text-blue-200 dark:hover:bg-blue-900/50' : undefined}
+            aria-pressed={aiReviewOnly}
+            title={aiReviewOnly ? t('my_notes.ai.review_only_off') : t('my_notes.ai.review_only_on')}
+            aria-label={t('my_notes.ai.review_only_aria')}
           >
-            <Users className="h-3.5 w-3.5" />
+            <Inbox className="h-3.5 w-3.5" />
           </Button>
-          )}
-          {/* Organize by Account toggle */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setViewMode((v) => (v === 'by_account' ? 'link_type' : 'by_account'))}
-            className={viewMode === 'by_account' ? 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/50 dark:text-blue-200 dark:hover:bg-blue-900/50' : undefined}
-            aria-pressed={viewMode === 'by_account'}
-            title={viewMode === 'by_account'
-              ? t('my_notes.group_by_account_off', 'Organize by Account — click to return to link-type groups')
-              : t('my_notes.group_by_account_on', 'Organize by Account: roll Opportunities up under their Account')}
-            aria-label={t('my_notes.group_by_account_aria', 'Toggle Organize by Account')}
-          >
-            <Group className="h-3.5 w-3.5" />
-          </Button>
-          {/* Date sort */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setDateSort((v) => (v === 'desc' ? 'asc' : 'desc'))}
-            title={dateSort === 'desc'
-              ? t('my_notes.date_sort_desc_active', 'Sort by date: newest first (click to switch)')
-              : t('my_notes.date_sort_asc_active', 'Sort by date: oldest first (click to switch)')}
-            aria-label={t('my_notes.date_sort_aria', 'Toggle date sort')}
-            aria-pressed={dateSort === 'asc'}
-          >
-            {dateSort === 'desc' ? <CalendarArrowDown className="h-3.5 w-3.5" /> : <CalendarArrowUp className="h-3.5 w-3.5" />}
-          </Button>
-          {/* Name sort for bucket order */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setNameSort((v) => (v === 'asc' ? 'desc' : 'asc'))}
-            title={nameSort === 'asc'
-              ? t('my_notes.name_sort_asc_active', 'Sort buckets: A → Z (click to switch)')
-              : t('my_notes.name_sort_desc_active', 'Sort buckets: Z → A (click to switch)')}
-            aria-label={t('my_notes.name_sort_aria', 'Toggle bucket name sort')}
-            aria-pressed={nameSort === 'desc'}
-          >
-            {nameSort === 'asc' ? <ArrowDownAZ className="h-3.5 w-3.5" /> : <ArrowDownZA className="h-3.5 w-3.5" />}
-          </Button>
-          {/* Expand all / Collapse all — mirrors the Activities page icons. */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setExpandTick((t) => t + 1)}
-            title={t('activity.expand_all', 'Expand all')}
-            aria-label={t('activity.expand_all', 'Expand all')}
-          >
-            <Expand className="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setCollapseTick((t) => t + 1)}
-            title={t('activity.collapse_all', 'Collapse all')}
-            aria-label={t('activity.collapse_all', 'Collapse all')}
-          >
-            <Minimize className="h-3.5 w-3.5" />
-          </Button>
-        </div>
+        ) : (
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setAllUsers((v) => !v)}
+          className={allUsers ? 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/50 dark:text-blue-200 dark:hover:bg-blue-900/50' : undefined}
+          aria-pressed={allUsers}
+          title={allUsers
+            ? t('my_notes.all_users_off', 'Showing every teammate\'s notes — click to see only yours')
+            : t('my_notes.all_users_on', 'Show all teammates\' notes on activities you can access')}
+          aria-label={t('my_notes.all_users_aria', 'Toggle all users notes')}
+        >
+          <Users className="h-3.5 w-3.5" />
+        </Button>
+        )}
         {error && (
           <div className="rounded-md border border-red-200 bg-red-50 px-3 py-1 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
             {error}
@@ -531,6 +497,7 @@ export default function MyNotes() {
           nameSort={nameSort}
           expandTick={expandTick}
           collapseTick={collapseTick}
+          listTools={listTools}
           filtered={!!debouncedQ.trim() || aiReviewOnly}
           onRowChange={onAiRowChange}
           onNotesChanged={() => { void load() }}
@@ -538,7 +505,7 @@ export default function MyNotes() {
       ) : (
       <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-[320px_1fr]">
         {/* Left: dense grouped list */}
-        <div className="flex min-h-0 flex-col overflow-y-auto rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+        <NotesListCard icon={NotebookPen} title={t('activity.form.tab_notes')} count={notes.length} tools={listTools}>
           {loading && (
             <div className="flex justify-center py-10"><Spinner className="h-5 w-5" /></div>
           )}
@@ -665,10 +632,10 @@ export default function MyNotes() {
               )}
             </>
           )}
-        </div>
+        </NotesListCard>
 
         {/* Right: viewer / canvas */}
-        <div className="flex min-h-0 flex-col overflow-hidden rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+        <div className="@container flex min-h-0 flex-col overflow-hidden rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
           {selected ? (
             <NoteViewer
               note={selected}
@@ -904,172 +871,163 @@ function NoteViewer({ note, onPatch, onDelete, onPushClick, onReload, aiFeatures
     await onReload()
   }
 
+  const readOnlyHint = note.canEdit ? undefined : t('my_notes.readonly_hint')
+  const linkedChip = (className: string) => linked && LinkedIcon && (
+    <span className={cn('min-w-0 items-center gap-1 rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-[10px] font-medium text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200', className)}>
+      <LinkedIcon className="h-3 w-3 shrink-0" />
+      <span className="truncate">{linked.name ?? linked.type}</span>
+    </span>
+  )
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <div className="flex min-h-0 flex-1 flex-col">
       {/* Header */}
-      <div className="border-b border-gray-100 p-4 dark:border-gray-800">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex items-center gap-2 text-sm">
-              {note.activityTypeIcon && (
-                <DynamicIcon
-                  name={note.activityTypeIcon}
-                  className="h-4 w-4 shrink-0"
-                  {...(note.activityTypeColor ? { style: { color: note.activityTypeColor } } : {})}
-                />
-              )}
-              <span className="truncate font-semibold text-gray-900 dark:text-gray-100">
-                {note.activityIsPrivateMeeting ? t('activity.private_meeting.title', 'Private meeting') : note.activityTitle ?? t('my_notes.no_activity', '(no activity)')}
-              </span>
-              {linked && LinkedIcon && (
-                <span className="inline-flex items-center gap-1 rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-[10px] font-medium text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
-                  <LinkedIcon className="h-3 w-3" />
-                  {linked.name ?? linked.type}
-                </span>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-gray-500 dark:text-gray-400">
-              <span title={new Date(note.createdAt).toLocaleString()}>{t('my_notes.created', 'Created')}: {formatRelativeTime(note.createdAt, t)}</span>
+      <NoteTitleBar
+        icon={note.activityTypeIcon ? (
+          <span className="card-bar-tile inline-flex shrink-0">
+            <DynamicIcon
+              name={note.activityTypeIcon}
+              className="h-4 w-4"
+              {...(note.activityTypeColor ? { style: { color: note.activityTypeColor } } : {})}
+            />
+          </span>
+        ) : <NotebookPen className="theme-icon h-4 w-4 shrink-0" />}
+        title={note.activityIsPrivateMeeting ? t('activity.private_meeting.title') : note.activityTitle ?? t('my_notes.no_activity')}
+        extra={linkedChip('hidden @6xl:inline-flex')}
+      >
+        {/* v1.128.0: on other users' notes every mutation is disabled; only
+            Copy stays enabled. The buttons stay, grayed, so the bar looks the
+            same on own and others' notes. */}
+        {(aiFeatures.note_organize !== false || aiDemoBlocked) && (
+          <NoteBarButton
+            variant="outline"
+            icon={organizeBusy ? Loader2 : aiDemoBlocked ? Lock : Sparkles}
+            spin={organizeBusy}
+            onClick={() => void runOrganize()}
+            disabled={organizeBusy || !note.canEdit || aiDemoBlocked}
+            label={t('my_notes.ai_organize')}
+            hint={aiDemoBlocked ? t('my_notes.ai_demo_blocked') : readOnlyHint ?? t('my_notes.ai_organize_tip')}
+          />
+        )}
+        <NoteBarButton
+          icon={Send}
+          onClick={onPushClick}
+          disabled={!canPush || !note.canEdit}
+          label={t('my_notes.push_button', { context: crmCtx })}
+          hint={readOnlyHint ?? (canPush ? undefined : t('my_notes.push_unavailable_tip', { context: crmCtx }))}
+        />
+        {!editing && (
+          <NoteBarButton
+            variant="ghost"
+            icon={Pencil}
+            onClick={() => { setEditing(true); setDraft(note.body) }}
+            disabled={!note.canEdit}
+            label={t('activity.notes.edit')}
+            hint={readOnlyHint}
+          />
+        )}
+        <NoteBarButton
+          variant="ghost"
+          icon={Trash2}
+          onClick={async () => {
+            if (!note.canEdit) return
+            if (!window.confirm(t('activity.notes.delete_confirm'))) return
+            const res = await api.delete(`/api/notes/${note.id}`)
+            if (!res.error) onDelete()
+          }}
+          disabled={!note.canEdit}
+          label={t('activity.notes.delete')}
+          hint={readOnlyHint}
+        />
+        <NoteBarButton
+          variant="ghost"
+          icon={Copy}
+          onClick={() => {
+            const plain = note.body.replace(/[*_`#>-]/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+            void navigator.clipboard.writeText(plain)
+          }}
+          label={t('my_notes.copy_plain')}
+          hint={t('my_notes.copy_plain_tip')}
+        />
+        {/* v1.127.0: Private = only the owner and App Admins see this note.
+            Only the owner (canEdit) can change it. */}
+        <NoteBarButton
+          variant="ghost"
+          icon={note.isPrivate ? Lock : LockOpen}
+          onClick={async () => {
+            if (!note.canEdit) return
+            const res = await api.patch(`/api/notes/${note.id}`, { isPrivate: !note.isPrivate })
+            if (!res.error) onDelete()
+          }}
+          disabled={!note.canEdit}
+          className={note.isPrivate ? 'bg-amber-100 text-amber-800 hover:bg-amber-100 dark:bg-amber-900/40 dark:text-amber-200' : undefined}
+          label={note.isPrivate ? t('my_notes.private') : t('my_notes.make_private')}
+          hint={readOnlyHint ?? (note.isPrivate ? t('my_notes.private_on') : t('my_notes.private_off'))}
+        />
+      </NoteTitleBar>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="flex flex-col gap-1 border-b border-gray-100 px-4 py-2 dark:border-gray-800">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-gray-500 dark:text-gray-400">
+          {linkedChip('inline-flex @6xl:hidden')}
+          <span title={new Date(note.createdAt).toLocaleString()}>{t('my_notes.created', 'Created')}: {formatRelativeTime(note.createdAt, t)}</span>
+          <span>·</span>
+          <span title={new Date(note.updatedAt).toLocaleString()}>{t('my_notes.updated', 'Updated')}: {formatRelativeTime(note.updatedAt, t)}</span>
+          {note.createdBy.displayName && (
+            <>
               <span>·</span>
-              <span title={new Date(note.updatedAt).toLocaleString()}>{t('my_notes.updated', 'Updated')}: {formatRelativeTime(note.updatedAt, t)}</span>
-              {note.createdBy.displayName && (
-                <>
-                  <span>·</span>
-                  <span>{note.createdBy.displayName}</span>
-                </>
-              )}
-            </div>
-            {note.pushes.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1">
-                {/* v1.260.0 fix: a retried push creates a NEW activity_note_pushes
-                    row rather than overwriting the old failed one (see
-                    enqueuePush's dedupe rule), so note.pushes can hold both a
-                    stale failed attempt and the successful retry that superseded
-                    it. Badges must reflect only the LATEST attempt per target —
-                    otherwise a note that pushed successfully on retry kept
-                    showing "Push failed" forever from the earlier row. */}
-                {latestPushesByTarget(note.pushes).map((p) => {
-                  if (p.status === 'synced') {
-                    return (
-                      <Badge
-                        key={p.id}
-                        variant="success"
-                        className="inline-flex items-center gap-1 text-[9px]"
-                        title={p.syncedAt ? new Date(p.syncedAt).toLocaleString() : undefined}
-                      >
-                        <CheckCircle2 className="h-2.5 w-2.5" />
-                        {t('my_notes.pushed_to', 'Pushed to {{type}}', { type: p.crmTargetType })}{p.crmTargetName ? `: ${p.crmTargetName}` : ''}
-                      </Badge>
-                    )
-                  }
-                  if (p.status === 'pending') {
-                    return (
-                      <Badge key={p.id} variant="warning" className="inline-flex items-center gap-1 text-[9px]">
-                        <Loader2 className="h-2.5 w-2.5 animate-spin" />
-                        {t('my_notes.push_pending', { context: crmCtx })}
-                      </Badge>
-                    )
-                  }
-                  if (p.status === 'failed') {
-                    return (
-                      <Badge
-                        key={p.id}
-                        variant="destructive"
-                        className="inline-flex items-center gap-1 text-[9px]"
-                        title={[p.error, new Date(p.createdAt).toLocaleString()].filter(Boolean).join(' — ')}
-                      >
-                        <AlertCircle className="h-2.5 w-2.5" />
-                        {t('my_notes.push_failed_chip', 'Push failed')}
-                      </Badge>
-                    )
-                  }
-                  return null
-                })}
-              </div>
-            )}
-          </div>
-          {/* Toolbar */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {/* v1.128.0: on other users' notes every mutation is
-                disabled — only Copy stays enabled. Show the buttons
-                grayed instead of hiding them so the layout stays
-                consistent between own and others' notes. */}
-            {(aiFeatures.note_organize !== false || aiDemoBlocked) && (
-              <Button size="sm" variant="outline" onClick={runOrganize} disabled={organizeBusy || !note.canEdit || aiDemoBlocked} title={aiDemoBlocked ? t('my_notes.ai_demo_blocked') : !note.canEdit ? t('my_notes.readonly_hint', 'Read-only — this note belongs to another user') : t('my_notes.ai_organize_tip')}>
-                {organizeBusy ? <Spinner className="mr-1 h-3 w-3" /> : aiDemoBlocked ? <Lock className="mr-1 h-3 w-3" /> : <Sparkles className="mr-1 h-3 w-3" />}
-                {t('my_notes.ai_organize', 'AI Organize')}
-              </Button>
-            )}
-            <Button size="sm" onClick={onPushClick} disabled={!canPush || !note.canEdit} title={!note.canEdit ? t('my_notes.readonly_hint', 'Read-only — this note belongs to another user') : (canPush ? undefined : t('my_notes.push_unavailable_tip', { context: crmCtx }))}>
-              <Send className="mr-1 h-3 w-3" />
-              {t('my_notes.push_button', { context: crmCtx })}
-            </Button>
-            {!editing && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => { setEditing(true); setDraft(note.body) }}
-                disabled={!note.canEdit}
-                title={!note.canEdit ? t('my_notes.readonly_hint', 'Read-only — this note belongs to another user') : undefined}
-              >
-                <Pencil className="mr-1 h-3 w-3" />
-                {t('activity.notes.edit', 'Edit')}
-              </Button>
-            )}
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={async () => {
-                if (!note.canEdit) return
-                if (!window.confirm(t('activity.notes.delete_confirm', 'Delete this note?'))) return
-                const res = await api.delete(`/api/notes/${note.id}`)
-                if (!res.error) onDelete()
-              }}
-              disabled={!note.canEdit}
-              title={!note.canEdit ? t('my_notes.readonly_hint', 'Read-only — this note belongs to another user') : undefined}
-            >
-              <Trash2 className="mr-1 h-3 w-3" />
-              {t('activity.notes.delete', 'Delete')}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                const plain = note.body.replace(/[*_`#>-]/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-                void navigator.clipboard.writeText(plain)
-              }}
-              title={t('my_notes.copy_plain_tip', 'Copy without Markdown formatting')}
-            >
-              <Copy className="mr-1 h-3 w-3" />
-              {t('my_notes.copy_plain', 'Copy')}
-            </Button>
-            {/* v1.127.0: Private toggle. Only the owner (canEdit) can
-                flip it. Locked = only owner + App Admins see this note.
-                v1.128.0: render disabled on other users' notes too so
-                the toolbar stays visually consistent. */}
-            {
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={async () => {
-                  if (!note.canEdit) return
-                  const res = await api.patch(`/api/notes/${note.id}`, { isPrivate: !note.isPrivate })
-                  if (!res.error) onDelete()
-                }}
-                disabled={!note.canEdit}
-                className={note.isPrivate ? 'bg-amber-100 text-amber-800 hover:bg-amber-100 dark:bg-amber-900/40 dark:text-amber-200' : undefined}
-                title={!note.canEdit
-                  ? t('my_notes.readonly_hint', 'Read-only — this note belongs to another user')
-                  : note.isPrivate
-                    ? t('my_notes.private_on', 'Private — only you and App Admins can see this note. Click to make it visible to your team.')
-                    : t('my_notes.private_off', 'Make this note private (only you and App Admins can see it).')}
-              >
-                {note.isPrivate ? <Lock className="mr-1 h-3 w-3" /> : <LockOpen className="mr-1 h-3 w-3" />}
-                {note.isPrivate ? t('my_notes.private', 'Private') : t('my_notes.make_private', 'Private')}
-              </Button>
-            }
-          </div>
+              <span>{note.createdBy.displayName}</span>
+            </>
+          )}
         </div>
+        {note.pushes.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1">
+            {/* v1.260.0 fix: a retried push creates a NEW activity_note_pushes
+                row rather than overwriting the old failed one (see
+                enqueuePush's dedupe rule), so note.pushes can hold both a
+                stale failed attempt and the successful retry that superseded
+                it. Badges must reflect only the LATEST attempt per target —
+                otherwise a note that pushed successfully on retry kept
+                showing "Push failed" forever from the earlier row. */}
+            {latestPushesByTarget(note.pushes).map((p) => {
+              if (p.status === 'synced') {
+                return (
+                  <Badge
+                    key={p.id}
+                    variant="success"
+                    className="inline-flex items-center gap-1 text-[9px]"
+                    title={p.syncedAt ? new Date(p.syncedAt).toLocaleString() : undefined}
+                  >
+                    <CheckCircle2 className="h-2.5 w-2.5" />
+                    {t('my_notes.pushed_to', 'Pushed to {{type}}', { type: p.crmTargetType })}{p.crmTargetName ? `: ${p.crmTargetName}` : ''}
+                  </Badge>
+                )
+              }
+              if (p.status === 'pending') {
+                return (
+                  <Badge key={p.id} variant="warning" className="inline-flex items-center gap-1 text-[9px]">
+                    <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                    {t('my_notes.push_pending', { context: crmCtx })}
+                  </Badge>
+                )
+              }
+              if (p.status === 'failed') {
+                return (
+                  <Badge
+                    key={p.id}
+                    variant="destructive"
+                    className="inline-flex items-center gap-1 text-[9px]"
+                    title={[p.error, new Date(p.createdAt).toLocaleString()].filter(Boolean).join(' — ')}
+                  >
+                    <AlertCircle className="h-2.5 w-2.5" />
+                    {t('my_notes.push_failed_chip', 'Push failed')}
+                  </Badge>
+                )
+              }
+              return null
+            })}
+          </div>
+        )}
       </div>
 
       {/* Ask My Notes chat — kept at the top so the note/all-notes AI search
@@ -1120,7 +1078,7 @@ function NoteViewer({ note, onPatch, onDelete, onPushClick, onReload, aiFeatures
       </div>
 
       {/* Body */}
-      <div className="flex-1 p-4">
+      <div className="p-4">
         {editing ? (
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-end">
@@ -1197,6 +1155,8 @@ function NoteViewer({ note, onPatch, onDelete, onPushClick, onReload, aiFeatures
           )}
         </div>
       )}
+
+      </div>
 
       {/* Organize preview modal */}
       {organizePreview && (

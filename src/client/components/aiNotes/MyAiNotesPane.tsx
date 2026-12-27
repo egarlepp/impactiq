@@ -1,9 +1,10 @@
-import { useMemo, type ComponentType } from 'react'
+import { useMemo, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Briefcase, Building2, CheckCircle2, CircleDashed, ExternalLink, Inbox, Lock, Megaphone, MessageCircleText, Sparkles, StickyNote, UserPlus } from 'lucide-react'
 import { format } from 'date-fns'
 import { Spinner } from '../ui/spinner.js'
+import { BarLabel, NotesListCard, NoteTitleBar } from '../notes/NotesBars.js'
 import { SectionAccordion } from '../ui/section-accordion.js'
 import { DynamicIcon } from '../ui/icon-picker.js'
 import { cn } from '../../lib/utils.js'
@@ -37,6 +38,8 @@ export interface MyAiNotesPaneProps {
   nameSort: 'asc' | 'desc'
   expandTick: number
   collapseTick: number
+  // The list's organize, sort and expand buttons, for its title bar.
+  listTools: ReactNode
   filtered: boolean
   // The open AI Note changed (kept, removed, regenerated): update its row.
   onRowChange: (activityId: string, view: AiNotesView) => void
@@ -115,7 +118,7 @@ function AiListRow({ row, selected, onSelect, t }: { row: MyAiNoteRow; selected:
 }
 
 export function MyAiNotesPane(props: MyAiNotesPaneProps) {
-  const { rows, loading, selectedId, onSelect, viewMode, dateSort, nameSort, expandTick, collapseTick, filtered, onRowChange, onNotesChanged } = props
+  const { rows, loading, selectedId, onSelect, viewMode, dateSort, nameSort, expandTick, collapseTick, listTools, filtered, onRowChange, onNotesChanged } = props
   const { t, i18n } = useTranslation()
 
   const dateCmp = (a: MyAiNoteRow, z: MyAiNoteRow) => {
@@ -203,7 +206,7 @@ export function MyAiNotesPane(props: MyAiNotesPaneProps) {
 
   return (
     <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-[320px_1fr]">
-      <div className="flex min-h-0 flex-col overflow-y-auto rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+      <NotesListCard icon={Sparkles} title={t('activity.form.tab_ai_notes')} count={rows.length} tools={listTools}>
         {loading && rows.length === 0 ? <div className="flex justify-center py-10"><Spinner className="h-5 w-5" /></div> : null}
         {!loading && rows.length === 0 ? (
           <p className="flex items-start gap-1.5 p-4 text-xs text-gray-400 dark:text-gray-500">
@@ -257,39 +260,40 @@ export function MyAiNotesPane(props: MyAiNotesPaneProps) {
             ) : null}
           </>
         )}
-      </div>
+      </NotesListCard>
 
-      <div className="flex min-h-0 flex-col overflow-hidden rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+      <div className="@container flex min-h-0 flex-col overflow-hidden rounded-md border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
         {selected ? (
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex flex-wrap items-start justify-between gap-2 border-b border-gray-100 px-4 py-3 dark:border-gray-800">
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-gray-900 dark:text-gray-100">
-                  {selected.activityTypeIcon ? (
-                    <DynamicIcon
-                      name={selected.activityTypeIcon}
-                      className="h-4 w-4 shrink-0"
-                      {...(selected.activityTypeColor ? { style: { color: selected.activityTypeColor } } : {})}
-                    />
-                  ) : <Sparkles className="h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" />}
-                  <span className="truncate">{activityLabel(selected, t)}</span>
-                </p>
-                <p className="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400">
-                  {[
-                    selected.activityTypeName,
-                    selected.activityDate ? new Date(selected.activityDate).toLocaleDateString(i18n.language, { dateStyle: 'medium' }) : null,
-                    linkName(selected),
-                  ].filter(Boolean).join(' · ')}
-                </p>
-              </div>
+            <NoteTitleBar
+              icon={selected.activityTypeIcon ? (
+                <span className="card-bar-tile inline-flex shrink-0">
+                  <DynamicIcon
+                    name={selected.activityTypeIcon}
+                    className="h-4 w-4"
+                    {...(selected.activityTypeColor ? { style: { color: selected.activityTypeColor } } : {})}
+                  />
+                </span>
+              ) : <Sparkles className="theme-icon h-4 w-4 shrink-0" />}
+              title={activityLabel(selected, t)}
+            >
               <a
                 href={activityHref(selected)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-gray-200 px-2 py-1 text-xs text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+                title={t('my_notes.ai.open_activity')}
+                aria-label={t('my_notes.ai.open_activity')}
+                className="inline-flex h-7 shrink-0 items-center rounded-md border border-gray-200 px-2 text-xs text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                {t('my_notes.ai.open_activity')}
+                <BarLabel>{t('my_notes.ai.open_activity')}</BarLabel>
               </a>
-            </div>
+            </NoteTitleBar>
+            <p className="shrink-0 truncate border-b border-gray-100 px-4 py-2 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
+              {[
+                selected.activityTypeName,
+                selected.activityDate ? new Date(selected.activityDate).toLocaleDateString(i18n.language, { dateStyle: 'medium' }) : null,
+                linkName(selected),
+              ].filter(Boolean).join(' · ')}
+            </p>
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               <AiNotesTab
                 activityId={selected.activityId}
