@@ -1,30 +1,27 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import {
-  AlertCircle, ArrowLeft, BarChart3, ClipboardCheck, Eye, FlaskConical, GraduationCap, History, LayoutDashboard, ListChecks, PanelsTopLeft, Pencil, Plus,
-  Presentation, Printer, Route, SquareKanban, StickyNote, Trash2, User, Users,
-} from 'lucide-react'
+import { AlertCircle, ArrowLeft, BarChart3, Eye, PanelsTopLeft, Plus, Presentation, SquareKanban, User, Users } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { useIsMobile } from '../../hooks/useIsMobile.js'
 import { fiscalLabelOf, useFiscalConfig } from '../../hooks/useFiscalConfig.js'
-import { Button, buttonVariants } from '../ui/button.js'
+import { buttonVariants } from '../ui/button.js'
 import { SingleSelect } from '../ui/single-select.js'
 import { Spinner } from '../ui/spinner.js'
 import { cn } from '../../lib/utils.js'
-import { demoIsRunning, demoMetrics, demoNeedsReview, firstDemoByDate, nextQuarterBounds, previousQuarterBounds } from '../../../shared/demoBoard.js'
+import { demoMetrics, demoNeedsReview, firstDemoByDate, nextQuarterBounds, previousQuarterBounds } from '../../../shared/demoBoard.js'
 import type { DemoDetail, DemoHistory, DemoSummary } from '../../../shared/demoRecord.js'
 import { EMPTY_DEMO_PROJECTS, type DemoProjects } from '../../../shared/demoProjects.js'
 import { DemoBoard } from './DemoBoard.js'
 import { DemoContextRail } from './DemoContextRail.js'
+import { DemoHeader } from './DemoHeader.js'
 import { DemoMetricCards } from './DemoMetricCards.js'
 import { DemoCoachingTab } from './DemoCoachingTab.js'
 import { DemoReviewTab } from './DemoReviewTab.js'
 import { DemoRunSheet } from './DemoRunSheet.js'
 import { DemoSideList, type DemoListGroup } from './DemoSideList.js'
 import { DemoHistoryTab, DemoLifecycleTab, DemoNotesTab, DemoOverviewTab, DemoProjectsTab, isDemoTab, type DemoTab } from './DemoTabs.js'
-import { DemoStartButton } from './DemoStartButton.js'
-import { CARD, DemoLivePill, DemoStatusPill, DemoAutoEndedMark, DemoTemplateMark, ERROR_BOX, ProductPill } from './demoUi.js'
+import { CARD, ERROR_BOX } from './demoUi.js'
 
 // The Demos page (v1.495.0): the demos in a list on the left, the chosen demo
 // in tabs in the middle and what it is for on the right. Leaders can switch to
@@ -34,11 +31,6 @@ const METRICS_KEY = 'impactiq.demos.showMetrics'
 const TOGGLE = 'inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors'
 const TOGGLE_OFF = 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
 const TOGGLE_ON = 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300'
-
-const TAB_ICON: Record<DemoTab, ComponentType<{ className?: string }>> = {
-  overview: LayoutDashboard, runsheet: ListChecks, lifecycle: Route, projects: FlaskConical, history: History, review: ClipboardCheck, coaching: GraduationCap, notes: StickyNote,
-}
-const TAB_ORDER: readonly DemoTab[] = ['overview', 'runsheet', 'lifecycle', 'projects', 'history', 'review', 'coaching', 'notes']
 
 function readShowMetrics(): boolean {
   try { return window.localStorage.getItem(METRICS_KEY) !== '0' } catch { return true }
@@ -213,50 +205,10 @@ export function DemoWorkspace({ selectedId }: { selectedId: string | null }) {
     const needsReview = demo.isOwner && demoNeedsReview(demo)
     middle = (
       <div className="flex flex-col gap-3">
-        <section className={cn(CARD, 'pb-0 print:hidden')}>
-          <div className="flex flex-wrap items-start gap-2">
-            <div className="min-w-0 flex-1">
-              <h2 className="flex items-start gap-2 text-lg font-semibold text-gray-900 dark:text-gray-100">
-                <Presentation className="mt-1 h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" /><span className="min-w-0 break-words">{demo.title}</span><span className="mt-1 inline-flex items-center gap-1"><DemoAutoEndedMark demo={demo} className="h-4 w-4" /><DemoTemplateMark demo={demo} className="h-4 w-4" /></span>
-              </h2>
-              <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                {!demoIsRunning(demo) && <DemoStatusPill demo={demo} />}
-                {!demo.isOwner && <span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"><User className="h-3 w-3" />{demo.ownerName}</span>}
-                {demo.products.map((p) => <ProductPill key={p.id} product={p} />)}
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <DemoLivePill demo={demo} large />
-              {demo.isOwner && demo.plan.steps.length > 0 && <DemoStartButton demo={demo} />}
-              <div className="flex items-center gap-0.5">
-                <Button size="sm" variant="ghost" className="w-8 px-0" title={t('demos.sheet.print')} aria-label={t('demos.sheet.print')} onClick={() => { setTab('runsheet'); window.setTimeout(() => window.print(), 200) }}><Printer className="h-4 w-4" /></Button>
-                {demo.isOwner && demo.status === 'planned' && <Link to={`/demos/${demo.id}/edit`} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'w-8 px-0')} title={t('common.edit')} aria-label={t('common.edit')}><Pencil className="h-4 w-4" /></Link>}
-                {demo.isOwner && <Button size="sm" variant="ghost" className="w-8 px-0" disabled={busy} title={t('common.delete')} aria-label={t('common.delete')} onClick={() => void remove()}><Trash2 className="h-4 w-4 text-red-600 dark:text-red-400" /></Button>}
-              </div>
-            </div>
-          </div>
-          <div role="tablist" aria-label={demo.title} className="-mx-1 mt-3 flex gap-1 overflow-x-auto">
-            {TAB_ORDER.filter((key) => key !== 'coaching' || demo.isOwner || isLeader).map((key) => {
-              const Icon = TAB_ICON[key]
-              const flag = key === 'review' && needsReview
-              return (
-                <button
-                  key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-                  className={cn(
-                    'inline-flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2 text-sm transition-colors',
-                    tab === key
-                      ? 'border-indigo-600 font-semibold text-indigo-700 dark:border-indigo-400 dark:text-indigo-300'
-                      : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100',
-                    flag && 'font-bold text-rose-700 dark:text-rose-400',
-                  )}
-                >
-                  <Icon className="h-4 w-4" />{t(`demos.tabs.${key}`)}
-                  {flag && <span className="h-2 w-2 rounded-full bg-rose-600" aria-hidden="true" />}
-                </button>
-              )
-            })}
-          </div>
-        </section>
+        <DemoHeader
+          demo={demo} tab={tab} onTab={setTab} needsReview={needsReview} showCoaching={demo.isOwner || isLeader} busy={busy}
+          onPrint={() => { setTab('runsheet'); window.setTimeout(() => window.print(), 200) }} onDelete={() => void remove()}
+        />
         <div role="tabpanel">
           {tab === 'overview' && <DemoOverviewTab demo={demo} onTab={setTab} />}
           {tab === 'runsheet' && <DemoRunSheet demo={demo} />}

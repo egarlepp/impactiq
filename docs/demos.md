@@ -371,6 +371,9 @@ Phase 2 is complete with this.
   `useFiscalConfig()` like the header's quarter countdown, and named on the card). A demo's hours are the linked activity's effort, else the
   meeting length. The Metrics checkbox hides them (localStorage, per browser). They cover the demos in the list, so they
   follow the Show filter.
+- **Header** *(v1.634.0)* (`DemoHeader.tsx`, `.demo-head` in `index.css`): the demo's name, pills, buttons and tabs on the theme's dark
+  color with the world map; the open tab takes the page's color. The Review tab reads To do while the demo needs its review.
+  Under 62rem of width only the open tab shows its name, the rest are icons.
 - **Tabs** (`DemoTabs.tsx`, `DemoRunSheet.tsx`, `DemoReviewTab.tsx`): Overview (facts, who is on the call from the
   chosen roles, the plan), Run sheet (what prints; v1.496.0: each section and each step folds, and folded content still
   prints), Lifecycle (before / during / after), Projects (the Project on the linked activity), History, Review and Notes.
