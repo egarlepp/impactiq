@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import type { Components } from 'react-markdown'
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, GitCompareArrows, LifeBuoy, List, Search, Users2, X } from 'lucide-react'
 import { ActivityTypeCards } from '../components/guide/ActivityTypeCards.js'
+import { GuideBanner } from '../components/guide/GuideBanner.js'
 import { GuideEmpty } from '../components/guide/GuideEmpty.js'
 import { CardBar } from '../components/ui/card-bar.js'
 import { PageHeader } from '../components/ui/page-header.js'
@@ -51,7 +52,8 @@ export default function HowToUseImpactIQ() {
   const requested = howToUseSectionFromHash(hash)
   const index = Math.max(0, sections.findIndex((s) => s.id === requested))
   const current = sections[index]
-  const currentGroup = groups.find((g) => g.sections.some((s) => s.id === current?.id))?.key
+  const group = groups.find((g) => g.sections.some((s) => s.id === current?.id))
+  const currentGroup = group?.key
   const previous = sections[index - 1]
   const next = sections[index + 1]
 
@@ -122,7 +124,7 @@ export default function HowToUseImpactIQ() {
     }
   }, [groups, user])
 
-  if (!settled || !user || !current) return <div className="flex h-full items-center justify-center"><Spinner className="h-6 w-6" /></div>
+  if (!settled || !user || !current || !group) return <div className="flex h-full items-center justify-center"><Spinner className="h-6 w-6" /></div>
 
   const CurrentIcon = current.icon
   const toggleAllLabel = allOpen ? t('activity.collapse_all') : t('activity.expand_all')
@@ -220,6 +222,7 @@ export default function HowToUseImpactIQ() {
               )
             })}
             {!searching && groups.map((g, i) => {
+              const GroupIcon = g.icon
               const isOpen = openGroups.has(g.key)
               return (
                 <div key={g.key} className="flex flex-col">
@@ -229,7 +232,10 @@ export default function HowToUseImpactIQ() {
                     aria-expanded={isOpen}
                     className="flex items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm font-medium text-gray-900 transition-colors hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-gray-800"
                   >
-                    <span>{`${i + 1}. ${t(`how_to_use.groups.${g.key}`)}`}</span>
+                    <span className="flex items-center gap-2.5">
+                      <GroupIcon className={cn('h-4 w-4 shrink-0', THEME_TEXT)} />
+                      {`${i + 1}. ${t(`how_to_use.groups.${g.key}`)}`}
+                    </span>
                     {isOpen ? <ChevronDown className="h-4 w-4 shrink-0 opacity-60" /> : <ChevronRight className="h-4 w-4 shrink-0 opacity-60" />}
                   </button>
                   {isOpen && (
@@ -262,6 +268,8 @@ export default function HowToUseImpactIQ() {
           </nav>
         </div>
 
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <GuideBanner group={group} currentId={current.id} />
         <div ref={contentRef} className="relative min-h-0 flex-1 overflow-y-auto bg-gray-100 p-4 md:p-6 dark:bg-gray-900">
           {/* The world watermark, exactly as on Admin and Playbooks (pages/Admin.tsx
               has the history of why it is sized and blended this way). */}
@@ -305,6 +313,7 @@ export default function HowToUseImpactIQ() {
               {next && <SectionLink section={next} direction="next" />}
             </div>
           </div>
+        </div>
         </div>
       </div>
     </div>

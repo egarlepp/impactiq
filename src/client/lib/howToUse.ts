@@ -1,4 +1,4 @@
-import { Sparkles, CalendarDays, CalendarClock, Cloud, Bell, LineChart, NotebookPen, Presentation, MonitorPlay, ClipboardList, LibraryBig, FileAudio, Footprints, ListVideo, ShieldCheck, ClipboardCheck, SlidersHorizontal, HelpCircle, Radar, GitCompareArrows, ListChecks, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, MessageCircleQuestion, Rocket, Settings, Users, Sparkles, CalendarDays, CalendarClock, Cloud, Bell, LineChart, NotebookPen, Presentation, MonitorPlay, ClipboardList, LibraryBig, FileAudio, Footprints, ListVideo, ShieldCheck, ClipboardCheck, SlidersHorizontal, HelpCircle, Radar, GitCompareArrows, ListChecks, type LucideIcon } from 'lucide-react'
 import { hasPermission, type CurrentUser } from '../hooks/useCurrentUser.js'
 import { GUIDE_TYPE_HASH } from './activityTypeGuide.js'
 import { PLAYBOOKS_ICON, PLAYBOOKS_PAGE_KEY } from './playbookSections.js'
@@ -13,7 +13,7 @@ export type HowToUseSectionId = 'overview' | 'first_day' | 'contributor' | 'acti
 export type HowToUseGroupKey = 'start' | 'week' | 'demo' | 'lead' | 'setup' | 'help'
 
 export interface HowToUseSection { id: HowToUseSectionId; icon: LucideIcon }
-export interface HowToUseGroup { key: HowToUseGroupKey; sections: HowToUseSection[] }
+export interface HowToUseGroup { key: HowToUseGroupKey; icon: LucideIcon; sections: HowToUseSection[] }
 
 // v1.625.0: grouped in the order a new user needs them; a new section goes in
 // the group it serves. Icons mirror the real sidebar's own icon for each page
@@ -21,6 +21,7 @@ export interface HowToUseGroup { key: HowToUseGroupKey; sections: HowToUseSectio
 export const HOW_TO_USE_GROUPS: HowToUseGroup[] = [
   {
     key: 'start',
+    icon: Rocket,
     sections: [
       { id: 'overview', icon: Sparkles },
       { id: 'first_day', icon: Footprints },
@@ -29,6 +30,7 @@ export const HOW_TO_USE_GROUPS: HowToUseGroup[] = [
   },
   {
     key: 'week',
+    icon: CalendarCheck,
     sections: [
       { id: 'contributor', icon: CalendarDays },
       // These two show the team's own text (Admin → Activity Types) under theirs.
@@ -43,6 +45,7 @@ export const HOW_TO_USE_GROUPS: HowToUseGroup[] = [
   },
   {
     key: 'demo',
+    icon: Presentation,
     sections: [
       { id: 'demo_library', icon: LibraryBig },
       { id: 'demos', icon: Presentation },
@@ -53,6 +56,7 @@ export const HOW_TO_USE_GROUPS: HowToUseGroup[] = [
   },
   {
     key: 'lead',
+    icon: Users,
     sections: [
       { id: 'leader', icon: LineChart },
       { id: 'what_changed', icon: Radar },
@@ -62,13 +66,14 @@ export const HOW_TO_USE_GROUPS: HowToUseGroup[] = [
   },
   {
     key: 'setup',
+    icon: Settings,
     sections: [
       { id: 'admin', icon: ShieldCheck },
       // Same icon as the CriteriaIQ source on Admin → Integrations.
       { id: 'criteriaiq', icon: ClipboardCheck },
     ],
   },
-  { key: 'help', sections: [{ id: 'faq', icon: HelpCircle }] },
+  { key: 'help', icon: MessageCircleQuestion, sections: [{ id: 'faq', icon: HelpCircle }] },
 ]
 
 // v1.421.0: the page a section explains, by Role Management key. A section
