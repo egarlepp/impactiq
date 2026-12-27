@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { demoBoardColumn, demoCardIsDone, demoCardStage, demoCardStatus, demoMeetingEnd, demoStartState, firstDemoByDate, demoMetrics, demoNeedsReview, groupDemosByDate, groupDemosByStatus, nextQuarterBounds, previousQuarterBounds, quarterBounds, demoLiveState, runningDemos, weekBounds } from './demoBoard.js'
+import { demoBoardColumn, demoCardIsDone, demoCardStage, demoCardStatus, demoMeetingEnd, demoStartState, firstDemoByDate, demoMetrics, demoNeedsReview, demosInWeek, groupDemosByDate, groupDemosByStatus, lastDemoWeek, nextDemoWeek, nextQuarterBounds, previousQuarterBounds, quarterBounds, demoLiveState, runningDemos, weekBounds } from './demoBoard.js'
 import { cleanFollowUps, cleanReviewPick, demoReviewLine, followUpProgress, groupFollowUps } from './demoReview.js'
 import type { DemoPipeline, DemoSummary } from './demoRecord.js'
 
@@ -76,6 +76,22 @@ describe('demoBoard', () => {
     const grouped = [g.quarter, g.next, g.later, g.previous, g.past, g.noTime].flat().flatMap((m) => m.demos)
     expect([...g.today, ...g.week, ...grouped].map((d) => d.id).sort()).toEqual(more.map((d) => d.id).sort())
     expect(months(groupDemosByDate(more, now, feb).next)).toEqual([['2027-2', ['february']], ['2027-4', ['april']]])
+  })
+
+  it('steps week by week, to the last week with a demo', () => {
+    const on = (y: number, m: number, d: number, h = 9) => new Date(y, m, d, h, 0).toISOString()
+    // Weeks from Wed 2 Dec: 1 (Mon 7 to Sun 13 Dec), 4 (28 Dec to 3 Jan, over the year's end) and 17 (after the clocks change).
+    const more = [...list, demo('new-year', on(2027, 0, 2)), demo('dec-28', on(2026, 11, 28, 0)), demo('spring', on(2027, 2, 31))]
+    expect(demosInWeek(more, 1, now).demos.map((d) => d.id)).toEqual(['next-week'])
+    const turn = demosInWeek(more, 4, now)
+    expect(turn.demos.map((d) => d.id)).toEqual(['dec-28', 'new-year'])
+    expect([turn.start, turn.end]).toEqual([new Date(2026, 11, 28).getTime(), new Date(2027, 0, 4).getTime()])
+    expect(demosInWeek(more, 2, now).demos).toEqual([])
+    expect([0, 1, 2, 4, 17].map((w) => nextDemoWeek(more, w, now))).toEqual([1, 4, 4, 17, null])
+    expect(lastDemoWeek(more, now)).toBe(17)
+    // Past demos and demos with no time never count as ahead.
+    expect(lastDemoWeek([demo('no-time', null), demo('past', on(2026, 9, 1))], now)).toBe(0)
+    expect(lastDemoWeek([], now)).toBe(0)
   })
 
   it('opens the first demo the list shows', () => {

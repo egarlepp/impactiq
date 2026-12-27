@@ -1,16 +1,17 @@
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { CalendarClock, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, ListChecks, MonitorPlay, Play, PlayCircle, Presentation } from 'lucide-react'
+import { ArrowRight, CalendarClock, CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, ListChecks, MonitorPlay, Play, PlayCircle, Presentation, Undo2 } from 'lucide-react'
 import { cn } from '../../lib/utils.js'
-import { demoCardIsDone, demoCardStatus, groupDemosByDate, groupDemosByStatus, runningDemos, type DemoMonthGroup, type DemoQuarterConfig } from '../../../shared/demoBoard.js'
+import { demoCardIsDone, demoCardStatus, demosInWeek, groupDemosByDate, groupDemosByStatus, lastDemoWeek, nextDemoWeek, runningDemos, type DemoMonthGroup, type DemoQuarterConfig } from '../../../shared/demoBoard.js'
 import type { DemoSummary } from '../../../shared/demoRecord.js'
 import { DemoStatusIcon, DemoStatusPill, DemoAutoEndedMark, DemoTemplateMark, SIDE_CARD_TONE, demoStatusEdge, formatDemoTime } from './demoUi.js'
 
 // The left pane of the Demos page: the demos, grouped by date (Today, This
 // week, then This, Next, Later, Last and Past quarters and No meeting time, each by month) or by status (Upcoming, Needs
 // review, Reviewed), or only the ones waiting for a review. By date, only Today
-// and This week start open; every later group starts folded. v1.550.0: demos
+// and This week start open; every later group starts folded. v1.633.0: arrows on This week
+// swap it for a later week, one at a time. v1.550.0: demos
 // being presented sit in their own In progress group at the top of every
 // grouping, with Resume for their owner, and the In progress button lists only them.
 
@@ -22,6 +23,7 @@ const TOGGLE_OFF = 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark
 const TOGGLE_ON = 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300'
 // The In progress button while a demo is being presented: filled with the theme color, like the run's own status.
 const TOGGLE_LIVE = 'border-[var(--color-primary-light,#2563eb)] bg-[var(--color-primary-light,#2563eb)] font-bold text-[var(--color-primary-fg-light,#ffffff)] hover:opacity-90 dark:border-[var(--color-primary-dark,#3b82f6)] dark:bg-[var(--color-primary-dark,#3b82f6)] dark:text-[var(--color-primary-fg-dark,#ffffff)]'
+const WEEK_LINK = 'inline-flex items-center gap-1 self-start rounded px-1 py-0.5 text-xs font-medium text-indigo-700 hover:underline dark:text-indigo-300'
 const RESUME = 'absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-[var(--color-primary-light,#2563eb)] px-2 py-1 text-xs font-semibold text-[var(--color-primary-fg-light,#ffffff)] hover:opacity-90 dark:bg-[var(--color-primary-dark,#3b82f6)] dark:text-[var(--color-primary-fg-dark,#ffffff)]'
 
 // Each card (v1.544.0): a left edge and an icon in its status color, a pill only where the status asks for something
@@ -98,6 +100,8 @@ export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewC
   const { t, i18n } = useTranslation()
   // Folds the reader has flipped from their starting state, by key.
   const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set())
+  // The week the This week section shows: 0 is this week, 1 the next.
+  const [weeksAhead, setWeeksAhead] = useState(0)
   const isOpen = (key: string, startsOpen: boolean) => flipped.has(key) !== startsOpen
   const flip = (key: string) => setFlipped((prev) => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next })
   const item = (d: DemoSummary) => <Item key={d.id} demo={d} selected={d.id === selectedId} showOwner={scope === 'team'} href={hrefFor(d.id)} />
@@ -138,6 +142,60 @@ export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewC
     </>
   )
 
+  // One week at a time: this week (without today's demos, which have their own section), or a later one. Later weeks
+  // are a look ahead, so their demos stay listed under their quarter too.
+  const weekSection = (list: DemoSummary[], thisWeek: DemoSummary[], hasToday: boolean) => {
+    const now = new Date()
+    const last = lastDemoWeek(list, now)
+    if (thisWeek.length === 0 && last === 0) return null
+    const ahead = Math.min(weeksAhead, last)
+    const week = demosInWeek(list, ahead, now)
+    const shown = ahead === 0 ? thisWeek : week.demos
+    const upNext = shown.length === 0 ? nextDemoWeek(list, ahead, now) : null
+    const lastDay = new Date(week.end)
+    lastDay.setDate(lastDay.getDate() - 1)
+    const day = new Intl.DateTimeFormat(i18n.language, { month: 'short', day: 'numeric' })
+    const firstDay = new Date(week.start)
+    // Over the year's end formatRange() adds both years, which the narrow column has no room for.
+    const dates = firstDay.getFullYear() === lastDay.getFullYear() ? day.formatRange(firstDay, lastDay) : `${day.format(firstDay)} – ${day.format(lastDay)}`
+    const label = ahead === 0 ? t('demos.list.group_week') : ahead === 1 ? t('demos.list.group_next_week') : t('demos.list.group_weeks_ahead', { weeks: ahead })
+    // Kept focusable at either end, so the reason shows on hover and a keyboard user isn't thrown off the arrow.
+    const arrow = (Icon: typeof ChevronLeft, name: string, to: number, off: boolean) => (
+      <button
+        type="button" onClick={() => { if (!off) setWeeksAhead(to) }} aria-disabled={off} title={name} aria-label={name}
+        className={cn(TOGGLE, TOGGLE_OFF, 'w-7 px-0', off && 'cursor-not-allowed opacity-40')}
+      >
+        <Icon className="h-3.5 w-3.5" />
+      </button>
+    )
+    return (
+      <>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
+          <p className={cn(GROUP_LABEL, 'pt-0')} aria-live="polite">{heading(label, shown.length, 'plain')}</p>
+          <span className="ml-auto inline-flex shrink-0 items-center gap-1">
+            <span className="mr-1 whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">{dates}</span>
+            {arrow(ChevronLeft, t(ahead === 0 ? 'demos.list.week_first' : 'demos.list.week_previous'), ahead - 1, ahead === 0)}
+            {arrow(ChevronRight, t(ahead === last ? 'demos.list.week_last' : 'demos.list.week_next'), ahead + 1, ahead === last)}
+          </span>
+        </div>
+        {shown.map(item)}
+        {shown.length === 0 && (
+          <div className="flex flex-col items-center gap-1 rounded-md border border-dashed border-gray-300 px-2 py-2.5 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
+            {t(ahead === 0 && hasToday ? 'demos.list.week_empty_rest' : 'demos.list.week_empty')}
+            {upNext !== null && (
+              <button type="button" onClick={() => setWeeksAhead(upNext)} className={cn(WEEK_LINK, 'self-center')}>
+                <ArrowRight className="h-3 w-3" />{t('demos.list.week_go', { date: day.format(new Date(demosInWeek(list, upNext, now).demos[0]?.scheduledStart ?? now)) })}
+              </button>
+            )}
+          </div>
+        )}
+        {ahead > 0 && (
+          <button type="button" onClick={() => setWeeksAhead(0)} className={WEEK_LINK}><Undo2 className="h-3 w-3" />{t('demos.list.week_back')}</button>
+        )}
+      </>
+    )
+  }
+
   let body: React.ReactNode
   if (group === 'live') {
     body = running.length > 0
@@ -161,7 +219,7 @@ export function DemoSideList({ demos, selectedId, scope, group, onGroup, reviewC
       <>
         {liveSection}
         {section(t('demos.list.group_today'), g.today)}
-        {section(t('demos.list.group_week'), g.week)}
+        {weekSection(rest, g.week, g.today.length > 0)}
         {months('quarter', t('demos.list.group_quarter', { quarter: quarterLabel }), g.quarter)}
         {months('next', t('demos.list.group_next_quarter', { quarter: nextQuarterLabel }), g.next)}
         {months('later', t('demos.list.group_later'), g.later)}

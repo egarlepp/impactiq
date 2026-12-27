@@ -353,6 +353,8 @@ Phase 2 is complete with this.
   No meeting time by default (`groupDemosByDate()`, fiscal quarters), or by status (Upcoming, Needs review,
   Reviewed folded, each heading in its color with an icon). A reviewed demo reads "Reviewed" everywhere (v1.582+: its Reviewed pill shows the review, see "The review" below). Under My Demos a third toggle shows only the demos waiting for a review; it is red with a
   count when there are any. The Show filter (My Demos / My Team's Demos) is offered to anyone on a team.
+  *(v1.633.0)* Arrows on This week swap it for a later week, one at a time, up to the last week with a demo
+  (`demosInWeek()`, `lastDemoWeek()`). Today stays above it, and a later week's demos stay under their quarter as well.
   *(v1.632.0)* Only Today and This week start open. Every quarter is split by month and year, and opening a group shows its
   first month. A demo with no meeting time goes by the month it was created ("Created December 2026"). The list holds every
   demo the page loaded (`DEMO_LIST_MAX`, latest first); older reviewed ones no longer leave it. List and rail cards use `SIDE_CARD_TONE` (light gray), the middle stays white.
