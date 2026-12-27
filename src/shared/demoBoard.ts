@@ -219,6 +219,29 @@ export function groupDemosByDate<T extends Dated>(demos: readonly T[], now: Date
   }
 }
 
+/** The demos of the week `weeksAhead` weeks from now (0 is this week), soonest first, with the week's bounds. */
+export function demosInWeek<T extends Pick<DemoSummary, 'scheduledStart'>>(demos: readonly T[], weeksAhead: number, now: Date = new Date()): { start: number; end: number; demos: T[] } {
+  const { start, end } = weekBounds(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7 * weeksAhead))
+  const inWeek = demos.filter((d) => { const ms = startMs(d); return ms !== null && ms >= start && ms < end })
+  return { start, end, demos: byTime(inWeek, 'asc') }
+}
+
+/** How many weeks ahead the next week with a demo is, past `weeksAhead`; null when no demo is booked later. */
+export function nextDemoWeek(demos: readonly Pick<DemoSummary, 'scheduledStart'>[], weeksAhead: number, now: Date = new Date()): number | null {
+  const weeks = demoWeeksAhead(demos, now).filter((w) => w > weeksAhead)
+  return weeks.length > 0 ? Math.min(...weeks) : null
+}
+
+/** The furthest week ahead with a demo, where the list's forward arrow stops; 0 when nothing is booked after this week. */
+export const lastDemoWeek = (demos: readonly Pick<DemoSummary, 'scheduledStart'>[], now: Date = new Date()): number =>
+  Math.max(0, ...demoWeeksAhead(demos, now))
+
+function demoWeeksAhead(demos: readonly Pick<DemoSummary, 'scheduledStart'>[], now: Date): number[] {
+  const thisWeek = weekBounds(now).start
+  // Rounded, since a week with a clock change in it is an hour short or long.
+  return demos.flatMap((d) => { const ms = startMs(d); return ms === null ? [] : [Math.round((weekBounds(new Date(ms)).start - thisWeek) / (7 * DAY_MS))] })
+}
+
 /** The demo a page opens by itself: the first one in the order the list shows them. */
 export function firstDemoByDate<T extends Dated>(demos: readonly T[], now: Date = new Date(), fiscal?: DemoQuarterConfig): T | null {
   const g = groupDemosByDate(demos, now, fiscal)
