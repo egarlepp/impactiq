@@ -2208,6 +2208,8 @@ Ctrl/Cmd+K) all read these, so a new page or Admin section is added there once. 
   Point to another section with a `[name](#howto-<id>)` link, never "above" or "below".
   Outside the Demos sections, text about Demos sits between `[[demos]]` and `[[/demos]]` (wording for when it's off:
   `[[no-demos]]`), and `howToUseText()` keeps the right one; `howToUse.test.ts` fails on a demo mention left outside.
+  *(v1.631.0+)* A group has an icon and a line on what it covers (`how_to_use.groups_about.<key>`), shown in the banner above its
+  pages (`components/guide/GuideBanner.tsx`), which also links to each of them; a new group needs both.
   *(v1.630.0+)* The section fills the page like an Admin page (no max width), and the guide's own search
   (`lib/guideSearch.ts`) covers what the reader can open, the team's type cards and Distinctions included.
 - **Admin URLs.** The open Admin section is in the URL (`/admin?section=<key>`), so link to a section that way.

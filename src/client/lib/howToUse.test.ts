@@ -40,7 +40,11 @@ describe('How to Use sections', () => {
     const text = manual(lng)
     const toc = text.toc as Record<string, string>
     const groups = text.groups as Record<string, string>
-    for (const g of HOW_TO_USE_GROUPS) expect(groups[g.key]).toBeTruthy()
+    const about = text.groups_about as Record<string, string>
+    for (const g of HOW_TO_USE_GROUPS) {
+      expect(groups[g.key]).toBeTruthy()
+      expect(about[g.key]).toBeTruthy()
+    }
     expect(Object.keys(toc).sort()).toEqual([...ids].sort())
     for (const id of ids) {
       expect(text[`${id}_title`]).toBeTruthy()
