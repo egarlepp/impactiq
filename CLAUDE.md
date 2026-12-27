@@ -2267,7 +2267,7 @@ Admin → Appearance → Theming; `useCardBarLook()`). A look is a key in `CARD_
 (`card-bar.test.ts` checks all three). A folded card
 passes `active={false}`, and on Activities only today is active. A dark look puts the `dark` class on the bar, so what sits
 in it needs its normal `dark:` colors and nothing else. Not used on Plan a Demo (phase colors), the presenter view, drawers,
-dialogs or KPI cards. *(v1.621.1+)* Every bar is one height (`CARD_BAR_HEIGHT`), with or without a button: never give a bar its own
+dialogs or KPI cards. *(v1.634.0+)* The card on top of an open demo is its own look (`DemoHeader`, `.demo-head`: the same dark theme color with the world map). *(v1.621.1+)* Every bar is one height (`CARD_BAR_HEIGHT`), with or without a button: never give a bar its own
 vertical padding, keep controls in it at `size="sm"` or smaller, and put text about the card under it in `<CardBarNote>`. Only
 today on Activities is taller. *(v1.623.0+)* On a Playbooks page the list goes in `PlaybookListCard` and a card that folds uses
 `FoldBar` (`admin/demoContent/PlaybookCard.tsx`). A card whose figures need explaining
