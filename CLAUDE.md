@@ -1666,6 +1666,7 @@ All team-scoped screens require an active team; global sections live under Globa
   Picture-in-Picture) is a portal from the same `Running` component, never a second runner. Open either inside the click.
   *(v1.636+)* Before the clock starts it shows the green room (`DemoGreenRoom.tsx`). On `isRunPath()` (`src/shared/demoRunView.ts`) the page header, banners and pop-ups are
   hidden and the sidebar is folded: a new app-wide notice checks it in `PageShell`. A use case's color comes from `runTones()` / `toneClass()` only, never picked per screen.
+  *(v1.637+)* A rehearsal (`src/shared/demoRehearsal.ts`) is a run on the page only: a new write or server call in the presenter view stays behind `rehearsal`.
   *(v1.530+)* The privacy key (`PrivacyScreen`: H, Esc or the eye button) covers the page and the floating window; while hidden
   only H / Esc / Show do anything. The state is `sessionStorage` only; a new shortcut must stay behind that check.
 - *(v1.507+)* **Wrap-up into the activity** (`routes/demoWrapup.ts`, `src/shared/demoWrapup.ts`, `demos/DemoWrapupCard.tsx`):

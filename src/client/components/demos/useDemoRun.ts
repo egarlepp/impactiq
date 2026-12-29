@@ -65,9 +65,10 @@ export type RunSaveState = 'idle' | 'saving' | 'saved' | 'error'
 /**
  * Saves the run's state a moment after the last change, one request at a
  * time, merging what changed meanwhile. A failed save is tried again with the
- * next one, and `flush` sends whatever is waiting now.
+ * next one, and `flush` sends whatever is waiting now. With `off` (a rehearsal)
+ * nothing is ever kept or sent.
  */
-export function useRunAutosave(demoId: string) {
+export function useRunAutosave(demoId: string, off = false) {
   const pending = useRef<RunSavePatch>({})
   const timer = useRef<number | null>(null)
   const inFlight = useRef<Promise<void> | null>(null)
@@ -92,10 +93,11 @@ export function useRunAutosave(demoId: string) {
   }, [demoId])
 
   const save = useCallback((patch: RunSavePatch, immediate = false) => {
+    if (off) return
     pending.current = { ...pending.current, ...patch }
     if (timer.current !== null) window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => { timer.current = null; void send() }, immediate ? 0 : 800)
-  }, [send])
+  }, [off, send])
 
   const flush = useCallback(async (): Promise<void> => {
     if (timer.current !== null) { window.clearTimeout(timer.current); timer.current = null }

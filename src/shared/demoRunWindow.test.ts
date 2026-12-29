@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { isRunPopOut, readRunWindowMessage, runChannelName, runPopOutUrl, runWindowAlive, runWindowName, RUN_WINDOW_SILENCE_MS } from './demoRunWindow.js'
+import { isRunPopOut, isRunRehearsal, readRunWindowMessage, runChannelName, runPopOutUrl, runWindowAlive, runWindowName, RUN_WINDOW_SILENCE_MS } from './demoRunWindow.js'
 
 describe('demoRunWindow', () => {
   it('marks the own window in the URL', () => {
     expect(runPopOutUrl('abc')).toBe('/demos/abc/run?window=popout')
+    const rehearsal = new URL(runPopOutUrl('abc', true), 'https://x.test').searchParams
+    expect(isRunPopOut(rehearsal) && isRunRehearsal(rehearsal)).toBe(true)
+    expect(isRunRehearsal(new URLSearchParams('window=popout'))).toBe(false)
     expect(isRunPopOut(new URLSearchParams('window=popout'))).toBe(true)
     expect(isRunPopOut(new URLSearchParams('window=other'))).toBe(false)
     expect(isRunPopOut(new URLSearchParams(''))).toBe(false)

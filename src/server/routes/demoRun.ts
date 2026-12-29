@@ -244,8 +244,8 @@ demoRunRouter.post('/end', async (req, res) => {
 })
 
 // POST /api/demos/:id/run/reset — throws the run away and puts the demo back
-// to planned, for a rehearsal or a run started by mistake. Not once the demo
-// has its review: the review would then describe a run that is gone.
+// to planned, for a run started by mistake (a rehearsal is never saved, see
+// src/shared/demoRehearsal.ts). Not once the demo has its review: the review would then describe a run that is gone.
 demoRunRouter.post('/reset', async (req, res) => {
   const row = await loadDemo(req, res, true)
   if (!row) return

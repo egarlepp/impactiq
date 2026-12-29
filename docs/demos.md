@@ -605,6 +605,14 @@ Not built: picking customer names from the CRM's contacts or from the meeting's 
   1024px the walkthrough is a step picker and the tools are a row.
 - Own Window, Floating Window and the shortcuts are under the header's More button. Everything here is client only.
 
+### Rehearsing (v1.637.0)
+
+**Start Rehearsing**, left of Start the Demo in the green room, opens the presenter view on a run that only the page knows
+(`src/shared/demoRehearsal.ts`): no route is called, so the demo stays planned, no event goes out and nobody sees it Live.
+`canRehearse()` offers it until 30 minutes before the meeting, and always with no meeting time. `Running` gets
+`onEndRehearsal`; while it is set, `useRunAutosave()` is off and pause and resume are worked out on the page. Leaving clears the
+ticks and the privacy key too. Its own window is `?window=popout&rehearse=1` and says `rehearsing` instead of `here`.
+
 ### The presenter view (v1.503.0)
 
 - **The run** is on the demo itself (migration 0202): `run_started_at`, `run_ended_at`, `run_paused_at`,
@@ -623,8 +631,7 @@ Not built: picking customer names from the CRM's contacts or from the meeting's 
   (`src/shared/demoBoard.ts`) is true once the run was ended, false while a run is going (even past the meeting's
   end), and otherwise as before (never run, meeting ended). `DemoSummary` carries `runStartedAt` / `runEndedAt` for it;
   the two server callers (`demoStateOnMeetings()`, the activities list) pass them too.
-- **Reset** (`POST /reset`) throws the run away and puts the demo back to `planned`, for a rehearsal or a run started
-  by mistake. Refused once the demo has a disposition (`errors.demos.run_closed`).
+- **Reset** (`POST /reset`) throws the run away and puts the demo back to `planned`, for a run started by mistake. Refused once the demo has a disposition (`errors.demos.run_closed`).
 - **The page** is `/demos/:id/run` (`components/demos/DemoRunner.tsx`, hooks in `useDemoRun.ts`), inside the app shell.
   Before the run it asks once (Start the Demo), so opening it never starts the clock by itself. Then: a sticky bar
   with the clock against the minutes planned for the steps not skipped, Pause, the shortcuts and End Demo; the step
