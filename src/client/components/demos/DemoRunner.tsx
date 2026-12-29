@@ -310,7 +310,7 @@ export function DemoRunner({ demoId }: { demoId: string }) {
   }
 
   const run = view.run ?? rehearsal
-  if (!run) return <DemoGreenRoom demo={demo} ownWindow={ownWindow} starting={starting} error={startError} floatingSupported={floating.supported} onStart={(place, rehearse) => void startAt(place, rehearse)} />
+  if (!run) return <DemoGreenRoom demo={demo} checks={view.checks} record={view.record} ownWindow={ownWindow} starting={starting} error={startError} floatingSupported={floating.supported} onStart={(place, rehearse) => void startAt(place, rehearse)} />
   if (demo.plan.steps.length === 0) return card(<div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.run.no_steps')}</span></div>)
   return <Running key={`${demo.id}:${reload}`} demo={demo} initial={run} onEndRehearsal={view.run ? null : endRehearsal} rescue={view.rescue} docs={view.docs} ask={view.ask} scripts={view.scripts ?? []} ownWindow={ownWindow} openOwnWindow={openOwnWindow} floating={floating} />
 }

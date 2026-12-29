@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cleanCustomerPeople, cleanInternalPeople, cleanPartnerPeople, cleanPresenters, demoCustomerSide, demoInternalPeople, effectivePresenters, parsePersonNames } from './demoPeople.js'
+import { cleanCustomerPeople, cleanInternalPeople, cleanPartnerPeople, cleanPresenters, demoCustomerSide, demoInternalPeople, effectivePresenters, parsePersonNames, presenterRows } from './demoPeople.js'
 
 describe('demo people', () => {
   it('keeps customer names only for roles the demo lists, once per role', () => {
@@ -65,5 +65,23 @@ describe('partners and presenters (v1.534.0)', () => {
   it('shows the owner on every product until presenters are chosen', () => {
     expect(effectivePresenters(null, ['p1', 'p2']).map((p) => [p.productId, p.kind])).toEqual([['p1', 'owner'], ['p2', 'owner']])
     expect(effectivePresenters([], ['p1'])).toEqual([])
+  })
+
+  it('lists each presenter once with their products, and marks partners', () => {
+    const products = [{ id: 'p1', name: 'Vault' }, { id: 'p2', name: 'Gate' }]
+    expect(presenterRows({ ownerName: 'Sam Rivera', presenters: null, products })).toEqual([{ name: 'Sam Rivera', partner: false, products: ['Vault', 'Gate'] }])
+    expect(presenterRows({
+      ownerName: 'Sam Rivera',
+      presenters: [
+        { productId: 'p2', kind: 'partner', name: 'Lena Ortiz' },
+        { productId: 'p1', kind: 'owner', name: '' },
+        { productId: 'p2', kind: 'owner', name: '' },
+        { productId: 'gone', kind: 'internal', name: 'Kai Moss' },
+      ],
+      products,
+    })).toEqual([
+      { name: 'Sam Rivera', partner: false, products: ['Vault', 'Gate'] },
+      { name: 'Lena Ortiz', partner: true, products: ['Gate'] },
+    ])
   })
 })

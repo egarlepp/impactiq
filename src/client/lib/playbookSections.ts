@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import type { SetupStepKey } from '../../shared/playbookSetup.js'
-import { BookOpenCheck, BookOpenText, Flag, ListChecks, Flame, Gem, Goal, LibraryBig, LifeBuoy, ListTodo, MessageCircleQuestion, MessagesSquare, Package, ShieldQuestion, Swords, Target, UsersRound } from 'lucide-react'
+import { BookOpenCheck, BookOpenText, Flag, ListChecks, Flame, Gem, Goal, LibraryBig, LifeBuoy, ListTodo, MessageCircleQuestion, MessagesSquare, MonitorCheck, Package, ShieldQuestion, Swords, Target, UsersRound } from 'lucide-react'
 
 // Playbooks (v1.504.0): the sidebar page that holds the demo content, moved
 // out of Playbooks → Demo Content. One sidebar link opens a second-tier menu, like
@@ -20,6 +20,7 @@ export type PlaybookSection =
   | 'setup_guide'
   | 'demo_steps'
   | 'demo_discovery'
+  | 'demo_prep_steps'
   | 'demo_objections'
   | 'demo_competitors'
   | 'demo_rescue'
@@ -40,6 +41,8 @@ export const PLAYBOOK_SECTION_ICONS: Record<PlaybookSection, ComponentType<{ cla
   // v1.547.0: the Use Cases page (the key stays, so links to ?section=demo_steps keep working).
   demo_steps: Goal,
   demo_discovery: MessageCircleQuestion,
+  // v1.638.0: Before You Share, the Green room's checklist.
+  demo_prep_steps: MonitorCheck,
   demo_objections: ShieldQuestion,
   demo_competitors: Swords,
   demo_rescue: LifeBuoy,
@@ -85,7 +88,7 @@ export const PLAYBOOK_GROUPS: { key: string; labelKey: string; items: PlaybookSe
   {
     key: 'in_the_room',
     labelKey: 'admin.categories.in_the_room',
-    items: ['demo_objections', 'demo_competitors', 'demo_rescue'],
+    items: ['demo_prep_steps', 'demo_objections', 'demo_competitors', 'demo_rescue'],
   },
   {
     key: 'after_demo',
@@ -110,6 +113,7 @@ export const PLAYBOOK_SECTION_STEP: Record<Exclude<PlaybookSection, 'setup_guide
   demo_value_statements: 'value_statements',
   demo_stories: 'stories',
   demo_open_questions: 'open_questions',
+  demo_prep_steps: 'prep_steps',
   demo_objections: 'objections',
   demo_competitors: 'competitors',
   demo_rescue: 'rescue',

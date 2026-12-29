@@ -4,6 +4,7 @@
 // per step and the competitors that came up. The plan itself is still never
 // stored: the run only points at steps by id, and a step deleted since is
 // simply no longer listed.
+import type { DemoRunCheck } from './demoPrepSteps.js'
 import type { DemoRescueAnswer } from './demoContent.js'
 import type { DemoUseCaseScript } from './demoUseCases.js'
 
@@ -69,6 +70,10 @@ export interface DemoRunView {
   docs: boolean
   ask: boolean
   scripts: DemoUseCaseScript[]
+  /** v1.638.0: the Green room's checklist (Playbooks → Before You Share) for this demo's products. */
+  checks: DemoRunCheck[]
+  /** The CRM record the demo is for, so the presenter can open it. Sent to the presenter only; null when it was deleted. */
+  record: { type: 'Opportunity' | 'Account'; id: string } | null
 }
 
 /** The most documentation passages Rescue Me shows for one question. */

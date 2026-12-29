@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isRunPath, meetingCountdown, readNotesPlace, readWalkthroughView, runTones } from './demoRunView.js'
+import { isRunPath, meetingClock, readNotesPlace, readWalkthroughView, runTones } from './demoRunView.js'
 
 describe('runTones', () => {
   it('gives each use case the next color and keeps it when the use case comes back', () => {
@@ -17,16 +17,19 @@ describe('what the browser kept', () => {
   })
 })
 
-describe('meetingCountdown', () => {
+describe('meetingClock', () => {
   const start = '2026-12-28T15:00:00.000Z'
-  const at = (min: number) => Date.parse(start) + min * 60_000
-  it('counts down close to the meeting, up during it, and gives the date otherwise', () => {
-    expect(meetingCountdown(start, 45, at(-4))).toEqual({ kind: 'in', minutes: 4 })
-    expect(meetingCountdown(start, 45, at(0))).toEqual({ kind: 'now' })
-    expect(meetingCountdown(start, 45, at(10))).toEqual({ kind: 'ago', minutes: 10 })
-    expect(meetingCountdown(start, 45, at(46))).toEqual({ kind: 'date' })
-    expect(meetingCountdown(start, 45, at(-500))).toEqual({ kind: 'date' })
-    expect(meetingCountdown(null, 45, at(0))).toBeNull()
+  const at = (seconds: number) => Date.parse(start) + seconds * 1000
+  it('counts down in days, then hours, then seconds in the last hour, amber in the last 5 minutes', () => {
+    expect(meetingClock(start, at(-(9 * 86_400 + 5 * 3_600 + 60)))).toMatchObject({ started: false, unit: 'days', days: 9, hours: 5, soon: false })
+    expect(meetingClock(start, at(-(4 * 3_600 + 21 * 60)))).toMatchObject({ unit: 'hours', hours: 4, minutes: 21 })
+    expect(meetingClock(start, at(-754))).toMatchObject({ unit: 'minutes', minutes: 12, seconds: 34, soon: false })
+    expect(meetingClock(start, at(-300))).toMatchObject({ minutes: 5, seconds: 0, soon: true })
+  })
+  it('counts up once the meeting has started, and says nothing without a time', () => {
+    expect(meetingClock(start, at(0))).toMatchObject({ started: true, unit: 'minutes', minutes: 0, soon: false })
+    expect(meetingClock(start, at(26 * 3_600))).toMatchObject({ started: true, unit: 'days', days: 1, hours: 2 })
+    expect(meetingClock(null, at(0))).toBeNull()
   })
 })
 

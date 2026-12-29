@@ -24,19 +24,38 @@ export type NotesPlace = (typeof NOTES_PLACES)[number]
 export const NOTES_PLACE_STORAGE_KEY = 'impactiq.demoRun.place'
 export const readNotesPlace = (stored: string | null): NotesPlace => NOTES_PLACES.find((p) => p === stored) ?? 'page'
 
-/** How far away a meeting still counts as "about to start", in minutes. */
-export const MEETING_SOON_MINUTES = 120
+/** From this many seconds before the meeting the Green room's clock is amber. */
+export const MEETING_SOON_SECONDS = 5 * 60
 
-export type MeetingCountdown = { kind: 'in' | 'ago'; minutes: number } | { kind: 'now' } | { kind: 'date' }
+/**
+ * The Green room's meeting clock. `unit` says how it reads: whole days and hours, then hours and minutes, then
+ * minutes and seconds in the last hour. Once the meeting has started it counts up, never in seconds.
+ */
+export interface MeetingClock {
+  started: boolean
+  unit: 'days' | 'hours' | 'minutes'
+  days: number
+  hours: number
+  minutes: number
+  seconds: number
+  soon: boolean
+}
 
-/** What to say about the meeting's start before the demo begins; null for a demo with no meeting time. */
-export function meetingCountdown(scheduledStart: string | null, meetingMinutes: number | null, now: number): MeetingCountdown | null {
+/** How long until the meeting, or since it started; null for a demo with no meeting time. */
+export function meetingClock(scheduledStart: string | null, now: number): MeetingClock | null {
   const start = scheduledStart ? Date.parse(scheduledStart) : NaN
   if (!Number.isFinite(start)) return null
-  const minutes = Math.round((start - now) / 60_000)
-  if (minutes === 0) return { kind: 'now' }
-  if (minutes > 0) return minutes <= MEETING_SOON_MINUTES ? { kind: 'in', minutes } : { kind: 'date' }
-  return -minutes <= (meetingMinutes ?? 60) ? { kind: 'ago', minutes: -minutes } : { kind: 'date' }
+  const started = now >= start
+  const total = started ? Math.floor((now - start) / 1000) : Math.ceil((start - now) / 1000)
+  return {
+    started,
+    unit: total >= 86_400 ? 'days' : total >= 3_600 ? 'hours' : 'minutes',
+    days: Math.floor(total / 86_400),
+    hours: Math.floor(total / 3_600) % 24,
+    minutes: Math.floor(total / 60) % 60,
+    seconds: total % 60,
+    soon: !started && total <= MEETING_SOON_SECONDS,
+  }
 }
 
 /** Whether this address is the presenter view, which hides the page header and folds the sidebar. */

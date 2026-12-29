@@ -214,7 +214,7 @@ Free-shape config bucket keyed by `key` text. Current keys:
 
 <!-- BEGIN AUTOGEN -->
 
-Tables: **151** · Enums: **15**.
+Tables: **153** · Enums: **15**.
 
 ## Enums
 
@@ -1345,6 +1345,33 @@ Values: `contributor`, `leader`, `team_admin`, `admin`
 | `updated_by` | `uuid` | ✓ | — | `users.id` (on delete: set null) |  |
 | `created_at` | `timestamp with time zone` | — | ✓ |  |  |
 | `updated_at` | `timestamp with time zone` | — | ✓ |  |  |
+
+### `demo_prep_step_products`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `step_id` | `uuid` | — | — | `demo_prep_steps.id` (on delete: cascade) |  |
+| `product_id` | `uuid` | — | — | `products.id` (on delete: cascade) |  |
+
+**Composite PK:** `step_id`, `product_id`
+
+### `demo_prep_steps`
+
+| Column | Type | Nullable | Default | FK | Notes |
+|--------|------|----------|---------|----|----|
+| `id` | `uuid` | — | ✓ |  | PK |
+| `key` | `text` | ✓ | — |  |  |
+| `label` | `text` | ✓ | — |  |  |
+| `position` | `integer` | — | ✓ |  |  |
+| `all_products` | `boolean` | — | ✓ |  |  |
+| `created_by` | `uuid` | ✓ | — | `users.id` (on delete: set null) |  |
+| `approved_at` | `timestamp with time zone` | ✓ | ✓ |  |  |
+| `approved_by` | `uuid` | ✓ | — | `users.id` (on delete: set null) |  |
+| `updated_by` | `uuid` | ✓ | — | `users.id` (on delete: set null) |  |
+| `created_at` | `timestamp with time zone` | — | ✓ |  |  |
+| `updated_at` | `timestamp with time zone` | — | ✓ |  |  |
+
+**Unique:** `key`
 
 ### `demo_products`
 

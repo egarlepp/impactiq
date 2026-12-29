@@ -142,7 +142,7 @@ The API is **unversioned**. Breaking changes will be communicated via the CHANGE
 
 <!-- BEGIN AUTOGEN -->
 
-Total endpoints: **799**. Source: `node scripts/gen-api-routes.mjs --write`.
+Total endpoints: **804**. Source: `node scripts/gen-api-routes.mjs --write`.
 
 ## `index.ts` (3 endpoints)
 
@@ -1312,6 +1312,16 @@ Total endpoints: **799**. Source: `node scripts/gen-api-routes.mjs --write`.
 | POST | `/api/playbooks/demo-pains` | playbooks | Demos on, caller's own data |
 | DELETE | `/api/playbooks/demo-pains/:id` | playbooks | Demos on |
 | PATCH | `/api/playbooks/demo-pains/:id` | playbooks | Demos on, caller's own data |
+
+## `routes/playbooks/demoPrepSteps.ts` (5 endpoints)
+
+| Method | Path | Auth | Also checks |
+|--------|------|------|-------------|
+| GET | `/api/playbooks/demo-prep-steps` | playbooks | Demos on |
+| POST | `/api/playbooks/demo-prep-steps` | playbooks | Demos on, caller's own data |
+| DELETE | `/api/playbooks/demo-prep-steps/:id` | playbooks | Demos on |
+| PATCH | `/api/playbooks/demo-prep-steps/:id` | playbooks | Demos on, caller's own data |
+| PUT | `/api/playbooks/demo-prep-steps/order` | playbooks | Demos on |
 
 ## `routes/playbooks/demoRescue.ts` (4 endpoints)
 
