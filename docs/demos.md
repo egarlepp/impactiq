@@ -587,8 +587,8 @@ Not built: picking customer names from the CRM's contacts or from the meeting's 
 ### The green room and the presenter view's layout (v1.636.0)
 
 - **Green room** (`DemoGreenRoom.tsx`): what Start Demo opens. The opening line, the meeting countdown
-  (`meetingCountdown()`), a warning when the steps are longer than the meeting, three things to check before sharing the
-  screen (ticks are not saved) and where the notes go (`NOTES_PLACES`: page, window, floating; remembered in the browser).
+  (`meetingClock()`, v1.638 below), a warning when the steps are longer than the meeting, the Before You Share checklist
+  (ticks are not saved) and where the notes go (`NOTES_PLACES`: page, window, floating; remembered in the browser).
   **Start the Demo** starts the clock and opens that place. A window is opened inside the click and closed again if the
   start is refused.
 - **The stage** (`DemoRunStage.tsx`, `demoRunUi.ts`): both screens fill the page. On `isRunPath()` the page header is
@@ -604,6 +604,16 @@ Not built: picking customer names from the CRM's contacts or from the meeting's 
   first time; pins already saved in a browser are kept. Under 1280px pinned panels sit below the walkthrough; under
   1024px the walkthrough is a step picker and the tools are a row.
 - Own Window, Floating Window and the shortcuts are under the header's More button. Everything here is client only.
+
+### What the green room shows (v1.638.0)
+
+- **Top right**: the meeting's date, time and zone with a countdown (`meetingClock()`: days and hours, hours and minutes, a
+  ticking clock in the last hour, amber in the last five minutes, then how long ago it started). No meeting time, no block.
+- **Above the name**: the Account, the Opportunity or Deal and the customer's people. The record links to the CRM
+  (`useCrmRecordHref()`) from `DemoRunView.record`, sent to the presenter only and never for a record deleted in the CRM.
+- **The box** (`DemoDealFacts`): the Rep, the type of demo, the ACV and who presents what (`presenterRows()`, partners with a
+  pill). The ACV starts hidden on every visit, because the screen may already be shared; the eye shows it.
+- **The checklist** comes from Playbooks → Before You Share. The pencil shows only with the `playbooks` page key.
 
 ### Rehearsing (v1.637.0)
 
@@ -1291,6 +1301,20 @@ from `components/demos/plan/`:
   a warning, not a block. Presenters show on the run sheet and as initials on the Run Timeline.
 - **Styling**: the deal bar uses `THEME_TINT` with a 3px theme edge on top (`THEME_EDGE_TOP`); the Run Timeline is white
   with the theme outline (`THEME_OUTLINE`) and a 3px edge along the bottom (`THEME_EDGE_BOTTOM`, v1.534.1), from `plan/planUi.tsx`.
+
+## Before You Share (v1.638)
+
+Playbooks → **In The Room → Before You Share** holds the checklist the green room shows before the presenter shares their
+screen (`src/shared/demoPrepSteps.ts`, `routes/playbooks/demoPrepSteps.ts`, `services/playbooks/prepSteps.ts`,
+`admin/DemoPrepStepsConfig.tsx`):
+
+- Tables `demo_prep_steps` and `demo_prep_step_products` (migration 0255). A step is for every demo or for demos of chosen
+  products, and follows the approval rule pains use (kind `prep_steps`).
+- Every install starts with three base steps (`BASE_PREP_STEPS`) that have a `key` and no label: show any step through
+  `prepStepText()`. Rewording one stores a label; **Use the original text** clears it.
+- `checksForDemo()` reads the approved steps for a demo's products. A step whose products were all deleted is for nothing,
+  never for every demo. The page's "What Presenters See" card uses the same `checksForProducts()` and `DemoPrepChecks`.
+- Ticks are never stored. No AI call.
 
 ## After The Demo lists (v1.580)
 

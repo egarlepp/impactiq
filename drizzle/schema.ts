@@ -2111,6 +2111,28 @@ export const demoReviewChoiceProducts = pgTable('demo_review_choice_products', {
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
 }, (t) => [primaryKey({ columns: [t.choiceId, t.productId] }), index('demo_review_choice_products_product_idx').on(t.productId)])
 
+// Before You Share (v1.638.0, src/shared/demoPrepSteps.ts): the checklist the Green room shows
+// before a demo starts. A base step has a `key` and no label (locale text). Scoped and approved
+// like pains (approval kind `prep_steps`).
+export const demoPrepSteps = pgTable('demo_prep_steps', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  key: text('key'),
+  label: text('label'),
+  position: integer('position').notNull().default(0),
+  allProducts: boolean('all_products').notNull().default(true),
+  createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }).defaultNow(),
+  approvedBy: uuid('approved_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [uniqueIndex('demo_prep_steps_key_idx').on(t.key)])
+
+export const demoPrepStepProducts = pgTable('demo_prep_step_products', {
+  stepId: uuid('step_id').notNull().references(() => demoPrepSteps.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+}, (t) => [primaryKey({ columns: [t.stepId, t.productId] }), index('demo_prep_step_products_product_idx').on(t.productId)])
+
 // Script libraries (v1.543.0, src/shared/demoScriptLibrary.ts): Open-Ended
 // Questions to ask while showing something, Value Statements (business or
 // technology, tied to pains and outcomes) and Stories. Written once in

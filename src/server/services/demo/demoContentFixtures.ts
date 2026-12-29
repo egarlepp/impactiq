@@ -9,6 +9,8 @@ import {
   demoPainProducts,
   demoOutcomeProducts,
   demoOutcomes,
+  demoPrepStepProducts,
+  demoPrepSteps,
   demoReviewChoiceProducts,
   demoReviewChoices,
   demoPains,
@@ -55,6 +57,8 @@ interface DemoContentSeed {
   storyIds?: string[]
   /** v1.580.0: After The Demo choices (Playbooks → What Came of It, Follow-Ups). */
   reviewChoiceIds?: string[]
+  /** v1.638.0: Before You Share steps. */
+  prepStepIds?: string[]
   /** v1.585.0: the use cases kept for All products (no product to go with). */
   sharedUseCaseIds?: string[]
 }
@@ -757,6 +761,13 @@ export const DEMO_USER_CREATED_REVIEW_CHOICES: DemoReviewChoiceFixture[] = [
   { kind: 'assessment', label: 'Needs Integration', icon: 'Wrench', iconColor: '#d97706', category: 'partial', products: ['Core Platform'] },
   { kind: 'follow_up', label: 'Send the API guide', icon: 'BookOpen', iconColor: null, category: null, products: 'all' },
 ]
+// Before You Share (v1.638.0), after the three base steps every install has. The last one waits for approval.
+export interface DemoPrepStepFixture { label: string; products: string[] | 'all' }
+export const DEMO_PREP_STEP_FIXTURES: DemoPrepStepFixture[] = [
+  { label: 'Check that the demo tenant has fresh data', products: ['Core Platform'] },
+  { label: 'Load the dashboard you will build from', products: ['Analytics'] },
+]
+export const DEMO_USER_CREATED_PREP_STEP: DemoPrepStepFixture = { label: 'Open a private browser window', products: 'all' }
 export const DEMO_USER_CREATED_ROLE: DemoPersonaFixture = {
   label: 'Procurement Lead', groupLabel: 'Business',
   goals: 'Compare vendors on the same terms and get the purchase approved this quarter.',
@@ -852,7 +863,7 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
     return out.length === names.length ? out : null
   }
   const key = (s: string) => s.trim().toLowerCase()
-  const seed: Required<DemoContentSeed> = { roleIds: [], painIds: [], outcomeIds: [], rescueIds: [], questionIds: [], objectionIds: [], openQuestionIds: [], valueStatementIds: [], storyIds: [], reviewChoiceIds: [], sharedUseCaseIds: [] }
+  const seed: Required<DemoContentSeed> = { roleIds: [], painIds: [], outcomeIds: [], rescueIds: [], questionIds: [], objectionIds: [], openQuestionIds: [], valueStatementIds: [], storyIds: [], reviewChoiceIds: [], prepStepIds: [], sharedUseCaseIds: [] }
 
   // All products content (v1.541.0): added after what is already there, never twice.
   const allQuestions = await db.select({ question: demoDiscoveryQuestions.question }).from(demoDiscoveryQuestions).where(isNull(demoDiscoveryQuestions.productId))
@@ -922,6 +933,21 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
   }
   for (const c of DEMO_REVIEW_CHOICE_FIXTURES) await addReviewChoice(c, adminUserId, {})
 
+  const prepRows = await db.select({ label: demoPrepSteps.label, position: demoPrepSteps.position }).from(demoPrepSteps)
+  const havePrep = new Set(prepRows.map((r) => key(r.label ?? '')))
+  let nextPrep = prepRows.reduce((n, r) => Math.max(n, r.position + 1), 0)
+  const addPrepStep = async (s: DemoPrepStepFixture, who: string | null, approval: { approvedAt: null; approvedBy: null } | Record<string, never>) => {
+    const productIds = scope(s.products)
+    if (!productIds || havePrep.has(key(s.label))) return
+    const [row] = await db.insert(demoPrepSteps).values({
+      label: s.label, position: nextPrep++, allProducts: s.products === 'all', updatedBy: who, createdBy: who, ...approval,
+    }).returning({ id: demoPrepSteps.id })
+    if (!row) return
+    seed.prepStepIds.push(row.id)
+    if (productIds.length > 0) await db.insert(demoPrepStepProducts).values(productIds.map((productId) => ({ stepId: row.id, productId })))
+  }
+  for (const s of DEMO_PREP_STEP_FIXTURES) await addPrepStep(s, adminUserId, {})
+
   const haveAnswers = new Set((await db.select({ question: demoRescueAnswers.question }).from(demoRescueAnswers)).map((r) => key(r.question)))
   for (const a of DEMO_RESCUE_FIXTURES) {
     const productIds = scope(a.products)
@@ -975,6 +1001,7 @@ export async function seedDemoContent(opts: { adminUserId: string; productIdByNa
       }
     }
     for (const [n, c] of DEMO_USER_CREATED_REVIEW_CHOICES.entries()) await addReviewChoice(c, author(n), waiting)
+    await addPrepStep(DEMO_USER_CREATED_PREP_STEP, author(0), waiting)
     if (!haveRoles.has(key(DEMO_USER_CREATED_ROLE.label))) {
       const [role] = await db.insert(demoRoles).values({
         ...DEMO_USER_CREATED_ROLE, updatedBy: author(0), createdBy: author(0), ...waiting,
@@ -1016,6 +1043,8 @@ export async function removeDemoContent(): Promise<void> {
   if (outcomeIds.length > 0) await db.delete(demoOutcomes).where(inArray(demoOutcomes.id, outcomeIds))
   const reviewChoiceIds = ids(seed.reviewChoiceIds)
   if (reviewChoiceIds.length > 0) await db.delete(demoReviewChoices).where(inArray(demoReviewChoices.id, reviewChoiceIds))
+  const prepStepIds = ids(seed.prepStepIds)
+  if (prepStepIds.length > 0) await db.delete(demoPrepSteps).where(inArray(demoPrepSteps.id, prepStepIds))
   if (rescueIds.length > 0) await db.delete(demoRescueAnswers).where(inArray(demoRescueAnswers.id, rescueIds))
   // Before the libraries: its steps and its picks go with it.
   await removeDemoSharedUseCases(ids(seed.sharedUseCaseIds))

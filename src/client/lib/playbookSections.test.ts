@@ -4,7 +4,7 @@ import { emptyContentCounts, SETUP_STEP_TIER, setupSteps, type PlaybookSetupStat
 
 const status: PlaybookSetupStatus = {
   demosEnabled: true, demoTypeCount: 1, products: [], shared: emptyContentCounts(), totals: emptyContentCounts(),
-  personas: 11, docSources: 0, reviewChoices: { assessment: 4, sentiment: 4, nextStep: 6, followUp: 4 },
+  personas: 11, docSources: 0, prepSteps: 3, reviewChoices: { assessment: 4, sentiment: 4, nextStep: 6, followUp: 4 },
 }
 
 describe('PLAYBOOK_GROUPS', () => {

@@ -3,7 +3,7 @@ import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core'
 import { db } from '../../db/index.js'
 import {
   demoCompetitorCards, demoDiscoveryQuestions, demoObjections, demoOpenQuestionProducts, demoOpenQuestions,
-  demoOutcomeProducts, demoOutcomes, demoPainProducts, demoPains, demoRescueAnswerProducts, demoRescueAnswers,
+  demoOutcomeProducts, demoOutcomes, demoPainProducts, demoPains, demoPrepSteps, demoRescueAnswerProducts, demoRescueAnswers,
   demoReviewChoices, demoRoles, demoSteps, demoStories, demoStoryProducts, demoUseCases, demoValueStatementProducts,
   demoValueStatements, docSources, productTeams, products, teamActivityTypes,
 } from '../../../../drizzle/schema.js'
@@ -66,7 +66,7 @@ export async function playbookSetupStatus(): Promise<PlaybookSetupStatus> {
     demosEnabled, demoTypes, productRows, teamLinks,
     useCases, steps, discovery, objections, competitors,
     pains, outcomes, valueStatements, stories, openQuestions, rescue,
-    personas, docs, reviewChoices,
+    personas, prepSteps, docs, reviewChoices,
   ] = await Promise.all([
     isDemosEnabled(),
     db.select({ n: count() }).from(teamActivityTypes).where(and(eq(teamActivityTypes.isDemoType, true), eq(teamActivityTypes.isActive, true))),
@@ -104,6 +104,7 @@ export async function playbookSetupStatus(): Promise<PlaybookSetupStatus> {
       { table: demoRescueAnswerProducts, itemId: demoRescueAnswerProducts.answerId, productId: demoRescueAnswerProducts.productId },
     ),
     approvedCount(demoRoles, demoRoles.approvedAt),
+    approvedCount(demoPrepSteps, demoPrepSteps.approvedAt),
     db.select({ n: count() }).from(docSources).where(eq(docSources.enabled, true)),
     db.select({ kind: demoReviewChoices.kind, n: count() }).from(demoReviewChoices)
       .where(isNotNull(demoReviewChoices.approvedAt)).groupBy(demoReviewChoices.kind),
@@ -135,6 +136,7 @@ export async function playbookSetupStatus(): Promise<PlaybookSetupStatus> {
     shared: pick((t) => t.shared),
     totals: pick((t) => t.total),
     personas,
+    prepSteps,
     docSources: Number(docs[0]?.n ?? 0),
     reviewChoices: {
       assessment: kinds.get('assessment') ?? 0,

@@ -3,10 +3,11 @@ import { Router, type Request, type Response } from 'express'
 import { z } from 'zod'
 import { asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import { demoProducts, demoRescueAnswerProducts, demoRescueAnswers, demos } from '../../../drizzle/schema.js'
+import { activities, demoProducts, demoRescueAnswerProducts, demoRescueAnswers, demos } from '../../../drizzle/schema.js'
 import { canSeeDemo, demosAccess } from '../services/demos/access.js'
 import { docsAvailable, searchDocs } from '../services/docSources/search.js'
 import { askRescue, canAskRescue } from '../services/demos/rescueAsk.js'
+import { checksForDemo } from '../services/playbooks/prepSteps.js'
 import { useCaseScripts } from '../services/playbooks/useCases.js'
 import { cleanDemoScript } from '../../shared/demoScript.js'
 import { rateLimit } from '../middleware/rate-limit.js'
@@ -117,15 +118,33 @@ async function rescueFor(productIds: readonly string[]): Promise<DemoRunRescue[]
     .filter((a) => a.allProducts || a.productIds.length > 0)
 }
 
+/**
+ * The CRM record the demo is for, for the Green room's link: the activity's own record, else the one picked on the
+ * demo. Record ids go to the presenter only, and a record deleted in the CRM has nothing to open.
+ */
+async function recordOf(row: DemoRow, callerId: string): Promise<DemoRunView['record']> {
+  if (row.userId !== callerId) return null
+  const [activity] = row.activityId
+    ? await db.select({ userId: activities.userId, type: activities.crmWhatType, id: activities.crmWhatId, deleted: activities.crmWhatDeleted })
+      .from(activities).where(eq(activities.id, row.activityId)).limit(1)
+    : []
+  const own = activity?.userId === callerId && activity.id ? activity : null
+  const { type, id: recordId, deleted } = own ?? { type: row.crmWhatType, id: row.crmWhatId, deleted: row.crmWhatDeleted }
+  return recordId && !deleted && (type === 'Opportunity' || type === 'Account') ? { type, id: recordId } : null
+}
+
 // GET /api/demos/:id/run
 demoRunRouter.get('/', async (req, res) => {
   const row = await loadDemo(req, res, false)
   if (!row) return
   const productIds = await productIdsOf(row.id)
-  const [rescue, docs, scripts] = await Promise.all([rescueFor(productIds), docsAvailable(productIds), useCaseScripts(productIds, cleanDemoScript(row.script))])
+  const [rescue, docs, scripts, checks, record] = await Promise.all([
+    rescueFor(productIds), docsAvailable(productIds), useCaseScripts(productIds, cleanDemoScript(row.script)),
+    checksForDemo(row.id), recordOf(row, req.user!.id),
+  ])
   // Ask AI is offered only where it can run and has something to read.
   const ask = (docs || rescue.length > 0) && await canAskRescue(req.user!.id, row)
-  const data: DemoRunView = { run: runOf(row, req.user!.id), rescue, docs, ask, scripts }
+  const data: DemoRunView = { run: runOf(row, req.user!.id), rescue, docs, ask, scripts, checks, record }
   res.json({ data, error: null, meta: {} })
 })
 

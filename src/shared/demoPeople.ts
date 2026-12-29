@@ -171,3 +171,26 @@ export function cleanPresenters(
 export function effectivePresenters(presenters: readonly DemoPresenter[] | null, productIds: readonly string[]): DemoPresenter[] {
   return presenters ? [...presenters] : productIds.map((productId) => ({ productId, kind: 'owner' as const, name: '' }))
 }
+
+/** Who presents what, one row per person with the products they cover, in the demo's product order. */
+export function presenterRows(demo: {
+  ownerName: string
+  presenters: readonly DemoPresenter[] | null
+  products: readonly { id: string; name: string }[]
+}): { name: string; partner: boolean; products: string[] }[] {
+  const rows = new Map<string, { name: string; partner: boolean; products: string[] }>()
+  const presenters = effectivePresenters(demo.presenters, demo.products.map((p) => p.id))
+  for (const product of demo.products) {
+    for (const p of presenters) {
+      if (p.productId !== product.id) continue
+      const name = p.kind === 'owner' ? demo.ownerName : p.name
+      if (!name) continue
+      const partner = p.kind === 'partner'
+      const key = `${partner}\n${name.toLowerCase()}`
+      const row = rows.get(key) ?? { name, partner, products: [] }
+      if (!row.products.includes(product.name)) row.products.push(product.name)
+      rows.set(key, row)
+    }
+  }
+  return [...rows.values()]
+}

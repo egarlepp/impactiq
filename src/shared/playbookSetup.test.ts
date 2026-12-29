@@ -16,6 +16,7 @@ const status = (over: Partial<PlaybookSetupStatus> = {}): PlaybookSetupStatus =>
   totals: counts(),
   personas: 11,
   docSources: 0,
+  prepSteps: 3,
   reviewChoices: { assessment: 4, sentiment: 4, nextStep: 6, followUp: 4 },
   ...over,
 })
@@ -72,7 +73,7 @@ describe('setupSteps', () => {
     expect(step(s, 'demos_on').done).toBe(false)
     expect(step(s, 'demo_type').done).toBe(false)
     const p = setupProgress(setupSteps(s, null))
-    expect(p.total).toBe(15)
+    expect(p.total).toBe(16)
     expect(p.requiredTotal).toBe(4)
     expect(p.requiredDone).toBe(0)
   })

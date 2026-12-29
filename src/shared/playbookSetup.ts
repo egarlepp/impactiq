@@ -46,6 +46,8 @@ export interface PlaybookSetupStatus {
   /** Approved rows in the whole install, each counted once. */
   totals: SetupContentCounts
   personas: number
+  /** v1.638.0: approved Before You Share steps. */
+  prepSteps: number
   docSources: number
   /** Approved After The Demo items by list. Assessment and Sentiment are required for a Completed review. */
   reviewChoices: { assessment: number; sentiment: number; nextStep: number; followUp: number }
@@ -91,7 +93,7 @@ export const SETUP_STEP_KEYS = [
   'products', 'use_cases',
   'pains', 'discovery', 'rescue',
   'value_statements', 'stories', 'objections', 'competitors', 'doc_sources',
-  'personas', 'outcomes', 'open_questions', 'what_came_of_it', 'follow_ups',
+  'personas', 'outcomes', 'open_questions', 'prep_steps', 'what_came_of_it', 'follow_ups',
 ] as const
 export type SetupStepKey = (typeof SETUP_STEP_KEYS)[number]
 
@@ -104,7 +106,7 @@ export const SETUP_STEP_TIER: Record<SetupStepKey, SetupTier> = {
   products: 'required', use_cases: 'required',
   pains: 'recommended', discovery: 'recommended', rescue: 'recommended',
   value_statements: 'optional', stories: 'optional', objections: 'optional', competitors: 'optional', doc_sources: 'optional',
-  personas: 'starter', outcomes: 'starter', open_questions: 'starter', what_came_of_it: 'starter', follow_ups: 'starter',
+  personas: 'starter', outcomes: 'starter', open_questions: 'starter', prep_steps: 'starter', what_came_of_it: 'starter', follow_ups: 'starter',
 }
 
 /** Where a step is done: a Playbooks section, or an Admin section. */
@@ -180,6 +182,7 @@ export function setupSteps(status: PlaybookSetupStatus, productId: string | null
     // The built-in Expected Next Steps are always there; the count is the ones added.
     { key: 'outcomes', tier: SETUP_STEP_TIER.outcomes, target: PB('demo_outcomes'), done: true, count: counts.outcomes },
     { ...has('open_questions', 'demo_open_questions', counts.openQuestions), warn: counts.openQuestions === 0 },
+    { ...has('prep_steps', 'demo_prep_steps', status.prepSteps), warn: status.prepSteps === 0 },
     // A Completed review needs an Assessment and a Sentiment, so an emptied list is a warning.
     { key: 'what_came_of_it', tier: SETUP_STEP_TIER.what_came_of_it, target: PB('demo_what_came_of_it'), done: assessable > 0, count: rc.assessment + rc.sentiment + rc.nextStep, warn: assessable === 0 },
     { ...has('follow_ups', 'demo_follow_ups', rc.followUp), warn: rc.followUp === 0 },
