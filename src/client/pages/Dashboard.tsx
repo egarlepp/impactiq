@@ -51,7 +51,7 @@ import { MultiSelect } from '../components/ui/multi-select.js'
 import { SingleSelect } from '../components/ui/single-select.js'
 import { SubteamFilter } from '../components/ui/subteam-filter.js'
 import { SubtypeFilter } from '../components/ui/subtype-filter.js'
-import { LayoutDashboard, Globe, CalendarClock, GitCompare, CalendarRange, DollarSign, AlertCircle } from 'lucide-react'
+import { LayoutDashboard, CalendarClock, GitCompare, CalendarRange, DollarSign, AlertCircle } from 'lucide-react'
 import { cn } from '../lib/utils.js'
 import { useTeamProducts } from '../hooks/useProducts.js'
 import type { CompareMode } from '../lib/period.js'
@@ -63,8 +63,8 @@ import { useCrmLabelContext } from '../store/crmProvider.js'
 import { DASHBOARD_GROUPS as GROUPS, isDashboardTab, visibleDashboardGroups, dashboardLabelKey, type DashboardTab } from '../lib/dashboardTabs.js'
 import { useDashboardNav } from '../hooks/useDashboardNav.js'
 import { DashboardHelp } from '../components/leader/DashboardHelp.js'
-import { DashboardHome, DashboardRail, DashboardNavActions, PinnedDashboardTabs } from '../components/leader/DashboardNav.js'
-import { THEME_ICON_CLASS } from '../components/leader/dashboardUi.js'
+import { DashboardNameBar } from '../components/leader/DashboardNameBar.js'
+import { DashboardHome, DashboardRail, PinnedDashboardTabs } from '../components/leader/DashboardNav.js'
 
 type Tab = DashboardTab
 
@@ -473,6 +473,8 @@ export default function Dashboard() {
     )
   }
 
+  const openGroup = GROUPS.find((g) => g.tabs.some((tt) => tt.key === tab))
+
   return (
     <DisplayCurrencyProvider>
     <div className="flex h-full flex-col overflow-hidden">
@@ -509,132 +511,115 @@ export default function Dashboard() {
           headerAction={<AnomalyToggle state={anomalies} open={whatChangedOpen} onToggle={() => setWhatChangedOpen((o) => !o)} />}
         />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          {/* Timezone note + Dashboard picker share one tight row. Picker sits
-              on the left, timezone note trails it. */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-200 bg-white px-6 py-1 md:flex-nowrap dark:border-gray-700 dark:bg-gray-900">
-            {/* v1.527.0: the side rail picks the dashboard on wider screens; the
-                compact picker stays for phones, where the rail is hidden. */}
-            {/* Phones have no side rail, so the What Changed toggle sits here. */}
-            <AnomalyToggle state={anomalies} open={whatChangedOpen} onToggle={() => setWhatChangedOpen((o) => !o)} className="md:hidden" />
-            <div className="flex min-w-0 grow basis-2/3 items-center gap-1.5 md:hidden">
-              {(() => {
-                // Show the CURRENT tab's category (glyph + name) as the chip
-                // prefix instead of the static "Team Dashboard:" — makes the
-                // scannable grouping visible without opening the picker.
-                const activeGroup = GROUPS.find((g) => g.tabs.some((tt) => tt.key === tab)) ?? GROUPS[0]!
-                return (
-                  <SingleSelect
-                    label={`${activeGroup.glyph}  ${t(activeGroup.groupKey)}`}
-                    value={tab}
-                    onChange={(v) => openDashboard(v)}
-                    options={visibleGroups.flatMap((g) => g.tabs.map((tt) => ({
-                      value: tt.key,
-                      label: t(tt.labelKey, { context: crmCtx }),
-                      group: `${g.glyph}  ${t(g.groupKey)}`,
-                    })))}
-                  />
-                )
-              })()}
-              <DashboardHelp tab={tab} title={labelOf(tab)} />
-            </div>
-            {(() => {
-              const g = GROUPS.find((gg) => gg.tabs.some((tt) => tt.key === tab))
-              const Icon = g?.icon
-              return (
-                <div className="hidden min-w-0 items-center gap-2 md:flex">
-                  {Icon && <Icon className={cn('h-4 w-4 shrink-0', THEME_ICON_CLASS)} aria-hidden="true" />}
-                  <h2 className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{labelOf(tab)}</h2>
-                  {g && <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{t(g.groupKey)}</span>}
-                  <DashboardHelp tab={tab} title={labelOf(tab)} />
-                  <DashboardNavActions tabKey={tab} nav={nav} className="ml-1" />
-                </div>
-              )
-            })()}
-            <div className="flex items-center gap-1 text-[10px] text-gray-500 dark:text-gray-400">
-              <Globe className="h-3 w-3" />
-              {t('activity.timezone_note', {
-                tz: user?.timezone
-                  || (typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC'),
-              })}
-            </div>
-            {/* Right side of the header row: cost controls (when applicable) +
-                the Presets picker, pushed to the far right next to the timezone. */}
-            <div className="ml-auto flex items-center gap-3">
-              {COST_TABS.has(tab) && <DisplayCurrencyControls />}
-              {!NO_FILTER_ROW_TABS.has(tab) && <button
-                ref={presetsBtnRef}
-                type="button"
-                onClick={() => setPresetsOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
-                title={t('leader.presets.title')}
-              >
-                <Bookmark className="h-3 w-3" />
-                {t('leader.presets.title')}
-                {tabPresets.length > 0 && (
-                  <span className="rounded-full bg-gray-100 px-1.5 text-[10px] tabular-nums text-gray-600 dark:bg-gray-800 dark:text-gray-300">{tabPresets.length}</span>
-                )}
-              </button>}
-              {presetsOpen && presetsRect && !NO_FILTER_ROW_TABS.has(tab) && createPortal(
-                <div
-                  ref={presetsPopRef}
-                  className="fixed z-[100] w-64 rounded-md border border-gray-200 bg-white p-2 text-xs shadow-lg dark:border-gray-700 dark:bg-gray-900"
-                  style={{ top: presetsRect.top, right: presetsRect.right }}
-                >
-                  {currentTabLabelKey && (
-                    <div className="mb-2 flex items-center gap-1.5 border-b border-gray-100 pb-1.5 text-gray-500 dark:border-gray-800 dark:text-gray-400">
-                      <Bookmark className="h-3 w-3 shrink-0" />
-                      <span className="truncate">{t('leader.presets.for_dashboard', { dashboard: t(currentTabLabelKey, { context: crmCtx }) })}</span>
-                    </div>
-                  )}
-                  <div className="mb-1 font-semibold text-gray-700 dark:text-gray-200">
-                    {t('leader.presets.save_current')}
-                  </div>
-                  <div className="mb-2 flex items-center gap-1">
-                    <input
-                      type="text"
-                      value={presetName}
-                      onChange={(e) => setPresetName(e.target.value)}
-                      placeholder={t('leader.presets.name_placeholder')}
-                      className="flex-1 rounded border border-gray-200 bg-white px-1.5 py-1 text-xs dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-                      maxLength={80}
+          <DashboardNameBar
+            tab={tab}
+            title={labelOf(tab)}
+            category={openGroup && t(openGroup.groupKey)}
+            icon={openGroup?.icon}
+            nav={nav}
+            timezone={user?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone}
+            // v1.527.0: the side rail picks the dashboard on wider screens. Phones
+            // have no rail, so the compact picker and the What Changed toggle sit here.
+            phonePicker={<>
+              <AnomalyToggle state={anomalies} open={whatChangedOpen} onToggle={() => setWhatChangedOpen((o) => !o)} className="md:hidden" />
+              <div className="flex min-w-0 grow basis-2/3 items-center gap-1.5 md:hidden">
+                {(() => {
+                  // Show the CURRENT tab's category (glyph + name) as the chip
+                  // prefix instead of the static "Team Dashboard:" — makes the
+                  // scannable grouping visible without opening the picker.
+                  const activeGroup = GROUPS.find((g) => g.tabs.some((tt) => tt.key === tab)) ?? GROUPS[0]!
+                  return (
+                    <SingleSelect
+                      className="min-w-0 [&>button]:max-w-full [&>button>span:first-child]:shrink-0"
+                      label={`${activeGroup.glyph}  ${t(activeGroup.groupKey)}`}
+                      value={tab}
+                      onChange={(v) => openDashboard(v)}
+                      options={visibleGroups.flatMap((g) => g.tabs.map((tt) => ({
+                        value: tt.key,
+                        label: t(tt.labelKey, { context: crmCtx }),
+                        group: `${g.glyph}  ${t(g.groupKey)}`,
+                      })))}
                     />
-                    <button
-                      type="button"
-                      onClick={() => void handleSavePreset()}
-                      disabled={!presetName.trim() || savingPreset}
-                      className="rounded bg-blue-600 px-2 py-1 text-white disabled:opacity-50"
-                    >
-                      {t('leader.presets.save')}
-                    </button>
-                  </div>
-                  <div className="max-h-56 overflow-y-auto border-t border-gray-100 pt-1 dark:border-gray-800">
-                    {tabPresets.length === 0 ? (
-                      <p className="p-2 text-gray-400">{t('leader.presets.empty_dashboard')}</p>
-                    ) : tabPresets.map((p) => (
-                      <div key={p.id} className="group flex items-center justify-between rounded px-2 py-1 hover:bg-gray-50 dark:hover:bg-gray-800">
-                        <button
-                          type="button"
-                          onClick={() => applyPreset(p)}
-                          className="flex-1 truncate text-left text-gray-700 dark:text-gray-200"
-                        >
-                          {p.name}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void removePreset(p.id)}
-                          className="ml-1 hidden text-gray-400 hover:text-red-600 group-hover:inline"
-                          title={t('leader.presets.delete')}
-                        >
-                          <XIcon className="h-3 w-3" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>,
-                document.body,
+                  )
+                })()}
+                <DashboardHelp tab={tab} title={labelOf(tab)} />
+              </div>
+            </>}
+          >
+            {COST_TABS.has(tab) && <DisplayCurrencyControls />}
+            {!NO_FILTER_ROW_TABS.has(tab) && <button
+              ref={presetsBtnRef}
+              type="button"
+              onClick={() => setPresetsOpen((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
+              title={t('leader.presets.title')}
+            >
+              <Bookmark className="h-3 w-3" />
+              {t('leader.presets.title')}
+              {tabPresets.length > 0 && (
+                <span className="rounded-full bg-gray-100 px-1.5 text-[10px] tabular-nums text-gray-600 dark:bg-gray-800 dark:text-gray-300">{tabPresets.length}</span>
               )}
-            </div>
-          </div>
+            </button>}
+            {presetsOpen && presetsRect && !NO_FILTER_ROW_TABS.has(tab) && createPortal(
+              <div
+                ref={presetsPopRef}
+                className="fixed z-[100] w-64 rounded-md border border-gray-200 bg-white p-2 text-xs shadow-lg dark:border-gray-700 dark:bg-gray-900"
+                style={{ top: presetsRect.top, right: presetsRect.right }}
+              >
+                {currentTabLabelKey && (
+                  <div className="mb-2 flex items-center gap-1.5 border-b border-gray-100 pb-1.5 text-gray-500 dark:border-gray-800 dark:text-gray-400">
+                    <Bookmark className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{t('leader.presets.for_dashboard', { dashboard: t(currentTabLabelKey, { context: crmCtx }) })}</span>
+                  </div>
+                )}
+                <div className="mb-1 font-semibold text-gray-700 dark:text-gray-200">
+                  {t('leader.presets.save_current')}
+                </div>
+                <div className="mb-2 flex items-center gap-1">
+                  <input
+                    type="text"
+                    value={presetName}
+                    onChange={(e) => setPresetName(e.target.value)}
+                    placeholder={t('leader.presets.name_placeholder')}
+                    className="flex-1 rounded border border-gray-200 bg-white px-1.5 py-1 text-xs dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                    maxLength={80}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleSavePreset()}
+                    disabled={!presetName.trim() || savingPreset}
+                    className="rounded bg-blue-600 px-2 py-1 text-white disabled:opacity-50"
+                  >
+                    {t('leader.presets.save')}
+                  </button>
+                </div>
+                <div className="max-h-56 overflow-y-auto border-t border-gray-100 pt-1 dark:border-gray-800">
+                  {tabPresets.length === 0 ? (
+                    <p className="p-2 text-gray-400">{t('leader.presets.empty_dashboard')}</p>
+                  ) : tabPresets.map((p) => (
+                    <div key={p.id} className="group flex items-center justify-between rounded px-2 py-1 hover:bg-gray-50 dark:hover:bg-gray-800">
+                      <button
+                        type="button"
+                        onClick={() => applyPreset(p)}
+                        className="flex-1 truncate text-left text-gray-700 dark:text-gray-200"
+                      >
+                        {p.name}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void removePreset(p.id)}
+                        className="ml-1 hidden text-gray-400 hover:text-red-600 group-hover:inline"
+                        title={t('leader.presets.delete')}
+                      >
+                        <XIcon className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>,
+              document.body,
+            )}
+          </DashboardNameBar>
 
           {/* Filters row — left-aligned */}
           {!NO_FILTER_ROW_TABS.has(tab) && (
