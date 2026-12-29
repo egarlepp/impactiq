@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  AlarmClock, AlertCircle, AppWindow, ArrowLeft, ArrowRight, ChevronDown, Clock, Ellipsis, Eye, EyeOff, Flag, HelpCircle, Keyboard, Maximize2, MessageCircleQuestion,
+  AlarmClock, AlertCircle, AppWindow, ArrowLeft, ArrowRight, ChevronDown, Clock, Drama, Ellipsis, Eye, EyeOff, Flag, HelpCircle, Keyboard, Maximize2, MessageCircleQuestion,
   Package, Pause, PictureInPicture2, Play, Presentation, SkipForward, StickyNote, Target, Users, X,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
-import { isRunPopOut, runPopOutUrl, runWindowAlive, runWindowName, RUN_WINDOW_BEAT_MS } from '../../lib/demoRunWindow.js'
+import { isRunPopOut, isRunRehearsal, runPopOutUrl, runWindowAlive, runWindowName, RUN_WINDOW_BEAT_MS } from '../../lib/demoRunWindow.js'
 import { cn } from '../../lib/utils.js'
 import { useMediaQuery } from '../../hooks/useMediaQuery.js'
 import { useCardBarLook } from '../../store/branding.js'
@@ -28,6 +28,8 @@ import {
   cleanRunState, DEMO_RUN_EVENTS_MAX, DEMO_RUN_STEP_NOTE_MAX, formatRunClock, runDeadlineSeconds, runElapsedSeconds, runPace, runPausedSeconds, runSignal,
   type DemoRun, type DemoRunEvent, type DemoRunRescue, type DemoRunState, type DemoRunView, type RunPace, type RunSignal,
 } from '../../../shared/demoRun.js'
+import { RUN_TICKS_STORAGE_PREFIX } from '../../../shared/demoRunFolds.js'
+import { canRehearse, meetingIsNear, newRehearsal, toggleRehearsalPause } from '../../../shared/demoRehearsal.js'
 import type { RunPanelKey } from '../../../shared/demoRunPanels.js'
 import { CARD, ERROR_BOX, MUTED_PILL, WARN_PILL } from './demoUi.js'
 import { DemoGreenRoom } from './DemoGreenRoom.js'
@@ -66,6 +68,10 @@ import { useFloatingWindow, useRunAutosave, useRunChannel, useStepClock, type Ru
 // the presenter view never scrolls as a whole: the walkthrough, the step and
 // the pinned panels scroll by themselves, so the clock and Next stay put. The
 // tools, the run's timeline and who is on the call show only when asked for.
+//
+// v1.637.0: Start Rehearsing (src/shared/demoRehearsal.ts) opens the same view
+// on a run that only this page knows. Nothing is saved or sent, and ending it
+// or leaving the page clears it. Any new write here must stay behind `rehearsal`.
 
 const LABEL = 'text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'
 const PACE: Record<RunPace, string> = {
@@ -142,7 +148,11 @@ export function DemoRunner({ demoId }: { demoId: string }) {
   const [search] = useSearchParams()
   const ownWindow = isRunPopOut(search)
   // Whether the demo is being presented in its own window, opened from this page or found already open.
-  const [elsewhere, setElsewhere] = useState(false)
+  const [elsewhere, setElsewhere] = useState<false | 'demo' | 'rehearsal'>(false)
+  // A rehearsal in progress on this page. It is never on the server.
+  const [rehearsal, setRehearsal] = useState<DemoRun | null>(null)
+  const rehearsing = rehearsal !== null
+  const openRehearsing = ownWindow && isRunRehearsal(search)
   const [reload, setReload] = useState(0)
   const lastHeard = useRef<number | null>(null)
   const opened = useRef<Window | null>(null)
@@ -158,20 +168,21 @@ export function DemoRunner({ demoId }: { demoId: string }) {
   }, [])
 
   const post = useRunChannel(demoId, (message) => {
-    if (ownWindow) { if (message === 'who') post('here'); return }
-    if (message === 'here') { lastHeard.current = Date.now(); setElsewhere(true) }
+    if (ownWindow) { if (message === 'who') post(rehearsing ? 'rehearsing' : 'here'); return }
+    if (message === 'here' || message === 'rehearsing') { lastHeard.current = Date.now(); setElsewhere(message === 'here' ? 'demo' : 'rehearsal') }
     else if (message === 'closed') comeBack()
     else if (message === 'ended') { post('ack'); setElsewhere(false); navigate(`/demos/${demoId}?tab=review`) }
   })
 
   useEffect(() => {
     if (!ownWindow) { post('who'); return }
-    post('here')
-    const beat = window.setInterval(() => post('here'), RUN_WINDOW_BEAT_MS)
+    const beatMessage = rehearsing ? 'rehearsing' : 'here'
+    post(beatMessage)
+    const beat = window.setInterval(() => post(beatMessage), RUN_WINDOW_BEAT_MS)
     const leaving = () => post('closed')
     window.addEventListener('pagehide', leaving)
     return () => { window.clearInterval(beat); window.removeEventListener('pagehide', leaving) }
-  }, [ownWindow, post])
+  }, [ownWindow, post, rehearsing])
 
   // The other window closed, or went quiet (it crashed or lost its page): present here again.
   useEffect(() => {
@@ -187,16 +198,16 @@ export function DemoRunner({ demoId }: { demoId: string }) {
    * sent to the demo once `first` is done (starting it, or saving what this page holds); it closes again when that
    * fails. False when the browser blocked it.
    */
-  const openOwnWindow = useCallback((first: () => Promise<boolean>): boolean => {
+  const openOwnWindow = useCallback((first: () => Promise<boolean>, rehearse = false): boolean => {
     const win = window.open('about:blank', runWindowName(demoId), 'popup,width=1280,height=860')
     if (!win) return false
     opened.current = win
     void first().then((ok) => {
       if (!ok) { opened.current = null; win.close(); return }
-      win.location.href = runPopOutUrl(demoId)
+      win.location.href = runPopOutUrl(demoId, rehearse)
       // Leave the new window time to load before its silence counts.
       lastHeard.current = Date.now() + 10_000
-      setElsewhere(true)
+      setElsewhere(rehearse ? 'rehearsal' : 'demo')
     })
     return true
   }, [demoId])
@@ -207,19 +218,44 @@ export function DemoRunner({ demoId }: { demoId: string }) {
     window.setTimeout(() => { if (opened.current && !opened.current.closed) { opened.current.close(); comeBack() } }, 1500)
   }
 
+  // The ticks and the panels follow the run's start time, so the demo on the page carries it from the first second.
+  const beginRehearsal = useCallback((d: DemoDetail) => {
+    const run = newRehearsal(d.meetingMinutes)
+    setDemo({ ...d, runStartedAt: run.startedAt })
+    setRehearsal(run)
+  }, [])
+
+  const endRehearsal = () => {
+    floating.close()
+    setRehearsal(null)
+    setDemo((d) => (d ? { ...d, runStartedAt: null } : d))
+    if (!ownWindow) return
+    // Back to the page that opened this window; where the browser won't close it, it shows the Green room.
+    post('closed')
+    window.close()
+    navigate(runPopOutUrl(demoId), { replace: true })
+  }
+
   useEffect(() => {
     let cancelled = false
+    setRehearsal(null)
     setDemo(null)
     setView(null)
     setError(null)
     const base = `/api/demos/${encodeURIComponent(demoId)}`
     void Promise.all([api.get<DemoDetail>(base), api.get<DemoRunView>(`${base}/run`)]).then(([d, r]) => {
       if (cancelled) return
-      if (d.data && r.data) { setDemo(d.data); setView(r.data) }
+      if (d.data && r.data) {
+        setView(r.data)
+        if (openRehearsing && !r.data.run && d.data.status === 'planned' && canRehearse(d.data.scheduledStart, Date.now())) beginRehearsal(d.data)
+        else setDemo(d.data)
+      }
       else setError(d.error ?? r.error ?? 'errors.network')
     })
     return () => { cancelled = true }
-  }, [demoId, reload])
+    // `openRehearsing` is read when the window opens; ending the rehearsal changes the address and must not load again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demoId, reload, beginRehearsal])
 
   const start = async (): Promise<DemoRun | null> => {
     setStarting(true)
@@ -231,14 +267,16 @@ export function DemoRunner({ demoId }: { demoId: string }) {
   }
 
   // The extra window opens inside the click, before the clock starts, so a blocked window never leaves a demo running.
-  const startAt = async (place: NotesPlace) => {
+  const startAt = async (place: NotesPlace, rehearse: boolean) => {
+    setStartError(null)
     if (place === 'window') {
-      if (!openOwnWindow(async () => !!(await start()))) setStartError('demos.run.popup_blocked')
+      if (!openOwnWindow(async () => rehearse || !!(await start()), rehearse)) setStartError('demos.run.popup_blocked')
       return
     }
     if (place === 'floating' && !(await floating.open())) { setStartError('demos.run.floating_failed'); return }
+    if (rehearse) { if (demo) beginRehearsal(demo); return }
     const run = await start()
-    if (run) setView((v) => (v ? { ...v, run } : v))
+    if (run) { setDemo((d) => (d ? { ...d, runStartedAt: run.startedAt } : d)); setView((v) => (v ? { ...v, run } : v)) }
     else floating.close()
   }
 
@@ -258,20 +296,23 @@ export function DemoRunner({ demoId }: { demoId: string }) {
     return card(
       <div className={cn(CARD, 'flex max-w-xl flex-col items-center gap-3 px-6 py-8 text-center')}>
         <AppWindow className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
-        <p className={LABEL}>{t('demos.run.kicker')}</p>
-        <h2 className="break-words text-lg font-semibold text-gray-900 dark:text-gray-100">{t('demos.run.elsewhere_title')}</h2>
-        <p className="text-sm text-gray-600 dark:text-gray-300">{t('demos.run.elsewhere_body')}</p>
+        <p className={LABEL}>{t(elsewhere === 'rehearsal' ? 'demos.rehearsal.name' : 'demos.run.kicker')}</p>
+        <h2 className="break-words text-lg font-semibold text-gray-900 dark:text-gray-100">{t(elsewhere === 'rehearsal' ? 'demos.rehearsal.elsewhere_title' : 'demos.run.elsewhere_title')}</h2>
+        <p className="text-sm text-gray-600 dark:text-gray-300">{t(elsewhere === 'rehearsal' ? 'demos.rehearsal.elsewhere_body' : 'demos.run.elsewhere_body')}</p>
         <div className="flex flex-wrap justify-center gap-2">
           {opened.current && <Button size="sm" variant="outline" onClick={() => opened.current?.focus()}><AppWindow className="h-3.5 w-3.5" />{t('demos.run.show_window')}</Button>}
-          <Button size="sm" onClick={presentHere}><Presentation className="h-3.5 w-3.5" />{t('demos.run.present_here')}</Button>
+          {elsewhere === 'rehearsal'
+            ? <Button size="sm" onClick={presentHere}><Flag className="h-3.5 w-3.5" />{t('demos.rehearsal.end')}</Button>
+            : <Button size="sm" onClick={presentHere}><Presentation className="h-3.5 w-3.5" />{t('demos.run.present_here')}</Button>}
         </div>
       </div>,
     )
   }
 
-  if (!view.run) return <DemoGreenRoom demo={demo} ownWindow={ownWindow} starting={starting} error={startError} floatingSupported={floating.supported} onStart={(place) => void startAt(place)} />
+  const run = view.run ?? rehearsal
+  if (!run) return <DemoGreenRoom demo={demo} ownWindow={ownWindow} starting={starting} error={startError} floatingSupported={floating.supported} onStart={(place, rehearse) => void startAt(place, rehearse)} />
   if (demo.plan.steps.length === 0) return card(<div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.run.no_steps')}</span></div>)
-  return <Running key={`${demo.id}:${reload}`} demo={demo} initial={view.run} rescue={view.rescue} docs={view.docs} ask={view.ask} scripts={view.scripts ?? []} ownWindow={ownWindow} openOwnWindow={openOwnWindow} floating={floating} />
+  return <Running key={`${demo.id}:${reload}`} demo={demo} initial={run} onEndRehearsal={view.run ? null : endRehearsal} rescue={view.rescue} docs={view.docs} ask={view.ask} scripts={view.scripts ?? []} ownWindow={ownWindow} openOwnWindow={openOwnWindow} floating={floating} />
 }
 
 function SaveIndicator({ state }: { state: RunSaveState }) {
@@ -381,9 +422,11 @@ function MoreMenu({ items }: { items: { key: string; icon: ComponentType<{ class
   )
 }
 
-function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwnWindow, floating }: {
+function Running({ demo, initial, onEndRehearsal, rescue, docs, ask, scripts, ownWindow, openOwnWindow, floating }: {
   demo: DemoDetail
   initial: DemoRun
+  /** Set while rehearsing: the run is on this page only, and this throws it away. */
+  onEndRehearsal: (() => void) | null
   rescue: DemoRunRescue[]
   /** Copied documentation covers the demo's products. */
   docs: boolean
@@ -405,7 +448,8 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
   const tones = useMemo(() => runTones(stepGroups), [stepGroups])
   const toneOf = (s: DemoStep): RunTone => (s.useCaseId ? tones.get(s.useCaseId) ?? 0 : 0)
   const base = `/api/demos/${encodeURIComponent(demo.id)}/run`
-  const { save, flush, state: saveState } = useRunAutosave(demo.id)
+  const rehearsal = onEndRehearsal !== null
+  const { save, flush, state: saveState } = useRunAutosave(demo.id, rehearsal)
   const [run, setRun] = useState<DemoRun>(initial)
   const start = useMemo<DemoRunState>(() => cleanRunState(initial.state), [initial])
   // The step the run was left on, when the plan still has it; else the first.
@@ -467,6 +511,15 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // What a rehearsal left in the browser goes with it, however the presenter leaves.
+  useEffect(() => {
+    if (!rehearsal) return
+    return () => {
+      writeHidden(demo.id, false)
+      try { window.localStorage.removeItem(RUN_TICKS_STORAGE_PREFIX + demo.id) } catch { /* storage is off: nothing was kept */ }
+    }
+  }, [demo.id, rehearsal])
+
   // Bank the running step time every 30 seconds, so a closed tab loses at most that.
   useEffect(() => {
     const timer = window.setInterval(() => { if (!paused) save({ stepSeconds: commit() }) }, 30_000)
@@ -474,6 +527,10 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
   }, [commit, paused, save])
 
   const act = useCallback(async (action: 'pause' | 'resume' | 'end'): Promise<DemoRun | null> => {
+    if (rehearsal) {
+      if (action !== 'end') { setRun((r) => toggleRehearsalPause(r)); addEvent(action) }
+      return null
+    }
     setBusy(true)
     setActionError(null)
     const res = await api.post<DemoRun>(`${base}/${action}`, {})
@@ -482,7 +539,7 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
     setRun(res.data)
     if (action !== 'end') addEvent(action)
     return res.data
-  }, [addEvent, base])
+  }, [addEvent, base, rehearsal])
 
   const togglePause = useCallback(async () => {
     if (busy) return
@@ -520,6 +577,7 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
   useEffect(() => () => { if (closeTimer.current !== null) window.clearTimeout(closeTimer.current) }, [])
 
   const endDemo = useCallback(async () => {
+    if (onEndRehearsal) { onEndRehearsal(); return }
     if (busy || !window.confirm(t('demos.run.end_confirm'))) return
     await saveAll()
     if (!(await act('end'))) return
@@ -529,7 +587,7 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
     // The page that opened this window shows the review and this window closes; with nobody listening, it shows it here.
     post('ended')
     closeTimer.current = window.setTimeout(() => { closeTimer.current = null; navigate(review) }, 800)
-  }, [act, busy, demo.id, floating, navigate, ownWindow, post, saveAll, t])
+  }, [act, busy, demo.id, floating, navigate, onEndRehearsal, ownWindow, post, saveAll, t])
 
   const popOut = () => {
     floating.close()
@@ -644,6 +702,8 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
   )
 
   const people = attendeesOf(demo)
+  // The meeting came close during a rehearsal: say so, or the real demo is presented without being recorded.
+  const nearMeeting = rehearsal && meetingIsNear(demo.scheduledStart, clock.now)
   const barLook = useCardBarLook()
   const pills = step.optional || several || skipped.includes(step.id)
   const pinnedCards = hasPins && (
@@ -678,7 +738,7 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
             <Button size="lg" variant="outline" className={cn('w-10 px-0', STAGE_OUTLINE)} onClick={() => setHidden(true)} title={t('demos.run.hide_hint')} aria-label={t('demos.run.hide')}><EyeOff className="h-4 w-4" /></Button>
             <MoreMenu
               items={[
-                ...(ownWindow ? [] : [{ key: 'window', icon: AppWindow, label: t('demos.run.own_window'), hint: t('demos.run.own_window_hint'), onClick: popOut }]),
+                ...(ownWindow || rehearsal ? [] : [{ key: 'window', icon: AppWindow, label: t('demos.run.own_window'), hint: t('demos.run.own_window_hint'), onClick: popOut }]),
                 {
                   key: 'floating', icon: PictureInPicture2, label: t(floatingWin ? 'demos.run.floating_close' : 'demos.run.floating'), disabled: !floating.supported,
                   hint: t(floating.supported ? 'demos.run.floating_hint' : 'demos.run.floating_unsupported'), onClick: () => void toggleFloating(),
@@ -687,8 +747,15 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
               ]}
             />
           </span>
-          <Button size="lg" variant="destructive" className="px-4" disabled={busy} onClick={() => void endDemo()}><Flag className="h-4 w-4" />{t('demos.run.end')}</Button>
+          <Button size="lg" variant={rehearsal ? 'default' : 'destructive'} className="px-4" disabled={busy} onClick={() => void endDemo()}><Flag className="h-4 w-4" />{t(rehearsal ? 'demos.rehearsal.end' : 'demos.run.end')}</Button>
         </header>
+
+        {rehearsal && (
+          <p role="status" className={cn('flex items-center gap-2 rounded-lg border border-dashed px-4 py-2 text-sm', nearMeeting ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100' : 'border-white/50 bg-white/10 text-white')}>
+            <Drama className="h-4 w-4 shrink-0" />
+            <span className="min-w-0"><b className="font-semibold">{t('demos.rehearsal.name')}</b>{' · '}{t(nearMeeting ? 'demos.rehearsal.near' : 'demos.rehearsal.banner')}</span>
+          </p>
+        )}
 
         {/* The plan as one thin bar, a stretch per step as long as its minutes. It opens the timeline. */}
         <button
@@ -789,7 +856,7 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
                   id="demo-run-notes" aria-labelledby="demo-run-notes-label" ref={notesRef} rows={2} className="mt-1" maxLength={DEMO_RUN_STEP_NOTE_MAX} value={notes[step.id] ?? ''} placeholder={t('demos.run.notes_placeholder')}
                   onChange={(e) => { const next = { ...notes, [step.id]: e.target.value }; setNotes(next); save({ stepNotes: next }) }}
                 />
-                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('demos.run.notes_hint')}</p>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t(rehearsal ? 'demos.rehearsal.notes_hint' : 'demos.run.notes_hint')}</p>
               </div>
             </div>
           </div>
@@ -800,7 +867,7 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
             <span className="flex-1" />
             {!isLast && <Button size="sm" variant="ghost" disabled={paused} onClick={() => goTo(index + 1, true)}><SkipForward className="h-3.5 w-3.5" />{t('demos.run.skip')}</Button>}
             {isLast
-              ? <Button size="sm" disabled={busy} onClick={() => void endDemo()}><Flag className="h-3.5 w-3.5" />{t('demos.run.wrap_up')}</Button>
+              ? <Button size="sm" disabled={busy} onClick={() => void endDemo()}><Flag className="h-3.5 w-3.5" />{t(rehearsal ? 'demos.rehearsal.end' : 'demos.run.wrap_up')}</Button>
               : <Button size="sm" disabled={paused} onClick={() => goTo(index + 1)} className="min-w-0 max-w-[420px]"><ArrowRight className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{t('demos.run.next', { title: steps[index + 1]!.title })}</span></Button>}
           </div>
         </section>
@@ -822,7 +889,7 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
 
       {floatingWin && createPortal(
         hidden ? <PrivacyScreen mini onShow={() => setHidden(false)} /> : <MiniRunner
-          title={demo.title} step={step} index={index} total={steps.length} nextTitle={isLast ? null : steps[index + 1]!.title}
+          title={rehearsal ? `${t('demos.rehearsal.name')} · ${demo.title}` : demo.title} step={step} index={index} total={steps.length} nextTitle={isLast ? null : steps[index + 1]!.title}
           elapsed={elapsed} targetMinutes={targetMinutes} stepSeconds={clock.secondsOn(step.id)} paused={paused} busy={busy} signal={signal}
           onPrev={() => goTo(index - 1)} onNext={() => goTo(index + 1)} onSkip={() => goTo(index + 1, true)} onPause={() => void togglePause()}
           onFull={() => { floating.close(); window.focus() }}

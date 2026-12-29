@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { AlertCircle, ArrowLeft, Clock, ClockAlert, ListChecks, Play } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Clock, ClockAlert, Drama, ListChecks, Play } from 'lucide-react'
 import { cn } from '../../lib/utils.js'
 import { useIsMobile } from '../../hooks/useIsMobile.js'
 import { meetingCountdown, NOTES_PLACE_STORAGE_KEY, NOTES_PLACES, readNotesPlace, runTones, type NotesPlace } from '../../../shared/demoRunView.js'
 import { groupStepsByUseCase } from '../../../shared/demoUseCases.js'
+import { canRehearse } from '../../../shared/demoRehearsal.js'
 import type { DemoDetail } from '../../../shared/demoRecord.js'
 import { ERROR_BOX, formatDemoTime } from './demoUi.js'
 import { DemoStartFacts } from './DemoStartFacts.js'
@@ -19,6 +20,7 @@ import { toneClass } from './demoRunUi.js'
 
 const CHIP = 'inline-flex min-h-9 items-center gap-2 rounded-full border px-3.5 py-1 text-sm font-medium'
 const HEAD = 'text-[15px] font-semibold text-[#9db8ff]'
+const START = 'flex min-h-16 flex-1 items-center justify-center gap-2 rounded-lg px-2 text-[15px] font-bold leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60'
 const CHECKS = ['notifications', 'windows', 'product'] as const
 
 /** A small drawing of where the notes go. */
@@ -39,7 +41,8 @@ export function DemoGreenRoom({ demo, ownWindow, starting, error, floatingSuppor
   starting: boolean
   error: string | null
   floatingSupported: boolean
-  onStart: (place: NotesPlace) => void
+  /** `rehearse` opens the same view on a run that is never saved. */
+  onStart: (place: NotesPlace, rehearse: boolean) => void
 }) {
   const { t, i18n } = useTranslation()
   const isMobile = useIsMobile()
@@ -59,6 +62,8 @@ export function DemoGreenRoom({ demo, ownWindow, starting, error, floatingSuppor
     const timer = window.setInterval(() => setNow(Date.now()), 15_000)
     return () => window.clearInterval(timer)
   }, [])
+  // Gone 30 minutes before the meeting, so the two buttons can't be mixed up when it counts.
+  const rehearse = canRehearse(demo.scheduledStart, now)
   const countdown = meetingCountdown(demo.scheduledStart, demo.meetingMinutes, now)
 
   const { steps, plannedMinutes, budgetMinutes } = demo.plan
@@ -123,7 +128,7 @@ export function DemoGreenRoom({ demo, ownWindow, starting, error, floatingSuppor
           )}
         </div>
 
-        <aside className="flex w-full flex-col gap-4 rounded-2xl border border-white/20 bg-white/8 p-6 lg:w-[340px] lg:shrink-0 xl:w-[380px]">
+        <aside className="flex w-full flex-col gap-4 rounded-2xl border border-white/20 bg-white/8 p-6 lg:w-[360px] lg:shrink-0 xl:w-[420px]">
           {steps.length === 0
             ? <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.run.no_steps')}</span></div>
             : (
@@ -140,13 +145,17 @@ export function DemoGreenRoom({ demo, ownWindow, starting, error, floatingSuppor
                   ))}
                 </ul>
                 {error && <div role="alert" className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(error, { defaultValue: error })}</span></div>}
-                <button
-                  type="button" disabled={starting} onClick={() => onStart(place)}
-                  className="flex min-h-16 items-center justify-center gap-2.5 rounded-lg bg-white px-4 text-lg font-bold text-[#142d6b] hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
-                >
-                  <Play className="h-5 w-5" />{t('demos.run.start')}
-                </button>
-                <p className="text-center text-sm text-[#d7e0f5]">{t('demos.green_room.start_note')}</p>
+                <div className="flex gap-2.5">
+                  {rehearse && (
+                    <button type="button" disabled={starting} onClick={() => onStart(place, true)} className={cn(START, 'border border-white/50 text-white hover:bg-white/10')}>
+                      <Drama className="h-5 w-5 shrink-0" />{t('demos.rehearsal.start')}
+                    </button>
+                  )}
+                  <button type="button" disabled={starting} onClick={() => onStart(place, false)} className={cn(START, 'bg-white text-[#142d6b] hover:bg-white/90', !rehearse && 'text-lg')}>
+                    <Play className="h-5 w-5 shrink-0" />{t('demos.run.start')}
+                  </button>
+                </div>
+                <p className="text-center text-sm text-[#d7e0f5]">{t(!rehearse ? 'demos.green_room.start_note' : demo.scheduledStart ? 'demos.rehearsal.note_meeting' : 'demos.rehearsal.note')}</p>
               </>
             )}
         </aside>

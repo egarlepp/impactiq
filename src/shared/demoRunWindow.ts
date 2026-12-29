@@ -10,9 +10,15 @@
 export const RUN_WINDOW_PARAM = 'window'
 export const RUN_WINDOW_POPOUT = 'popout'
 
+/** Asks the own window to open on a rehearsal (src/shared/demoRehearsal.ts) instead of the demo's run. */
+export const RUN_REHEARSE_PARAM = 'rehearse'
+
 export const isRunPopOut = (search: URLSearchParams): boolean => search.get(RUN_WINDOW_PARAM) === RUN_WINDOW_POPOUT
 
-export const runPopOutUrl = (demoId: string): string => `/demos/${encodeURIComponent(demoId)}/run?${RUN_WINDOW_PARAM}=${RUN_WINDOW_POPOUT}`
+export const isRunRehearsal = (search: URLSearchParams): boolean => search.get(RUN_REHEARSE_PARAM) === '1'
+
+export const runPopOutUrl = (demoId: string, rehearse = false): string =>
+  `/demos/${encodeURIComponent(demoId)}/run?${RUN_WINDOW_PARAM}=${RUN_WINDOW_POPOUT}${rehearse ? `&${RUN_REHEARSE_PARAM}=1` : ''}`
 
 /** One name per demo, so asking twice brings the same window back instead of opening a second. */
 export const runWindowName = (demoId: string): string => `impactiq-demo-run-${demoId}`
@@ -23,12 +29,13 @@ export const runChannelName = (demoId: string): string => `impactiq-demo-run:${d
  * What the two windows say to each other:
  * - `who`: a page asks whether another window is presenting.
  * - `here`: the own window says it is presenting (on opening, when asked, and every few seconds).
+ * - `rehearsing`: the same as `here`, for a rehearsal.
  * - `closed`: the own window is going away; the run is saved.
  * - `takeover`: the opening page asks the own window to save and close.
  * - `ended`: the demo was ended in the own window.
  * - `ack`: the opening page heard `ended` and shows the review.
  */
-export const RUN_WINDOW_MESSAGES = ['who', 'here', 'closed', 'takeover', 'ended', 'ack'] as const
+export const RUN_WINDOW_MESSAGES = ['who', 'here', 'rehearsing', 'closed', 'takeover', 'ended', 'ack'] as const
 export type RunWindowMessage = (typeof RUN_WINDOW_MESSAGES)[number]
 
 export function readRunWindowMessage(data: unknown): RunWindowMessage | null {
