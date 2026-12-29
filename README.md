@@ -31,11 +31,11 @@ Its business case should answer five leadership questions:
 
 ![Presenter view with the Demo Walkthrough, the current step, and the Objections and Rescue Me panels pinned](docs/screenshots/09-presenter-view.png)
 
-**Team Dashboard**: capacity heatmap by person and week, one of 36 leader dashboards. The radar icon above the dashboard list opens What Changed.
+**Team Dashboard**: capacity heatmap by person and week, one of 37 leader dashboards. The radar icon above the dashboard list opens What Changed.
 
 ![Team Dashboard showing the dashboard list and the capacity heatmap](docs/screenshots/04-team-heatmap.png)
 
-More screenshots (App Health, the Guide, My Notes, a demo's review, the Demo Library, Plan a Demo's script builder, Playbooks → Use Cases and the page Start Demo opens) are in [docs/screenshots/](docs/screenshots/).
+More screenshots (the Dashboard home, AI Assessment Scores, Scheduling, App Health, the Guide, My Notes, a demo's review, the Demo Library, Plan a Demo's script builder, Playbooks → Use Cases and the page Start Demo opens) are in [docs/screenshots/](docs/screenshots/).
 
 ## Feature Highlights
 
@@ -110,7 +110,7 @@ Guided demos, built into ImpactIQ. An App Admin turns the feature on or off unde
 - **Phone companion** — a phone page paired to a running demo (QR code) that shows the current step, the talk track and the clock, with Next, Back and Rescue Me, so the presenter's notes stay off the shared screen when there is one monitor. Needs live sync between phone and laptop and a secure way to pair the phone
 - **Offline queue** — step ticks, notes and timing kept in the browser when the connection drops during a demo and sent when it returns. Rescue Me search and Ask AI would still need the network
 
-### Leader Dashboards (11 groups, 36 dashboards)
+### Leader Dashboards (11 groups, 37 dashboards)
 - **Capacity**: team heatmap, this-week capacity, capacity trend
 - **Activity**: activity breakdown, activity mix, plan vs actual, **activity subtype breakdown** (v1.267+, for teams with Subtypes enabled), **activities disconnected from SF** (v1.344+, every submitted activity whose linked What/Who/Related Salesforce record has been deleted, one row per activity with a link to the last-known record), **activities disconnected from Outlook** (v1.362+, read-only mirror for the other side: an approved activity whose Outlook meeting was deleted, still sitting in the owner's own Keep/Delete queue)
 - **Accounts**: account/opportunity burn, concentration, **most expensive** (top-25 by cost of effort — Accounts / Opps / Campaigns / Leads toggle, with Account rollup)
@@ -484,7 +484,7 @@ impactiq/
 │   │   │   ├── activities/    # Activity logging, suggestions, templates
 │   │   │   ├── calendar/      # Outlook calendar panel
 │   │   │   ├── salesforce/    # CRM lookup, drill-downs (Salesforce and HubSpot)
-│   │   │   ├── leader/        # Leader dashboards (36)
+│   │   │   ├── leader/        # Leader dashboards (37)
 │   │   │   ├── demos/         # Demos page, plan form, run sheet, templates, coaching
 │   │   │   ├── admin/         # Admin sections (audit, login history, slack, import…)
 │   │   │   └── settings/      # My Settings sections (templates, api keys, sessions…)
