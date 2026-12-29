@@ -11,7 +11,7 @@ import { THEME_TEXT } from './plan/planUi.js'
 
 // Who is on the call, in the presenter view (v1.569.0): everyone the demo lists
 // on the customer side and the partners, each ticked. Unticking someone marks
-// them as not on the call (kept on the run). Folded the card shows the names;
+// them as not on the call (kept on the run). Opened from the header's button (v1.636.0). Folded the card shows the names;
 // open it shows each person's persona profile: goals, context and frustrations.
 
 interface Attendee {
@@ -23,7 +23,7 @@ interface Attendee {
 }
 
 /** The people a run can tick off: named customers, a persona listed with no name, and the partners. */
-function attendeesOf(demo: Pick<DemoDetail, 'roles' | 'customerPeople' | 'partnerPeople'>): Attendee[] {
+export function attendeesOf(demo: Pick<DemoDetail, 'roles' | 'customerPeople' | 'partnerPeople'>): Attendee[] {
   const out: Attendee[] = []
   for (const role of demo.roles) {
     const named = demo.customerPeople.filter((p) => p.role.toLowerCase() === role.toLowerCase())
@@ -36,7 +36,7 @@ function attendeesOf(demo: Pick<DemoDetail, 'roles' | 'customerPeople' | 'partne
 
 export function DemoRunAttendees({ demo, absent, onToggle }: { demo: DemoDetail; absent: readonly string[]; onToggle: (key: string) => void }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(true)
   const people = useMemo(() => attendeesOf(demo), [demo])
   const persona = (a: Attendee) => demo.personas.find((p) => p.label.trim().toLowerCase() === (a.role || a.name).trim().toLowerCase()) ?? null
   const here = people.filter((p) => !absent.includes(p.key)).length

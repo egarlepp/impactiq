@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom'
+import { isRunPath } from '../shared/demoRunView.js'
 import { isRunPopOut } from '../shared/demoRunWindow.js'
 import { Suspense, lazy, useEffect, useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -51,6 +52,9 @@ function PageShell({ children }: { children: React.ReactNode }) {
   // The presenter view in its own window (lib/demoRunWindow.ts) is the page alone: no sidebar, banners or pop-ups.
   const [search] = useSearchParams()
   const bare = isRunPopOut(search)
+  // v1.636.0: nor do notices belong on a screen the customer may be watching. Only a planned restart still shows there.
+  const { pathname } = useLocation()
+  const quiet = bare || isRunPath(pathname)
   return (
     <div
       className="flex h-screen overflow-hidden bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100"
@@ -67,14 +71,14 @@ function PageShell({ children }: { children: React.ReactNode }) {
         {!bare && (
           <div className="contents print:hidden">
             <MaintenanceBanner />
-            <ConnectionsBanner />
-            <AnnouncementBanner />
-            <ConnectToast />
+            {!quiet && <ConnectionsBanner />}
+            {!quiet && <AnnouncementBanner />}
+            {!quiet && <ConnectToast />}
           </div>
         )}
         {children}
       </main>
-      {!bare && (
+      {!quiet && (
         <div className="contents print:hidden">
           <NotificationToast />
           <FlightDeckModal />
