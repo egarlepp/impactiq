@@ -8,7 +8,6 @@ import { api } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { useTeam } from '../hooks/useTeam.js'
 import { useCurrentUser } from '../hooks/useCurrentUser.js'
-import { isRunPopOut } from '../../shared/demoRunWindow.js'
 import { useDemosEnabled, useDemosSettled } from '../store/demos.js'
 import { DemoPlanForm } from '../components/demos/DemoPlanForm.js'
 import { DemoWorkspace } from '../components/demos/DemoWorkspace.js'
@@ -85,21 +84,19 @@ export default function Demos({ view }: { view: DemosView }) {
   // Opened from a template in the Demo Library: the form starts with it applied.
   const templateId = view === 'new' && !activityId ? search.get('template') : null
 
-  // The presenter view in its own window shows the demo alone, with no page header.
-  const ownWindow = view === 'run' && isRunPopOut(search)
-
   if (settled && !enabled) return <Navigate to="/" replace />
+  // The Green room and the presenter view fill the page: no page header, only the folded sidebar beside them.
+  if (view === 'run') return id ? <DemoRunner key={id} demoId={id} /> : <Navigate to="/demos" replace />
   // The list and a demo share one three-pane workspace, which scrolls each pane by itself.
   const workspace = view === 'list' || view === 'sheet'
 
   // A new demo is planned for the team picked in the sidebar; under All Teams, for the person's default team.
   const teamId = meetingTeamId ?? (active && !active.isAll ? active.id : user?.defaultTeamId ?? user?.memberships[0]?.teamId ?? null)
-  const subtitle = view === 'new' ? t('demos.subtitle_new') : view === 'edit' ? t('demos.subtitle_edit') : view === 'run' ? t('demos.run.subtitle') : t('demos.subtitle')
+  const subtitle = view === 'new' ? t('demos.subtitle_new') : view === 'edit' ? t('demos.subtitle_edit') : t('demos.subtitle')
 
   let body: React.ReactNode
   if (!settled) body = <div className="flex justify-center p-10"><Spinner /></div>
   else if (workspace) body = <DemoWorkspace selectedId={view === 'sheet' ? id ?? null : null} />
-  else if (view === 'run') body = id ? <DemoRunner key={id} demoId={id} /> : <Navigate to="/demos" replace />
   else if (view === 'new' && activityId) {
     // Planned from an activity: its team, name, time and length. An activity that already has a demo opens that demo.
     if (linkError) body = <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(linkError === 'errors.not_found' ? 'demos.activity.not_found' : linkError, { defaultValue: linkError })}</span></div>
@@ -116,7 +113,7 @@ export default function Demos({ view }: { view: DemosView }) {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      {!ownWindow && <PageHeader icon={Presentation} title={t('nav.demos')} subtitle={subtitle} />}
+      <PageHeader icon={Presentation} title={t('nav.demos')} subtitle={subtitle} />
       <div className={cn('relative flex-1 overflow-y-auto bg-gray-100 dark:bg-gray-900 print:bg-white print:p-0', workspace ? 'p-3 md:overflow-hidden md:p-4 print:overflow-visible!' : 'p-4 md:p-6')}>{body}</div>
     </div>
   )

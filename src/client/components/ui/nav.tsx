@@ -19,6 +19,7 @@ import { useIsMobile } from '../../hooks/useIsMobile.js'
 import { closeMobileNav, useMobileNavOpen } from '../../store/mobileNav.js'
 import { useDemosEnabled } from '../../store/demos.js'
 import { useHistorySetup } from '../../store/historySetup.js'
+import { isRunPath } from '../../../shared/demoRunView.js'
 import { NAV_SECTIONS, isNavLinkActive, visibleAppPages } from '../../lib/appPages.js'
 
 const COLLAPSED_KEY = 'nav_collapsed'
@@ -181,7 +182,12 @@ export function AppNav() {
   // The desktop collapse preference is kept untouched for the next wide screen.
   const isMobile = useIsMobile()
   const mobileOpen = useMobileNavOpen()
-  const collapsed = !isMobile && collapsedPref
+  // v1.636.0: the presenter view folds the sidebar to icons each time it opens, whatever the preference, and leaves
+  // the preference alone. Opening it there lasts until the page changes.
+  const presenting = isRunPath(location.pathname)
+  const [openWhilePresenting, setOpenWhilePresenting] = useState(false)
+  useEffect(() => { setOpenWhilePresenting(false) }, [location.pathname])
+  const collapsed = !isMobile && (presenting ? !openWhilePresenting : collapsedPref)
   useEffect(() => { closeMobileNav() }, [location.pathname])
   useEffect(() => {
     if (!isMobile || !mobileOpen) return
@@ -367,7 +373,7 @@ export function AppNav() {
             the page. On the phone drawer it is an X inside the corner. */}
         <button
           type="button"
-          onClick={() => { if (isMobile) closeMobileNav(); else setCollapsed((c) => !c) }}
+          onClick={() => { if (isMobile) closeMobileNav(); else if (presenting) setOpenWhilePresenting((o) => !o); else setCollapsed((c) => !c) }}
           aria-label={collapseLabel}
           title={collapseLabel}
           aria-expanded={isMobile ? undefined : !collapsed}

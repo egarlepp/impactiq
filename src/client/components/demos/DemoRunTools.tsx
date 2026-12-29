@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type ComponentType, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  AlertCircle, AlertTriangle, BookOpen, BookOpenText, CheckCircle2, ChevronDown, ExternalLink, Flag, Gem, Goal, Info, LibraryBig, LifeBuoy, MessageCircleQuestion, MessagesSquare, Pin, PinOff, Search,
+  AlertCircle, AlertTriangle, BookOpen, BookOpenText, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Flag, Gem, Goal, Info, LibraryBig, LifeBuoy, MessageCircleQuestion, MessagesSquare, Pin, PinOff, Search,
   ShieldQuestion, Sparkles, Swords, X, Link2,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
@@ -21,11 +21,14 @@ import { CARD, WARN_PILL } from './demoUi.js'
 import { DocHitCard } from './DocHits.js'
 import { THEME_FILL, THEME_SOFT, THEME_TEXT } from './plan/planUi.js'
 
-// The presenter's tools (v1.569.0): an icon dock on the right edge, one icon per
-// panel. A pinned panel sits in a column beside the step, which only exists
-// while something is pinned; any other panel opens from the dock as a drawer
-// over the step and closes with its X, its icon or Esc. Rescue Me and Discovery
-// start pinned. The pins are the presenter's own, kept in the browser.
+// The presenter's tools (v1.569.0), one icon per panel. Since v1.636.0 they are
+// out of the way until needed: a small Tools button shows when the mouse
+// reaches the right edge of the screen (always on a touch screen, and T from
+// the keyboard), and turns into the icons in the same spot. A panel opens beside
+// them over the step; pinning it keeps it in a column beside the step, which
+// only exists while something is pinned, and brings the small button back.
+// Nothing is pinned the first time. The pins are the presenter's own, kept in
+// the browser. On a narrow screen the icons are a row under the step.
 
 export const RUN_PANEL_ICON: Record<RunPanelKey, ComponentType<{ className?: string }>> = {
   rescue: LifeBuoy,
@@ -59,11 +62,30 @@ export function usePinnedPanels(): { pinned: RunPanelKey[]; toggle: (panel: RunP
 
 export const runPanelId = (panel: RunPanelKey) => `demo-run-panel-${panel}`
 
-/** The icon dock: a column on the right edge of a wide screen, a row under the step on a narrow one. */
-export function RunDock({ pinned, open, onPick }: { pinned: readonly RunPanelKey[]; open: RunPanelKey | null; onPick: (panel: RunPanelKey) => void }) {
+/** The small Tools button on the right edge of the screen. It sits in the stage's own margin, so it takes no room from the cards. */
+export function RunEdgeButton({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation()
   return (
-    <div role="toolbar" aria-label={t('demos.run.tools_label')} aria-orientation="vertical" className={cn(CARD, 'flex flex-row flex-wrap items-center justify-center gap-1 p-1.5 lg:flex-col')}>
+    <div className="group absolute inset-y-0 -right-5 w-5">
+      <span aria-hidden="true" className="absolute right-0 top-0 h-[78px] w-1 rounded-l bg-[#9db8ff]" />
+      <button
+        type="button" onClick={onOpen} aria-expanded={false} title={t('demos.run.tools_open')} aria-label={t('demos.run.tools_open')}
+        className="absolute right-0 top-0 flex h-[78px] w-5 flex-col items-center justify-center gap-1 rounded-l-lg border border-r-0 border-gray-200 bg-white text-xs font-bold text-[#142d6b] opacity-0 shadow transition-opacity focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-white group-hover:opacity-100 dark:border-gray-600 dark:bg-[#d7e0f5] [@media(hover:none)]:opacity-100"
+      >
+        <ChevronLeft className="h-3.5 w-3.5 shrink-0" /><span className="[writing-mode:vertical-rl]">{t('demos.run.tools')}</span>
+      </button>
+    </div>
+  )
+}
+
+/** The tool icons: a column on the right edge of a wide screen (`onFold` puts the small button back), a row on a narrow one. */
+export function RunDock({ pinned, open, onPick, onFold }: { pinned: readonly RunPanelKey[]; open: RunPanelKey | null; onPick: (panel: RunPanelKey) => void; onFold?: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <div
+      role="toolbar" aria-label={t('demos.run.tools_label')} aria-orientation={onFold ? 'vertical' : 'horizontal'}
+      className={cn(CARD, 'flex items-center justify-center gap-1', onFold ? 'absolute -right-5 top-0 z-20 w-[54px] flex-col rounded-l-[10px] rounded-r-none border-r-0 px-1 py-1.5 shadow-xl' : 'flex-row flex-wrap p-1.5')}
+    >
       {RUN_PANEL_KEYS.map((key) => {
         const Icon = RUN_PANEL_ICON[key]
         const isPinned = pinned.includes(key)
@@ -82,6 +104,11 @@ export function RunDock({ pinned, open, onPick }: { pinned: readonly RunPanelKey
           </button>
         )
       })}
+      {onFold && (
+        <button type="button" onClick={onFold} title={t('demos.run.tools_fold')} aria-label={t('demos.run.tools_fold')} className="grid h-8 w-10 place-items-center border-t border-gray-200 text-gray-500 hover:text-gray-900 dark:border-gray-700 dark:text-gray-400 dark:hover:text-gray-100">
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      )}
     </div>
   )
 }

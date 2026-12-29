@@ -1,12 +1,12 @@
-// The presenter view's tools (v1.569.0): the panels on the icon dock. A panel
-// is pinned beside the step or opens as a drawer over it. Which ones are pinned
+// The presenter view's tools (v1.569.0): the panels behind the Tools button. A
+// panel is pinned beside the step or opens over it. Which ones are pinned
 // is the presenter's own choice, kept in the browser, never on the server.
 
 export const RUN_PANEL_KEYS = ['rescue', 'objections', 'competitors', 'discovery', 'value', 'stories', 'questions'] as const
 export type RunPanelKey = (typeof RUN_PANEL_KEYS)[number]
 
-/** The panels pinned the first time: the two a presenter reaches for most. */
-export const DEFAULT_PINNED_PANELS: readonly RunPanelKey[] = ['rescue', 'discovery']
+/** The panels pinned the first time: none, so the step has the whole width until the presenter pins one. */
+export const DEFAULT_PINNED_PANELS: readonly RunPanelKey[] = []
 
 /** The most panels pinned at once, so the column beside the step stays readable. */
 export const RUN_PINNED_MAX = 4

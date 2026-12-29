@@ -132,8 +132,9 @@ the `playbooks` page key instead of App Admin. Every route uses `requireDemosEna
   view's step card also shows what the step's use case picked to say (`DemoRunView.scripts`, `useCaseScripts()`): Value,
   Story and Ask folds, closed by default, on a dark stage in the theme color. Since v1.569.0 the presenter's tools
   are panels on an icon dock (`DemoRunTools.tsx`): pinned beside the step (a column that only exists while something
-  is pinned; pins kept in the browser) or opened as a drawer; above the step sit the Run timeline (`run_state.events`,
-  written by the server on a step change, pause and resume) and On the call (`run_state.absentPeople`); and 10 and 5
+  is pinned; pins kept in the browser) or opened as a drawer; the Run timeline (`run_state.events`,
+  written by the server on a step change, pause and resume) and On the call (`run_state.absentPeople`) open above the
+  step on demand (v1.636.0); and 10 and 5
   minutes before the end (`runDeadlineSeconds()`) the frame turns amber, then red. Since v1.570.0 Plan a Demo has
   a fourth phase, Deliver The Demo, with the Script card (`plan/PlanScript.tsx`, `src/shared/demoScript.ts`): the
   approved use cases of the products picked on the left, the demo's script on the right, between the demo's own
@@ -576,12 +577,33 @@ From Eric's review. A demo's call has two sides (`src/shared/demoPeople.ts`):
   sent as `DemoCrmContext.repName` under the same rule as the activity's other CRM names (submitted, or the caller's
   own). A demo with no linked activity, or one linked to an Account only, has no Rep.
 
-The presenter view's start screen (`DemoStartFacts.tsx`) shows the meeting length, the Opportunity or Deal, the Account
+The page before the clock starts (`DemoGreenRoom.tsx`, facts in `DemoStartFacts.tsx`) shows the meeting length, the Opportunity or Deal, the Account
 and the Rep before the clock starts. Names are not part of a Demo Template: a template keeps the roles only.
 
 Not built: picking customer names from the CRM's contacts or from the meeting's attendees.
 
 ## Phase 4: running a demo
+
+### The green room and the presenter view's layout (v1.636.0)
+
+- **Green room** (`DemoGreenRoom.tsx`): what Start Demo opens. The opening line, the meeting countdown
+  (`meetingCountdown()`), a warning when the steps are longer than the meeting, three things to check before sharing the
+  screen (ticks are not saved) and where the notes go (`NOTES_PLACES`: page, window, floating; remembered in the browser).
+  **Start the Demo** starts the clock and opens that place. A window is opened inside the click and closed again if the
+  start is refused.
+- **The stage** (`DemoRunStage.tsx`, `demoRunUi.ts`): both screens fill the page. On `isRunPath()` the page header is
+  not drawn, the sidebar folds to icons (the person's own choice is not changed and returns on leaving), and
+  `PageShell` draws no connection or announcement banner and no pop-up. Only the maintenance banner stays.
+- **Demo Walkthrough** (`DemoWalkthrough.tsx`): one box per use case in its own color (`runTones()`, the `run-tone-*`
+  values in `index.css`), only the current section open by default or all of them, remembered in the browser. The thin
+  bar under the header, the Run timeline and the step's title bar (`.run-step-bar`) use the same colors.
+- **The step card** (`DemoRunStep.tsx`): title, step clock and why on one row; Back, Skip and Next stay at the bottom
+  while the text scrolls.
+- **Tools** (`DemoRunTools.tsx`): `RunEdgeButton` sits in the stage's right margin and shows on hover, focus or a touch
+  screen (T opens it too); it turns into the icons (`RunDock`). Pinning folds the icons back. Nothing is pinned the
+  first time; pins already saved in a browser are kept. Under 1280px pinned panels sit below the walkthrough; under
+  1024px the walkthrough is a step picker and the tools are a row.
+- Own Window, Floating Window and the shortcuts are under the header's More button. Everything here is client only.
 
 ### The presenter view (v1.503.0)
 
@@ -629,7 +651,7 @@ Not built: picking customer names from the CRM's contacts or from the meeting's 
 
 ### The presenter view in its own window (v1.506.0)
 
-Two buttons in the presenter view's header, for the two ways a demo is shared. Client only: no route, schema or AI change.
+Two choices in the presenter view's More menu (buttons in the header before v1.636.0), for the two ways a demo is shared. Client only: no route, schema or AI change.
 
 - **Own Window** (two or more monitors) opens `/demos/:id/run?window=popout` in a browser window of its own
   (`runPopOutUrl()`, `src/shared/demoRunWindow.ts`). `PageShell` (`App.tsx`) and `pages/Demos.tsx` read

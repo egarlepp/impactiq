@@ -1,24 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  AlarmClock, AlertCircle, AppWindow, ArrowLeft, ArrowRight, BookOpenText, Check, ChevronDown, Clock, Eye, EyeOff, Flag, Gem, HelpCircle, Keyboard, Lightbulb,
-  ListChecks, Maximize2, MessageCircleQuestion, MessagesSquare, Pause, PictureInPicture2, Play, Presentation, SkipForward, StickyNote, Target, X,
+  AlarmClock, AlertCircle, AppWindow, ArrowLeft, ArrowRight, ChevronDown, Clock, Ellipsis, Eye, EyeOff, Flag, HelpCircle, Keyboard, Maximize2, MessageCircleQuestion,
+  Package, Pause, PictureInPicture2, Play, Presentation, SkipForward, StickyNote, Target, Users, X,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { isRunPopOut, runPopOutUrl, runWindowAlive, runWindowName, RUN_WINDOW_BEAT_MS } from '../../lib/demoRunWindow.js'
 import { cn } from '../../lib/utils.js'
-import { Button, buttonVariants } from '../ui/button.js'
+import { useMediaQuery } from '../../hooks/useMediaQuery.js'
+import { useCardBarLook } from '../../store/branding.js'
+import { CARD_BAR_LOOKS } from '../../../shared/cardBar.js'
+import { Button } from '../ui/button.js'
+import { cardBarClass } from '../ui/card-bar.js'
 import { Dialog } from '../ui/dialog.js'
 import { DynamicIcon } from '../ui/icon-picker.js'
 import { Select } from '../ui/select.js'
 import { Spinner } from '../ui/spinner.js'
 import { Textarea } from '../ui/textarea.js'
-import { ScriptPlanPills } from './DemoScriptMarks.js'
-import { groupStepsByUseCase, hasNamedGroup, scriptHasContent, scriptQuestionsAtStep, type DemoUseCaseScript } from '../../../shared/demoUseCases.js'
+import { groupStepsByUseCase, scriptHasContent, scriptQuestionsAtStep, type DemoUseCaseScript } from '../../../shared/demoUseCases.js'
 import { askedAtStep } from '../../../shared/demoQuestionLinks.js'
-import { UseCaseGroupHead } from './UseCaseGroupHead.js'
+import { runTones, type NotesPlace, type RunTone } from '../../../shared/demoRunView.js'
 import type { DemoDetail } from '../../../shared/demoRecord.js'
 import type { DemoStep } from '../../../shared/demoSteps.js'
 import {
@@ -26,12 +29,15 @@ import {
   type DemoRun, type DemoRunEvent, type DemoRunRescue, type DemoRunState, type DemoRunView, type RunPace, type RunSignal,
 } from '../../../shared/demoRun.js'
 import type { RunPanelKey } from '../../../shared/demoRunPanels.js'
-import { CARD, ERROR_BOX, MUTED_PILL, OK_PILL, ProductPill, WARN_PILL } from './demoUi.js'
-import { DemoRunAttendees } from './DemoRunAttendees.js'
+import { CARD, ERROR_BOX, MUTED_PILL, WARN_PILL } from './demoUi.js'
+import { DemoGreenRoom } from './DemoGreenRoom.js'
+import { DemoRunStage, StageMenuButton } from './DemoRunStage.js'
+import { StepBody, StepScript, type ScriptPart } from './DemoRunStep.js'
+import { DemoWalkthrough } from './DemoWalkthrough.js'
+import { SIGNAL_RING, STAGE_BG, STAGE_ON, STAGE_OUTLINE, STAGE_PACE, toneClass } from './demoRunUi.js'
+import { attendeesOf, DemoRunAttendees } from './DemoRunAttendees.js'
 import { DemoRunTimeline } from './DemoRunTimeline.js'
-import { RunDock, RunPanelBody, RunPanelCard, runPanelId, ScriptQuestions, ScriptStories, ScriptValues, usePinnedPanels } from './DemoRunTools.js'
-import { DemoStartFacts } from './DemoStartFacts.js'
-import { THEME_FILL, THEME_SOFT } from './plan/planUi.js'
+import { RunDock, RunEdgeButton, RunPanelBody, RunPanelCard, runPanelId, usePinnedPanels } from './DemoRunTools.js'
 import { useFloatingWindow, useRunAutosave, useRunChannel, useStepClock, type RunSaveState } from './useDemoRun.js'
 
 // The presenter view (docs/demos.md, phase 4): the owner starts the demo and
@@ -50,11 +56,16 @@ import { useFloatingWindow, useRunAutosave, useRunChannel, useStepClock, type Ru
 // card carries the script of the step's use case (value statements, stories,
 // questions to ask) as folds that start closed.
 //
-// v1.569.0, the presenter's tools: the answers to reach for are panels on an
-// icon dock (DemoRunTools.tsx), pinned beside the step or opened as a drawer;
-// above the step sit the run's timeline (DemoRunTimeline.tsx) and who is on the
-// call (DemoRunAttendees.tsx); and with 10 and 5 minutes left the stage's frame
-// turns amber, then red, with a line saying what is still to show.
+// v1.569.0, the presenter's tools: the answers to reach for are panels
+// (DemoRunTools.tsx), pinned beside the step or opened over it; and with 10 and
+// 5 minutes left the stage's frame turns amber, then red, with a line saying
+// what is still to show.
+//
+// v1.636.0: Start Demo lands on the Green room (DemoGreenRoom.tsx). Both screens
+// fill the page beside a folded sidebar, with no page header. On a wide screen
+// the presenter view never scrolls as a whole: the walkthrough, the step and
+// the pinned panels scroll by themselves, so the clock and Next stay put. The
+// tools, the run's timeline and who is on the call show only when asked for.
 
 const LABEL = 'text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'
 const PACE: Record<RunPace, string> = {
@@ -67,22 +78,9 @@ const STEP_PACE: Record<RunPace, string> = {
   close: 'text-amber-600 dark:text-amber-400',
   over: 'text-red-600 dark:text-red-400',
 }
-// The stage: the theme color mixed into near-black, the same in light and dark mode but for the mix.
-const STAGE_BG = 'bg-[color-mix(in_srgb,var(--color-primary-light,#2563eb)_22%,#0b1220)] dark:bg-[color-mix(in_srgb,var(--color-primary-dark,#3b82f6)_14%,#030712)]'
-const STAGE_PACE: Record<RunPace, string> = { ok: 'text-white', close: 'text-amber-300', over: 'text-red-300' }
-const STAGE_GHOST = 'text-white/85 hover:bg-white/10 hover:text-white dark:text-white/85 dark:hover:bg-white/10 dark:hover:text-white'
-const STAGE_OUTLINE = 'border-white/30 text-white hover:bg-white/10 dark:border-white/30 dark:text-white dark:hover:bg-white/10 dark:hover:text-white'
-
-type ScriptPart = 'value' | 'story' | 'ask'
-const SCRIPT_TONE: Record<ScriptPart, { box: string; head: string; sub: string }> = {
-  value: { box: 'border-sky-200 bg-sky-50/60 dark:border-sky-800 dark:bg-sky-950/30', head: 'text-sky-900 dark:text-sky-100', sub: 'text-sky-700 dark:text-sky-300' },
-  story: { box: 'border-violet-200 bg-violet-50/60 dark:border-violet-800 dark:bg-violet-950/30', head: 'text-violet-900 dark:text-violet-100', sub: 'text-violet-700 dark:text-violet-300' },
-  ask: { box: 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/30', head: 'text-emerald-900 dark:text-emerald-100', sub: 'text-emerald-700 dark:text-emerald-300' },
-}
 const KBD = 'inline-flex min-w-6 items-center justify-center rounded border border-gray-300 bg-gray-50 px-1.5 py-0.5 font-mono text-[11px] text-gray-700 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200'
 
-// The frame around the stage, and around the floating window, once a time signal shows.
-const SIGNAL_RING: Record<RunSignal, string> = { ten: 'ring-4 ring-amber-400', five: 'ring-4 ring-red-500' }
+// The frame around the floating window once a time signal shows; the stage's is SIGNAL_RING.
 const SIGNAL_BORDER: Record<RunSignal, string> = { ten: 'border-4 border-amber-400', five: 'border-4 border-red-500' }
 const SIGNAL_BANNER: Record<RunSignal, string> = {
   ten: 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100',
@@ -95,6 +93,7 @@ const SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: ['S'], label: 'skip' },
   { keys: ['P'], label: 'pause' },
   { keys: ['H', 'Esc'], label: 'hide' },
+  { keys: ['T'], label: 'tools' },
   { keys: ['/'], label: 'rescue' },
   { keys: ['N'], label: 'notes' },
   { keys: ['?'], label: 'help' },
@@ -138,6 +137,7 @@ export function DemoRunner({ demoId }: { demoId: string }) {
   const [view, setView] = useState<DemoRunView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
+  const [startError, setStartError] = useState<string | null>(null)
   const navigate = useNavigate()
   const [search] = useSearchParams()
   const ownWindow = isRunPopOut(search)
@@ -146,6 +146,8 @@ export function DemoRunner({ demoId }: { demoId: string }) {
   const [reload, setReload] = useState(0)
   const lastHeard = useRef<number | null>(null)
   const opened = useRef<Window | null>(null)
+  // Held here, not in the presenter view, so the Green room can open it inside the click that starts the demo.
+  const floating = useFloatingWindow(demo?.title ?? '')
 
   const comeBack = useCallback(() => {
     lastHeard.current = null
@@ -182,13 +184,15 @@ export function DemoRunner({ demoId }: { demoId: string }) {
 
   /**
    * Opens the presenter view in its own window. The window has to open inside the click, so it opens empty and is
-   * sent to the demo once this page has saved what it holds. False when the browser blocked it.
+   * sent to the demo once `first` is done (starting it, or saving what this page holds); it closes again when that
+   * fails. False when the browser blocked it.
    */
-  const openOwnWindow = useCallback((saveFirst: () => Promise<void>): boolean => {
+  const openOwnWindow = useCallback((first: () => Promise<boolean>): boolean => {
     const win = window.open('about:blank', runWindowName(demoId), 'popup,width=1280,height=860')
     if (!win) return false
     opened.current = win
-    void saveFirst().then(() => {
+    void first().then((ok) => {
+      if (!ok) { opened.current = null; win.close(); return }
       win.location.href = runPopOutUrl(demoId)
       // Leave the new window time to load before its silence counts.
       lastHeard.current = Date.now() + 10_000
@@ -217,23 +221,42 @@ export function DemoRunner({ demoId }: { demoId: string }) {
     return () => { cancelled = true }
   }, [demoId, reload])
 
-  const start = async () => {
+  const start = async (): Promise<DemoRun | null> => {
     setStarting(true)
+    setStartError(null)
     const res = await api.post<DemoRun>(`/api/demos/${encodeURIComponent(demoId)}/run/start`, {})
     setStarting(false)
-    if (res.data) setView((v) => (v ? { ...v, run: res.data } : v))
-    else setError(res.error ?? 'errors.network')
+    if (!res.data) setStartError(res.error ?? 'errors.network')
+    return res.data ?? null
   }
 
-  if (error) return <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(error === 'errors.not_found' ? 'demos.not_found' : error, { defaultValue: error })}</span></div>
-  if (!demo || !view) return <div className="flex justify-center p-10"><Spinner /></div>
+  // The extra window opens inside the click, before the clock starts, so a blocked window never leaves a demo running.
+  const startAt = async (place: NotesPlace) => {
+    if (place === 'window') {
+      if (!openOwnWindow(async () => !!(await start()))) setStartError('demos.run.popup_blocked')
+      return
+    }
+    if (place === 'floating' && !(await floating.open())) { setStartError('demos.run.floating_failed'); return }
+    const run = await start()
+    if (run) setView((v) => (v ? { ...v, run } : v))
+    else floating.close()
+  }
+
+  const card = (children: React.ReactNode) => (
+    <DemoRunStage>
+      {!ownWindow && <div className="md:hidden"><StageMenuButton /></div>}
+      <div className="flex flex-1 items-center justify-center">{children}</div>
+    </DemoRunStage>
+  )
+  if (error) return card(<div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(error === 'errors.not_found' ? 'demos.not_found' : error, { defaultValue: error })}</span></div>)
+  if (!demo || !view) return card(<Spinner className="h-6 w-6 border-white/30 border-t-white dark:border-white/30 dark:border-t-white" />)
   // Only its presenter runs a demo; everyone else reads it.
   if (!demo.isOwner) return <Navigate to={`/demos/${demo.id}`} replace />
   if (view.run?.endedAt || demo.status === 'completed' || demo.status === 'abandoned') return <Navigate to={`/demos/${demo.id}?tab=review`} replace />
 
   if (elsewhere && !ownWindow) {
-    return (
-      <div className={cn(CARD, 'mx-auto flex max-w-xl flex-col items-center gap-3 py-8 text-center')}>
+    return card(
+      <div className={cn(CARD, 'flex max-w-xl flex-col items-center gap-3 px-6 py-8 text-center')}>
         <AppWindow className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
         <p className={LABEL}>{t('demos.run.kicker')}</p>
         <h2 className="break-words text-lg font-semibold text-gray-900 dark:text-gray-100">{t('demos.run.elsewhere_title')}</h2>
@@ -242,34 +265,13 @@ export function DemoRunner({ demoId }: { demoId: string }) {
           {opened.current && <Button size="sm" variant="outline" onClick={() => opened.current?.focus()}><AppWindow className="h-3.5 w-3.5" />{t('demos.run.show_window')}</Button>}
           <Button size="sm" onClick={presentHere}><Presentation className="h-3.5 w-3.5" />{t('demos.run.present_here')}</Button>
         </div>
-      </div>
+      </div>,
     )
   }
 
-  if (!view.run) {
-    return (
-      <div className={cn(CARD, 'mx-auto flex max-w-xl flex-col items-center gap-3 py-8 text-center')}>
-        <Presentation className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
-        <p className={LABEL}>{t('demos.run.kicker')}</p>
-        <h2 className="break-words text-lg font-semibold text-gray-900 dark:text-gray-100">{demo.title}</h2>
-        <div className="flex flex-wrap justify-center gap-1">
-          {demo.products.map((p) => <ProductPill key={p.id} product={p} />)}
-          <span className={OK_PILL}><ListChecks className="h-3 w-3" />{t('demos.plan.steps_minutes', { count: demo.plan.steps.length, minutes: demo.plan.plannedMinutes })}</span>
-          <ScriptPlanPills plan={demo.plan} />
-        </div>
-        <DemoStartFacts demo={demo} />
-        {demo.plan.steps.length === 0
-          ? <div className={cn(ERROR_BOX, 'text-left')}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.run.no_steps')}</span></div>
-          : <p className="text-sm text-gray-600 dark:text-gray-300">{t('demos.run.ready_body')}</p>}
-        <div className="flex flex-wrap justify-center gap-2">
-          <Link to={`/demos/${demo.id}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}><ArrowLeft className="h-3.5 w-3.5" />{t('demos.run.back_to_demo')}</Link>
-          {demo.plan.steps.length > 0 && <Button size="sm" disabled={starting} onClick={() => void start()}><Play className="h-3.5 w-3.5" />{t('demos.run.start')}</Button>}
-        </div>
-      </div>
-    )
-  }
-  if (demo.plan.steps.length === 0) return <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.run.no_steps')}</span></div>
-  return <Running key={`${demo.id}:${reload}`} demo={demo} initial={view.run} rescue={view.rescue} docs={view.docs} ask={view.ask} scripts={view.scripts ?? []} ownWindow={ownWindow} openOwnWindow={openOwnWindow} />
+  if (!view.run) return <DemoGreenRoom demo={demo} ownWindow={ownWindow} starting={starting} error={startError} floatingSupported={floating.supported} onStart={(place) => void startAt(place)} />
+  if (demo.plan.steps.length === 0) return card(<div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('demos.run.no_steps')}</span></div>)
+  return <Running key={`${demo.id}:${reload}`} demo={demo} initial={view.run} rescue={view.rescue} docs={view.docs} ask={view.ask} scripts={view.scripts ?? []} ownWindow={ownWindow} openOwnWindow={openOwnWindow} floating={floating} />
 }
 
 function SaveIndicator({ state }: { state: RunSaveState }) {
@@ -279,120 +281,6 @@ function SaveIndicator({ state }: { state: RunSaveState }) {
     <span role="status" className={cn('text-xs', state === 'error' ? 'text-red-300' : 'text-white/60')}>
       {t(state === 'saving' ? 'demos.run.saving' : state === 'saved' ? 'demos.run.saved' : 'demos.run.save_failed')}
     </span>
-  )
-}
-
-function StepBody({ step }: { step: DemoStep }) {
-  const { t } = useTranslation()
-  return (
-    <div className="flex flex-col gap-4">
-      {step.why && (
-        <div className="flex gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-100">
-          <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
-          <p><span className="font-semibold">{t('demos.run.why')}: </span>{step.why}</p>
-        </div>
-      )}
-      {step.talkTrack.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className={LABEL}>{t('demos.sheet.say')}</h3>
-          {step.talkTrack.map((line, i) => <p key={i} className="text-[17px] leading-relaxed text-gray-900 dark:text-gray-100">{line}</p>)}
-        </section>
-      )}
-      {step.doSteps.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className={LABEL}>{t('demos.sheet.do')}</h3>
-          <ol className="flex flex-col gap-2">
-            {step.doSteps.map((d, i) => (
-              <li key={i} className="flex gap-3 rounded-lg bg-gray-50 p-3 text-sm dark:bg-gray-900">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-200">{i + 1}</span>
-                <div className="min-w-0">
-                  <p className="font-medium text-gray-900 dark:text-gray-100">{d.action}</p>
-                  {d.nav && <p className="text-gray-500 dark:text-gray-400">{d.nav}</p>}
-                  {d.tip && <p className="mt-0.5 text-xs text-amber-700 dark:text-amber-400">{d.tip}</p>}
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-      {step.keyPoints.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className={LABEL}>{t('demos.sheet.land')}</h3>
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {step.keyPoints.map((p, i) => (
-              <li key={i} className="flex gap-2 text-sm text-gray-800 dark:text-gray-200"><Target className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />{p}</li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {step.checkIn && (
-        <div className="flex gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100">
-          <MessageCircleQuestion className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <p><span className="font-semibold">{t('demos.sheet.check_in')}: </span><span className="italic">{step.checkIn}</span></p>
-        </div>
-      )}
-    </div>
-  )
-}
-
-/** One fold of the script on the step card: closed it is a single line saying what is inside. */
-function ScriptFold({ part, icon: Icon, title, summary, open, onToggle, children }: {
-  part: ScriptPart
-  icon: ComponentType<{ className?: string }>
-  title: string
-  summary: string
-  open: boolean
-  onToggle: () => void
-  children: React.ReactNode
-}) {
-  const tone = SCRIPT_TONE[part]
-  return (
-    <div className={cn('rounded-lg border px-3 py-2', tone.box)}>
-      <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-center justify-between gap-2 text-left">
-        <span className={cn('flex min-w-0 items-center gap-2 text-sm font-semibold', tone.head)}>
-          <Icon className="h-4 w-4 shrink-0" />{title}
-          <span className={cn('min-w-0 truncate font-normal', tone.sub)}>{summary}</span>
-        </span>
-        <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform', tone.sub, open && 'rotate-180')} />
-      </button>
-      {open && <div className="mt-2">{children}</div>}
-    </div>
-  )
-}
-
-/** What the step's use case picked to say (v1.568.0): value statements, stories and questions to ask. */
-function StepScript({ script, questions, open, onToggle }: {
-  script: DemoUseCaseScript | null
-  /** What to ask at this step: the use case's questions, then the ones tied to the step itself (Ask During, v1.584.0). */
-  questions: readonly { id: string; question: string; linked?: boolean }[]
-  open: Record<ScriptPart, boolean>
-  onToggle: (part: ScriptPart) => void
-}) {
-  const { t } = useTranslation()
-  const values = script?.values ?? []
-  const stories = script?.stories ?? []
-  if (values.length === 0 && stories.length === 0 && questions.length === 0) return null
-  return (
-    <section aria-label={t('demos.run.script_label')} className="mt-4 flex flex-col gap-2">
-      {values.length > 0 && (
-        <ScriptFold part="value" icon={Gem} title={t('demos.use_case.value')} summary={String(values.length)} open={open.value} onToggle={() => onToggle('value')}>
-          <ScriptValues values={values} />
-        </ScriptFold>
-      )}
-      {stories.length > 0 && (
-        <ScriptFold
-          part="story" icon={BookOpenText} title={t('demos.use_case.story')} open={open.story} onToggle={() => onToggle('story')}
-          summary={stories.length > 1 ? `${stories[0]!.title} +${stories.length - 1}` : stories[0]!.title}
-        >
-          <ScriptStories stories={stories} wide />
-        </ScriptFold>
-      )}
-      {questions.length > 0 && (
-        <ScriptFold part="ask" icon={MessagesSquare} title={t('demos.run.script_ask')} summary={String(questions.length)} open={open.ask} onToggle={() => onToggle('ask')}>
-          <ScriptQuestions questions={questions} />
-        </ScriptFold>
-      )}
-    </section>
   )
 }
 
@@ -459,7 +347,41 @@ function MiniRunner({ title, step, index, total, nextTitle, elapsed, targetMinut
   )
 }
 
-function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwnWindow }: {
+/** What the presenter reaches for least, behind one button in the header. */
+function MoreMenu({ items }: { items: { key: string; icon: ComponentType<{ className?: string }>; label: string; hint?: string; disabled?: boolean; onClick: () => void }[] }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!open) return
+    const outside = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    // Before the presenter view's own keys, where Esc hides the screen.
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false) } }
+    window.addEventListener('pointerdown', outside)
+    window.addEventListener('keydown', esc, true)
+    return () => { window.removeEventListener('pointerdown', outside); window.removeEventListener('keydown', esc, true) }
+  }, [open])
+  return (
+    <div ref={box} className="relative">
+      <Button size="lg" variant="outline" className={cn('w-10 px-0', STAGE_OUTLINE, open && STAGE_ON)} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} title={t('demos.run.more')} aria-label={t('demos.run.more')}><Ellipsis className="h-4 w-4" /></Button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-full z-40 mt-1.5 w-72 rounded-lg border border-gray-200 bg-white p-1 shadow-xl dark:border-gray-700 dark:bg-gray-800">
+          {items.map((i) => (
+            <button
+              key={i.key} type="button" role="menuitem" disabled={i.disabled} onClick={() => { setOpen(false); i.onClick() }}
+              className="flex w-full items-start gap-2.5 rounded-md px-3 py-2 text-left text-sm text-gray-900 hover:bg-gray-100 disabled:opacity-60 disabled:hover:bg-transparent dark:text-gray-100 dark:hover:bg-gray-700"
+            >
+              <i.icon className="mt-0.5 h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" />
+              <span className="min-w-0"><span className="block font-medium">{i.label}</span>{i.hint && <span className="block text-xs text-gray-500 dark:text-gray-400">{i.hint}</span>}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwnWindow, floating }: {
   demo: DemoDetail
   initial: DemoRun
   rescue: DemoRunRescue[]
@@ -471,16 +393,17 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
   scripts: DemoUseCaseScript[]
   /** This is the presenter view's own window (no sidebar or header around it). */
   ownWindow: boolean
-  /** Opens that window once `saveFirst` has finished; false when the browser blocked it. */
-  openOwnWindow: (saveFirst: () => Promise<void>) => boolean
+  /** Opens that window once `first` has finished; false when the browser blocked it. */
+  openOwnWindow: (first: () => Promise<boolean>) => boolean
+  floating: ReturnType<typeof useFloatingWindow>
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const steps = demo.plan.steps
   // The steps under their use cases (v1.567.0); the order and the numbering are the plan's own.
   const stepGroups = useMemo(() => groupStepsByUseCase(steps, demo.useCases), [steps, demo.useCases])
-  const groupedSteps = hasNamedGroup(stepGroups)
-  const stepUseCase = (id: string | null | undefined) => (id ? demo.useCases.find((u) => u.id === id) ?? null : null)
+  const tones = useMemo(() => runTones(stepGroups), [stepGroups])
+  const toneOf = (s: DemoStep): RunTone => (s.useCaseId ? tones.get(s.useCaseId) ?? 0 : 0)
   const base = `/api/demos/${encodeURIComponent(demo.id)}/run`
   const { save, flush, state: saveState } = useRunAutosave(demo.id)
   const [run, setRun] = useState<DemoRun>(initial)
@@ -490,9 +413,16 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
   const [skipped, setSkipped] = useState<string[]>(start.skippedStepIds)
   const [notes, setNotes] = useState<Record<string, string>>(start.stepNotes)
   const [mentioned, setMentioned] = useState<string[]>(start.competitorIds)
-  // The dock: the pinned panels are the presenter's own (kept in the browser); one other panel can be open as a drawer.
+  // The tools: the pinned panels are the presenter's own (kept in the browser); one other panel can be open over the step.
   const { pinned, toggle: togglePin } = usePinnedPanels()
   const [drawer, setDrawer] = useState<RunPanelKey | null>(null)
+  // Whether the icons are out on the right edge of a wide screen; on a narrow one they are a row under the step.
+  const [toolsOpen, setToolsOpen] = useState(false)
+  const isWide = useMediaQuery('(min-width: 1024px)')
+  // Room for a pinned column of its own; under this it goes below the walkthrough.
+  const isWidest = useMediaQuery('(min-width: 1280px)')
+  const [timelineOpen, setTimelineOpen] = useState(false)
+  const [peopleOpen, setPeopleOpen] = useState(false)
   // The run's timeline. The server records the same moments at its own clock; these are for the screen until a reload.
   const [events, setEvents] = useState<DemoRunEvent[]>(start.events)
   const addEvent = useCallback((kind: DemoRunEvent['kind'], stepId?: string) => {
@@ -517,12 +447,12 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
   const [actionError, setActionError] = useState<string | null>(null)
   const rescueInput = useRef<HTMLInputElement | null>(null)
   const notesRef = useRef<HTMLTextAreaElement | null>(null)
+  const stepBody = useRef<HTMLDivElement | null>(null)
 
   const step = steps[index] ?? steps[0]!
   const paused = !!run.pausedAt
   const clock = useStepClock(start.stepSeconds, step.id, paused)
   const { commit, switchTo, tick } = clock
-  const floating = useFloatingWindow(demo.title)
   const nowDate = new Date(clock.now)
   const elapsed = runElapsedSeconds(run, nowDate)
   const thisPause = run.pausedAt ? Math.max(0, runPausedSeconds(run, nowDate) - run.pausedSeconds) : 0
@@ -570,12 +500,14 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
     setIndex(next)
     save({ currentStepId: target, stepSeconds: switchTo(target), skippedStepIds: nextSkipped }, true)
     addEvent('step', target)
-    document.getElementById('demo-run-step')?.scrollIntoView({ block: 'start' })
+    stepBody.current?.scrollTo({ top: 0 })
+    if (!window.matchMedia('(min-width: 1024px)').matches) document.getElementById('demo-run-step')?.scrollIntoView({ block: 'start' })
   }, [addEvent, index, paused, save, skipped, step.id, steps, switchTo])
 
-  const saveAll = useCallback(async () => {
+  const saveAll = useCallback(async (): Promise<boolean> => {
     save({ stepSeconds: commit(), currentStepId: step.id }, true)
     await flush()
+    return true
   }, [commit, flush, save, step.id])
 
   // In its own window: the page that opened it can ask for the demo back, and shows the review once it ends.
@@ -622,12 +554,18 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
     save({ absentPeople: next })
   }
 
-  // A pinned panel's icon brings its card into view; any other icon opens or closes that panel's drawer.
+  // A pinned panel's icon brings its card into view; any other icon opens or closes that panel over the step.
   const pickPanel = useCallback((panel: RunPanelKey) => {
     if (pinned.includes(panel)) { setDrawer(null); document.getElementById(runPanelId(panel))?.scrollIntoView({ block: 'nearest' }); return }
     setDrawer((d) => (d === panel ? null : panel))
   }, [pinned])
-  const pinPanel = (panel: RunPanelKey) => { togglePin(panel); setDrawer(null) }
+  const foldTools = useCallback(() => { setToolsOpen(false); setDrawer(null) }, [])
+  // Pinning puts the card beside the step and folds the icons back into the small button.
+  const pinPanel = (panel: RunPanelKey) => { togglePin(panel); foldTools() }
+  const openNotes = useCallback(() => {
+    setNotesOpen(true)
+    window.requestAnimationFrame(() => { notesRef.current?.focus(); notesRef.current?.scrollIntoView({ block: 'nearest' }) })
+  }, [])
 
   // The floating window has the step keys only: the help, Rescue Me and the notes are on the page.
   const onKey = useCallback((e: KeyboardEvent, mini: boolean) => {
@@ -645,14 +583,21 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
     if (k === 'p') { void togglePause(); return }
     if (!mini) {
       if (k === '?') { setHelpOpen(true); return }
-      if (k === '/') { e.preventDefault(); setDrawer(pinned.includes('rescue') ? null : 'rescue'); window.requestAnimationFrame(() => rescueInput.current?.focus()); return }
-      if (k === 'n') { e.preventDefault(); setNotesOpen(true); window.requestAnimationFrame(() => notesRef.current?.focus()); return }
+      if (k === '/') {
+        e.preventDefault()
+        if (pinned.includes('rescue')) setDrawer(null)
+        else { setToolsOpen(true); setDrawer('rescue') }
+        window.requestAnimationFrame(() => rescueInput.current?.focus())
+        return
+      }
+      if (k === 't') { if (toolsOpen) foldTools(); else setToolsOpen(true); return }
+      if (k === 'n') { e.preventDefault(); openNotes(); return }
     }
     if (paused) return
     if (k === 'ArrowRight' || k === 'j') goTo(index + 1)
     else if (k === 'ArrowLeft' || k === 'k') goTo(index - 1)
     else if (k === 's') goTo(index + 1, true)
-  }, [drawer, goTo, helpOpen, hidden, index, paused, pinned, setHidden, togglePause])
+  }, [drawer, foldTools, goTo, helpOpen, hidden, index, openNotes, paused, pinned, setHidden, togglePause, toolsOpen])
 
   useEffect(() => {
     const onPage = (e: KeyboardEvent) => onKey(e, false)
@@ -676,9 +621,7 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
   }, [floatingWin, tick])
 
   const isLast = index === steps.length - 1
-  const doneCount = steps.filter((s, i) => i < index && !skipped.includes(s.id) && clock.secondsOn(s.id) > 0).length
   const closing = isLast ? demo.closingQuestions : []
-  const useCase = stepUseCase(step.useCaseId)
   const script = scripts.find((sc) => sc.useCaseId === step.useCaseId && scriptHasContent(sc)) ?? null
   // The step's Ask fold: the use case's questions, the library questions tied to this step, then the discovery questions tied here.
   const stepAsks = [
@@ -700,202 +643,179 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
     />
   )
 
+  const people = attendeesOf(demo)
+  const barLook = useCardBarLook()
+  const pills = step.optional || several || skipped.includes(step.id)
+  const pinnedCards = hasPins && (
+    <aside aria-label={t('demos.run.pinned_label')} className={cn('flex flex-col gap-3.5', isWidest ? 'max-h-full w-[330px] shrink-0 self-start overflow-y-auto' : 'shrink-0')}>
+      {pinned.map((panel) => <RunPanelCard key={panel} panel={panel} mode="pinned" onPin={() => togglePin(panel)}>{panelBody(panel)}</RunPanelCard>)}
+    </aside>
+  )
+
   return (
-    <div className={cn('flex flex-col gap-3 rounded-xl p-3 sm:p-4', STAGE_BG, signal && SIGNAL_RING[signal])}>
-      {/* The clock and End stay in reach while the step scrolls under them. The negative top is the page's own padding (pages/Demos.tsx), so no strip of the step shows above the bar. */}
-      <div className={cn('sticky -top-4 z-10 md:-top-6 -mx-3 -mt-3 flex flex-col gap-2 rounded-t-xl px-3 pb-1 pt-3 sm:-mx-4 sm:-mt-4 sm:px-4 sm:pt-4', STAGE_BG)}>
-      <div className="flex flex-wrap items-center justify-between gap-3 text-white">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-lg', THEME_FILL)}><Presentation className="h-5 w-5" /></span>
-          <div className="min-w-0">
-            <p className="truncate font-semibold">{demo.title}</p>
-            <p className="truncate text-xs text-white/70">{[...demo.products.map((p) => p.name), t('demos.run.delivery_mode')].join(' · ')}</p>
+    <DemoRunStage className="gap-3.5" overlay={signal && <div aria-hidden="true" className={cn('pointer-events-none absolute inset-0 z-30', SIGNAL_RING[signal])} />}>
+      {/* On a narrow screen the page scrolls and the clock and End stay in reach. The negative top is the stage's own padding, so no strip of the step shows above the bar. */}
+      <div className={cn('flex shrink-0 flex-col gap-3.5 max-lg:sticky max-lg:-top-3 max-lg:z-20 max-lg:-mx-3 max-lg:-mt-3 max-lg:px-3 max-lg:pb-2 max-lg:pt-3 sm:max-lg:-top-5 sm:max-lg:-mx-5 sm:max-lg:-mt-5 sm:max-lg:px-5 sm:max-lg:pt-5', STAGE_BG)}>
+        <header className="flex flex-wrap items-center gap-x-3 gap-y-2 text-white">
+          {!ownWindow && <StageMenuButton />}
+          <div className="min-w-0 flex-1 basis-52">
+            <h1 className="truncate text-lg font-semibold leading-6" title={demo.title}>{demo.title}</h1>
+            <p className="truncate text-sm text-[#c5d1ee]">{demo.products.map((p) => p.name).join(', ')}</p>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
           <SaveIndicator state={saveState} />
-          <span className={cn('font-mono text-2xl font-semibold tabular-nums', paused ? STAGE_PACE.close : STAGE_PACE[runPace(elapsed, targetMinutes)])} title={t('demos.run.elapsed_hint')}>
-            {formatRunClock(elapsed)}
-            <span className="ml-1 font-sans text-xs font-normal text-white/60">
-              / {t('demos.minutes', { count: targetMinutes })} · {leftSeconds >= 0 ? t('demos.run.time_left', { time: formatRunClock(leftSeconds) }) : t('demos.run.time_over', { time: formatRunClock(-leftSeconds) })}
-            </span>
+          <Button size="lg" variant="outline" className={cn('px-3.5', STAGE_OUTLINE, peopleOpen && STAGE_ON)} aria-expanded={peopleOpen} onClick={() => setPeopleOpen((o) => !o)} title={t('demos.run.attendees_hint')} aria-label={people.length > 0 ? t('demos.run.attendees_button', { on: people.filter((p) => !absent.includes(p.key)).length, total: people.length }) : t('demos.run.attendees_title')}>
+            <Users className="h-4 w-4" /><span className="max-sm:hidden">{people.length > 0 ? t('demos.run.attendees_button', { on: people.filter((p) => !absent.includes(p.key)).length, total: people.length }) : t('demos.run.attendees_title')}</span>
+          </Button>
+          <span className="whitespace-nowrap" title={t('demos.run.elapsed_hint')}>
+            <span className={cn('text-3xl font-bold tabular-nums', paused ? STAGE_PACE.close : STAGE_PACE[runPace(elapsed, targetMinutes)])}>{formatRunClock(elapsed)}</span>
+            <span className="ml-2 text-sm tabular-nums text-[#c5d1ee]">{leftSeconds >= 0 ? t('demos.run.time_left', { time: formatRunClock(leftSeconds) }) : t('demos.run.time_over', { time: formatRunClock(-leftSeconds) })}</span>
           </span>
-          <Button size="sm" variant={paused ? 'default' : 'outline'} className={paused ? undefined : STAGE_OUTLINE} disabled={busy} onClick={() => void togglePause()} title={t(paused ? 'demos.run.resume_hint' : 'demos.run.pause_hint')}>
-            {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}{t(paused ? 'demos.run.resume' : 'demos.run.pause')}
+          <Button size="lg" variant={paused ? 'default' : 'outline'} className={cn('px-3.5', !paused && STAGE_OUTLINE)} disabled={busy} onClick={() => void togglePause()} title={t(paused ? 'demos.run.resume_hint' : 'demos.run.pause_hint')}>
+            {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}{t(paused ? 'demos.run.resume' : 'demos.run.pause')}
           </Button>
-          {!ownWindow && <Button size="sm" variant="ghost" className={STAGE_GHOST} onClick={popOut} title={t('demos.run.own_window_hint')} aria-label={t('demos.run.own_window')}><AppWindow className="h-4 w-4" /></Button>}
-          <Button
-            size="sm" variant={floatingWin ? 'secondary' : 'ghost'} className={floatingWin ? undefined : STAGE_GHOST} disabled={!floating.supported} aria-pressed={!!floatingWin} onClick={() => void toggleFloating()}
-            title={t(!floating.supported ? 'demos.run.floating_unsupported' : floatingWin ? 'demos.run.floating_close' : 'demos.run.floating_hint')} aria-label={t('demos.run.floating')}
-          >
-            <PictureInPicture2 className="h-4 w-4" />
-          </Button>
-          <Button size="sm" variant="ghost" className={STAGE_GHOST} onClick={() => setHidden(true)} title={t('demos.run.hide_hint')} aria-label={t('demos.run.hide')}><EyeOff className="h-4 w-4" /></Button>
-          <Button size="sm" variant="ghost" className={STAGE_GHOST} onClick={() => setHelpOpen(true)} title={t('demos.run.shortcuts')} aria-label={t('demos.run.shortcuts')}><Keyboard className="h-4 w-4" /></Button>
-          <Button size="sm" variant="destructive" disabled={busy} onClick={() => void endDemo()}><Flag className="h-3.5 w-3.5" />{t('demos.run.end')}</Button>
-        </div>
+          <span className="flex gap-2">
+            <Button size="lg" variant="outline" className={cn('w-10 px-0', STAGE_OUTLINE)} onClick={openNotes} title={t('demos.run.note_button_hint')} aria-label={t('demos.run.notes_label')}><StickyNote className="h-4 w-4" /></Button>
+            <Button size="lg" variant="outline" className={cn('w-10 px-0', STAGE_OUTLINE)} onClick={() => setHidden(true)} title={t('demos.run.hide_hint')} aria-label={t('demos.run.hide')}><EyeOff className="h-4 w-4" /></Button>
+            <MoreMenu
+              items={[
+                ...(ownWindow ? [] : [{ key: 'window', icon: AppWindow, label: t('demos.run.own_window'), hint: t('demos.run.own_window_hint'), onClick: popOut }]),
+                {
+                  key: 'floating', icon: PictureInPicture2, label: t(floatingWin ? 'demos.run.floating_close' : 'demos.run.floating'), disabled: !floating.supported,
+                  hint: t(floating.supported ? 'demos.run.floating_hint' : 'demos.run.floating_unsupported'), onClick: () => void toggleFloating(),
+                },
+                { key: 'shortcuts', icon: Keyboard, label: t('demos.run.shortcuts'), onClick: () => setHelpOpen(true) },
+              ]}
+            />
+          </span>
+          <Button size="lg" variant="destructive" className="px-4" disabled={busy} onClick={() => void endDemo()}><Flag className="h-4 w-4" />{t('demos.run.end')}</Button>
+        </header>
+
+        {/* The plan as one thin bar, a stretch per step as long as its minutes. It opens the timeline. */}
+        <button
+          type="button" aria-expanded={timelineOpen} onClick={() => setTimelineOpen((o) => !o)} title={t('demos.run.timeline_open')}
+          aria-label={`${t('demos.run.timeline_open')}. ${t('demos.run.step_of', { n: index + 1, total: steps.length })}`} className="group -my-1.5 flex w-full gap-[3px] py-1.5"
+        >
+          {steps.map((s, i) => {
+            const done = i < index && !skipped.includes(s.id)
+            const share = i === index ? Math.min(100, Math.max(4, (clock.secondsOn(s.id) / Math.max(60, s.durationMinutes * 60)) * 100)) : done ? 100 : 0
+            return (
+              <span key={s.id} title={`${s.title} · ${t('demos.minutes', { count: s.durationMinutes })}`} style={{ flex: `${s.durationMinutes} 1 0` }} className={cn('h-[7px] min-w-1 overflow-hidden rounded-full bg-white/20 group-hover:bg-white/35', toneClass(toneOf(s)))}>
+                <span className="block h-full rounded-full bg-[var(--run-mark)]" style={{ width: `${share}%` }} />
+              </span>
+            )
+          })}
+        </button>
+
+        {actionError && <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(actionError, { defaultValue: actionError })}</span></div>}
+        {paused && (
+          <div role="status" aria-live="polite" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 dark:border-amber-800 dark:bg-amber-950">
+            <p className="flex items-center gap-2 text-sm text-amber-900 dark:text-amber-100"><Pause className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />{t('demos.run.paused_banner', { time: formatRunClock(thisPause) })}</p>
+            <Button size="sm" disabled={busy} onClick={() => void togglePause()}><Play className="h-3.5 w-3.5" />{t('demos.run.resume')}</Button>
+          </div>
+        )}
+        {signal && signalClosed !== signal && (
+          <div role="status" aria-live="polite" className={cn('flex items-start justify-between gap-3 rounded-lg border px-4 py-2 text-sm', SIGNAL_BANNER[signal])}>
+            <p className="flex min-w-0 items-start gap-2">
+              <AlarmClock className="mt-0.5 h-4 w-4 shrink-0" />
+              <span className="min-w-0 break-words">
+                <span className="font-semibold">{t(`demos.run.signal_${signal}`)}</span>
+                {' · '}{stillToShow.length > 0 ? t('demos.run.signal_still', { steps: stillToShow.map((s) => s.title).join(', ') }) : t('demos.run.signal_last')}
+              </span>
+            </p>
+            <button type="button" onClick={() => setSignalClosed(signal)} title={t('demos.run.signal_dismiss')} aria-label={t('demos.run.signal_dismiss')} className="shrink-0 rounded p-0.5 hover:bg-black/10 dark:hover:bg-white/10"><X className="h-4 w-4" /></button>
+          </div>
+        )}
       </div>
 
-      <div className="h-1.5 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={index + 1} aria-label={t('demos.run.step_of', { n: index + 1, total: steps.length })}>
-        <div className="h-full bg-[var(--color-primary-light,#2563eb)] transition-all dark:bg-[var(--color-primary-dark,#3b82f6)]" style={{ width: `${((index + 1) / steps.length) * 100}%` }} />
-      </div>
-      {actionError && <div className={ERROR_BOX}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{t(actionError, { defaultValue: actionError })}</span></div>}
-      {paused && (
-        <div role="status" aria-live="polite" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-800 dark:bg-amber-950">
-          <p className="flex items-center gap-2 text-sm text-amber-900 dark:text-amber-100"><Pause className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />{t('demos.run.paused_banner', { time: formatRunClock(thisPause) })}</p>
-          <Button size="sm" disabled={busy} onClick={() => void togglePause()}><Play className="h-3.5 w-3.5" />{t('demos.run.resume')}</Button>
-        </div>
-      )}
-      {signal && signalClosed !== signal && (
-        <div role="status" aria-live="polite" className={cn('flex items-start justify-between gap-3 rounded-lg border px-4 py-2.5 text-sm', SIGNAL_BANNER[signal])}>
-          <p className="flex min-w-0 items-start gap-2">
-            <AlarmClock className="mt-0.5 h-4 w-4 shrink-0" />
-            <span className="min-w-0 break-words">
-              <span className="font-semibold">{t(`demos.run.signal_${signal}`)}</span>
-              {' · '}{stillToShow.length > 0 ? t('demos.run.signal_still', { steps: stillToShow.map((s) => s.title).join(', ') }) : t('demos.run.signal_last')}
-            </span>
-          </p>
-          <button type="button" onClick={() => setSignalClosed(signal)} title={t('demos.run.signal_dismiss')} aria-label={t('demos.run.signal_dismiss')} className="shrink-0 rounded p-0.5 hover:bg-black/10 dark:hover:bg-white/10"><X className="h-4 w-4" /></button>
-        </div>
-      )}
-      </div>
+      {timelineOpen && <div className="shrink-0"><DemoRunTimeline startedAt={run.startedAt} events={events} now={clock.now} deadlineSeconds={deadlineSeconds} signal={signal} steps={steps} useCases={demo.useCases} skipped={skipped} index={index} onClose={() => setTimelineOpen(false)} /></div>}
+      {peopleOpen && <div className="shrink-0"><DemoRunAttendees demo={demo} absent={absent} onToggle={toggleAbsent} /></div>}
 
-      <DemoRunTimeline startedAt={run.startedAt} events={events} now={clock.now} deadlineSeconds={deadlineSeconds} signal={signal} steps={steps} useCases={demo.useCases} skipped={skipped} index={index} />
-      <DemoRunAttendees demo={demo} absent={absent} onToggle={toggleAbsent} />
-
-      <div className={cn('grid grid-cols-1 gap-3 lg:grid-cols-[230px_minmax(0,1fr)_52px]', hasPins && 'xl:grid-cols-[230px_minmax(0,1fr)_320px_52px]')}>
-        <nav aria-label={t('demos.run.steps_label')} className={cn('lg:sticky lg:top-24 lg:col-start-1 lg:row-start-1 lg:self-start', paused && 'opacity-60')}>
-          <div className="lg:hidden">
+      {/* Every gap here is 14px, and every column starts on the same line. With the icons out, the cards end 14px short of them. */}
+      <div className={cn('relative flex flex-col gap-3.5 lg:min-h-80 lg:flex-1 lg:flex-row', isWide && (toolsOpen ? 'pr-12' : hasPins && '[@media(hover:none)]:pr-3.5'))}>
+        {isWide
+          ? (
+            <div className={cn('flex max-h-full w-[286px] shrink-0 flex-col gap-3.5 self-start', hasPins && !isWidest && 'overflow-y-auto')}>
+              <DemoWalkthrough groups={stepGroups} index={index} total={steps.length} skipped={skipped} paused={paused} secondsOn={clock.secondsOn} onGo={goTo} />
+              {!isWidest && pinnedCards}
+            </div>
+          )
+          : (
             <Select value={index} disabled={paused} aria-label={t('demos.run.jump')} onChange={(e) => goTo(Number(e.target.value))}>
               {steps.map((s, i) => <option key={s.id} value={i}>{i + 1}. {s.title}{skipped.includes(s.id) ? ` (${t('demos.run.skipped')})` : ''}</option>)}
             </Select>
-          </div>
-          <div className={cn(CARD, 'hidden p-1.5 lg:block')}>
-            <div className="flex flex-col gap-2">
-              {stepGroups.map((g) => (
-                <div key={g.steps[0]!.id}>
-                  {groupedSteps && <UseCaseGroupHead useCase={g.useCase} className="px-2 pb-1 pt-1.5" clamp />}
-                  <ol className="flex flex-col gap-0.5">
-                    {g.steps.map((s, j) => {
-                const i = g.start + j
-                const isSkipped = skipped.includes(s.id)
-                const seconds = clock.secondsOn(s.id)
-                const isDone = i < index && !isSkipped && seconds > 0
-                return (
-                  <li key={s.id}>
-                    <button
-                      type="button" onClick={() => goTo(i)} disabled={paused} aria-current={i === index ? 'step' : undefined}
-                      className={cn(
-                        'flex w-full items-start gap-2 rounded-md px-2 py-2 text-left text-sm',
-                        i === index ? cn(THEME_SOFT, 'font-medium text-gray-900 dark:text-gray-100') : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-gray-100',
-                      )}
-                    >
-                      <span className={cn(
-                        'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold',
-                        i === index ? THEME_FILL : isDone ? 'bg-emerald-600 text-white dark:bg-emerald-500' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
-                      )}>
-                        {isDone ? <Check className="h-3 w-3" aria-label={t('demos.run.done')} /> : i + 1}
-                      </span>
-                      <span className={cn('min-w-0 flex-1 break-words', isSkipped && 'line-through opacity-70')}>
-                        {s.title}
-                        <span className="block text-xs font-normal text-gray-500 dark:text-gray-400">
-                          {t('demos.minutes', { count: s.durationMinutes })}
-                          {seconds > 0 && i !== index ? ` · ${formatRunClock(seconds)}` : ''}
-                          {isSkipped ? ` · ${t('demos.run.skipped')}` : ''}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-                  </ol>
-                </div>
-              ))}
-            </div>
-            <p className="px-2 pb-1 pt-2 text-xs text-gray-500 dark:text-gray-400">{t('demos.run.done_count', { count: doneCount })}{skipped.length > 0 ? ` · ${t('demos.run.skipped_count', { count: skipped.length })}` : ''}</p>
-          </div>
-        </nav>
-
-        <section id="demo-run-step" className={cn(CARD, 'scroll-mt-24 sm:p-6 lg:col-start-2 lg:row-start-1')}>
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 items-start gap-3">
-              <DynamicIcon name={step.icon} className="mt-1 h-6 w-6 shrink-0" style={step.iconColor ? { color: step.iconColor } : undefined} />
-              <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
-                  <span>{t('demos.run.step_of', { n: index + 1, total: steps.length })}{useCase ? <span title={useCase.goal.trim() || undefined}> · {useCase.title}</span> : null}</span>
-                  {step.optional && <span className={MUTED_PILL}><HelpCircle className="h-3 w-3" />{t('admin.demo_steps.optional')}</span>}
-                  {several && <span className={MUTED_PILL}>{step.productId === null ? t('demos.all_products') : productName.get(step.productId)}</span>}
-                  {skipped.includes(step.id) && <span className={WARN_PILL}><SkipForward className="h-3 w-3" />{t('demos.run.skipped')}</span>}
-                </p>
-                <h2 className="break-words text-xl font-semibold text-gray-900 dark:text-gray-100 sm:text-2xl">{step.title}</h2>
-              </div>
-            </div>
-            <span className={cn('inline-flex items-center gap-1 text-sm tabular-nums', STEP_PACE[runPace(clock.secondsOn(step.id), step.durationMinutes)])} title={t('demos.run.step_pace_hint')}>
-              <Clock className="h-3.5 w-3.5" />{formatRunClock(clock.secondsOn(step.id))} / {formatRunClock(step.durationMinutes * 60)}
-            </span>
-          </div>
-
-          <StepBody step={step} />
-
-          <StepScript script={script} questions={stepAsks} open={scriptOpen} onToggle={(part) => setScriptOpen((o) => ({ ...o, [part]: !o[part] }))} />
-
-          {closing.length > 0 && (
-            <div className="mt-4 rounded-lg border-2 border-indigo-300 bg-indigo-50 p-4 dark:border-indigo-700 dark:bg-indigo-950/40">
-              <p className={cn(LABEL, 'text-indigo-700 dark:text-indigo-300')}>{t('demos.sheet.closing_title')}</p>
-              {closing.map((c) => (
-                <p key={c.productId} className="mt-1 text-lg italic text-gray-900 dark:text-gray-100">{c.question}{several && <span className="ml-2 text-xs not-italic text-gray-500 dark:text-gray-400">{c.productName}</span>}</p>
-              ))}
-            </div>
           )}
 
-          <div className="mt-5">
-            <button type="button" aria-expanded={notesOpen} aria-controls="demo-run-notes-body" onClick={() => setNotesOpen((o) => !o)} className={cn(LABEL, 'flex w-full min-w-0 items-center gap-1 text-left')}>
-              <StickyNote className="h-3.5 w-3.5 shrink-0" /><span id="demo-run-notes-label" className="shrink-0">{t('demos.run.notes_label')}</span>
-              {!notesOpen && note && <span className="min-w-0 truncate font-normal normal-case tracking-normal">· {note.split('\n')[0]}</span>}
-              <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 transition-transform', notesOpen && 'rotate-180')} />
-            </button>
-            <div id="demo-run-notes-body" className={cn(!notesOpen && 'hidden')}>
-            <Textarea
-              id="demo-run-notes" aria-labelledby="demo-run-notes-label" ref={notesRef} rows={2} className="mt-1" maxLength={DEMO_RUN_STEP_NOTE_MAX} value={notes[step.id] ?? ''} placeholder={t('demos.run.notes_placeholder')}
-              onChange={(e) => { const next = { ...notes, [step.id]: e.target.value }; setNotes(next); save({ stepNotes: next }) }}
-            />
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('demos.run.notes_hint')}</p>
+        <section id="demo-run-step" aria-label={t('demos.run.step_of', { n: index + 1, total: steps.length })} className="flex min-w-0 scroll-mt-44 flex-col overflow-clip rounded-xl bg-white lg:min-h-0 lg:flex-1 dark:bg-gray-800">
+          <div className={cn(cardBarClass(CARD_BAR_LOOKS[barLook].dark ? barLook : 'fading-grid'), 'run-step-bar flex min-h-[45px] shrink-0 items-center gap-x-3.5 px-4 py-2 sm:px-6', toneClass(toneOf(step)))}>
+            <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold leading-6 max-lg:flex-1 lg:max-w-[60%] lg:shrink-0" title={step.title}>
+              {step.icon && <DynamicIcon name={step.icon} className="h-5 w-5 shrink-0" />}
+              <span className="min-w-0 max-lg:break-words lg:truncate">{step.title}</span>
+            </h2>
+            <span className={cn('inline-flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums', STAGE_PACE[runPace(clock.secondsOn(step.id), step.durationMinutes)])} title={t('demos.run.step_pace_hint')}>
+              <Clock className="h-3.5 w-3.5" />{formatRunClock(clock.secondsOn(step.id))} / {formatRunClock(step.durationMinutes * 60)}
+            </span>
+            {step.why && <p className="min-w-0 flex-1 truncate text-sm text-[#e3e9f5] max-lg:hidden" title={`${t('demos.run.why')}: ${step.why}`}>{step.why}</p>}
+          </div>
+
+          <div ref={stepBody} className="px-4 py-4 sm:px-6 sm:py-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+            {pills && (
+              <p className="mb-3 flex flex-wrap items-center gap-1.5">
+                {step.optional && <span className={MUTED_PILL}><HelpCircle className="h-3 w-3" />{t('admin.demo_steps.optional')}</span>}
+                {several && <span className={MUTED_PILL}><Package className="h-3 w-3" />{step.productId === null ? t('demos.all_products') : productName.get(step.productId)}</span>}
+                {skipped.includes(step.id) && <span className={WARN_PILL}><SkipForward className="h-3 w-3" />{t('demos.run.skipped')}</span>}
+              </p>
+            )}
+            <StepBody step={step} />
+
+            <StepScript script={script} questions={stepAsks} open={scriptOpen} onToggle={(part) => setScriptOpen((o) => ({ ...o, [part]: !o[part] }))} />
+
+            {closing.length > 0 && (
+              <div className="mt-4 rounded-lg border-2 border-indigo-300 bg-indigo-50 p-4 dark:border-indigo-700 dark:bg-indigo-950/40">
+                <p className={cn(LABEL, 'text-indigo-700 dark:text-indigo-300')}>{t('demos.sheet.closing_title')}</p>
+                {closing.map((c) => (
+                  <p key={c.productId} className="mt-1 text-lg italic text-gray-900 dark:text-gray-100">{c.question}{several && <span className="ml-2 text-xs not-italic text-gray-500 dark:text-gray-400">{c.productName}</span>}</p>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-5">
+              <button type="button" aria-expanded={notesOpen} aria-controls="demo-run-notes-body" onClick={() => setNotesOpen((o) => !o)} className={cn(LABEL, 'flex w-full min-w-0 items-center gap-1 text-left')}>
+                <StickyNote className="h-3.5 w-3.5 shrink-0" /><span id="demo-run-notes-label" className="shrink-0">{t('demos.run.notes_label')}</span>
+                {!notesOpen && note && <span className="min-w-0 truncate font-normal normal-case tracking-normal">· {note.split('\n')[0]}</span>}
+                <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 transition-transform', notesOpen && 'rotate-180')} />
+              </button>
+              <div id="demo-run-notes-body" className={cn(!notesOpen && 'hidden')}>
+                <Textarea
+                  id="demo-run-notes" aria-labelledby="demo-run-notes-label" ref={notesRef} rows={2} className="mt-1" maxLength={DEMO_RUN_STEP_NOTE_MAX} value={notes[step.id] ?? ''} placeholder={t('demos.run.notes_placeholder')}
+                  onChange={(e) => { const next = { ...notes, [step.id]: e.target.value }; setNotes(next); save({ stepNotes: next }) }}
+                />
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('demos.run.notes_hint')}</p>
+              </div>
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 pt-4 dark:border-gray-700">
+          {/* Always in view: the step scrolls above it on a wide screen, the page under it on a narrow one. */}
+          <div className="flex shrink-0 items-center gap-2 rounded-b-xl border-t border-gray-200 bg-white px-4 py-[7px] max-lg:sticky max-lg:-bottom-3 sm:px-6 sm:max-lg:-bottom-5 dark:border-gray-700 dark:bg-gray-800">
             <Button size="sm" variant="outline" disabled={paused || index === 0} onClick={() => goTo(index - 1)}><ArrowLeft className="h-3.5 w-3.5" />{t('demos.run.back')}</Button>
-            <div className="flex flex-wrap gap-2">
-              {!isLast && <Button size="sm" variant="ghost" disabled={paused} onClick={() => goTo(index + 1, true)}><SkipForward className="h-3.5 w-3.5" />{t('demos.run.skip')}</Button>}
-              {isLast
-                ? <Button size="sm" disabled={busy} onClick={() => void endDemo()}><Flag className="h-3.5 w-3.5" />{t('demos.run.wrap_up')}</Button>
-                : <Button size="sm" disabled={paused} onClick={() => goTo(index + 1)} className="max-w-full"><ArrowRight className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{t('demos.run.next', { title: steps[index + 1]!.title })}</span></Button>}
-            </div>
+            <span className="flex-1" />
+            {!isLast && <Button size="sm" variant="ghost" disabled={paused} onClick={() => goTo(index + 1, true)}><SkipForward className="h-3.5 w-3.5" />{t('demos.run.skip')}</Button>}
+            {isLast
+              ? <Button size="sm" disabled={busy} onClick={() => void endDemo()}><Flag className="h-3.5 w-3.5" />{t('demos.run.wrap_up')}</Button>
+              : <Button size="sm" disabled={paused} onClick={() => goTo(index + 1)} className="min-w-0 max-w-[420px]"><ArrowRight className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{t('demos.run.next', { title: steps[index + 1]!.title })}</span></Button>}
           </div>
         </section>
 
-        {/* The dock, with the drawer hanging off it so both stay in view while the step scrolls. */}
-        <div className={cn('relative lg:sticky lg:top-24 lg:col-start-3 lg:row-start-1 lg:self-start', hasPins && 'xl:col-start-4')}>
-          <RunDock pinned={pinned} open={drawer} onPick={pickPanel} />
-          {drawer && !pinned.includes(drawer) && (
-            <RunPanelCard
-              panel={drawer} mode="drawer" onPin={() => pinPanel(drawer)} onClose={() => setDrawer(null)}
-              className={cn(
-                'absolute inset-x-0 top-full z-20 mt-2 max-h-[calc(100vh-12rem)] overflow-y-auto shadow-2xl lg:inset-x-auto lg:right-full lg:top-0 lg:mr-3 lg:mt-0 lg:w-[340px]',
-                hasPins && 'xl:mr-[calc(320px+1.5rem)]',
-              )}
-            >
-              {panelBody(drawer)}
-            </RunPanelCard>
-          )}
-        </div>
+        {isWidest && pinnedCards}
 
-        {/* The pinned column: only there while a panel is pinned. Under the step on a narrower screen. */}
-        {hasPins && (
-          <aside aria-label={t('demos.run.pinned_label')} className="flex flex-col gap-3 lg:col-span-3 lg:row-start-2 xl:sticky xl:top-24 xl:col-span-1 xl:col-start-3 xl:row-start-1 xl:max-h-[calc(100vh-8rem)] xl:self-start xl:overflow-y-auto">
-            {pinned.map((panel) => <RunPanelCard key={panel} panel={panel} mode="pinned" onPin={() => togglePin(panel)}>{panelBody(panel)}</RunPanelCard>)}
-          </aside>
+        {isWide
+          ? toolsOpen ? <RunDock pinned={pinned} open={drawer} onPick={pickPanel} onFold={foldTools} /> : <RunEdgeButton onOpen={() => setToolsOpen(true)} />
+          : <RunDock pinned={pinned} open={drawer} onPick={pickPanel} />}
+        {drawer && !pinned.includes(drawer) && (!isWide || toolsOpen) && (
+          <RunPanelCard panel={drawer} mode="drawer" onPin={() => pinPanel(drawer)} onClose={() => setDrawer(null)} className="lg:absolute lg:right-12 lg:top-0 lg:z-10 lg:max-h-full lg:w-[350px] lg:overflow-y-auto lg:shadow-2xl">
+            {panelBody(drawer)}
+          </RunPanelCard>
         )}
+        {!isWide && pinnedCards}
       </div>
 
       {hidden && <PrivacyScreen onShow={() => setHidden(false)} />}
@@ -920,6 +840,6 @@ function Running({ demo, initial, rescue, docs, ask, scripts, ownWindow, openOwn
           ))}
         </ul>
       </Dialog>
-    </div>
+    </DemoRunStage>
   )
 }

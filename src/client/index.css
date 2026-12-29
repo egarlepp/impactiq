@@ -398,6 +398,21 @@
 .card-bar-soft-fade { background: linear-gradient(90deg in oklab, color-mix(in oklab, var(--color-primary-light, #2563eb) 32%, #fff), transparent 85%); }
 .dark .card-bar-soft-fade { background: linear-gradient(90deg in oklab, color-mix(in oklab, var(--color-primary-light, #2563eb) 50%, #111827), transparent 85%); }
 
+/* The presenter view's use case colors (shared/demoRunView.ts): `bar` the step's title bar, `head` and `line` its box in
+   the Demo Walkthrough, `mark` its stretch of the plan on the dark stage. Fixed, so four use cases stay apart in any theme. */
+.run-tone-0 { --run-head: #eef1f6; --run-line: #c9d1de; --run-mark: #a3b1cc; }
+.dark .run-tone-0 { --run-head: #2b3647; --run-line: #4a5669; }
+.run-tone-1 { --run-bar: #142d6b; --run-head: #dbe4fd; --run-line: #9db4f5; --run-mark: #7fa2ff; }
+.run-tone-2 { --run-bar: #0f4a39; --run-head: #d1f0e2; --run-line: #86d0b1; --run-mark: #5fd0a5; }
+.run-tone-3 { --run-bar: #5a3c08; --run-head: #fdecc8; --run-line: #f0c56b; --run-mark: #f5c25b; }
+.run-tone-4 { --run-bar: #0e4766; --run-head: #d5edfb; --run-line: #8bcbec; --run-mark: #6cc3f2; }
+.dark .run-tone-1 { --run-bar: #1b3676; --run-head: #2c3a68; --run-line: #465a9c; }
+.dark .run-tone-2 { --run-bar: #14503f; --run-head: #1c4a3e; --run-line: #2f7864; }
+.dark .run-tone-3 { --run-bar: #5f420f; --run-head: #54421d; --run-line: #846733; }
+.dark .run-tone-4 { --run-bar: #144e70; --run-head: #1d4560; --run-line: #316d92; }
+/* A dark card bar in the color of the step's use case; a step in no use case keeps the theme's. */
+.run-step-bar:is(.run-tone-1, .run-tone-2, .run-tone-3, .run-tone-4) { --card-bar-fill: var(--run-bar); }
+
 /* The card on top of an open demo (components/demos/DemoHeader.tsx): the bars' dark theme color, a little lighter toward
    the right, with the world map over it. The map's own pixels are near black, so it is inverted and screened. */
 :root { --demo-head-page: var(--color-gray-100); }
