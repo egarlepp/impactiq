@@ -1197,6 +1197,10 @@ Read-only. All data from submitted activities only. Grouped by section (Capacity
 
 *(v1.527+)* Navigation (`components/leader/DashboardNav.tsx`): `/dashboard` with no `?tab=` is the home; an open dashboard has the Admin-style side rail (category icon is `DASHBOARD_GROUPS[].icon`) and up to 5 pinned tabs. Pins, Favorites and Recent are per person in `dashboard_nav_prefs` (*(v1.528+)* pins only for the session that set them, `pinned_session_id` / `req.sessionId`, so they clear at sign-out) (`/api/dashboards/nav-prefs`, `src/shared/dashboardNav.ts`); filter them by the person's visible dashboards, never trust them for access. A new dashboard needs its `DASHBOARD_GROUPS` entry and its info icon (below).
 
+*(v1.639+)* **Name bar** (`components/leader/DashboardNameBar.tsx`): one bar over every open dashboard, in the theme's card bar look, with
+the question from `DASHBOARD_HELP` under the name and the timezone as a clock icon in the far right corner. A new control for the whole
+page goes in its children, never a second row; check the name still fits on a laptop and the first line on a phone.
+
 *(v1.626+)* **Info icon** beside every dashboard title (`components/leader/DashboardHelp.tsx`, `lib/dashboardHelp.ts`): the question it answers, where its figures come from, where they are set up. A new dashboard adds a line to `DASHBOARD_HELP` and `dashboard_help.tabs.<key>` in every locale; a card gets one (`DASHBOARD_CARD_HELP`) only when its data or setup differs from its page. Write the text from what the route counts and update it whenever that changes: the test checks that a text exists, not that it is right. Name a page or button with `$t(<its key>)`, never by hand.
 
 ### Capacity
