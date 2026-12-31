@@ -445,10 +445,9 @@ npm run db:migrate
 
 # Seed default data (Sales Engineering team, activity types, SF mappings, rules)
 npm run db:seed
-
-# Generate a new migration after schema changes
-npm run db:generate
 ```
+
+To change the schema, write the migration by hand (`drizzle/migrations/NNNN_name.sql`) and make the same change in `drizzle/schema.ts`. A test builds a database from each and fails when they differ.
 
 ## Observability / Performance
 

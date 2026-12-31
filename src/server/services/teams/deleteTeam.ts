@@ -18,8 +18,6 @@ import {
   attachRateFields,
   attachRateHistory,
   oppReviewDismissals,
-  subteams,
-  subteamUsers,
 } from '../../../../drizzle/schema.js'
 
 // Hard delete: purge child rows whose FKs are not ON DELETE CASCADE, in
@@ -60,11 +58,6 @@ export async function deleteTeamCascade(teamId: string): Promise<void> {
     await tx.delete(attachRateFields).where(eq(attachRateFields.teamId, teamId))
     await tx.delete(attachRateHistory).where(eq(attachRateHistory.teamId, teamId))
     await tx.delete(oppReviewDismissals).where(eq(oppReviewDismissals.teamId, teamId))
-    // subteam_users has no FK at all; subteams themselves cascade.
-    const subteamIds = (await tx.select({ id: subteams.id }).from(subteams).where(eq(subteams.teamId, teamId))).map((r) => r.id)
-    if (subteamIds.length > 0) {
-      await tx.delete(subteamUsers).where(inArray(subteamUsers.subteamId, subteamIds))
-    }
 
     await tx.delete(crmFieldMappings).where(eq(crmFieldMappings.teamId, teamId))
     await tx.delete(sfEventTypeConfig).where(eq(sfEventTypeConfig.teamId, teamId))

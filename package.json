@@ -14,7 +14,6 @@
   "scripts": {
     "dev": "concurrently \"npm run dev --workspace=src/server\" \"npm run dev --workspace=src/client\"",
     "build": "npm run build --workspace=src/client && npm run build --workspace=src/server",
-    "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/server/db/migrate-cli.ts",
     "db:seed": "tsx drizzle/seed.ts",
     "test": "vitest run",

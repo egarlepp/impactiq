@@ -366,6 +366,8 @@ Values: `contributor`, `leader`, `team_admin`, `admin`
 | `is_archived` | `boolean` | — | ✓ |  |  |
 | `external_ref` | `text` | ✓ | — |  |  |
 
+**Unique (some rows only):** `external_ref`
+
 ### `activity_ai_assessment_scores`
 
 | Column | Type | Nullable | Default | FK | Notes |
@@ -644,6 +646,8 @@ Values: `contributor`, `leader`, `team_admin`, `admin`
 | `updated_by` | `uuid` | ✓ | — | `users.id` (on delete: set null) |  |
 | `updated_at` | `timestamp with time zone` | — | ✓ |  |  |
 
+**Unique (some rows only):** `team_id`
+
 ### `ai_providers`
 
 | Column | Type | Nullable | Default | FK | Notes |
@@ -671,6 +675,8 @@ Values: `contributor`, `leader`, `team_admin`, `admin`
 | `updated_by` | `uuid` | ✓ | — | `users.id` (on delete: set null) |  |
 | `created_at` | `timestamp with time zone` | — | ✓ |  |  |
 | `updated_at` | `timestamp with time zone` | — | ✓ |  |  |
+
+**Unique (some rows only):** `is_default`
 
 ### `ai_requests`
 
@@ -1129,7 +1135,7 @@ Values: `contributor`, `leader`, `team_admin`, `admin`
 | `id` | `text` | — | — |  | PK |
 | `name` | `text` | — | — |  |  |
 | `email` | `text` | ✓ | — |  |  |
-| `manager_id` | `text` | ✓ | — |  |  |
+| `manager_id` | `text` | ✓ | — | `crm_users.id` |  |
 | `title` | `text` | ✓ | — |  |  |
 | `is_active` | `boolean` | — | ✓ |  |  |
 | `last_synced_at` | `timestamp with time zone` | — | ✓ |  |  |
@@ -1703,6 +1709,8 @@ Values: `contributor`, `leader`, `team_admin`, `admin`
 | `created_at` | `timestamp with time zone` | — | ✓ |  |  |
 | `updated_at` | `timestamp with time zone` | — | ✓ |  |  |
 
+**Unique (some rows only):** `activity_id`
+
 ### `doc_chunks`
 
 | Column | Type | Nullable | Default | FK | Notes |
@@ -2109,13 +2117,15 @@ Values: `contributor`, `leader`, `team_admin`, `admin`
 | `icon_color_light` | `text` | ✓ | — |  |  |
 | `icon_color_dark` | `text` | ✓ | — |  |  |
 
+**Unique (some rows only):** `user_id`, `dedupe_key`
+
 ### `nudge_dismissals`
 
 | Column | Type | Nullable | Default | FK | Notes |
 |--------|------|----------|---------|----|----|
 | `id` | `uuid` | — | ✓ |  | PK |
-| `user_id` | `uuid` | — | — | `users.id` |  |
-| `nudge_rule_id` | `uuid` | — | — | `nudge_rules.id` |  |
+| `user_id` | `uuid` | — | — | `users.id` (on delete: cascade) |  |
+| `nudge_rule_id` | `uuid` | — | — | `nudge_rules.id` (on delete: cascade) |  |
 | `dismissed_at` | `timestamp with time zone` | — | ✓ |  |  |
 | `expires_at` | `timestamp with time zone` | ✓ | — |  |  |
 
@@ -2287,6 +2297,8 @@ Values: `contributor`, `leader`, `team_admin`, `admin`
 | `created_at` | `timestamp with time zone` | — | ✓ |  |  |
 | `updated_at` | `timestamp with time zone` | — | ✓ |  |  |
 
+**Unique (some rows only):** `criteriaiq_ref`
+
 ### `role_permissions`
 
 | Column | Type | Nullable | Default | FK | Notes |
@@ -2349,8 +2361,8 @@ Values: `contributor`, `leader`, `team_admin`, `admin`
 
 | Column | Type | Nullable | Default | FK | Notes |
 |--------|------|----------|---------|----|----|
-| `subteam_id` | `uuid` | — | — |  |  |
-| `user_id` | `uuid` | — | — |  |  |
+| `subteam_id` | `uuid` | — | — | `subteams.id` (on delete: cascade) |  |
+| `user_id` | `uuid` | — | — | `users.id` (on delete: cascade) |  |
 | `role` | `text` | — | — |  |  |
 | `created_at` | `timestamp with time zone` | — | ✓ |  |  |
 
@@ -2368,6 +2380,8 @@ Values: `contributor`, `leader`, `team_admin`, `admin`
 | `is_active` | `boolean` | — | ✓ |  |  |
 | `created_at` | `timestamp with time zone` | — | ✓ |  |  |
 | `updated_at` | `timestamp with time zone` | — | ✓ |  |  |
+
+**Unique:** `team_id`, `name`
 
 ### `sync_issue_resolutions`
 
@@ -2475,8 +2489,8 @@ Values: `contributor`, `leader`, `team_admin`, `admin`
 | `default_work_day_start_hour` | `integer` | — | ✓ |  |  |
 | `default_work_day_end_hour` | `integer` | — | ✓ |  |  |
 | `crm_departments` | `text[]` | — | ✓ |  |  |
-| `manager_user_id` | `uuid` | ✓ | — |  |  |
-| `active_theme_id` | `uuid` | ✓ | — |  |  |
+| `manager_user_id` | `uuid` | ✓ | — | `users.id` (on delete: set null) |  |
+| `active_theme_id` | `uuid` | ✓ | — | `app_themes.id` (on delete: set null) |  |
 | `slack_webhook_url` | `text` | ✓ | — |  |  |
 | `guide_distinctions` | `text` | ✓ | — |  |  |
 | `subtypes_enabled` | `boolean` | — | ✓ |  |  |

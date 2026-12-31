@@ -2054,10 +2054,15 @@ Release-by-release history (with the reasoning and lessons for each change) live
 
 Lessons from the release history (`docs/history.md` has the full story for each):
 - **Migrations** *(v1.560+)*: never edit an existing file. A migration is one new file, `drizzle/migrations/NNNN_name.sql`
-  (lower-case snake name), and nothing else: no `_journal.json` entry (the journal is frozen at `FROZEN_JOURNAL_LAST`;
-  delete any entry `db:generate` adds). Files apply in file-name order and are tracked by name
+  (lower-case snake name), and nothing else: no `_journal.json` entry (the journal is frozen at `FROZEN_JOURNAL_LAST`). Files apply in file-name order and are tracked by name
   (`db/migrationFiles.ts`), so take the next free number and don't depend on another open PR's migration. Migrations apply one file per transaction (`db/migrator.ts`), never through drizzle's own `migrate()`, so an
   `ALTER TYPE ... ADD VALUE` is committed before later files use it. CI migrates an empty Postgres on every PR.
+- **`schema.ts` matches the migrations** *(v1.641+)*: `schemaMatchesMigrations.test.ts` builds a database from each and
+  fails on any difference (columns, defaults, indexes, checks, foreign keys), so change both by hand; there is no
+  generator. A new table's id is `.primaryKey().default(NEW_ID)`, and in SQL `DEFAULT uuidv7()` behind the version check in
+  migration 0257 (Postgres before 18 lacks it). Index every foreign key except "who did it" columns (`created_by` and the
+  like) and any an existing key already starts with. Never sort by id: ids from before v1.641 are random. Ids from the CRM,
+  Outlook and call providers stay `text`.
 - **Aggregates come back as strings.** The `postgres` driver returns `count(*)`/`sum()` (bigint/numeric) as strings,
   and `sql<number>` is only a type. Wrap in `Number(...)` before comparing. pglite returns numbers, so tests won't catch it.
 - **No `Date` inside a raw `sql` template.** The `postgres` driver can't bind it (pglite can, so tests pass); pass
