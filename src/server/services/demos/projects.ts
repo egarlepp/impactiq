@@ -6,6 +6,7 @@ import { getEvaluationSourceSetting } from '../criteriaiq/evaluationSource.js'
 import { getCriteriaIqConfig } from '../criteriaiq/config.js'
 import { isCriteriaIqProjectLink, projectsEnabled } from '../../../shared/evaluationSource.js'
 import { DEMO_PROJECTS_MAX, EMPTY_DEMO_PROJECTS, groupDemoProjects, type DemoProjects } from '../../../shared/demoProjects.js'
+import { isUuid } from '../../../shared/uuid.js'
 
 type DemoRow = typeof demos.$inferSelect
 
@@ -70,7 +71,7 @@ export async function demoProjects(row: DemoRow, callerId: string): Promise<Demo
       }
     }),
     isCriteriaIqProjectLink,
-    (id) => (baseUrl && /^[1-9][0-9]{0,15}$/.test(id) ? `${baseUrl}/project/${id}` : null),
+    (id) => (baseUrl && isUuid(id) ? `${baseUrl}/project/${id}` : null),
   )
   return { ...scope, ...lists }
 }

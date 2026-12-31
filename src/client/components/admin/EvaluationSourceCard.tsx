@@ -33,7 +33,7 @@ interface CriteriaIqSummary {
 }
 
 interface CriteriaIqProject {
-  id: number
+  id: string
   name: string
   customerName: string | null
   opportunityName: string | null

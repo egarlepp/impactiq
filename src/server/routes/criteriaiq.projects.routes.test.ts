@@ -2,6 +2,7 @@
 // suggestions, by the CRM ids CriteriaIQ stores on its projects, with the
 // Opportunity name as fallback. The CriteriaIQ API is mocked at fetch.
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
+import { testUuid } from '../../shared/testIds.js'
 import express from 'express'
 import type { AddressInfo } from 'node:net'
 // safeFetch pins DNS through undici's own fetch and never follows a redirect;
@@ -20,9 +21,9 @@ vi.mock('../services/criteriaiq/evaluationSource.js', async () => {
 })
 
 const PROJECTS = [
-  { id: 1, name: 'POC', opportunityName: 'Acme Renewal', crmProvider: 'hubspot', crmOpportunityId: '356553095874', crmAccountId: '1001' },
-  { id: 2, name: 'POV', opportunityName: 'Acme Expansion', crmProvider: 'hubspot', crmOpportunityId: '356553095999', crmAccountId: '1001' },
-  { id: 3, name: 'Old', opportunityName: 'Beta Deal', crmProvider: null, crmOpportunityId: null, crmAccountId: null },
+  { id: testUuid(1), name: 'POC', opportunityName: 'Acme Renewal', crmProvider: 'hubspot', crmOpportunityId: '356553095874', crmAccountId: '1001' },
+  { id: testUuid(2), name: 'POV', opportunityName: 'Acme Expansion', crmProvider: 'hubspot', crmOpportunityId: '356553095999', crmAccountId: '1001' },
+  { id: testUuid(3), name: 'Old', opportunityName: 'Beta Deal', crmProvider: null, crmOpportunityId: null, crmAccountId: null },
 ]
 
 const fetchMock = vi.fn(async (url: URL) => {
@@ -69,22 +70,22 @@ async function get(path: string) {
   }
 }
 
-function ids(v: unknown): number[] {
-  return (v as Array<{ id: number }>).map((p) => p.id)
+function ids(v: unknown): string[] {
+  return (v as Array<{ id: string }>).map((p) => p.id)
 }
 
 describe('GET /api/criteriaiq/projects', () => {
   it('suggests projects on the Deal by id and other projects on its Company', async () => {
     const { status, body } = await get('/api/criteriaiq/projects?oppId=356553095874&oppName=Acme%20Renewal&accountId=1001')
     expect(status).toBe(200)
-    expect(ids(body.data!['suggested'])).toEqual([1])
+    expect(ids(body.data!['suggested'])).toEqual([testUuid(1)])
     expect(body.data!['matchedBy']).toBe('id')
-    expect(ids(body.data!['accountSuggested'])).toEqual([2])
+    expect(ids(body.data!['accountSuggested'])).toEqual([testUuid(2)])
   })
 
   it('falls back to the Opportunity name when no project holds its id', async () => {
     const { body } = await get('/api/criteriaiq/projects?oppId=356553000000&oppName=beta%20deal')
-    expect(ids(body.data!['suggested'])).toEqual([3])
+    expect(ids(body.data!['suggested'])).toEqual([testUuid(3)])
     expect(body.data!['matchedBy']).toBe('name')
   })
 
