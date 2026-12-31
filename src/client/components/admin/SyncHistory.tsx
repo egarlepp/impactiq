@@ -208,7 +208,7 @@ export function SyncHistory() {
                           >
                             {r.activityTitle}
                           </Link>
-                          <p className="text-[10px] font-mono text-gray-400 dark:text-gray-500">{r.activityId.slice(0, 8)}…</p>
+                          <p className="text-[10px] font-mono text-gray-400 dark:text-gray-500">…{r.activityId.slice(-8)}</p>
                         </>
                       ) : (
                         <p className="text-gray-400 dark:text-gray-500">{t('admin.sync_history.no_activity', 'Not linked to an activity')}</p>

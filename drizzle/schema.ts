@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import {
   pgTable,
   uuid,
@@ -13,8 +14,15 @@ import {
   primaryKey,
   index,
   uniqueIndex,
+  check,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
+
+// Every generated key: a time-ordered UUID (version 7), so new rows go at the end of the primary
+// key index. Postgres has uuidv7() from version 18; on an older server migration 0257 keeps
+// gen_random_uuid() as the column default. Rows are always inserted without an id, so either works.
+// Never sort by id: "newest" is created_at.
+const NEW_ID = sql`uuidv7()`
 
 export const roleEnum = pgEnum('role', ['contributor', 'leader', 'team_admin', 'admin'])
 export const crmObjectTypeEnum = pgEnum('crm_object_type', ['Event', 'Task'])
@@ -58,7 +66,7 @@ export const integrationProviderEnum = pgEnum('integration_provider', ['salesfor
 export const crmAlignmentRoleEnum = pgEnum('crm_alignment_role', ['manager', 'owner'])
 
 export const teams = pgTable('teams', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   name: text('name').notNull(),
   slug: text('slug').notNull().unique(),
   description: text('description'),
@@ -76,11 +84,11 @@ export const teams = pgTable('teams', {
   crmDepartments: text('crm_departments').array().notNull().default([]),
   // Optional pointer to the ImpactIQ user who manages the team. Kept
   // nullable so an admin can create a team before picking a manager.
-  managerUserId: uuid('manager_user_id'),
+  managerUserId: uuid('manager_user_id').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   // v1.88.0: per-team active theme. When a user logs in, the app applies
   // their default team's active_theme_id (falling back to app_themes.
   // is_active, then the brand palette). Nullable so a team can inherit.
-  activeThemeId: uuid('active_theme_id'),
+  activeThemeId: uuid('active_theme_id').references((): AnyPgColumn => appThemes.id, { onDelete: 'set null' }),
   // v1.64.0: Slack Incoming Webhook URL. When set, every in-app nudge
   // delivered to a team member also POSTs a compact card here. NULL =
   // Slack delivery off (in-app only). Not encrypted — webhooks are
@@ -107,13 +115,17 @@ export const teams = pgTable('teams', {
   aiNotesMonthlyLimitUsd: decimal('ai_notes_monthly_limit_usd', { precision: 10, scale: 2 }),
   // Read until v1.471.0; now the team's Default AI Note profile holds them.
   aiNotesDefaultSections: text('ai_notes_default_sections').array(),
-})
+}, (t) => [
+  index('teams_active_theme_id_idx').on(t.activeThemeId),
+  index('teams_manager_user_id_idx').on(t.managerUserId),
+  check('teams_default_worker_type_check', sql`default_worker_type = ANY (ARRAY['full_time'::text, 'part_time'::text, 'contractor'::text])`),
+])
 
 // Subteams — arbitrary sub-groupings inside a team. `kind` is admin
 // categorization (region / type / other or null). Users are attached via
 // subteamUsers, which carries the role (leader | member).
 export const subteams = pgTable('subteams', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   kind: text('kind'),
@@ -123,17 +135,24 @@ export const subteams = pgTable('subteams', {
   isActive: boolean('is_active').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('idx_subteams_parent').on(t.parentSubteamId),
+  unique('subteams_team_id_name_key').on(t.teamId, t.name),
+])
 
 export const subteamUsers = pgTable('subteam_users', {
-  subteamId: uuid('subteam_id').notNull(),
-  userId: uuid('user_id').notNull(),
+  subteamId: uuid('subteam_id').notNull().references(() => subteams.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   role: text('role').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-}, (t) => [primaryKey({ columns: [t.subteamId, t.userId, t.role] })])
+}, (t) => [
+  primaryKey({ columns: [t.subteamId, t.userId, t.role] }),
+  index('idx_subteam_users_user').on(t.userId),
+  check('subteam_users_role_check', sql`role = ANY (ARRAY['leader'::text, 'member'::text])`),
+])
 
 export const users = pgTable('users', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   oktaId: text('okta_id').notNull().unique(),
   // v1.178.0: Azure AD / Entra ID object id (oid/sub) for Azure SSO users.
   // Nullable — only set for users who signed in via Azure. oktaId still
@@ -228,7 +247,16 @@ export const users = pgTable('users', {
   snapshotRefreshLastAt: timestamp('snapshot_refresh_last_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('users_default_subteam_id_idx').on(t.defaultSubteamId),
+  index('users_default_team_id_idx').on(t.defaultTeamId),
+  index('users_slack_user_id').on(t.slackUserId),
+  check('users_work_days_range', sql`(work_days >= 0) AND (work_days <= 127)`),
+  check('users_work_day_start_range', sql`(work_day_start_hour >= 0) AND (work_day_start_hour <= 23)`),
+  check('users_work_day_end_range', sql`work_day_end_hour BETWEEN 1 AND 24 AND work_day_end_hour > work_day_start_hour`),
+  check('users_worker_type_check', sql`worker_type = ANY (ARRAY['full_time'::text, 'part_time'::text, 'contractor'::text])`),
+  check('users_auth_method_check', sql`auth_method = ANY (ARRAY['password'::text, 'okta'::text, 'azure'::text, 'both'::text])`),
+])
 
 // v1.323.0: last few superseded password hashes for the reuse check —
 // "can't reuse one of your last 5 passwords" checks the CURRENT hash on
@@ -237,11 +265,13 @@ export const users = pgTable('users', {
 // every password change (see services/auth/passwordPolicy.ts) rather than
 // growing unbounded.
 export const passwordHistory = pgTable('password_history', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   passwordHash: text('password_hash').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('password_history_user_id_idx').on(t.userId),
+])
 
 export const outlookEvents = pgTable('outlook_events', {
   id: text('id').primaryKey(),
@@ -297,7 +327,10 @@ export const outlookEvents = pgTable('outlook_events', {
   userOverrideCrmWhatId: text('user_override_crm_what_id'),
   userOverrideCrmWhatType: text('user_override_crm_what_type'),
   userOverrideCrmWhatName: text('user_override_crm_what_name'),
-})
+}, (t) => [
+  index('outlook_events_master').on(t.seriesMasterId),
+  index('outlook_events_user_range').on(t.userId, t.startDatetime),
+])
 
 export const nonActivityEvents = pgTable('non_activity_events', {
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
@@ -308,7 +341,7 @@ export const nonActivityEvents = pgTable('non_activity_events', {
 export const teamMembers = pgTable(
   'team_members',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: uuid('id').primaryKey().default(NEW_ID),
     teamId: uuid('team_id')
       .notNull()
       .references(() => teams.id),
@@ -317,13 +350,13 @@ export const teamMembers = pgTable(
       .references(() => users.id),
     role: roleEnum('role').notNull(),
   },
-  (t) => [unique().on(t.teamId, t.userId)],
+  (t) => [unique().on(t.teamId, t.userId), index('team_members_user_idx').on(t.userId)],
 )
 
 export const teamActivityTypes = pgTable(
   'team_activity_types',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: uuid('id').primaryKey().default(NEW_ID),
     teamId: uuid('team_id').references(() => teams.id),
     name: text('name').notNull(),
     crmObjectType: crmObjectTypeEnum('crm_object_type').default('Event').notNull(),
@@ -370,13 +403,15 @@ export const teamActivityTypes = pgTable(
 // 'related_object_picker' (SE picks one related SF record; Id + Name
 // stored on activities.sf_related_*).
 export const teamActivityTypeCrmExtras = pgTable('team_activity_type_crm_extras', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   teamActivityTypeId: uuid('team_activity_type_id').notNull().references(() => teamActivityTypes.id, { onDelete: 'cascade' }),
   kind: text('kind').notNull(),
   config: jsonb('config').notNull().default({}),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('idx_atse_type').on(t.teamActivityTypeId),
+])
 
 // v1.337.0: multi-valued Salesforce ticket attachment, opt-in per Activity
 // Type via a 'ticket_picker' teamActivityTypeCrmExtras row above (the kind
@@ -392,7 +427,7 @@ export const teamActivityTypeCrmExtras = pgTable('team_activity_type_crm_extras'
 // same reason crmWhatName/crmRelatedName are stored directly on activities
 // rather than re-read live on every render.
 export const activityCrmTickets = pgTable('activity_crm_tickets', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   activityId: uuid('activity_id').notNull().references(() => activities.id, { onDelete: 'cascade' }),
   crmTicketId: text('crm_ticket_id').notNull(),
   crmTicketNumber: text('crm_ticket_number').notNull(),
@@ -415,15 +450,17 @@ export const activityCrmTickets = pgTable('activity_crm_tickets', {
 // activities.subtype_id / activity_templates.subtype_id below). Never
 // written back to Salesforce; ImpactIQ-only classification.
 export const teamActivityTypeSubtypes = pgTable('team_activity_type_subtypes', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   teamActivityTypeId: uuid('team_activity_type_id').notNull().references(() => teamActivityTypes.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   sortOrder: integer('sort_order').default(100).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('team_activity_type_subtypes_team_activity_type_id_idx').on(t.teamActivityTypeId),
+])
 
 export const activities = pgTable('activities', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id),
@@ -614,7 +651,25 @@ export const activities = pgTable('activities', {
   // Unique when set (partial index, migration 0187), so a retried call never
   // creates a second activity. Null for activities logged in ImpactIQ.
   externalRef: text('external_ref'),
-})
+}, (t) => [
+  index('activities_account_idx').on(t.crmAccountId).where(sql`crm_account_id IS NOT NULL`),
+  index('activities_activity_type_id_idx').on(t.activityTypeId),
+  uniqueIndex('activities_external_ref_uniq').on(t.externalRef).where(sql`external_ref IS NOT NULL`),
+  index('activities_opp15_idx').on(sql`"left"(crm_what_id, 15)`).where(sql`crm_what_type = 'Opportunity'::crm_what_type`),
+  index('activities_outlook_deleted_idx').on(t.userId, t.outlookDeletedAt).where(sql`(outlook_deleted_at IS NOT NULL) AND (outlook_deleted_kept = false)`),
+  index('activities_related15_idx').on(sql`"left"(crm_related_id, 15)`).where(sql`crm_related_id IS NOT NULL`),
+  index('activities_sf_disconnect_flags_idx').on(t.teamId).where(sql`crm_what_deleted OR crm_who_deleted OR crm_related_deleted`),
+  index('activities_subtype_id_idx').on(t.subtypeId),
+  index('activities_team_created_submitted_idx').on(t.teamId, t.createdAt).where(sql`(status = 'submitted'::activity_status) AND (is_archived = false)`),
+  index('activities_team_related_idx').on(t.teamId, t.crmRelatedId).where(sql`crm_related_id IS NOT NULL`),
+  index('activities_team_start_submitted_idx').on(t.teamId, t.startDatetime).where(sql`(status = 'submitted'::activity_status) AND (is_archived = false)`),
+  index('activities_user_outlook_idx').on(t.userId, t.outlookEventId),
+  index('activities_user_start_idx').on(t.userId, t.startDatetime).where(sql`is_archived = false`),
+  index('activities_what_idx').on(t.crmWhatType, t.crmWhatId).where(sql`crm_what_id IS NOT NULL`),
+  index('activities_who_idx').on(t.crmWhoType, t.crmWhoId).where(sql`crm_who_id IS NOT NULL`),
+  check('activities_location_mode_chk', sql`location_mode = ANY (ARRAY['remote'::text, 'onsite'::text])`),
+  check('activities_sf_who_type_chk', sql`(crm_who_type IS NULL) OR (crm_who_type = ANY (ARRAY['Contact'::text, 'Lead'::text]))`),
+])
 
 // v1.259.0: generalized from an activity-writeback-only log into the
 // tenant-wide "every Salesforce write attempt" trail behind Admin → CRM
@@ -628,7 +683,7 @@ export const activities = pgTable('activities', {
 // pass. `userId` is the acting user for sources that aren't necessarily
 // the activity owner (e.g. an admin editing someone else's linked record).
 export const activitySyncAudit = pgTable('activity_sync_audit', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   source: text('source').notNull().default('activity_writeback'),
   activityId: uuid('activity_id').references(() => activities.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
@@ -639,7 +694,10 @@ export const activitySyncAudit = pgTable('activity_sync_audit', {
   crmRecordId: text('crm_record_id'),
   errorMessage: text('error_message'),
   payload: jsonb('payload'),
-})
+}, (t) => [
+  index('activity_sync_audit_user_id_idx').on(t.userId),
+  index('idx_activity_sync_audit_activity').on(t.activityId, t.attemptedAt.desc().nullsFirst()),
+])
 
 // v1.261.0: manual "I've handled this" annotation for a CRM Sync issue —
 // Admin -> CRM Sync -> Issues -> Resolve. Deliberately NOT a status flip on
@@ -657,7 +715,7 @@ export const activitySyncAudit = pgTable('activity_sync_audit', {
 // issueKey over time (resolve -> fails again -> resolve again); callers
 // only ever care about the latest one.
 export const syncIssueResolutions = pgTable('sync_issue_resolutions', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   source: text('source').notNull(),
   issueKey: text('issue_key').notNull(),
   resolvedAt: timestamp('resolved_at', { withTimezone: true }).defaultNow().notNull(),
@@ -665,7 +723,7 @@ export const syncIssueResolutions = pgTable('sync_issue_resolutions', {
 })
 
 export const crmFieldMappings = pgTable('crm_field_mappings', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   teamId: uuid('team_id')
     .notNull()
     .references(() => teams.id),
@@ -698,7 +756,10 @@ export const crmFieldMappings = pgTable('crm_field_mappings', {
   constantValue: text('constant_value'),
   updatedBy: uuid('updated_by').references(() => users.id),
   updatedAt: timestamp('updated_at', { withTimezone: true }),
-})
+}, (t) => [
+  index('crm_field_mappings_team_id_idx').on(t.teamId),
+  check('sf_field_mappings_direction_chk', sql`direction = ANY (ARRAY['read'::text, 'write'::text, 'read_write'::text])`),
+])
 
 // v1.187.0: which SF fields mark an Opportunity as having a Solutions
 // Engineer "attached" — drives the Attach Rate coverage dashboard. Team-
@@ -706,7 +767,7 @@ export const crmFieldMappings = pgTable('crm_field_mappings', {
 // different object (e.g. Evaluation__c) can point at them without a code
 // deploy. Seeded with the four proven Opportunity fields.
 export const attachRateFields = pgTable('attach_rate_fields', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   teamId: uuid('team_id')
     .notNull()
     .references(() => teams.id),
@@ -732,7 +793,9 @@ export const attachRateFields = pgTable('attach_rate_fields', {
   // per-role breakdown card. Falls back to a humanized field API name.
   roleLabel: text('role_label'),
   isActive: boolean('is_active').default(true).notNull(),
-})
+}, (t) => [
+  index('attach_rate_fields_team_id_idx').on(t.teamId),
+])
 
 // v1.188.0: local snapshot of Salesforce opportunities used by the Attach
 // Rate dashboard. Refreshed on a schedule so the dashboard, its Compare
@@ -767,7 +830,12 @@ export const crmOpportunityCoverage = pgTable('crm_opportunity_coverage', {
   // suggested SE (from Sales Team Alignment on the owner).
   ownerName: text('owner_name'),
   snapshotAt: timestamp('snapshot_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('idx_opp_coverage_close').on(t.closeDate),
+  index('idx_opp_coverage_created').on(t.createdDate),
+  index('idx_opp_coverage_open').on(t.isClosed),
+  index('idx_opp_coverage_owner').on(t.ownerId),
+])
 
 // v1.190.0: daily point-in-time history of the open-pipeline attach rate
 // per team, so the Attach Rate dashboard's Open Pipeline basis can show
@@ -811,7 +879,7 @@ export const sfUserNames = pgTable('sf_user_names', {
 
 // Declared before crmHistoricalEvents because that table FKs into it.
 export const crmHistoricalImportRuns = pgTable('crm_historical_import_runs', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
   finishedAt: timestamp('finished_at', { withTimezone: true }),
   // 'running' | 'ok' | 'error' | 'cancelled' | 'paused'
@@ -886,7 +954,17 @@ export const crmHistoricalEvents = pgTable('crm_historical_events', {
   importRunId: uuid('import_run_id').references(() => crmHistoricalImportRuns.id, { onDelete: 'set null' }),
   importedAt: timestamp('imported_at', { withTimezone: true }).defaultNow().notNull(),
   relinkedAt: timestamp('relinked_at', { withTimezone: true }),
-})
+}, (t) => [
+  index('idx_hist_events_account').on(t.accountId, t.activityDate.desc().nullsFirst()).where(sql`account_id IS NOT NULL`),
+  index('idx_hist_events_created_by').on(t.createdByCrmUserId).where(sql`created_by_crm_user_id IS NOT NULL`),
+  index('idx_hist_events_date').on(t.activityDate.desc().nullsFirst()),
+  index('idx_hist_events_run').on(t.importRunId),
+  index('idx_hist_events_team_date').on(t.teamId, t.activityDate.desc().nullsFirst()).where(sql`team_id IS NOT NULL`),
+  index('idx_hist_events_type').on(t.activityTypeId, t.activityDate.desc().nullsFirst()).where(sql`activity_type_id IS NOT NULL`),
+  index('idx_hist_events_unmatched').on(t.ownerCrmUserId).where(sql`user_id IS NULL`),
+  index('idx_hist_events_user_date').on(t.userId, t.activityDate.desc().nullsFirst()).where(sql`user_id IS NOT NULL`),
+  index('idx_hist_events_what').on(t.whatId, t.activityDate.desc().nullsFirst()).where(sql`what_id IS NOT NULL`),
+])
 
 // Local mirror of every Opportunity referenced by an imported historical
 // Event. Deliberately NOT crm_opportunity_coverage: that table is
@@ -914,7 +992,10 @@ export const crmHistoricalOpportunities = pgTable('crm_historical_opportunities'
   // A non-null frozenAt permanently excludes the row from the refresh SELECT —
   // this is the enforcement point for "closed opps are never refreshed".
   frozenAt: timestamp('frozen_at', { withTimezone: true }),
-})
+}, (t) => [
+  index('idx_hist_opps_account').on(t.accountId),
+  index('idx_hist_opps_to_refresh').on(t.refreshedAt).where(sql`frozen_at IS NULL`),
+])
 
 // Immutable account name cache so history views don't need a live SF call.
 export const crmHistoricalAccounts = pgTable('crm_historical_accounts', {
@@ -934,7 +1015,10 @@ export const crmHistoricalTypeMap = pgTable('crm_historical_type_map', {
   activityTypeId: uuid('activity_type_id').references(() => teamActivityTypes.id, { onDelete: 'cascade' }),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-}, (t) => [primaryKey({ columns: [t.teamId, t.crmTypeValue] })])
+}, (t) => [
+  primaryKey({ columns: [t.teamId, t.crmTypeValue] }),
+  index('crm_historical_type_map_activity_type_id_idx').on(t.activityTypeId),
+])
 
 // v1.215.0: admin-managed exclusion lists for the historical import.
 //
@@ -960,7 +1044,11 @@ export const crmHistoricalExclusions = pgTable('crm_historical_exclusions', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   lastPurgedAt: timestamp('last_purged_at', { withTimezone: true }),
   purgedCount: integer('purged_count').default(0).notNull(),
-}, (t) => [primaryKey({ columns: [t.kind, t.crmUserId] })])
+}, (t) => [
+  primaryKey({ columns: [t.kind, t.crmUserId] }),
+  index('idx_hist_excl_active').on(t.kind).where(sql`is_active`),
+  check('sf_historical_exclusions_kind_check', sql`kind = ANY (ARRAY['created_by'::text, 'owner'::text])`),
+])
 
 // Backward-walking cursor for the resumable backfill. Distinct from
 // crm_snapshot_state, which is a forward watermark; the ongoing open-opp
@@ -983,7 +1071,7 @@ export const crmHistoricalBackfillState = pgTable('crm_historical_backfill_state
 })
 
 export const sfEventTypeConfig = pgTable('sf_event_type_config', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   teamId: uuid('team_id')
     .notNull()
     .references(() => teams.id),
@@ -991,10 +1079,12 @@ export const sfEventTypeConfig = pgTable('sf_event_type_config', {
   isActive: boolean('is_active').default(true).notNull(),
   fallbackValue: text('fallback_value'),
   typicalDurationMinutes: integer('typical_duration_minutes'),
-})
+}, (t) => [
+  index('sf_event_type_config_team_id_idx').on(t.teamId),
+])
 
 export const keywordRules = pgTable('keyword_rules', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   teamId: uuid('team_id').references(() => teams.id),
   keywords: text('keywords').array().notNull(),
   // v1.240.0: nullable — NULL when action = 'mark_non_activity', since that
@@ -1006,10 +1096,13 @@ export const keywordRules = pgTable('keyword_rules', {
   priority: integer('priority').notNull(),
   isActive: boolean('is_active').default(true).notNull(),
   action: keywordRuleActionEnum('action').default('suggest_type').notNull(),
-})
+}, (t) => [
+  index('keyword_rules_activity_type_id_idx').on(t.activityTypeId),
+  index('keyword_rules_team_id_idx').on(t.teamId),
+])
 
 export const nudgeRules = pgTable('nudge_rules', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   teamId: uuid('team_id').references(() => teams.id),
   // v1.324.0: admin-editable display name, used to tell apart rules that
   // share a triggerType — the Nudge History page's "Nudge" filter/column
@@ -1047,14 +1140,16 @@ export const nudgeRules = pgTable('nudge_rules', {
   // users.slack_user_id, unless they turned Slack DMs off in My Settings.
   // Defaults false, same opt-in reasoning as sendEmail.
   sendSlackDm: boolean('send_slack_dm').default(false).notNull(),
-})
+}, (t) => [
+  index('nudge_rules_team_id_idx').on(t.teamId),
+])
 
 // v1.125.0: per-locale translations for a nudge rule's message_template.
 // Admin adds one row per language they want to support. Server picks the
 // row matching the recipient's locale; if missing, falls back to the
 // base nudge_rules.message_template. Deleting the parent rule cascades.
 export const nudgeRuleTranslations = pgTable('nudge_rule_translations', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   nudgeRuleId: uuid('nudge_rule_id').notNull().references(() => nudgeRules.id, { onDelete: 'cascade' }),
   locale: text('locale').notNull(),
   messageTemplate: text('message_template').notNull(),
@@ -1062,7 +1157,7 @@ export const nudgeRuleTranslations = pgTable('nudge_rule_translations', {
 }, (t) => [unique().on(t.nudgeRuleId, t.locale)])
 
 export const nudgeEvents = pgTable('nudge_events', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
   nudgeRuleId: uuid('nudge_rule_id').references(() => nudgeRules.id, { onDelete: 'set null' }),
@@ -1070,22 +1165,30 @@ export const nudgeEvents = pgTable('nudge_events', {
   message: text('message').notNull(),
   channel: text('channel').notNull().default('in_app'),
   deliveredAt: timestamp('delivered_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (t) => [
+  index('idx_nudge_events_delivered').on(t.deliveredAt.desc().nullsFirst()),
+  index('idx_nudge_events_user').on(t.userId, t.deliveredAt.desc().nullsFirst()),
+  index('nudge_events_nudge_rule_id_idx').on(t.nudgeRuleId),
+  index('nudge_events_team_id_idx').on(t.teamId),
+])
 
 export const nudgeDismissals = pgTable('nudge_dismissals', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   userId: uuid('user_id')
     .notNull()
-    .references(() => users.id),
+    .references(() => users.id, { onDelete: 'cascade' }),
   nudgeRuleId: uuid('nudge_rule_id')
     .notNull()
-    .references(() => nudgeRules.id),
+    .references(() => nudgeRules.id, { onDelete: 'cascade' }),
   dismissedAt: timestamp('dismissed_at', { withTimezone: true }).defaultNow().notNull(),
   // v1.287.0: nullable — NULL means "closed out permanently" (never
   // re-fire this rule for this user), as opposed to a snooze that expires
   // at a specific time. See migration 0140.
   expiresAt: timestamp('expires_at', { withTimezone: true }),
-})
+}, (t) => [
+  index('nudge_dismissals_nudge_rule_id_idx').on(t.nudgeRuleId),
+  index('nudge_dismissals_user_id_idx').on(t.userId),
+])
 
 // "Closed Lost — Needs Review" dashboard dismissals. A leader/admin marking
 // one Opportunity as "reviewed, genuinely nothing to relink" so it stops
@@ -1096,7 +1199,7 @@ export const nudgeDismissals = pgTable('nudge_dismissals', {
 // (same convention as activities.crmWhatName) so the Show Dismissed view
 // never needs a live SF read just to render.
 export const oppReviewDismissals = pgTable('opp_review_dismissals', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   teamId: uuid('team_id').notNull().references(() => teams.id),
   crmOppId: text('crm_opp_id').notNull(),
   crmOppName: text('crm_opp_name').notNull(),
@@ -1110,7 +1213,7 @@ export const oppReviewDismissals = pgTable('opp_review_dismissals', {
 // dated windows (PTO, ramp, rotation, etc.). Resolved through a single
 // server-side function: src/server/services/capacity/resolver.ts.
 export const capacityGroups = pgTable('capacity_groups', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   name: text('name').notNull(),
   targetHoursPerWeek: decimal('target_hours_per_week', { precision: 4, scale: 1 }),
   capacityMethod: capacityMethodEnum('capacity_method').notNull(),
@@ -1139,7 +1242,7 @@ export const capacityGroupTeams = pgTable(
 )
 
 export const capacityUserOverrides = pgTable('capacity_user_overrides', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
   targetHoursPerWeek: decimal('target_hours_per_week', { precision: 4, scale: 1 }).notNull(),
@@ -1148,12 +1251,15 @@ export const capacityUserOverrides = pgTable('capacity_user_overrides', {
   effectiveTo: date('effective_to'),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('capacity_user_overrides_team_id_idx').on(t.teamId),
+  index('capacity_user_overrides_user_team_idx').on(t.userId, t.teamId, t.effectiveFrom),
+])
 
 // Cost groups — mirror of capacity_groups but for hourly cost + currency.
 // Same resolver pattern (override → group-via-team → unset).
 export const costGroups = pgTable('cost_groups', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   name: text('name').notNull(),
   hourlyCostRate: decimal('hourly_cost_rate', { precision: 10, scale: 2 }).notNull(),
   currency: text('currency').default('USD').notNull(),
@@ -1175,7 +1281,7 @@ export const costGroupTeams = pgTable(
 )
 
 export const costUserOverrides = pgTable('cost_user_overrides', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
   hourlyCostRate: decimal('hourly_cost_rate', { precision: 10, scale: 2 }).notNull(),
@@ -1185,7 +1291,10 @@ export const costUserOverrides = pgTable('cost_user_overrides', {
   effectiveTo: date('effective_to'),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('cost_user_overrides_team_id_idx').on(t.teamId),
+  index('cost_user_overrides_user_team_idx').on(t.userId, t.teamId, t.effectiveFrom),
+])
 
 // Daily FX rates fetched from the European Central Bank (or manually
 // entered). Every rate is quoted vs USD as the reference so dashboards can
@@ -1195,7 +1304,7 @@ export const costUserOverrides = pgTable('cost_user_overrides', {
 export const fxRates = pgTable(
   'fx_rates',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: uuid('id').primaryKey().default(NEW_ID),
     currency: text('currency').notNull(),
     ratePerUsd: decimal('rate_per_usd', { precision: 20, scale: 8 }).notNull(),
     source: text('source').notNull(), // 'ecb' | 'manual'
@@ -1208,7 +1317,7 @@ export const fxRates = pgTable(
 export const userIntegrations = pgTable(
   'user_integrations',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: uuid('id').primaryKey().default(NEW_ID),
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id),
@@ -1242,7 +1351,7 @@ export const activityTypeTeams = pgTable(
     activityTypeId: uuid('activity_type_id').notNull().references(() => teamActivityTypes.id, { onDelete: 'cascade' }),
     teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
   },
-  (t) => [primaryKey({ columns: [t.activityTypeId, t.teamId] })],
+  (t) => [primaryKey({ columns: [t.activityTypeId, t.teamId] }), index('activity_type_teams_team_id_idx').on(t.teamId)],
 )
 
 export const keywordRuleTeams = pgTable(
@@ -1251,7 +1360,7 @@ export const keywordRuleTeams = pgTable(
     keywordRuleId: uuid('keyword_rule_id').notNull().references(() => keywordRules.id, { onDelete: 'cascade' }),
     teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
   },
-  (t) => [primaryKey({ columns: [t.keywordRuleId, t.teamId] })],
+  (t) => [primaryKey({ columns: [t.keywordRuleId, t.teamId] }), index('keyword_rule_teams_team_id_idx').on(t.teamId)],
 )
 
 export const nudgeRuleTeams = pgTable(
@@ -1260,7 +1369,7 @@ export const nudgeRuleTeams = pgTable(
     nudgeRuleId: uuid('nudge_rule_id').notNull().references(() => nudgeRules.id, { onDelete: 'cascade' }),
     teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
   },
-  (t) => [primaryKey({ columns: [t.nudgeRuleId, t.teamId] })],
+  (t) => [primaryKey({ columns: [t.nudgeRuleId, t.teamId] }), index('nudge_rule_teams_team_id_idx').on(t.teamId)],
 )
 
 export const crmFieldMappingTeams = pgTable(
@@ -1269,11 +1378,11 @@ export const crmFieldMappingTeams = pgTable(
     crmFieldMappingId: uuid('crm_field_mapping_id').notNull().references(() => crmFieldMappings.id, { onDelete: 'cascade' }),
     teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
   },
-  (t) => [primaryKey({ columns: [t.crmFieldMappingId, t.teamId] })],
+  (t) => [primaryKey({ columns: [t.crmFieldMappingId, t.teamId] }), index('crm_field_mapping_teams_team_id_idx').on(t.teamId)],
 )
 
 export const appThemes = pgTable('app_themes', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   name: text('name').notNull(),
   colors: jsonb('colors').notNull(),
   isActive: boolean('is_active').default(false).notNull(),
@@ -1335,7 +1444,9 @@ export const closedLostAiReviews = pgTable('closed_lost_ai_reviews', {
 export const criteriaiqWebhookReceipts = pgTable('criteriaiq_webhook_receipts', {
   signature: text('signature').primaryKey(),
   receivedAt: timestamp('received_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('criteriaiq_webhook_receipts_received_at_idx').on(t.receivedAt),
+])
 
 // v1.386.0: the CriteriaIQ project a person picked for a CRM Evaluation
 // record, when several CriteriaIQ projects point at it (CriteriaIQ as the
@@ -1362,7 +1473,9 @@ export const hubspotOwners = pgTable('hubspot_owners', {
   // v1.406.0: the owner's HubSpot teams, as the owners list reports them.
   teams: jsonb('teams').$type<HubspotOwnerTeam[]>().default([]).notNull(),
   lastSyncedAt: timestamp('last_synced_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('hubspot_owners_email_idx').on(sql`lower(email)`),
+])
 
 // v1.452.0 (Gong plan, phase 1): the Gong tenant's users, refreshed daily by
 // gong_user_sync. ImpactIQ users match a Gong user by email
@@ -1377,7 +1490,9 @@ export const gongUsers = pgTable('gong_users', {
   title: text('title'),
   active: boolean('active').default(true).notNull(),
   lastSyncedAt: timestamp('last_synced_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('gong_users_email_lower_idx').on(sql`lower(email)`),
+])
 
 // v1.453.0 (Gong plan, phase 2): ImpactIQ's index of Gong calls, filled by
 // gong_call_index. Metadata only, never transcript text, so suggestions and
@@ -1406,7 +1521,12 @@ export const gongCalls = pgTable('gong_calls', {
   // userIds } (whose Microsoft connection can read it). Server only.
   sourceRef: jsonb('source_ref'),
   indexedAt: timestamp('indexed_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('gong_calls_calendar_event_idx').on(t.calendarEventId),
+  index('gong_calls_party_emails_idx').using('gin', t.partyEmails),
+  index('gong_calls_party_user_ids_idx').using('gin', t.partyUserIds),
+  index('gong_calls_started_at_idx').on(t.startedAt),
+])
 
 // v1.619.0: Deal Discovery Check. One row per deal and call: for each checklist
 // item asked about, where the call covered it, or null when it didn't
@@ -1420,12 +1540,15 @@ export const dealDiscoveryReads = pgTable('deal_discovery_reads', {
   items: jsonb('items').notNull().default({}),
   readBy: uuid('read_by').references(() => users.id, { onDelete: 'set null' }),
   readAt: timestamp('read_at', { withTimezone: true }).defaultNow().notNull(),
-}, (t) => [primaryKey({ columns: [t.teamId, t.crmOppId, t.gongCallId] })])
+}, (t) => [
+  primaryKey({ columns: [t.teamId, t.crmOppId, t.gongCallId] }),
+  index('deal_discovery_reads_gong_call_id_idx').on(t.gongCallId),
+])
 
 // Which Gong calls an activity links to. The title/start/duration snapshot
 // keeps the link readable after the call drops out of the index.
 export const activityGongCalls = pgTable('activity_gong_calls', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   activityId: uuid('activity_id').notNull().references(() => activities.id, { onDelete: 'cascade' }),
   gongCallId: text('gong_call_id').notNull(),
   title: text('title'),
@@ -1436,14 +1559,17 @@ export const activityGongCalls = pgTable('activity_gong_calls', {
   matchScore: integer('match_score'),
   linkedBy: uuid('linked_by').references(() => users.id, { onDelete: 'set null' }),
   linkedAt: timestamp('linked_at', { withTimezone: true }).defaultNow().notNull(),
-}, (t) => [unique('activity_gong_calls_activity_call_uq').on(t.activityId, t.gongCallId)])
+}, (t) => [
+  unique('activity_gong_calls_activity_call_uq').on(t.activityId, t.gongCallId),
+  index('activity_gong_calls_call_idx').on(t.gongCallId),
+])
 
 // v1.457.0 (Gong plan, phase 4): one AI Note per activity, written from its
 // linked Gong transcript(s) and its owner's own notes when the owner clicks
 // Generate. used_private_notes limits who can read it to the owner and App
 // Admins.
 export const activityAiNotes = pgTable('activity_ai_notes', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   activityId: uuid('activity_id').notNull().references(() => activities.id, { onDelete: 'cascade' }),
   generatedAt: timestamp('generated_at', { withTimezone: true }).defaultNow().notNull(),
   generatedBy: uuid('generated_by').references(() => users.id, { onDelete: 'set null' }),
@@ -1453,12 +1579,15 @@ export const activityAiNotes = pgTable('activity_ai_notes', {
   gongCallIds: text('gong_call_ids').array().notNull().default([]),
   noteCount: integer('note_count').default(0).notNull(),
   usedPrivateNotes: boolean('used_private_notes').default(false).notNull(),
-}, (t) => [unique('activity_ai_notes_activity_uq').on(t.activityId)])
+}, (t) => [
+  unique('activity_ai_notes_activity_uq').on(t.activityId),
+  index('activity_ai_notes_provider_id_idx').on(t.providerId),
+])
 
 // The items of an AI Note. to_review items are replaced by Regenerate and
 // culled with the transcript cache; kept items stay.
 export const activityAiNoteItems = pgTable('activity_ai_note_items', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   aiNoteId: uuid('ai_note_id').notNull().references(() => activityAiNotes.id, { onDelete: 'cascade' }),
   activityId: uuid('activity_id').notNull().references(() => activities.id, { onDelete: 'cascade' }),
   section: text('section').notNull(), // AiNoteSection
@@ -1476,7 +1605,12 @@ export const activityAiNoteItems = pgTable('activity_ai_note_items', {
   reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
   reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
   copiedNoteId: uuid('copied_note_id').references(() => activityNotes.id, { onDelete: 'set null' }),
-})
+}, (t) => [
+  index('activity_ai_note_items_activity_idx').on(t.activityId),
+  index('activity_ai_note_items_ai_note_id_idx').on(t.aiNoteId),
+  index('activity_ai_note_items_copied_note_id_idx').on(t.copiedNoteId),
+  index('activity_ai_note_items_review_idx').on(t.status, t.createdAt),
+])
 
 // v1.461.0: AI Assessments (Admin → Activities & Rules → AI Assessments). A
 // scored rubric a team defines and assigns to Activity Types / Subtypes. The
@@ -1486,7 +1620,7 @@ export const activityAiNoteItems = pgTable('activity_ai_note_items', {
 // plus custom sections with their own instructions) attached to AI
 // Assessments; its sections are added to the owner's own for that AI Note.
 export const aiNoteProfiles = pgTable('ai_note_profiles', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   description: text('description'),
@@ -1505,10 +1639,14 @@ export const aiNoteProfiles = pgTable('ai_note_profiles', {
   updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   // Partial unique index ai_note_profiles_one_default_idx (migration 0184).
-})
+}, (t) => [
+  uniqueIndex('ai_note_profiles_one_default_idx').on(t.teamId).where(sql`is_default`),
+  index('ai_note_profiles_team_idx').on(t.teamId),
+  check('ai_note_profiles_combine_mode_check', sql`combine_mode = ANY (ARRAY['add'::text, 'replace'::text])`),
+])
 
 export const aiAssessments = pgTable('ai_assessments', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   teamId: uuid('team_id').references(() => teams.id, { onDelete: 'set null' }),
   name: text('name').notNull(),
   description: text('description'),
@@ -1526,15 +1664,21 @@ export const aiAssessments = pgTable('ai_assessments', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('ai_assessments_ai_note_profile_id_idx').on(t.aiNoteProfileId),
+  index('ai_assessments_team_id_idx').on(t.teamId),
+])
 
 export const aiAssessmentTeams = pgTable('ai_assessment_teams', {
   assessmentId: uuid('assessment_id').notNull().references(() => aiAssessments.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
-}, (t) => [primaryKey({ name: 'ai_assessment_teams_pk', columns: [t.assessmentId, t.teamId] })])
+}, (t) => [
+  primaryKey({ name: 'ai_assessment_teams_pk', columns: [t.assessmentId, t.teamId] }),
+  index('ai_assessment_teams_team_idx').on(t.teamId),
+])
 
 export const aiAssessmentCriteria = pgTable('ai_assessment_criteria', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   assessmentId: uuid('assessment_id').notNull().references(() => aiAssessments.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   lookFor: text('look_for'),
@@ -1542,26 +1686,34 @@ export const aiAssessmentCriteria = pgTable('ai_assessment_criteria', {
   // AiAssessmentAnchors: { "1": "...", "5": "..." }, what each level means.
   anchors: jsonb('anchors').notNull().default({}),
   sortOrder: integer('sort_order').default(0).notNull(),
-})
+}, (t) => [
+  index('ai_assessment_criteria_assessment_idx').on(t.assessmentId),
+])
 
 // Which rubric runs for an Activity Type (subtype_id null = every Subtype
 // without its own row) on a team. Unique on (team, type, subtype, assessment)
 // via a COALESCE index in migration 0178.
 export const aiAssessmentAssignments = pgTable('ai_assessment_assignments', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
   activityTypeId: uuid('activity_type_id').notNull().references(() => teamActivityTypes.id, { onDelete: 'cascade' }),
   subtypeId: uuid('subtype_id').references(() => teamActivityTypeSubtypes.id, { onDelete: 'cascade' }),
   assessmentId: uuid('assessment_id').notNull().references(() => aiAssessments.id, { onDelete: 'cascade' }),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('ai_assessment_assignments_activity_type_id_idx').on(t.activityTypeId),
+  index('ai_assessment_assignments_assessment_id_idx').on(t.assessmentId),
+  index('ai_assessment_assignments_lookup_idx').on(t.teamId, t.activityTypeId),
+  index('ai_assessment_assignments_subtype_id_idx').on(t.subtypeId),
+  uniqueIndex('ai_assessment_assignments_uq').on(t.teamId, t.activityTypeId, sql`COALESCE(subtype_id, '00000000-0000-0000-0000-000000000000'::uuid)`, t.assessmentId),
+])
 
 // v1.462.0: one AI Assessment score per activity and rubric, with a
 // snapshot of the rubric it was scored against. Leaders only (see
 // services/aiAssessments/access.ts).
 export const activityAiAssessmentScores = pgTable('activity_ai_assessment_scores', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   activityId: uuid('activity_id').notNull().references(() => activities.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').references(() => teams.id, { onDelete: 'set null' }),
   assessmentId: uuid('assessment_id').references(() => aiAssessments.id, { onDelete: 'set null' }),
@@ -1578,7 +1730,12 @@ export const activityAiAssessmentScores = pgTable('activity_ai_assessment_scores
   model: text('model'),
   runBy: uuid('run_by').references(() => users.id, { onDelete: 'set null' }),
   runAt: timestamp('run_at', { withTimezone: true }).defaultNow().notNull(),
-}, (t) => [unique('activity_ai_assessment_scores_uq').on(t.activityId, t.assessmentId)])
+}, (t) => [
+  uniqueIndex('activity_ai_assessment_scores_uq').on(t.activityId, t.assessmentId),
+  index('activity_ai_assessment_scores_assessment_id_idx').on(t.assessmentId),
+  index('activity_ai_assessment_scores_provider_id_idx').on(t.providerId),
+  index('activity_ai_assessment_scores_team_idx').on(t.teamId, t.runAt),
+])
 
 // v1.456.0 (Gong plan, phase 3): a call someone unlinked from an activity.
 // Auto-linking skips these pairs; linking the call by hand removes the row.
@@ -1604,7 +1761,9 @@ export const gongTranscriptCache = pgTable('gong_transcript_cache', {
   // [{ speakerId, topic, sentences: [{ start, end, text }] }]
   monologues: jsonb('monologues').notNull(),
   fetchedAt: timestamp('fetched_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('gong_transcript_cache_fetched_at_idx').on(t.fetchedAt),
+])
 
 export interface HubspotOwnerTeam {
   id: string
@@ -1620,7 +1779,7 @@ export interface HubspotOwnerTeam {
 // secret. At most one row is the default (partial unique index), and only an
 // active provider is ever used.
 export const aiProviders = pgTable('ai_providers', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   kind: text('kind').notNull(),
   name: text('name').notNull(),
   isActive: boolean('is_active').default(true).notNull(),
@@ -1646,7 +1805,9 @@ export const aiProviders = pgTable('ai_providers', {
   updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  uniqueIndex('ai_providers_one_default').on(t.isDefault).where(sql`is_default`),
+])
 
 // Which provider a feature uses. No row (or an inactive provider) means the
 // default provider.
@@ -1654,12 +1815,14 @@ export const aiFeatureRoutes = pgTable('ai_feature_routes', {
   feature: text('feature').primaryKey(),
   providerId: uuid('provider_id').notNull().references(() => aiProviders.id, { onDelete: 'cascade' }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('ai_feature_routes_provider_id_idx').on(t.providerId),
+])
 
 // One row per AI call: usage, estimated cost and a hash of the input, never
 // the input itself. Feeds the monthly budget and the usage table.
 export const aiRequests = pgTable('ai_requests', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   feature: text('feature').notNull(),
   providerId: uuid('provider_id').references(() => aiProviders.id, { onDelete: 'set null' }),
   providerKind: text('provider_kind'),
@@ -1680,14 +1843,19 @@ export const aiRequests = pgTable('ai_requests', {
   error: text('error'),
   durationMs: integer('duration_ms'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('ai_requests_created_at_idx').on(t.createdAt),
+  index('ai_requests_provider_id_idx').on(t.providerId),
+  index('ai_requests_requested_by_idx').on(t.requestedBy),
+  index('ai_requests_team_created_idx').on(t.teamId, t.createdAt),
+])
 
 // Calendar-event classifications already answered, so the same meeting isn't
 // sent to the AI again on every sync. The hash covers the provider, model,
 // the team's active activity types and the event text, so changing any of
 // them asks again. A null activity type caches "no type fits".
 export const aiClassificationCache = pgTable('ai_classification_cache', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
   inputHash: text('input_hash').notNull(),
   providerId: uuid('provider_id').references(() => aiProviders.id, { onDelete: 'cascade' }),
@@ -1698,13 +1866,19 @@ export const aiClassificationCache = pgTable('ai_classification_cache', {
   hitCount: integer('hit_count').default(0).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   lastUsedAt: timestamp('last_used_at', { withTimezone: true }).defaultNow().notNull(),
-}, (t) => [unique('ai_classification_cache_team_hash').on(t.teamId, t.inputHash)])
+}, (t) => [
+  unique('ai_classification_cache_team_hash').on(t.teamId, t.inputHash),
+  index('ai_classification_cache_activity_type_id_idx').on(t.activityTypeId),
+  index('ai_classification_cache_activity_type_subtype_id_idx').on(t.activityTypeSubtypeId),
+  index('ai_classification_cache_last_used_idx').on(t.lastUsedAt),
+  index('ai_classification_cache_provider_id_idx').on(t.providerId),
+])
 
 // v1.427.0: outbound event webhooks (Admin → Integrations → Event Webhooks,
 // docs/event-webhooks.md). Each row is one subscriber URL: which event types
 // it gets, optionally only for some teams, signed with its own secret.
 export const eventWebhooks = pgTable('event_webhooks', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   name: text('name').notNull(),
   url: text('url').notNull(),
   secretEncrypted: text('secret_encrypted').notNull(),
@@ -1726,7 +1900,7 @@ export const eventWebhooks = pgTable('event_webhooks', {
 // event_webhook_worker job with retries. `event_id` is the same for every
 // webhook that got the event, so a receiver can de-duplicate.
 export const eventWebhookDeliveries = pgTable('event_webhook_deliveries', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   webhookId: uuid('webhook_id').notNull().references(() => eventWebhooks.id, { onDelete: 'cascade' }),
   eventId: uuid('event_id').notNull(),
   eventType: text('event_type').notNull(),
@@ -1739,7 +1913,10 @@ export const eventWebhookDeliveries = pgTable('event_webhook_deliveries', {
   lastError: text('last_error'),
   deliveredAt: timestamp('delivered_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('event_webhook_deliveries_due_idx').on(t.status, t.nextAttemptAt),
+  index('event_webhook_deliveries_webhook_idx').on(t.webhookId, t.createdAt),
+])
 
 // Which (team, week) the anomaly_webhook_scan job has already checked, so a
 // team's anomaly.found event goes out at most once per completed week.
@@ -1764,7 +1941,7 @@ export const userNotificationPrefs = pgTable('user_notification_prefs', {
 })
 
 export const dashboardPresets = pgTable('dashboard_presets', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   filters: jsonb('filters').notNull(),
@@ -1788,7 +1965,7 @@ export const dashboardNavPrefs = pgTable('dashboard_nav_prefs', {
 })
 
 export const notifications = pgTable('notifications', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').references(() => teams.id, { onDelete: 'cascade' }),
   kind: text('kind').notNull(),
@@ -1807,16 +1984,22 @@ export const notifications = pgTable('notifications', {
   // (nudges use icon alone, with no color override).
   iconColorLight: text('icon_color_light'),
   iconColorDark: text('icon_color_dark'),
-})
+}, (t) => [
+  uniqueIndex('notifications_dedupe_idx').on(t.userId, t.dedupeKey).where(sql`dedupe_key IS NOT NULL`),
+  index('notifications_team_id_idx').on(t.teamId),
+  index('notifications_user_unread_idx').on(t.userId, t.isRead, t.createdAt.desc().nullsFirst()),
+])
 
 export const oktaGroupRoleMappings = pgTable('okta_group_role_mappings', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   oktaGroup: text('okta_group').notNull(),
   role: roleEnum('role').notNull(),
   teamId: uuid('team_id').references(() => teams.id, { onDelete: 'cascade' }),
   sortOrder: integer('sort_order').default(0).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('okta_group_role_mappings_team_id_idx').on(t.teamId),
+])
 
 export const rolePermissions = pgTable(
   'role_permissions',
@@ -1830,7 +2013,7 @@ export const rolePermissions = pgTable(
 
 // --- Holiday calendars (assignable to users; days on the calendar are excluded from capacity math) ---
 export const holidayCalendars = pgTable('holiday_calendars', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   code: text('code').notNull().unique(),
   name: text('name').notNull(),
   locale: text('locale').notNull(),
@@ -1839,7 +2022,7 @@ export const holidayCalendars = pgTable('holiday_calendars', {
 })
 
 export const holidayDates = pgTable('holiday_dates', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   calendarId: uuid('calendar_id').notNull().references(() => holidayCalendars.id, { onDelete: 'cascade' }),
   date: date('date').notNull(),
   name: text('name').notNull(),
@@ -1848,7 +2031,10 @@ export const holidayDates = pgTable('holiday_dates', {
 export const userHolidayCalendars = pgTable('user_holiday_calendars', {
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   calendarId: uuid('calendar_id').notNull().references(() => holidayCalendars.id, { onDelete: 'cascade' }),
-}, (t) => [primaryKey({ columns: [t.userId, t.calendarId] })])
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.calendarId] }),
+  index('user_holiday_calendars_calendar_id_idx').on(t.calendarId),
+])
 
 // --- Per-user PTO days (excluded from that user's weekly capacity) ---
 export const userPtoDays = pgTable('user_pto_days', {
@@ -1862,11 +2048,14 @@ export const userPtoDays = pgTable('user_pto_days', {
 export const teamHolidayCalendars = pgTable('team_holiday_calendars', {
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
   calendarId: uuid('calendar_id').notNull().references(() => holidayCalendars.id, { onDelete: 'cascade' }),
-}, (t) => [primaryKey({ columns: [t.teamId, t.calendarId] })])
+}, (t) => [
+  primaryKey({ columns: [t.teamId, t.calendarId] }),
+  index('team_holiday_calendars_calendar_id_idx').on(t.calendarId),
+])
 
 // --- Products (app-owned, no SF link) ---
 export const products = pgTable('products', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   name: text('name').notNull(),
   space: text('space'),
   abbreviation: text('abbreviation'),
@@ -1898,13 +2087,16 @@ export const products = pgTable('products', {
   criteriaiqRef: text('criteriaiq_ref'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  uniqueIndex('products_criteriaiq_ref_uq').on(t.criteriaiqRef).where(sql`criteriaiq_ref IS NOT NULL`),
+  check('products_demo_status_ck', sql`demo_status = ANY (ARRAY['draft'::text, 'published'::text, 'retired'::text])`),
+])
 
 // v1.485.0: the steps of one product's demo, in order (Admin → Demo Content →
 // Demo Steps, src/shared/demoSteps.ts). The plan builder picks from them to
 // fit a meeting. Checks and the (product_id, position) index are in migration 0190.
 export const demoSteps = pgTable('demo_steps', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   // v1.585.0: null = a step of a use case kept for All products.
   productId: uuid('product_id').references(() => products.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),
@@ -1930,13 +2122,18 @@ export const demoSteps = pgTable('demo_steps', {
   updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-}, (t) => [index('demo_steps_use_case_idx').on(t.useCaseId)])
+}, (t) => [
+  index('demo_steps_use_case_idx').on(t.useCaseId),
+  index('demo_steps_product_idx').on(t.productId, t.position),
+  check('demo_steps_duration_ck', sql`(duration_minutes >= 0) AND (duration_minutes <= 120)`),
+  check('demo_steps_role_ck', sql`role = ANY (ARRAY['opening'::text, 'core'::text, 'closing'::text])`),
+])
 
 // v1.486.0: discovery questions for one product's demo, in order (Admin → Demo
 // Content → Discovery Questions, src/shared/demoContent.ts). Each answer option
 // says what it means for the demo. Index in migration 0191.
 export const demoDiscoveryQuestions = pgTable('demo_discovery_questions', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   // null = All products (v1.541.0).
   productId: uuid('product_id').references(() => products.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),
@@ -1955,12 +2152,14 @@ export const demoDiscoveryQuestions = pgTable('demo_discovery_questions', {
   updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('demo_discovery_questions_product_idx').on(t.productId, t.position),
+])
 
 // v1.486.0: objections a buyer raises about one product and the answer to
 // give, in order (Admin → Demo Content → Objections).
 export const demoObjections = pgTable('demo_objections', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   // null = All products (v1.541.0).
   productId: uuid('product_id').references(() => products.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),
@@ -1974,12 +2173,14 @@ export const demoObjections = pgTable('demo_objections', {
   updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('demo_objections_product_idx').on(t.productId, t.position),
+])
 
 // v1.487.0: one card per competitor of a product, in order, with the points to
 // make against it (Admin → Demo Content → Competitor Cards).
 export const demoCompetitorCards = pgTable('demo_competitor_cards', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   // null = All products (v1.541.0).
   productId: uuid('product_id').references(() => products.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),
@@ -1993,14 +2194,16 @@ export const demoCompetitorCards = pgTable('demo_competitor_cards', {
   updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('demo_competitor_cards_product_idx').on(t.productId, t.position),
+])
 
 // v1.487.0: Rescue Me answers, found by keyword when a question comes up
 // mid-demo (Admin → Demo Content → Rescue Me Answers). An answer is for every
 // product (allProducts) or for the ones linked in demo_rescue_answer_products;
 // one left with neither (its products were deleted) is not offered.
 export const demoRescueAnswers = pgTable('demo_rescue_answers', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   question: text('question').notNull(),
   answer: text('answer').notNull(),
   keywords: text('keywords').array().notNull().default([]),
@@ -2018,12 +2221,15 @@ export const demoRescueAnswers = pgTable('demo_rescue_answers', {
 export const demoRescueAnswerProducts = pgTable('demo_rescue_answer_products', {
   answerId: uuid('answer_id').notNull().references(() => demoRescueAnswers.id, { onDelete: 'cascade' }),
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
-}, (t) => [primaryKey({ columns: [t.answerId, t.productId] })])
+}, (t) => [
+  primaryKey({ columns: [t.answerId, t.productId] }),
+  index('demo_rescue_answer_products_product_idx').on(t.productId),
+])
 
 // Demo Personas (v1.488.0 as Demo Roles; renamed for users in v1.540.0, the table and API keep
 // "roles"): who is on the call, grouped under a heading. Picked when planning a demo.
 export const demoRoles = pgTable('demo_roles', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   label: text('label').notNull(),
   groupLabel: text('group_label').notNull().default(''),
   // v1.540.0: shown to users as Demo Personas. What this person is after, the situation they
@@ -2044,7 +2250,7 @@ export const demoRoles = pgTable('demo_roles', {
 // Pains (v1.488.0): the problem a demo is aimed at. Scoped like Rescue Me
 // answers: every product (allProducts) or the ones in demo_pain_products.
 export const demoPains = pgTable('demo_pains', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   label: text('label').notNull(),
   allProducts: boolean('all_products').notNull().default(true),
   // v1.535.0 (src/shared/demoApproval.ts): who added it, and whether it is approved. approved_at
@@ -2060,12 +2266,15 @@ export const demoPains = pgTable('demo_pains', {
 export const demoPainProducts = pgTable('demo_pain_products', {
   painId: uuid('pain_id').notNull().references(() => demoPains.id, { onDelete: 'cascade' }),
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
-}, (t) => [primaryKey({ columns: [t.painId, t.productId] })])
+}, (t) => [
+  primaryKey({ columns: [t.painId, t.productId] }),
+  index('demo_pain_products_product_idx').on(t.productId),
+])
 
 // Outcomes (v1.537.0): what a demo is expected to lead to, beyond the built-in list
 // (EXPECTED_OUTCOME_KEYS in src/shared/demoRecord.ts). Scoped and approved like pains.
 export const demoOutcomes = pgTable('demo_outcomes', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   label: text('label').notNull(),
   allProducts: boolean('all_products').notNull().default(true),
   createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
@@ -2086,7 +2295,7 @@ export const demoOutcomeProducts = pgTable('demo_outcome_products', {
 // 0232) has a `key` and no label until renamed; its text comes from the locale files. Scoped and
 // approved like pains (approval kind `review_choices`).
 export const demoReviewChoices = pgTable('demo_review_choices', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   kind: text('kind').$type<'assessment' | 'sentiment' | 'next_step' | 'follow_up'>().notNull(),
   key: text('key'),
   label: text('label'),
@@ -2115,7 +2324,7 @@ export const demoReviewChoiceProducts = pgTable('demo_review_choice_products', {
 // before a demo starts. A base step has a `key` and no label (locale text). Scoped and approved
 // like pains (approval kind `prep_steps`).
 export const demoPrepSteps = pgTable('demo_prep_steps', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   key: text('key'),
   label: text('label'),
   position: integer('position').notNull().default(0),
@@ -2138,7 +2347,7 @@ export const demoPrepStepProducts = pgTable('demo_prep_step_products', {
 // technology, tied to pains and outcomes) and Stories. Written once in
 // Playbooks and picked by a Use Case later. Scoped and approved like pains.
 export const demoOpenQuestions = pgTable('demo_open_questions', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   question: text('question').notNull(),
   groupLabel: text('group_label').notNull().default(''),
   allProducts: boolean('all_products').notNull().default(true),
@@ -2156,7 +2365,7 @@ export const demoOpenQuestionProducts = pgTable('demo_open_question_products', {
 }, (t) => [primaryKey({ columns: [t.questionId, t.productId] }), index('demo_open_question_products_product_idx').on(t.productId)])
 
 export const demoValueStatements = pgTable('demo_value_statements', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   statement: text('statement').notNull(),
   kind: text('kind').notNull().default('business'),
   allProducts: boolean('all_products').notNull().default(true),
@@ -2175,15 +2384,19 @@ export const demoValueStatementProducts = pgTable('demo_value_statement_products
 
 // What a value statement is tied to: one row per pain, added outcome or built-in outcome key.
 export const demoValueStatementLinks = pgTable('demo_value_statement_links', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   valueId: uuid('value_id').notNull().references(() => demoValueStatements.id, { onDelete: 'cascade' }),
   painId: uuid('pain_id').references(() => demoPains.id, { onDelete: 'cascade' }),
   outcomeId: uuid('outcome_id').references(() => demoOutcomes.id, { onDelete: 'cascade' }),
   outcomeKey: text('outcome_key'),
-}, (t) => [index('demo_value_statement_links_value_idx').on(t.valueId)])
+}, (t) => [
+  index('demo_value_statement_links_value_idx').on(t.valueId),
+  index('demo_value_statement_links_outcome_id_idx').on(t.outcomeId),
+  index('demo_value_statement_links_pain_id_idx').on(t.painId),
+])
 
 export const demoStories = pgTable('demo_stories', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   title: text('title').notNull(),
   customerProfile: text('customer_profile').notNull().default(''),
   situation: text('situation').notNull().default(''),
@@ -2210,7 +2423,7 @@ export const demoStoryProducts = pgTable('demo_story_products', {
 // is encrypted (encryptToken). The full-text index on doc_chunks is in
 // migration 0204; the search reads the same expression.
 export const docSources = pgTable('doc_sources', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   kind: text('kind').notNull().default('github'),
   name: text('name').notNull(),
   enabled: boolean('enabled').notNull().default(true),
@@ -2239,10 +2452,13 @@ export const docSources = pgTable('doc_sources', {
 export const docSourceProducts = pgTable('doc_source_products', {
   sourceId: uuid('source_id').notNull().references(() => docSources.id, { onDelete: 'cascade' }),
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
-}, (t) => [primaryKey({ columns: [t.sourceId, t.productId] })])
+}, (t) => [
+  primaryKey({ columns: [t.sourceId, t.productId] }),
+  index('doc_source_products_product_id_idx').on(t.productId),
+])
 
 export const docPages = pgTable('doc_pages', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   sourceId: uuid('source_id').notNull().references(() => docSources.id, { onDelete: 'cascade' }),
   path: text('path').notNull(),
   url: text('url').notNull(),
@@ -2254,13 +2470,16 @@ export const docPages = pgTable('doc_pages', {
 }, (t) => [uniqueIndex('doc_pages_source_path_idx').on(t.sourceId, t.path)])
 
 export const docChunks = pgTable('doc_chunks', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   pageId: uuid('page_id').notNull().references(() => docPages.id, { onDelete: 'cascade' }),
   sourceId: uuid('source_id').notNull().references(() => docSources.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),
   heading: text('heading').notNull().default(''),
   body: text('body').notNull(),
-}, (t) => [index('doc_chunks_page_idx').on(t.pageId), index('doc_chunks_source_idx').on(t.sourceId)])
+}, (t) => [
+  index('doc_chunks_page_idx').on(t.pageId), index('doc_chunks_source_idx').on(t.sourceId),
+  index('doc_chunks_search_idx').using('gin', sql`(setweight(to_tsvector('english'::regconfig, heading), 'A'::"char") || setweight(to_tsvector('english'::regconfig, body), 'B'::"char"))`),
+])
 
 // v1.492.0: a planned demo (Demos page, src/shared/demoRecord.ts). The plan is
 // built from the products' current steps when the demo is opened, never stored.
@@ -2268,7 +2487,7 @@ export const docChunks = pgTable('doc_chunks', {
 // under Admin → Demo Content never blanks what the presenter picked. Checks
 // and indexes are in migration 0194.
 export const demos = pgTable('demos', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   userId: uuid('user_id').notNull().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').notNull().references((): AnyPgColumn => teams.id, { onDelete: 'cascade' }),
   // Set when the demo was planned from an activity (one demo per activity, migration 0195).
@@ -2376,13 +2595,25 @@ export const demos = pgTable('demos', {
   crmAccountDeleted: boolean('crm_account_deleted').default(false).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  uniqueIndex('demos_activity_id_unique').on(t.activityId).where(sql`activity_id IS NOT NULL`),
+  index('demos_pain_id_idx').on(t.painId),
+  index('demos_subtype_id_idx').on(t.subtypeId),
+  index('demos_team_idx').on(t.teamId, t.createdAt),
+  index('demos_template_id_idx').on(t.templateId),
+  index('demos_user_idx').on(t.userId, t.createdAt),
+  check('demos_status_check', sql`status = ANY (ARRAY['planned'::text, 'in_progress'::text, 'completed'::text, 'abandoned'::text])`),
+  check('demos_meeting_minutes_check', sql`(meeting_minutes IS NULL) OR ((meeting_minutes >= 10) AND (meeting_minutes <= 480))`),
+])
 
 export const demoProducts = pgTable('demo_products', {
   demoId: uuid('demo_id').notNull().references(() => demos.id, { onDelete: 'cascade' }),
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),
-}, (t) => [primaryKey({ columns: [t.demoId, t.productId] })])
+}, (t) => [
+  primaryKey({ columns: [t.demoId, t.productId] }),
+  index('demo_products_product_idx').on(t.productId),
+])
 
 // My Notes notes attached to a demo as prep material (v1.493.0), in the order
 // attached. Only the demo's owner attaches their own notes.
@@ -2390,7 +2621,10 @@ export const demoNotes = pgTable('demo_notes', {
   demoId: uuid('demo_id').notNull().references(() => demos.id, { onDelete: 'cascade' }),
   noteId: uuid('note_id').notNull().references((): AnyPgColumn => activityNotes.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),
-}, (t) => [primaryKey({ columns: [t.demoId, t.noteId] })])
+}, (t) => [
+  primaryKey({ columns: [t.demoId, t.noteId] }),
+  index('demo_notes_note_id_idx').on(t.noteId),
+])
 
 // v1.497.0: the demo AI assessment (src/shared/demoAssessment.ts). One per
 // demo: the coaching its presenter reads, the rubric results only leaders
@@ -2417,7 +2651,12 @@ export const demoAssessments = pgTable('demo_assessments', {
   leaderNote: text('leader_note').notNull().default(''),
   leaderScoredBy: uuid('leader_scored_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   leaderScoredAt: timestamp('leader_scored_at', { withTimezone: true }),
-})
+}, (t) => [
+  index('demo_assessments_provider_id_idx').on(t.providerId),
+  index('demo_assessments_team_idx').on(t.teamId),
+  check('demo_assessments_source_chk', sql`source = ANY (ARRAY['upload'::text, 'calls'::text])`),
+  check('demo_assessments_leader_score_chk', sql`(leader_score IS NULL) OR ((leader_score >= 1) AND (leader_score <= 5))`),
+])
 
 // v1.583.0: a demo's call transcript, uploaded or pasted by the owner (src/shared/demoTranscript.ts).
 // One per demo, kept with no time limit (App Health watches the table). A call from the
@@ -2432,13 +2671,16 @@ export const demoTranscripts = pgTable('demo_transcripts', {
   chars: integer('chars').notNull(),
   attachedBy: uuid('attached_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   attachedAt: timestamp('attached_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('demo_transcripts_attached_at_idx').on(t.attachedAt),
+  check('demo_transcripts_kind_check', sql`kind = ANY (ARRAY['upload'::text, 'paste'::text])`),
+])
 
 // v1.494.0: Demo Templates (src/shared/demoTemplate.ts). What Plan a Demo
 // chooses, kept to start a demo from. scope 'personal' has an owner, 'team' a
 // team, 'system' neither (the check is in migration 0196).
 export const demoTemplates = pgTable('demo_templates', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   scope: text('scope').$type<'personal' | 'team' | 'system'>().notNull(),
   ownerId: uuid('owner_id').references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').references((): AnyPgColumn => teams.id, { onDelete: 'cascade' }),
@@ -2461,27 +2703,41 @@ export const demoTemplates = pgTable('demo_templates', {
   createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('demo_templates_owner_idx').on(t.ownerId),
+  index('demo_templates_pain_id_idx').on(t.painId),
+  index('demo_templates_team_idx').on(t.teamId),
+  check('demo_templates_scope_check', sql`((scope = 'personal'::text) AND (owner_id IS NOT NULL) AND (team_id IS NULL)) OR ((scope = 'team'::text) AND (team_id IS NOT NULL) AND (owner_id IS NULL)) OR ((scope = 'system'::text) AND (team_id IS NULL) AND (owner_id IS NULL))`),
+])
 
 export const demoTemplateProducts = pgTable('demo_template_products', {
   templateId: uuid('template_id').notNull().references(() => demoTemplates.id, { onDelete: 'cascade' }),
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),
-}, (t) => [primaryKey({ columns: [t.templateId, t.productId] })])
+}, (t) => [
+  primaryKey({ columns: [t.templateId, t.productId] }),
+  index('demo_template_products_product_id_idx').on(t.productId),
+])
 
 export const productTeams = pgTable('product_teams', {
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
-}, (t) => [primaryKey({ columns: [t.productId, t.teamId] })])
+}, (t) => [
+  primaryKey({ columns: [t.productId, t.teamId] }),
+  index('product_teams_team_id_idx').on(t.teamId),
+])
 
 export const activityProducts = pgTable('activity_products', {
   activityId: uuid('activity_id').notNull().references(() => activities.id, { onDelete: 'cascade' }),
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
-}, (t) => [primaryKey({ columns: [t.activityId, t.productId] })])
+}, (t) => [
+  primaryKey({ columns: [t.activityId, t.productId] }),
+  index('activity_products_product_idx').on(t.productId),
+])
 
 // --- Audit log ---
 export const auditEvents = pgTable('audit_events', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   actorUserId: uuid('actor_user_id').references(() => users.id, { onDelete: 'set null' }),
   actorEmail: text('actor_email'),
   action: text('action').notNull(),
@@ -2491,11 +2747,15 @@ export const auditEvents = pgTable('audit_events', {
   ip: text('ip'),
   userAgent: text('user_agent'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('audit_events_action').on(t.action, t.createdAt.desc().nullsFirst()),
+  index('audit_events_actor').on(t.actorUserId, t.createdAt.desc().nullsFirst()),
+  index('audit_events_created_at').on(t.createdAt.desc().nullsFirst()),
+])
 
 // --- Personal API keys ---
 export const apiKeys = pgTable('api_keys', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   keyHash: text('key_hash').notNull(),
@@ -2509,12 +2769,15 @@ export const apiKeys = pgTable('api_keys', {
   // rest:full via migration 0089 so nothing breaks.
   scopes: text('scopes').array().notNull().default(['rest:full']),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('api_keys_prefix').on(t.keyPrefix),
+  index('api_keys_user').on(t.userId),
+])
 
 // v1.145.0: per-MCP-call audit trail. args_hash is a SHA-256 of the JSON
 // args — never the raw args — so PII stays out. Retained 30 days.
 export const mcpToolCalls = pgTable('mcp_tool_calls', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   apiKeyId: uuid('api_key_id').references(() => apiKeys.id, { onDelete: 'set null' }),
   userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
   tool: text('tool').notNull(),
@@ -2523,11 +2786,15 @@ export const mcpToolCalls = pgTable('mcp_tool_calls', {
   latencyMs: integer('latency_ms'),
   error: text('error'),
   calledAt: timestamp('called_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('mcp_tool_calls_api_key_id_idx').on(t.apiKeyId),
+  index('mcp_tool_calls_called_at_idx').on(t.calledAt.desc().nullsFirst()),
+  index('mcp_tool_calls_user_id_idx').on(t.userId),
+])
 
 // --- Activity templates ---
 export const activityTemplates = pgTable('activity_templates', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   teamId: uuid('team_id').references(() => teams.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
@@ -2544,18 +2811,27 @@ export const activityTemplates = pgTable('activity_templates', {
   productIds: jsonb('product_ids'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('activity_templates_activity_type_id_idx').on(t.activityTypeId),
+  index('activity_templates_subtype_id_idx').on(t.subtypeId),
+  index('activity_templates_team_id_idx').on(t.teamId),
+  index('activity_templates_user').on(t.userId),
+])
 
 // --- Salesforce Users cache + alignment (Sales Team Breakdown) ---
 export const crmUsers = pgTable('crm_users', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   email: text('email'),
-  managerId: text('manager_id'),
+  managerId: text('manager_id').references((): AnyPgColumn => crmUsers.id),
   title: text('title'),
   isActive: boolean('is_active').default(true).notNull(),
   lastSyncedAt: timestamp('last_synced_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('sf_users_email_idx').on(sql`lower(email)`),
+  index('sf_users_manager_id_idx').on(t.managerId),
+  index('sf_users_name_idx').on(sql`lower(name)`),
+])
 
 export const crmUserAlignments = pgTable('crm_user_alignments', {
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
@@ -2563,7 +2839,10 @@ export const crmUserAlignments = pgTable('crm_user_alignments', {
   role: crmAlignmentRoleEnum('role').notNull(),
   createdBy: uuid('created_by').references(() => users.id),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-}, (t) => [primaryKey({ columns: [t.userId, t.crmUserId, t.role] })])
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.crmUserId, t.role] }),
+  index('sf_user_alignments_sf_user_id_idx').on(t.crmUserId),
+])
 
 // --- SF object → owner cache ---
 // Local mirror of Opportunity/Account → OwnerId + parent Account for the
@@ -2579,7 +2858,11 @@ export const sfObjectOwnerCache = pgTable('sf_object_owner_cache', {
   ownerId: text('owner_id'),
   ownerName: text('owner_name'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('sf_object_owner_cache_account_idx').on(t.accountId),
+  index('sf_object_owner_cache_owner_idx').on(t.ownerId),
+  check('sf_object_owner_cache_object_type_check', sql`object_type = ANY (ARRAY['Opportunity'::text, 'Account'::text])`),
+])
 
 // v1.608.0: personal access links to the Demo Data leader account. Each link
 // names the person it was made for and signs them in as the demo leader with no
@@ -2587,7 +2870,7 @@ export const sfObjectOwnerCache = pgTable('sf_object_owner_cache', {
 // No user_id: a link means "the current demo leader", so it survives Reseed;
 // Remove deletes every link. Only the SHA-256 of the token is kept.
 export const demoAccessLinks = pgTable('demo_access_links', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   label: text('label').notNull(),
   // Null for a website reviewer (v1.609.0): they come in with a signed pass, never a stored token.
   tokenHash: text('token_hash').unique(),
@@ -2609,7 +2892,7 @@ export const demoAccessUsedPasses = pgTable('demo_access_used_passes', {
 
 // --- Server-side sessions ---
 export const sessions = pgTable('sessions', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   tokenHash: text('token_hash').notNull().unique(),
   ip: text('ip'),
@@ -2623,11 +2906,14 @@ export const sessions = pgTable('sessions', {
   // v1.608.0: set when the session came from a demo access link; revoking the
   // link deletes its sessions.
   demoAccessLinkId: uuid('demo_access_link_id').references(() => demoAccessLinks.id, { onDelete: 'cascade' }),
-})
+}, (t) => [
+  index('sessions_demo_access_link_idx').on(t.demoAccessLinkId).where(sql`demo_access_link_id IS NOT NULL`),
+  index('sessions_user').on(t.userId, t.lastUsedAt.desc().nullsFirst()),
+])
 
 // --- Suspicious-login detection audit trail ---
 export const loginEvents = pgTable('login_events', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   // userId is nullable so failed logins for unknown emails can still be
   // recorded (audit trail for brute-force attempts).
   userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
@@ -2648,7 +2934,11 @@ export const loginEvents = pgTable('login_events', {
   demoAccessLinkId: uuid('demo_access_link_id').references(() => demoAccessLinks.id, { onDelete: 'set null' }),
   accessLinkLabel: text('access_link_label'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('login_events_demo_access_link_id_idx').on(t.demoAccessLinkId),
+  index('login_events_success_idx').on(t.success, t.createdAt.desc().nullsFirst()),
+  index('login_events_user_created').on(t.userId, t.createdAt.desc().nullsFirst()),
+])
 
 // v1.440.0: one row per outbound email the app tried to send through the
 // admin-configured transport (SMTP or Graph App-Only), so App Health can show
@@ -2656,7 +2946,7 @@ export const loginEvents = pgTable('login_events', {
 // rule key, or 'daily_digest' / 'weekly_recap' / 'test' for the senders that
 // aren't rules. Culled by sync_audit_cull (EMAIL_DELIVERIES_RETENTION_DAYS).
 export const emailDeliveries = pgTable('email_deliveries', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   category: text('category').notNull(),
   recipient: text('recipient').notNull(),
   subject: text('subject').notNull(),
@@ -2664,7 +2954,10 @@ export const emailDeliveries = pgTable('email_deliveries', {
   status: text('status').notNull(),
   error: text('error'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('email_deliveries_created_idx').on(t.createdAt),
+  index('email_deliveries_status_created_idx').on(t.status, t.createdAt),
+])
 
 // v1.444.0: last successful and failed call per integration, recorded from the
 // app's own calls (recordIntegrationCall, services/health/integrationStatus.ts)
@@ -2681,7 +2974,7 @@ export const integrationStatus = pgTable('integration_status', {
 // on Settings, we create a pending request instead of mutating `users`
 // directly; an app admin approves or rejects it from User Management.
 export const workWeekChangeRequests = pgTable('work_week_change_requests', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   requestedBy: uuid('requested_by').notNull().references(() => users.id),
   beforeSnapshot: jsonb('before_snapshot').notNull(),
@@ -2691,12 +2984,16 @@ export const workWeekChangeRequests = pgTable('work_week_change_requests', {
   resolvedAt: timestamp('resolved_at', { withTimezone: true }),
   resolvedBy: uuid('resolved_by').references(() => users.id),
   notes: text('notes'),
-})
+}, (t) => [
+  index('work_week_change_requests_status_created_idx').on(t.status, t.createdAt.desc().nullsFirst()),
+  index('work_week_change_requests_user_id_idx').on(t.userId),
+  check('work_week_change_requests_status_check', sql`status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])`),
+])
 
 // Timestamped notes stream per activity. Rolled up to Opportunity /
 // Account at read time via joins on activities.sf_what_*.
 export const activityNotes = pgTable('activity_notes', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   activityId: uuid('activity_id').notNull().references(() => activities.id, { onDelete: 'cascade' }),
   body: text('body').notNull(),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
@@ -2708,14 +3005,17 @@ export const activityNotes = pgTable('activity_notes', {
   // Admins. Team Admins / Team Leaders / peers on the team CANNOT
   // see private notes. Default false so existing notes stay shared.
   isPrivate: boolean('is_private').default(false).notNull(),
-})
+}, (t) => [
+  index('activity_notes_activity_idx').on(t.activityId),
+  index('activity_notes_created_at_idx').on(t.createdAt),
+])
 
 // Audit log of notes pushed to Salesforce as ContentNote records. One
 // row per push target (a single note can be pushed to both an
 // Opportunity and its Account — two rows). Kept out of activity_notes
 // so re-editing a note doesn't reset the audit trail.
 export const activityNotePushes = pgTable('activity_note_pushes', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   activityNoteId: uuid('activity_note_id').notNull().references(() => activityNotes.id, { onDelete: 'cascade' }),
   pushedBy: uuid('pushed_by').references(() => users.id, { onDelete: 'set null' }),
   crmTargetType: text('crm_target_type').notNull(),
@@ -2726,7 +3026,10 @@ export const activityNotePushes = pgTable('activity_note_pushes', {
   error: text('error'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   syncedAt: timestamp('synced_at', { withTimezone: true }),
-})
+}, (t) => [
+  index('activity_note_pushes_note_idx').on(t.activityNoteId),
+  index('activity_note_pushes_status_idx').on(t.status),
+])
 
 // v1.113.0: Email Communications registry. Each outbound email code
 // path checks this table before dispatching; admins can disable a
@@ -2750,7 +3053,7 @@ export const emailRules = pgTable("email_rules", {
 // stored — only sha256(token). Rows are considered spent once
 // used_at is set; 60-minute expiry from creation.
 export const passwordResetTokens = pgTable('password_reset_tokens', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   tokenHash: text('token_hash').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -2758,7 +3061,10 @@ export const passwordResetTokens = pgTable('password_reset_tokens', {
   usedAt: timestamp('used_at', { withTimezone: true }),
   ip: text('ip'),
   userAgent: text('user_agent'),
-})
+}, (t) => [
+  index('prt_token_idx').on(t.tokenHash),
+  index('prt_user_idx').on(t.userId),
+])
 
 // v1.137.0: refresh-state and Lead→Account cache tables used by
 // refreshOppSnapshots() to keep activities.salesStage / forecastCategory
@@ -2781,7 +3087,7 @@ export const crmLeadAccountLink = pgTable('crm_lead_account_link', {
 // invocation of a cron/interval worker writes one row here so admins can
 // spot silent regressions (e.g. digest worker throwing since last deploy).
 export const jobRuns = pgTable('job_runs', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   jobKey: text('job_key').notNull(),
   startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
   finishedAt: timestamp('finished_at', { withTimezone: true }),
@@ -2789,7 +3095,9 @@ export const jobRuns = pgTable('job_runs', {
   status: text('status').notNull(),
   message: text('message'),
   detail: jsonb('detail'),
-})
+}, (t) => [
+  index('job_runs_key_started_idx').on(t.jobKey, t.startedAt.desc().nullsFirst()),
+])
 
 // v1.141.0: per-job admin config. When notifyOnError is on, the job's
 // runner sends a summary email to app admins on failure — deduped to at
@@ -2824,7 +3132,7 @@ export const jobConfig = pgTable('job_config', {
 export const flightDeckLinkTypeEnum = pgEnum('flight_deck_link_type', ['app_page', 'external_url'])
 
 export const flightDeckItems = pgTable('flight_deck_items', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
   label: text('label').notNull(),
   tooltip: text('tooltip'),
@@ -2847,7 +3155,9 @@ export const flightDeckItems = pgTable('flight_deck_items', {
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('flight_deck_items_team_id_idx').on(t.teamId),
+])
 
 // Per-locale translations for a Flight Deck item's label/tooltip — same
 // shape and fallback contract as nudge_rule_translations (see that table):
@@ -2855,7 +3165,7 @@ export const flightDeckItems = pgTable('flight_deck_items', {
 // as the fallback. Server resolves to the viewer's active locale; if
 // missing, falls back to the base flight_deck_items row.
 export const flightDeckItemTranslations = pgTable('flight_deck_item_translations', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   itemId: uuid('item_id').notNull().references(() => flightDeckItems.id, { onDelete: 'cascade' }),
   locale: text('locale').notNull(),
   label: text('label').notNull(),
@@ -2870,7 +3180,10 @@ export const flightDeckCompletions = pgTable('flight_deck_completions', {
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   itemId: uuid('item_id').notNull().references(() => flightDeckItems.id, { onDelete: 'cascade' }),
   completedAt: timestamp('completed_at', { withTimezone: true }).defaultNow().notNull(),
-}, (t) => [primaryKey({ columns: [t.userId, t.itemId] })])
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.itemId] }),
+  index('flight_deck_completions_item_id_idx').on(t.itemId),
+])
 
 // Announcements — Admin/Team Admin/Leader broadcasts a message to a team, a
 // subteam, or a specific user, shown in the top-header banner and the
@@ -2884,7 +3197,7 @@ export const flightDeckCompletions = pgTable('flight_deck_completions', {
 export const announcementTargetTypeEnum = pgEnum('announcement_target_type', ['team', 'subteam', 'user'])
 
 export const announcements = pgTable('announcements', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
   targetType: announcementTargetTypeEnum('target_type').notNull(),
   subteamId: uuid('subteam_id').references(() => subteams.id, { onDelete: 'cascade' }),
@@ -2920,7 +3233,11 @@ export const announcements = pgTable('announcements', {
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (t) => [
+  index('announcements_subteam_id_idx').on(t.subteamId),
+  index('announcements_target_user_id_idx').on(t.targetUserId),
+  index('announcements_team_id_idx').on(t.teamId),
+])
 
 // One row per (user, announcement) — an UPSERT target, not an insert-many
 // table like nudge_dismissals. There is only ever ONE piece of state per
@@ -2930,7 +3247,7 @@ export const announcements = pgTable('announcements', {
 // so flipping that flag later immediately changes behavior for every
 // existing dismissal with no data migration needed.
 export const announcementDismissals = pgTable('announcement_dismissals', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   announcementId: uuid('announcement_id').notNull().references(() => announcements.id, { onDelete: 'cascade' }),
   dismissedAt: timestamp('dismissed_at', { withTimezone: true }).defaultNow().notNull(),
@@ -2939,13 +3256,16 @@ export const announcementDismissals = pgTable('announcement_dismissals', {
   // expiresAt timestamp, so "tomorrow" means the viewer's own local
   // tomorrow, not a fixed UTC cutoff.
   dismissedLocalDate: text('dismissed_local_date').notNull(),
-}, (t) => [unique().on(t.userId, t.announcementId)])
+}, (t) => [
+  unique().on(t.userId, t.announcementId),
+  index('announcement_dismissals_announcement_id_idx').on(t.announcementId),
+])
 
 // v1.547.0: Use Cases (Playbooks → Build The Script, src/shared/demoUseCases.ts). A product's
 // demo told goal first: what the buyer wants to reach, then the value, the steps that show it
 // (demo_steps.use_case_id), a story and the questions to engage with. Ordered per product.
 export const demoUseCases = pgTable('demo_use_cases', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   // v1.585.0: null = kept for All products (its own list, told in every demo).
   productId: uuid('product_id').references(() => products.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),
@@ -2964,7 +3284,7 @@ export const demoUseCases = pgTable('demo_use_cases', {
 // What a use case draws on: one row per outcome served (added or built-in key), value statement,
 // story or open-ended question, in the order picked.
 export const demoUseCaseLinks = pgTable('demo_use_case_links', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   useCaseId: uuid('use_case_id').notNull().references(() => demoUseCases.id, { onDelete: 'cascade' }),
   position: integer('position').notNull().default(0),
   outcomeId: uuid('outcome_id').references(() => demoOutcomes.id, { onDelete: 'cascade' }),
@@ -2972,14 +3292,20 @@ export const demoUseCaseLinks = pgTable('demo_use_case_links', {
   valueId: uuid('value_id').references(() => demoValueStatements.id, { onDelete: 'cascade' }),
   storyId: uuid('story_id').references(() => demoStories.id, { onDelete: 'cascade' }),
   questionId: uuid('question_id').references(() => demoOpenQuestions.id, { onDelete: 'cascade' }),
-}, (t) => [index('demo_use_case_links_use_case_idx').on(t.useCaseId)])
+}, (t) => [
+  index('demo_use_case_links_use_case_idx').on(t.useCaseId),
+  index('demo_use_case_links_outcome_id_idx').on(t.outcomeId),
+  index('demo_use_case_links_question_id_idx').on(t.questionId),
+  index('demo_use_case_links_story_id_idx').on(t.storyId),
+  index('demo_use_case_links_value_id_idx').on(t.valueId),
+])
 
 // v1.584.0: Ask During (src/shared/demoQuestionLinks.ts). Where a question is asked: a Discovery
 // Question or an Open-Ended Question tied to a whole Use Case or to a single step. Exactly one
 // question and one target per row (checks in migration 0235). An Open-Ended Question's tie to a
 // whole Use Case stays in demo_use_case_links, so its rows here always name a step.
 export const demoQuestionLinks = pgTable('demo_question_links', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey().default(NEW_ID),
   discoveryQuestionId: uuid('discovery_question_id').references(() => demoDiscoveryQuestions.id, { onDelete: 'cascade' }),
   openQuestionId: uuid('open_question_id').references(() => demoOpenQuestions.id, { onDelete: 'cascade' }),
   useCaseId: uuid('use_case_id').references(() => demoUseCases.id, { onDelete: 'cascade' }),
@@ -2989,4 +3315,7 @@ export const demoQuestionLinks = pgTable('demo_question_links', {
   index('demo_question_links_open_idx').on(t.openQuestionId),
   index('demo_question_links_use_case_idx').on(t.useCaseId),
   index('demo_question_links_step_idx').on(t.stepId),
+  check('demo_question_links_one_question', sql`(discovery_question_id IS NULL) <> (open_question_id IS NULL)`),
+  check('demo_question_links_one_target', sql`(use_case_id IS NULL) <> (step_id IS NULL)`),
+  check('demo_question_links_open_step_only', sql`(open_question_id IS NULL) OR (step_id IS NOT NULL)`),
 ])
