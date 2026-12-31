@@ -29,7 +29,7 @@ import {
 // What the drawer shows. Engineer notes are left out on purpose: the drawer
 // reads them from the CRM, and this summary goes to any signed-in user.
 export interface CriteriaIqProjectSummary {
-  id: number
+  id: string
   name: string
   status: string | null
   type: string | null
@@ -72,7 +72,7 @@ export async function isCriteriaIqSecondaryOn(): Promise<boolean> {
   return setting.primary === 'crm' && setting.criteriaiqSecondary
 }
 
-async function storedProjectId(recordId: string): Promise<number | null> {
+async function storedProjectId(recordId: string): Promise<string | null> {
   const [row] = await db.select({ id: criteriaiqEvaluationLinks.criteriaiqProjectId })
     .from(criteriaiqEvaluationLinks)
     .where(eq(criteriaiqEvaluationLinks.crmRecordId, recordId))
@@ -126,13 +126,13 @@ export async function resolveCriteriaIqEvaluationLink(recordId: string, opp: Lin
 }
 
 export type SetCriteriaIqLinkResult =
-  | { ok: true; project: CriteriaIqProjectSummary; previousProjectId: number | null }
+  | { ok: true; project: CriteriaIqProjectSummary; previousProjectId: string | null }
   | { ok: false; status: 400 | 409 | 502; error: 'errors.criteriaiq.secondary_off' | 'errors.criteriaiq.not_a_candidate' | CriteriaIqErrorCode }
 
 // Stores a person's choice. The project must be one of the candidates this
 // Evaluation is offered right now, so the drawer can't be used to attach an
 // arbitrary CriteriaIQ project to a record.
-export async function setCriteriaIqEvaluationLink(recordId: string, projectId: number, opp: LinkedOpportunity, userId: string | null): Promise<SetCriteriaIqLinkResult> {
+export async function setCriteriaIqEvaluationLink(recordId: string, projectId: string, opp: LinkedOpportunity, userId: string | null): Promise<SetCriteriaIqLinkResult> {
   if (!(await isCriteriaIqSecondaryOn())) return { ok: false, status: 409, error: 'errors.criteriaiq.secondary_off' }
   let candidates: Candidates
   try {
@@ -155,7 +155,7 @@ export async function setCriteriaIqEvaluationLink(recordId: string, projectId: n
 
 // Forgets a stored choice; returns the project id it held, or null when
 // there was none.
-export async function clearCriteriaIqEvaluationLink(recordId: string): Promise<number | null> {
+export async function clearCriteriaIqEvaluationLink(recordId: string): Promise<string | null> {
   const removed = await db.delete(criteriaiqEvaluationLinks)
     .where(eq(criteriaiqEvaluationLinks.crmRecordId, recordId))
     .returning({ id: criteriaiqEvaluationLinks.criteriaiqProjectId })

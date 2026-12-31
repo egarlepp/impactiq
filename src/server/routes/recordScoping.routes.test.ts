@@ -4,6 +4,7 @@
 // record preview's local snapshot only comes from activities the viewer may
 // read. pglite; CriteriaIQ itself mocked.
 import { describe, it, expect, beforeAll, vi } from 'vitest'
+import { testUuid } from '../../shared/testIds.js'
 import express from 'express'
 import type { AddressInfo } from 'node:net'
 import type { TestDb } from '../db/testDb.js'
@@ -102,7 +103,7 @@ describe('CriteriaIQ evaluation link (L6)', () => {
     await member(otherTeam.teamId, otherLeader.id, 'leader')
     await activity(owner.id, team, { crmRelatedId: 'EVAL001', status: 'draft' })
 
-    const put = (u: string) => call('PUT', '/api/criteriaiq/evaluation-link', u, { recordId: 'EVAL001', projectId: 7 })
+    const put = (u: string) => call('PUT', '/api/criteriaiq/evaluation-link', u, { recordId: 'EVAL001', projectId: testUuid(7) })
     const del = (u: string) => call('DELETE', '/api/criteriaiq/evaluation-link?recordId=EVAL001', u)
     for (const u of [owner, leader, appAdmin]) {
       expect((await put(u.id)).status).toBe(200)

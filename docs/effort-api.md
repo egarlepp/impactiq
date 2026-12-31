@@ -102,18 +102,18 @@ Content-Type: application/json
   "activityTypes": ["POx Work", "Demo"],
   "opportunityFallback": false,
   "projects": [
-    { "criteriaiqProjectId": 12, "crmProjectId": "a0X5e00000AbCdEFGH", "crmOpportunityId": "006Ab00000XyZ12AAB",
+    { "criteriaiqProjectId": "3f2b8c1e-5d47-4a9b-9c06-000000000042", "crmProjectId": "a0X5e00000AbCdEFGH", "crmOpportunityId": "006Ab00000XyZ12AAB",
       "startDate": "2026-10-01", "endDate": "2026-11-30" }
   ]
 }
 ```
 
 Read-only; it is a POST only because 200 projects don't fit in a URL. Up to 200 projects and 50 type names per call.
-Only `criteriaiqProjectId` is required. The answer has one row per project, in the order sent:
+Only `criteriaiqProjectId`, the project's UUID, is required. The answer has one row per project, in the order sent:
 
 ```json
 { "data": { "version": 1, "projects": [
-  { "criteriaiqProjectId": 12, "activityCount": 4, "totalHours": 9.5, "lastActivityAt": "2026-10-25T15:00:00.000Z", "viaOpportunity": 1 }
+  { "criteriaiqProjectId": "3f2b8c1e-5d47-4a9b-9c06-000000000042", "activityCount": 4, "totalHours": 9.5, "lastActivityAt": "2026-10-25T15:00:00.000Z", "viaOpportunity": 1 }
 ] } }
 ```
 
@@ -138,7 +138,7 @@ Authorization: Bearer iqk_...
 Content-Type: application/json
 
 { "activityTypes": ["POx Work", "Demo"], "opportunityFallback": false,
-  "project": { "criteriaiqProjectId": 12, "crmProjectId": "a0X5e00000AbCdEFGH", "crmOpportunityId": "006Ab00000XyZ12AAB",
+  "project": { "criteriaiqProjectId": "3f2b8c1e-5d47-4a9b-9c06-000000000042", "crmProjectId": "a0X5e00000AbCdEFGH", "crmOpportunityId": "006Ab00000XyZ12AAB",
                "startDate": "2026-10-01", "endDate": "2026-11-30" } }
 ```
 
@@ -147,7 +147,7 @@ matching code as `project-counts`, so the list always agrees with the count. New
 (`truncated: true` when there are more; `activityCount` and `totalHours` still cover all of them):
 
 ```json
-{ "data": { "version": 1, "criteriaiqProjectId": 12, "activityCount": 2, "totalHours": 3.5, "truncated": false,
+{ "data": { "version": 1, "criteriaiqProjectId": "3f2b8c1e-5d47-4a9b-9c06-000000000042", "activityCount": 2, "totalHours": 3.5, "truncated": false,
   "activities": [
     { "id": "6f1c...", "type": "POx Work", "typeIcon": "FlaskConical", "typeColor": "#7C3AED", "ownerName": "Ana SE", "hours": 1.5,
       "startAt": "2026-10-25T15:00:00.000Z", "endAt": "2026-10-25T16:30:00.000Z", "viaOpportunity": false }

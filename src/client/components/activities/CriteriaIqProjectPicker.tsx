@@ -16,7 +16,7 @@ import { useCrmLabelContext } from '../../store/crmProvider.js'
 // server reads the project itself on save for the snapshot.
 
 export interface CriteriaIqProjectSummary {
-  id: number
+  id: string
   name: string
   status: string | null
   type: string | null
@@ -180,7 +180,7 @@ export function CriteriaIqProjectPicker({ label, oppId, oppName, accountId, sele
   }, [choosing, query])
 
   function pick(p: CriteriaIqProjectSummary) {
-    onPick(CRITERIAIQ_RELATED_TYPE, String(p.id), p.name)
+    onPick(CRITERIAIQ_RELATED_TYPE, p.id, p.name)
     setChanging(false)
     setQuery('')
   }

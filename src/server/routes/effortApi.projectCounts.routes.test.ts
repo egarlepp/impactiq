@@ -4,6 +4,7 @@
 // project's record (plus the Opportunity-within-dates fallback when asked).
 // Real routes against pglite.
 import { describe, it, expect, beforeAll, vi } from 'vitest'
+import { testUuid } from '../../shared/testIds.js'
 import express from 'express'
 import type { AddressInfo } from 'node:net'
 import type { TestDb } from '../db/testDb.js'
@@ -91,7 +92,7 @@ beforeAll(async () => {
     { ...base, activityTypeId: demo!.id, effortHours: '1.00', crmWhatType: 'Opportunity' as const, crmWhatId: OPP_18, startDatetime: new Date('2026-10-21T15:00:00Z') },
     { ...base, activityTypeId: demo!.id, effortHours: '1.00', crmWhatType: 'Opportunity' as const, crmWhatId: OPP_18, startDatetime: new Date('2026-12-21T15:00:00Z') },
     // Project 2: CriteriaIQ itself as the Project source.
-    { ...base, activityTypeId: demo!.id, effortHours: '0.75', crmRelatedType: 'CriteriaIQ', crmRelatedId: '42' },
+    { ...base, activityTypeId: demo!.id, effortHours: '0.75', crmRelatedType: 'CriteriaIQ', crmRelatedId: testUuid(42) },
     // Project 3: a HubSpot project object, matched exactly.
     { ...base, activityTypeId: pox!.id, effortHours: '4.00', crmRelatedType: '0-970', crmRelatedId: HUBSPOT_PROJECT },
     { ...base, activityTypeId: pox!.id, effortHours: '4.00', crmRelatedType: '0-970', crmRelatedId: `${HUBSPOT_PROJECT}0` },
@@ -112,14 +113,14 @@ async function call(method: 'GET' | 'POST', path: string, key?: string, body?: u
 }
 
 const PROJECTS = [
-  { criteriaiqProjectId: 1, crmProjectId: EVAL_18, crmOpportunityId: OPP_18, startDate: '2026-10-01', endDate: '2026-11-30' },
-  { criteriaiqProjectId: 42 },
-  { criteriaiqProjectId: 3, crmProjectId: HUBSPOT_PROJECT },
-  { criteriaiqProjectId: 4, crmProjectId: '000000000000000' },
+  { criteriaiqProjectId: testUuid(1), crmProjectId: EVAL_18, crmOpportunityId: OPP_18, startDate: '2026-10-01', endDate: '2026-11-30' },
+  { criteriaiqProjectId: testUuid(42) },
+  { criteriaiqProjectId: testUuid(3), crmProjectId: HUBSPOT_PROJECT },
+  { criteriaiqProjectId: testUuid(4), crmProjectId: '000000000000000' },
 ]
 
-function byId(data: Record<string, unknown> | null): Map<number, Record<string, unknown>> {
-  return new Map((data!['projects'] as Array<Record<string, unknown>>).map((p) => [p['criteriaiqProjectId'] as number, p]))
+function byId(data: Record<string, unknown> | null): Map<string, Record<string, unknown>> {
+  return new Map((data!['projects'] as Array<Record<string, unknown>>).map((p) => [p['criteriaiqProjectId'] as string, p]))
 }
 
 describe('GET /api/v1/effort/activity-types', () => {
@@ -152,9 +153,10 @@ describe('POST /api/v1/effort/project-counts', () => {
     const bad = [
       { activityTypes: [], projects: PROJECTS },
       { activityTypes: ['POx Work'], projects: [] },
-      { activityTypes: ['POx Work'], projects: [{ criteriaiqProjectId: 1, crmProjectId: "a0X' OR 1=1" }] },
-      { activityTypes: ['POx Work'], projects: Array.from({ length: 201 }, (_, i) => ({ criteriaiqProjectId: i + 1 })) },
-      { activityTypes: ['POx Work'], projects: [{ criteriaiqProjectId: 1, startDate: '2026-13-45' }] },
+      { activityTypes: ['POx Work'], projects: [{ criteriaiqProjectId: testUuid(1), crmProjectId: "a0X' OR 1=1" }] },
+      { activityTypes: ['POx Work'], projects: Array.from({ length: 201 }, (_, i) => ({ criteriaiqProjectId: testUuid(i + 1) })) },
+      { activityTypes: ['POx Work'], projects: [{ criteriaiqProjectId: 12 }] },
+      { activityTypes: ['POx Work'], projects: [{ criteriaiqProjectId: testUuid(1), startDate: '2026-13-45' }] },
     ]
     for (const body of bad) expect((await call('POST', '/api/v1/effort/project-counts', leaderKey, body)).status).toBe(400)
   })
@@ -163,23 +165,23 @@ describe('POST /api/v1/effort/project-counts', () => {
     const res = await call('POST', '/api/v1/effort/project-counts', leaderKey, { activityTypes: ['pox work', 'Demo'], projects: PROJECTS })
     expect(res.status).toBe(200)
     const p = byId(res.body.data)
-    expect(p.get(1)).toEqual({ criteriaiqProjectId: 1, activityCount: 2, totalHours: 3.5, lastActivityAt: '2026-10-25T15:00:00.000Z', viaOpportunity: 0 })
-    expect(p.get(42)).toMatchObject({ activityCount: 1, totalHours: 0.75 })
-    expect(p.get(3)).toMatchObject({ activityCount: 1, totalHours: 4 })
-    expect(p.get(4)).toEqual({ criteriaiqProjectId: 4, activityCount: 0, totalHours: 0, lastActivityAt: null, viaOpportunity: 0 })
+    expect(p.get(testUuid(1))).toEqual({ criteriaiqProjectId: testUuid(1), activityCount: 2, totalHours: 3.5, lastActivityAt: '2026-10-25T15:00:00.000Z', viaOpportunity: 0 })
+    expect(p.get(testUuid(42))).toMatchObject({ activityCount: 1, totalHours: 0.75 })
+    expect(p.get(testUuid(3))).toMatchObject({ activityCount: 1, totalHours: 4 })
+    expect(p.get(testUuid(4))).toEqual({ criteriaiqProjectId: testUuid(4), activityCount: 0, totalHours: 0, lastActivityAt: null, viaOpportunity: 0 })
     expect(JSON.stringify(res.body)).not.toContain('secret')
   })
 
   it('leaves out types that were not chosen', async () => {
     const p = byId((await call('POST', '/api/v1/effort/project-counts', leaderKey, { activityTypes: ['Demo'], projects: PROJECTS })).body.data)
-    expect(p.get(1)).toMatchObject({ activityCount: 0 })
-    expect(p.get(42)).toMatchObject({ activityCount: 1 })
+    expect(p.get(testUuid(1))).toMatchObject({ activityCount: 0 })
+    expect(p.get(testUuid(42))).toMatchObject({ activityCount: 1 })
   })
 
   it('adds unlinked Opportunity activities inside the project dates only when the fallback is on', async () => {
     const p = byId((await call('POST', '/api/v1/effort/project-counts', leaderKey, { activityTypes: ['POx Work', 'Demo'], opportunityFallback: true, projects: PROJECTS })).body.data)
     // The Demo on 21 Oct counts; the one on 21 Dec is after the end date; the linked POx Work isn't counted twice.
-    expect(p.get(1)).toMatchObject({ activityCount: 3, totalHours: 4.5, viaOpportunity: 1 })
+    expect(p.get(testUuid(1))).toMatchObject({ activityCount: 3, totalHours: 4.5, viaOpportunity: 1 })
   })
 })
 
@@ -195,7 +197,7 @@ describe('POST /api/v1/effort/project-activities', () => {
     const bad = [
       { activityTypes: [], project: P1 },
       { activityTypes: ['POx Work'] },
-      { activityTypes: ['POx Work'], project: { criteriaiqProjectId: 1, crmProjectId: "a0X' OR 1=1" } },
+      { activityTypes: ['POx Work'], project: { criteriaiqProjectId: testUuid(1), crmProjectId: "a0X' OR 1=1" } },
       { activityTypes: ['POx Work'], projects: PROJECTS },
     ]
     for (const body of bad) expect((await call('POST', '/api/v1/effort/project-activities', leaderKey, body)).status).toBe(400)
@@ -206,7 +208,7 @@ describe('POST /api/v1/effort/project-activities', () => {
     const res = await call('POST', '/api/v1/effort/project-activities', leaderKey, body)
     expect(res.status).toBe(200)
     const data = res.body.data!
-    expect(data).toMatchObject({ version: 1, criteriaiqProjectId: 1, activityCount: 3, totalHours: 4.5, truncated: false })
+    expect(data).toMatchObject({ version: 1, criteriaiqProjectId: testUuid(1), activityCount: 3, totalHours: 4.5, truncated: false })
     const list = data['activities'] as Array<Record<string, unknown>>
     expect(list.map((a) => [a['type'], a['ownerName'], a['hours'], a['startAt'], a['viaOpportunity']])).toEqual([
       ['POx Work', 'Ana SE', 1.5, '2026-10-25T15:00:00.000Z', false],
@@ -219,7 +221,7 @@ describe('POST /api/v1/effort/project-activities', () => {
     expect(JSON.stringify(res.body)).not.toContain('secret')
 
     const counts = byId((await call('POST', '/api/v1/effort/project-counts', leaderKey, { activityTypes: body.activityTypes, opportunityFallback: true, projects: [P1] })).body.data)
-    expect(counts.get(1)).toMatchObject({ activityCount: data['activityCount'], totalHours: data['totalHours'] })
+    expect(counts.get(testUuid(1))).toMatchObject({ activityCount: data['activityCount'], totalHours: data['totalHours'] })
   })
 
   it('lists nothing for a project with no linked activity', async () => {

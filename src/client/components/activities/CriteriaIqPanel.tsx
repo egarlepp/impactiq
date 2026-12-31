@@ -17,7 +17,7 @@ import { findCriteriaIqMismatches, type ProjectComparable } from '../../../share
 // notice and never affects the CRM fields above it.
 
 interface ProjectSummary {
-  id: number
+  id: string
   name: string
   status: string | null
   type: string | null
@@ -75,7 +75,7 @@ export function CriteriaIqPanel({ recordId, oppId, oppName, primary, disabled }:
     return () => { cancelled = true }
   }, [recordId, oppQuery])
 
-  async function choose(projectId: number) {
+  async function choose(projectId: string) {
     setSaving(true)
     setError(null)
     const res = await api.put<LinkState>('/api/criteriaiq/evaluation-link', { recordId, projectId, ...(oppId ? { oppId } : {}), ...(oppName ? { oppName } : {}) })
@@ -135,7 +135,7 @@ export function CriteriaIqPanel({ recordId, oppId, oppName, primary, disabled }:
       <select
         defaultValue=""
         disabled={disabled || saving}
-        onChange={(e) => { const id = Number(e.target.value); if (id) void choose(id) }}
+        onChange={(e) => { if (e.target.value) void choose(e.target.value) }}
         aria-label={t('activity.criteriaiq.choose_label')}
         className="rounded border border-gray-300 bg-white px-2 py-1 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
       >

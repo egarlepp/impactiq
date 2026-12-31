@@ -6,6 +6,7 @@ import {
   isBlockedProjectLink,
   isWrongSourceProjectLink,
 } from '../../../shared/evaluationSource.js'
+import { isUuid } from '../../../shared/uuid.js'
 import { getEvaluationSourceSetting } from './evaluationSource.js'
 import {
   CriteriaIqError,
@@ -85,7 +86,7 @@ export async function checkProjectLink(incoming: IncomingLink, existing?: { crmR
   }
   if (primary !== 'criteriaiq' || !changed) return { ok: true, snapshot: null }
   try {
-    const project = await getCriteriaIqProject(Number(incoming.crmRelatedId))
+    const project = await getCriteriaIqProject(incoming.crmRelatedId!)
     if (!project) return { ok: false, status: 400, error: 'errors.criteriaiq.project_not_found' }
     return { ok: true, snapshot: toProjectSnapshot(project) }
   } catch (err) {
@@ -124,14 +125,13 @@ async function applyProjectSnapshot(id: string, project: CriteriaIqProject | nul
 // or no activity links the project, so a webhook for a project nobody logged
 // against costs no CriteriaIQ call. Throws CriteriaIqError on a failed read,
 // which leaves the links as they were.
-export async function refreshCriteriaIqProject(projectId: number): Promise<'updated' | 'not_found' | null> {
-  if (!Number.isInteger(projectId) || projectId <= 0) return null
+export async function refreshCriteriaIqProject(id: string): Promise<'updated' | 'not_found' | null> {
+  if (!isUuid(id)) return null
   const { primary } = await getEvaluationSourceSetting()
   if (primary !== 'criteriaiq') return null
-  const id = String(projectId)
   const [linked] = await db.select({ id: activities.id }).from(activities).where(linkedToProject(id)).limit(1)
   if (!linked) return null
-  return applyProjectSnapshot(id, await getCriteriaIqProject(projectId))
+  return applyProjectSnapshot(id, await getCriteriaIqProject(id))
 }
 
 export interface RefreshResult {
@@ -155,12 +155,12 @@ export async function refreshCriteriaIqProjects(opts: { source?: 'scheduled' | '
   if (primary !== 'criteriaiq') return null
   const rows = await db.selectDistinct({ id: activities.crmRelatedId }).from(activities)
     .where(and(eq(activities.crmRelatedType, CRITERIAIQ_RELATED_TYPE), isNotNull(activities.crmRelatedId)))
-  const ids = rows.map((r) => r.id).filter((id): id is string => !!id && /^[1-9][0-9]{0,15}$/.test(id))
+  const ids = rows.map((r) => r.id).filter(isUuid)
   if (ids.length === 0) return null
 
   const startedAt = new Date()
   const result: RefreshResult = { projects: ids.length, updated: 0, notFound: 0, errors: [], source: opts.source ?? 'scheduled' }
-  let byId: Map<number, CriteriaIqProject>
+  let byId: Map<string, CriteriaIqProject>
   try {
     byId = new Map((await listCriteriaIqProjects({ fresh: true })).map((p) => [p.id, p]))
   } catch (err) {
@@ -172,7 +172,7 @@ export async function refreshCriteriaIqProjects(opts: { source?: 'scheduled' | '
 
   for (const id of ids) {
     try {
-      const project = byId.get(Number(id)) ?? await getCriteriaIqProject(Number(id))
+      const project = byId.get(id) ?? await getCriteriaIqProject(id)
       if (await applyProjectSnapshot(id, project) === 'not_found') result.notFound += 1
       else result.updated += 1
     } catch (err) {

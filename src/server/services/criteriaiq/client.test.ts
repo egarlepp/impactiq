@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { testUuid } from '../../../shared/testIds.js'
 
 // The client's own logic, with the stored config and the network mocked.
 const config = vi.fn()
@@ -61,20 +62,20 @@ describe('evaluationLinkMatches', () => {
 describe('toCriteriaIqProject', () => {
   it('maps the fields ImpactIQ uses and builds the link out', () => {
     const p = toCriteriaIqProject({
-      id: 42, solutionName: 'Data Security PoC', customerName: 'Acme', status: 'active', type: 'POC',
+      id: testUuid(42), solutionName: 'Data Security PoC', customerName: 'Acme', status: 'active', type: 'POC',
       startDate: '2026-09-01T00:00:00.000Z', primarySe: { firstName: 'Dana', lastName: 'Lee' },
       salesforceEvaluationLink: 'https://x/a0X5f000001AbCd', engineerNotes: '',
     }, BASE)
-    expect(p).toMatchObject({ id: 42, name: 'Data Security PoC', customerName: 'Acme', status: 'active', primaryEngineerName: 'Dana Lee', engineerNotes: null, url: `${BASE}/project/42` })
+    expect(p).toMatchObject({ id: testUuid(42), name: 'Data Security PoC', customerName: 'Acme', status: 'active', primaryEngineerName: 'Dana Lee', engineerNotes: null, url: `${BASE}/project/${testUuid(42)}` })
   })
   it('counts active success criteria and the ones met', () => {
     const p = toCriteriaIqProject({
-      id: 5, name: 'P', successCriteria: [
+      id: testUuid(5), name: 'P', successCriteria: [
         { status: 'Met' }, { status: 'passed', isActive: true }, { status: 'pending' }, { status: 'met', isActive: false }, null,
       ],
     }, BASE)
     expect(p).toMatchObject({ criteriaTotal: 3, criteriaMet: 2 })
-    expect(toCriteriaIqProject({ id: 6, name: 'Q' }, BASE)).toMatchObject({ criteriaTotal: null, criteriaMet: null })
+    expect(toCriteriaIqProject({ id: testUuid(6), name: 'Q' }, BASE)).toMatchObject({ criteriaTotal: null, criteriaMet: null })
   })
   it('returns null for something that is not a project', () => {
     expect(toCriteriaIqProject({ message: 'nope' }, BASE)).toBeNull()
@@ -83,11 +84,11 @@ describe('toCriteriaIqProject', () => {
 })
 
 describe('testCriteriaIqConnection', () => {
-  it('passes on CriteriaIQ\'s JSON 404 for project 0, sending the key as a Bearer token', async () => {
+  it('passes on CriteriaIQ\'s JSON 404 for an id no project has, sending the key as a Bearer token', async () => {
     fetchMock.mockResolvedValue(jsonResponse(404, { message: 'Project not found' }))
     await expect(testCriteriaIqConnection()).resolves.toBeUndefined()
     const [url, init] = fetchMock.mock.calls[0]!
-    expect(String(url)).toBe(`${BASE}/api/projects/0`)
+    expect(String(url)).toBe(`${BASE}/api/projects/00000000-0000-0000-0000-000000000000`)
     expect((init as RequestInit).headers).toMatchObject({ Authorization: 'Bearer ciq_test_key_1234567890' })
     expect((init as RequestInit).redirect).toBe('manual')
   })
@@ -111,20 +112,20 @@ describe('testCriteriaIqConnection', () => {
 describe('getCriteriaIqProject', () => {
   it('returns null for a missing project and the mapped project otherwise', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(404, { message: 'Project not found' }))
-    expect(await getCriteriaIqProject(7)).toBeNull()
-    fetchMock.mockResolvedValueOnce(jsonResponse(200, { id: 7, name: 'Eval', customerName: 'Acme' }))
-    expect(await getCriteriaIqProject(7)).toMatchObject({ id: 7, name: 'Eval' })
+    expect(await getCriteriaIqProject(testUuid(7))).toBeNull()
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { id: testUuid(7), name: 'Eval', customerName: 'Acme' }))
+    expect(await getCriteriaIqProject(testUuid(7))).toMatchObject({ id: testUuid(7), name: 'Eval' })
   })
 })
 
 describe('findCriteriaIqProjectsByCrmRecord', () => {
   it('filters the project list by Evaluation link and caches the list', async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, [
-      { id: 1, name: 'One', customerName: 'A', salesforceEvaluationLink: 'https://x/r/Evaluations__c/a0X5f000001AbCdEAK/view' },
-      { id: 2, name: 'Two', customerName: 'B', salesforceEvaluationLink: 'https://x/r/Evaluations__c/a0X5f000009ZzZzEAK/view' },
+      { id: testUuid(1), name: 'One', customerName: 'A', salesforceEvaluationLink: 'https://x/r/Evaluations__c/a0X5f000001AbCdEAK/view' },
+      { id: testUuid(2), name: 'Two', customerName: 'B', salesforceEvaluationLink: 'https://x/r/Evaluations__c/a0X5f000009ZzZzEAK/view' },
     ]))
-    expect((await findCriteriaIqProjectsByCrmRecord('a0X5f000001AbCdEAK')).map((p) => p.id)).toEqual([1])
-    expect((await findCriteriaIqProjectsByCrmRecord('a0X5f000009ZzZz')).map((p) => p.id)).toEqual([2])
+    expect((await findCriteriaIqProjectsByCrmRecord('a0X5f000001AbCdEAK')).map((p) => p.id)).toEqual([testUuid(1)])
+    expect((await findCriteriaIqProjectsByCrmRecord('a0X5f000009ZzZz')).map((p) => p.id)).toEqual([testUuid(2)])
     expect(await findCriteriaIqProjectsByCrmRecord('a0X5f000005NoNo')).toEqual([])
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
@@ -147,12 +148,12 @@ describe('crmIdsEqual', () => {
 describe('findCriteriaIqProjectsForOpportunity', () => {
   it('uses CriteriaIQ\'s crmOpportunityId filter and checks each returned row', async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, [
-      { id: 1, name: 'One', opportunityName: 'Acme', crmProvider: 'salesforce', crmOpportunityId: '006A0000004kzLqIAI', crmAccountId: '001A0000001AbCd' },
-      { id: 2, name: 'Two', opportunityName: 'Acme', crmProvider: 'salesforce', crmOpportunityId: '006A0000009ZzZz', crmAccountId: null },
+      { id: testUuid(1), name: 'One', opportunityName: 'Acme', crmProvider: 'salesforce', crmOpportunityId: '006A0000004kzLqIAI', crmAccountId: '001A0000001AbCd' },
+      { id: testUuid(2), name: 'Two', opportunityName: 'Acme', crmProvider: 'salesforce', crmOpportunityId: '006A0000009ZzZz', crmAccountId: null },
     ]))
     const r = await findCriteriaIqProjectsForOpportunity({ id: '006A0000004kzLq', name: 'Acme' })
     expect(r).toMatchObject({ matchedBy: 'id' })
-    expect(r.projects.map((p) => p.id)).toEqual([1])
+    expect(r.projects.map((p) => p.id)).toEqual([testUuid(1)])
     expect(String(fetchMock.mock.calls[0]![0])).toBe(`${BASE}/api/projects?crmOpportunityId=006A0000004kzLq`)
   })
 
@@ -160,25 +161,25 @@ describe('findCriteriaIqProjectsForOpportunity', () => {
     fetchMock.mockImplementation(async (url: URL) => jsonResponse(200, url.search
       ? []
       : [
-          { id: 1, name: 'One', opportunityName: 'Acme Renewal', crmOpportunityId: null },
-          { id: 2, name: 'Two', opportunityName: 'acme renewal', crmOpportunityId: '006A0000009ZzZz' },
-          { id: 3, name: 'Three', opportunityName: 'Acme Renewal FY27', crmOpportunityId: null },
+          { id: testUuid(1), name: 'One', opportunityName: 'Acme Renewal', crmOpportunityId: null },
+          { id: testUuid(2), name: 'Two', opportunityName: 'acme renewal', crmOpportunityId: '006A0000009ZzZz' },
+          { id: testUuid(3), name: 'Three', opportunityName: 'Acme Renewal FY27', crmOpportunityId: null },
         ]))
     const r = await findCriteriaIqProjectsForOpportunity({ id: '006A0000004kzLq', name: '  acme renewal ' })
     expect(r).toMatchObject({ matchedBy: 'name' })
-    expect(r.projects.map((p) => p.id)).toEqual([1])
+    expect(r.projects.map((p) => p.id)).toEqual([testUuid(1)])
     expect((await findCriteriaIqProjectsForOpportunity({ id: null, name: '   ' })).projects).toEqual([])
   })
 
   it('matches by name on a CriteriaIQ without CRM ids, and stops sending the filter once it knows', async () => {
     // An older CriteriaIQ ignores the filter and returns every project.
     fetchMock.mockImplementation(async () => jsonResponse(200, [
-      { id: 1, name: 'One', opportunityName: 'Acme Renewal' },
-      { id: 2, name: 'Two', opportunityName: 'Other' },
+      { id: testUuid(1), name: 'One', opportunityName: 'Acme Renewal' },
+      { id: testUuid(2), name: 'Two', opportunityName: 'Other' },
     ]))
     const r = await findCriteriaIqProjectsForOpportunity({ id: '006A0000004kzLq', name: 'Acme Renewal' })
     expect(r).toMatchObject({ matchedBy: 'name' })
-    expect(r.projects.map((p) => p.id)).toEqual([1])
+    expect(r.projects.map((p) => p.id)).toEqual([testUuid(1)])
     const calls = fetchMock.mock.calls.length
     await findCriteriaIqProjectsForOpportunity({ id: '006A0000005NoNo', name: 'Other' })
     expect(fetchMock.mock.calls.length).toBe(calls)
@@ -188,15 +189,15 @@ describe('findCriteriaIqProjectsForOpportunity', () => {
 describe('findCriteriaIqProjectsForAccount', () => {
   it('returns projects whose crmAccountId matches', async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, [
-      { id: 4, name: 'Four', crmAccountId: '247756533' },
-      { id: 5, name: 'Five', crmAccountId: '999' },
+      { id: testUuid(4), name: 'Four', crmAccountId: '247756533' },
+      { id: testUuid(5), name: 'Five', crmAccountId: '999' },
     ]))
-    expect((await findCriteriaIqProjectsForAccount('247756533')).map((p) => p.id)).toEqual([4])
+    expect((await findCriteriaIqProjectsForAccount('247756533')).map((p) => p.id)).toEqual([testUuid(4)])
     expect(String(fetchMock.mock.calls[0]![0])).toBe(`${BASE}/api/projects?crmAccountId=247756533`)
   })
 })
 
-function summary(id: number, overrides: Record<string, unknown> = {}) {
+function summary(id: string, overrides: Record<string, unknown> = {}) {
   return {
     version: 1, id, name: `Project ${id}`, customerName: 'Acme', solutionName: 'Data Security', opportunityName: 'Acme FY27',
     type: 'POC', status: 'active', customerStatus: 'On Time', startDate: '2026-09-01T00:00:00.000Z', endDate: null,
@@ -215,27 +216,27 @@ function summary(id: number, overrides: Record<string, unknown> = {}) {
 
 describe('fromCriteriaIqSummary', () => {
   it('maps a v1 summary, leaving excluded criteria out of the total', () => {
-    expect(fromCriteriaIqSummary(summary(42), BASE)).toEqual({
-      id: 42, name: 'Project 42', customerName: 'Acme', opportunityName: 'Acme FY27', status: 'active', type: 'POC',
+    expect(fromCriteriaIqSummary(summary(testUuid(42)), BASE)).toEqual({
+      id: testUuid(42), name: `Project ${testUuid(42)}`, customerName: 'Acme', opportunityName: 'Acme FY27', status: 'active', type: 'POC',
       startDate: '2026-09-01T00:00:00.000Z', endDate: null, primaryEngineerName: 'Dana Lee', engineerNotes: null,
       evaluationLink: null, crmOpportunityId: '006A0000004kzLqIAI', crmAccountId: '001A0000006Vm9rIAC', hasCrmIds: true,
       criteriaTotal: 8, criteriaMet: 6, mapTasksTotal: 20, mapTasksCompleted: 12,
       // Built from the configured URL, not the one in the response.
-      url: `${BASE}/project/42`,
+      url: `${BASE}/project/${testUuid(42)}`,
     })
   })
   it('tolerates missing blocks and rejects what is not a project', () => {
-    expect(fromCriteriaIqSummary({ id: 3, name: 'X' }, BASE)).toMatchObject({
+    expect(fromCriteriaIqSummary({ id: testUuid(3), name: 'X' }, BASE)).toMatchObject({
       criteriaTotal: null, criteriaMet: null, mapTasksTotal: null, primaryEngineerName: null,
     })
-    expect(fromCriteriaIqSummary({ id: '3' }, BASE)).toBeNull()
+    expect(fromCriteriaIqSummary({ id: 3 }, BASE)).toBeNull()
     expect(fromCriteriaIqSummary(null, BASE)).toBeNull()
   })
 })
 
 describe('toCriteriaIqProject (older CriteriaIQ)', () => {
   it('counts CriteriaIQ\'s "complete" status as met', () => {
-    expect(toCriteriaIqProject({ id: 1, name: 'P', successCriteria: [{ status: 'complete' }, { status: 'in_progress' }] }, BASE))
+    expect(toCriteriaIqProject({ id: testUuid(1), name: 'P', successCriteria: [{ status: 'complete' }, { status: 'in_progress' }] }, BASE))
       .toMatchObject({ criteriaTotal: 2, criteriaMet: 1, mapTasksTotal: null })
   })
 })
@@ -244,27 +245,27 @@ describe('summary API', () => {
   beforeEach(() => { probe.v1 = true })
 
   it('reads one project from /api/v1 and probes support once', async () => {
-    fetchMock.mockImplementation(async () => jsonResponse(200, { data: summary(7) }))
-    expect(await getCriteriaIqProject(7)).toMatchObject({ id: 7, criteriaMet: 6, mapTasksCompleted: 12 })
-    expect(await getCriteriaIqProject(7)).toMatchObject({ id: 7 })
-    expect(String(fetchMock.mock.calls[0]![0])).toBe(`${BASE}/api/v1/projects/7/summary`)
+    fetchMock.mockImplementation(async () => jsonResponse(200, { data: summary(testUuid(7)) }))
+    expect(await getCriteriaIqProject(testUuid(7))).toMatchObject({ id: testUuid(7), criteriaMet: 6, mapTasksCompleted: 12 })
+    expect(await getCriteriaIqProject(testUuid(7))).toMatchObject({ id: testUuid(7) })
+    expect(String(fetchMock.mock.calls[0]![0])).toBe(`${BASE}/api/v1/projects/${testUuid(7)}/summary`)
     expect(probe.calls).toBe(1)
   })
 
   it('returns null for a missing project', async () => {
     fetchMock.mockImplementation(async () => jsonResponse(404, { message: 'Project not found' }))
-    expect(await getCriteriaIqProject(9)).toBeNull()
+    expect(await getCriteriaIqProject(testUuid(9))).toBeNull()
   })
 
   it('looks Opportunities and Accounts up through the summary lookup', async () => {
-    fetchMock.mockImplementation(async () => jsonResponse(200, { data: [summary(1), summary(2, { crm: { opportunityId: '006A0000009ZzZzEAK', accountId: '001A0000006Vm9rIAC' } })] }))
+    fetchMock.mockImplementation(async () => jsonResponse(200, { data: [summary(testUuid(1)), summary(testUuid(2), { crm: { opportunityId: '006A0000009ZzZzEAK', accountId: '001A0000006Vm9rIAC' } })] }))
     const r = await findCriteriaIqProjectsForOpportunity({ id: '006A0000004kzLq', name: 'Acme FY27' })
     expect(r).toMatchObject({ matchedBy: 'id' })
-    expect(r.projects.map((p) => p.id)).toEqual([1])
+    expect(r.projects.map((p) => p.id)).toEqual([testUuid(1)])
     expect(String(fetchMock.mock.calls[0]![0])).toBe(`${BASE}/api/v1/projects/summary?crmOpportunityId=006A0000004kzLq`)
 
     fetchMock.mockClear()
-    expect((await findCriteriaIqProjectsForAccount('001A0000006Vm9r')).map((p) => p.id)).toEqual([1, 2])
+    expect((await findCriteriaIqProjectsForAccount('001A0000006Vm9r')).map((p) => p.id)).toEqual([testUuid(1), testUuid(2)])
     expect(String(fetchMock.mock.calls[0]![0])).toBe(`${BASE}/api/v1/projects/summary?crmAccountId=001A0000006Vm9r`)
   })
 
@@ -275,25 +276,25 @@ describe('summary API', () => {
 
   it('finds Evaluation links with ?evaluationId= and re-checks each link', async () => {
     fetchMock.mockImplementation(async () => jsonResponse(200, { data: [
-      summary(1, { crm: { evaluationLink: 'https://x/r/Evaluations__c/a0X5f000001AbCdEAK/view' } }),
-      summary(2, { crm: { evaluationLink: 'https://x/r/Evaluations__c/a0X5f000001AbCdEAKZZ/view' } }),
+      summary(testUuid(1), { crm: { evaluationLink: 'https://x/r/Evaluations__c/a0X5f000001AbCdEAK/view' } }),
+      summary(testUuid(2), { crm: { evaluationLink: 'https://x/r/Evaluations__c/a0X5f000001AbCdEAKZZ/view' } }),
     ] }))
-    expect((await findCriteriaIqProjectsByCrmRecord('a0X5f000001AbCdEAK')).map((p) => p.id)).toEqual([1])
+    expect((await findCriteriaIqProjectsByCrmRecord('a0X5f000001AbCdEAK')).map((p) => p.id)).toEqual([testUuid(1)])
     expect(String(fetchMock.mock.calls[0]![0])).toBe(`${BASE}/api/v1/projects/summary?evaluationId=a0X5f000001AbCdEAK`)
     expect(await findCriteriaIqProjectsByCrmRecord('not-an-id')).toEqual([])
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('throws bad_response on an unexpected lookup answer', async () => {
-    fetchMock.mockImplementation(async () => jsonResponse(200, [summary(1)]))
+    fetchMock.mockImplementation(async () => jsonResponse(200, [summary(testUuid(1))]))
     await expect(findCriteriaIqProjectsForAccount('001A0000006Vm9r')).rejects.toMatchObject({ code: 'errors.criteriaiq.bad_response' })
   })
 })
 
 describe('summary API probe', () => {
   it('falls back to /api/projects when CriteriaIQ refuses the path, without reporting an error', async () => {
-    fetchMock.mockImplementation(async () => jsonResponse(200, { id: 7, name: 'Eval' }))
-    expect(await getCriteriaIqProject(7)).toMatchObject({ id: 7, mapTasksTotal: null })
-    expect(String(fetchMock.mock.calls[0]![0])).toBe(`${BASE}/api/projects/7`)
+    fetchMock.mockImplementation(async () => jsonResponse(200, { id: testUuid(7), name: 'Eval' }))
+    expect(await getCriteriaIqProject(testUuid(7))).toMatchObject({ id: testUuid(7), mapTasksTotal: null })
+    expect(String(fetchMock.mock.calls[0]![0])).toBe(`${BASE}/api/projects/${testUuid(7)}`)
   })
 })

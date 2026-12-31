@@ -99,7 +99,7 @@ One install talks to one CRM, never two.
   links, so their flags stay accurate for when Projects come back.
 - **CriteriaIQ as primary** *(v1.388+)* — a Project link reuses the same activity columns as a CRM Evaluation link:
   `sf_related_type = 'CriteriaIQ'` (`CRITERIAIQ_RELATED_TYPE`, `src/shared/evaluationSource.ts`), `sf_related_id` = the
-  CriteriaIQ project id, plus `sf_related_name` and the `sf_eval_*` snapshot (`sf_eval_stage` stays null, CriteriaIQ has
+  CriteriaIQ project id (a UUID), plus `sf_related_name` and the `sf_eval_*` snapshot (`sf_eval_stage` stays null, CriteriaIQ has
   no Stage), so Project-Specific Costing and the activity card work unchanged. Which activity types show a picker is still
   the `related_object_picker` SF Extra; under CriteriaIQ primary its config is just `{sobject: 'CriteriaIQ', label}`
   (Admin → Activity Types shows a label-only "Project picker" form) and the form renders `CriteriaIqProjectPicker.tsx`

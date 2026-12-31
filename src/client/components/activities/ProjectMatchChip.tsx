@@ -77,8 +77,8 @@ export function ProjectMatchChip({ activityTypeId, oppId, oppName, current, onPi
       if (criteriaIqPrimary) {
         const params = new URLSearchParams({ oppId })
         if (oppName) params.set('oppName', oppName)
-        const res = await api.get<{ suggested: Array<{ id: number; name: string }> }>(`/api/criteriaiq/projects?${params.toString()}`)
-        for (const p of res?.data?.suggested ?? []) all.push({ id: String(p.id), name: p.name, sobject: CRITERIAIQ_RELATED_TYPE })
+        const res = await api.get<{ suggested: Array<{ id: string; name: string }> }>(`/api/criteriaiq/projects?${params.toString()}`)
+        for (const p of res?.data?.suggested ?? []) all.push({ id: p.id, name: p.name, sobject: CRITERIAIQ_RELATED_TYPE })
         if (!cancelled) { setRows(all); setLoading(false) }
         return
       }

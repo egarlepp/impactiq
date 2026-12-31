@@ -1343,7 +1343,7 @@ export const criteriaiqWebhookReceipts = pgTable('criteriaiq_webhook_receipts', 
 // match links on its own and has no row here.
 export const criteriaiqEvaluationLinks = pgTable('criteriaiq_evaluation_links', {
   crmRecordId: text('crm_record_id').primaryKey(),
-  criteriaiqProjectId: integer('criteriaiq_project_id').notNull(),
+  criteriaiqProjectId: uuid('criteriaiq_project_id').notNull(),
   linkedBy: uuid('linked_by').references(() => users.id, { onDelete: 'set null' }),
   linkedAt: timestamp('linked_at', { withTimezone: true }).defaultNow().notNull(),
 })

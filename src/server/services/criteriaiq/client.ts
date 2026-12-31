@@ -2,6 +2,7 @@ import { assertCriteriaIqUrl } from '../net/ssrfGuard.js'
 import { safeFetch } from '../net/safeFetch.js'
 import { getCriteriaIqConfig, type CriteriaIqConfig } from './config.js'
 import { recordIntegrationCall } from '../health/integrationStatus.js'
+import { isUuid, toUuid } from '../../../shared/uuid.js'
 
 // Read-only client for CriteriaIQ's REST API, authenticated with the
 // install's CriteriaIQ API key (config.ts). Everything here needs only the
@@ -30,7 +31,7 @@ export class CriteriaIqError extends Error {
 // The fields ImpactIQ uses from a CriteriaIQ project. They line up with the
 // eval_* fields ImpactIQ reads from a CRM Evaluation object.
 export interface CriteriaIqProject {
-  id: number
+  id: string
   name: string
   customerName: string | null
   opportunityName: string | null
@@ -138,12 +139,12 @@ function criteriaProgress(v: unknown): { total: number | null; met: number | nul
 export function toCriteriaIqProject(raw: unknown, baseUrl: string): CriteriaIqProject | null {
   if (!raw || typeof raw !== 'object') return null
   const p = raw as Record<string, unknown>
-  const id = typeof p['id'] === 'number' ? p['id'] : Number(p['id'])
-  if (!Number.isInteger(id) || id <= 0) return null
+  const id = toUuid(p['id'])
+  if (!id) return null
   const criteria = criteriaProgress(p['successCriteria'])
   return {
     id,
-    name: str(p['name']) ?? str(p['solutionName']) ?? str(p['customerName']) ?? `#${id}`,
+    name: str(p['name']) ?? str(p['solutionName']) ?? str(p['customerName']) ?? `#${id.slice(0, 8)}`,
     customerName: str(p['customerName']),
     opportunityName: str(p['opportunityName']),
     status: str(p['status']),
@@ -178,8 +179,8 @@ function record(v: unknown): Record<string, unknown> {
 export function fromCriteriaIqSummary(raw: unknown, baseUrl: string): CriteriaIqProject | null {
   if (!raw || typeof raw !== 'object') return null
   const p = raw as Record<string, unknown>
-  const id = p['id']
-  if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0) return null
+  const id = toUuid(p['id'])
+  if (!id) return null
   const crm = record(p['crm'])
   const criteria = record(p['criteria'])
   const tasks = record(record(p['map'])['tasks'])
@@ -189,7 +190,7 @@ export function fromCriteriaIqSummary(raw: unknown, baseUrl: string): CriteriaIq
   const excluded = count(criteria['excluded']) ?? 0
   return {
     id,
-    name: str(p['name']) ?? str(p['solutionName']) ?? str(p['customerName']) ?? `#${id}`,
+    name: str(p['name']) ?? str(p['solutionName']) ?? str(p['customerName']) ?? `#${id.slice(0, 8)}`,
     customerName: str(p['customerName']),
     opportunityName: str(p['opportunityName']),
     status: str(p['status']),
@@ -255,18 +256,20 @@ export function crmIdsEqual(a: string | null | undefined, b: string | null | und
 }
 
 // Cheap check that the URL is a CriteriaIQ and the key can read projects.
-// Asks for project 0, which never exists: CriteriaIQ answers a valid key with
+// Asks for the all-zero id, which no project has: CriteriaIQ answers a valid key with
 // a JSON 404, a bad key with 401 and a key without projects:read with 403. A
 // 404 that isn't CriteriaIQ's JSON means the URL points somewhere else.
+const NIL_UUID = '00000000-0000-0000-0000-000000000000'
+
 export async function testCriteriaIqConnection(): Promise<void> {
   const cfg = await requireConfig()
-  const { status, body } = await request(cfg, '/api/projects/0')
+  const { status, body } = await request(cfg, `/api/projects/${NIL_UUID}`)
   const isCriteriaIq404 = status === 404 && !!body && typeof body === 'object' && 'message' in body
   if (!isCriteriaIq404 && !(status >= 200 && status < 300)) throw new CriteriaIqError('errors.criteriaiq.bad_response', status)
 }
 
-export async function getCriteriaIqProject(id: number): Promise<CriteriaIqProject | null> {
-  if (!Number.isInteger(id) || id <= 0) return null
+export async function getCriteriaIqProject(id: string): Promise<CriteriaIqProject | null> {
+  if (!isUuid(id)) return null
   const cfg = await requireConfig()
   if (await summaryApiSupported(cfg)) {
     const { status, body } = await request(cfg, `/api/v1/projects/${id}/summary`)
@@ -433,28 +436,24 @@ export async function findCriteriaIqProjectsByCrmRecord(recordId: string): Promi
 // A CriteriaIQ solution with its active components (GET /api/v1/solutions,
 // read with the same projects:read key). Admin → Products imports these.
 export interface CriteriaIqSolution {
-  id: number
+  id: string
   name: string
   solutionType: string | null
   description: string | null
   // A lucide icon name in PascalCase ("ShieldCheck"), or null.
   iconName: string | null
-  components: Array<{ id: number; name: string; description: string | null }>
-}
-
-function positiveInt(v: unknown): number | null {
-  return typeof v === 'number' && Number.isSafeInteger(v) && v > 0 ? v : null
+  components: Array<{ id: string; name: string; description: string | null }>
 }
 
 export function toCriteriaIqSolution(raw: unknown): CriteriaIqSolution | null {
   const r = record(raw)
-  const id = positiveInt(r['id'])
+  const id = toUuid(r['id'])
   const name = str(r['name'])?.trim()
   if (!id || !name) return null
   const components: CriteriaIqSolution['components'] = []
   for (const c of Array.isArray(r['components']) ? r['components'] : []) {
     const cr = record(c)
-    const cid = positiveInt(cr['id'])
+    const cid = toUuid(cr['id'])
     const cname = str(cr['name'])?.trim()
     if (cid && cname && !components.some((x) => x.id === cid)) components.push({ id: cid, name: cname, description: str(cr['description']) })
   }
