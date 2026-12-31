@@ -20,6 +20,7 @@ import {
   searchCriteriaIqProjects,
 } from '../services/criteriaiq/client.js'
 import { getEvaluationSourceSetting } from '../services/criteriaiq/evaluationSource.js'
+import { toUuid } from '../../shared/uuid.js'
 
 // CriteriaIQ as the secondary Project source, for the activity drawer
 // (CLAUDE.md §9). Mounted under apiRouter, which already applies
@@ -84,7 +85,7 @@ function refuseLinkChange(res: Response): void {
 
 const SetBody = z.object({
   recordId: RecordId,
-  projectId: z.number().int().positive(),
+  projectId: z.guid().toLowerCase(),
   oppId: RecordId.optional(),
   oppName: OpportunityName.optional(),
 })
@@ -192,8 +193,8 @@ criteriaiqRouter.get('/projects', async (req, res) => {
 // Project box and the Project drill-in.
 criteriaiqRouter.get('/projects/:id', async (req, res) => {
   if (!(await requireCriteriaIqPrimary(res))) return
-  const id = Number((req.params as { id: string }).id)
-  if (!Number.isInteger(id) || id <= 0) {
+  const id = toUuid((req.params as { id: string }).id)
+  if (!id) {
     res.status(400).json({ data: null, error: 'errors.criteriaiq.invalid_request', meta: {} })
     return
   }

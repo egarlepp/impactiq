@@ -1,6 +1,7 @@
 // CriteriaIQ live refresh signature (X-CriteriaIQ-Signature-V2) and body
 // parsing. The signature format matches CriteriaIQ's buildSignatureHeaders.
 import { describe, it, expect } from 'vitest'
+import { testUuid } from '../../../shared/testIds.js'
 import { createHmac } from 'node:crypto'
 import { MAX_SKEW_SECONDS, parseCriteriaIqWebhookBody, verifyCriteriaIqSignature } from './webhook.js'
 
@@ -12,7 +13,7 @@ function sign(body: string, t: number, secret = SECRET): string {
 }
 
 describe('verifyCriteriaIqSignature', () => {
-  const body = JSON.stringify({ event: 'project.updated', projectId: 42 })
+  const body = JSON.stringify({ event: 'project.updated', projectId: testUuid(42) })
   const t = Math.floor(NOW / 1000)
 
   it('accepts a fresh signature over the raw body', () => {
@@ -36,13 +37,13 @@ describe('verifyCriteriaIqSignature', () => {
 
 describe('parseCriteriaIqWebhookBody', () => {
   it('reads the n8n and generic template shapes', () => {
-    expect(parseCriteriaIqWebhookBody(Buffer.from('{"event":"criteria.updated","projectId":12}'))).toEqual({ event: 'criteria.updated', projectId: 12 })
-    expect(parseCriteriaIqWebhookBody(Buffer.from('{"event":"project.updated","project":{"id":"12"}}'))).toEqual({ event: 'project.updated', projectId: 12 })
+    expect(parseCriteriaIqWebhookBody(Buffer.from(JSON.stringify({ event: 'criteria.updated', projectId: testUuid(12).toUpperCase() })))).toEqual({ event: 'criteria.updated', projectId: testUuid(12) })
+    expect(parseCriteriaIqWebhookBody(Buffer.from(JSON.stringify({ event: 'project.updated', project: { id: testUuid(12) } })))).toEqual({ event: 'project.updated', projectId: testUuid(12) })
   })
 
-  it('leaves the project id out when it is missing or not a positive integer', () => {
+  it('leaves the project id out when it is missing or not a UUID', () => {
     expect(parseCriteriaIqWebhookBody(Buffer.from('{"event":"x","projectId":"12; drop"}'))).toEqual({ event: 'x', projectId: null })
-    expect(parseCriteriaIqWebhookBody(Buffer.from('{"projectId":-3}'))).toEqual({ event: null, projectId: null })
+    expect(parseCriteriaIqWebhookBody(Buffer.from('{"projectId":12}'))).toEqual({ event: null, projectId: null })
   })
 
   it('refuses a body that is not a JSON object', () => {

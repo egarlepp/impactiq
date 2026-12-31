@@ -43,7 +43,7 @@ export const projectCountsRequestSchema = z.object({
   activityTypes: z.array(z.string().trim().min(1).max(100)).min(1).max(MAX_ACTIVITY_TYPES_PER_REQUEST),
   opportunityFallback: z.boolean().default(false),
   projects: z.array(z.object({
-    criteriaiqProjectId: z.number().int().positive().max(2_147_483_647),
+    criteriaiqProjectId: z.guid().toLowerCase(),
     crmProjectId: CRM_ID.nullish(),
     crmOpportunityId: CRM_ID.nullish(),
     startDate: DATE.nullish(),
@@ -54,7 +54,7 @@ export const projectCountsRequestSchema = z.object({
 export type ProjectCountsRequest = z.infer<typeof projectCountsRequestSchema>
 
 export interface ProjectActivityCount {
-  criteriaiqProjectId: number
+  criteriaiqProjectId: string
   activityCount: number
   totalHours: number
   lastActivityAt: string | null
@@ -134,12 +134,12 @@ async function matchProjects(
   opportunityFallback: boolean,
   projects: ProjectRef[],
   teamIds: string[],
-): Promise<Map<number, ProjectMatch[]>> {
-  const out = new Map<number, ProjectMatch[]>(projects.map((p) => [p.criteriaiqProjectId, []]))
+): Promise<Map<string, ProjectMatch[]>> {
+  const out = new Map<string, ProjectMatch[]>(projects.map((p) => [p.criteriaiqProjectId, []]))
   if (teamIds.length === 0 || projects.length === 0) return out
 
   const typeNames = [...new Set(activityTypes.map((n) => n.toLowerCase()))]
-  const ciqIds = projects.map((p) => String(p.criteriaiqProjectId))
+  const ciqIds = projects.map((p) => p.criteriaiqProjectId)
   const crmProjects = collect(projects.map((p) => p.crmProjectId))
   const fallbackProjects = opportunityFallback ? projects.filter((p) => p.crmOpportunityId && p.startDate && p.endDate) : []
   const opps = collect(fallbackProjects.map((p) => p.crmOpportunityId))
@@ -175,17 +175,17 @@ async function matchProjects(
     ))
 
   // Index the projects by every way an activity can point at them.
-  const byCiq = new Map<string, number[]>()
-  const byCrm = new Map<string, number[]>()
-  const byOpp = new Map<string, Array<{ id: number; start: string; end: string }>>()
+  const byCiq = new Map<string, string[]>()
+  const byCrm = new Map<string, string[]>()
+  const byOpp = new Map<string, Array<{ id: string; start: string; end: string }>>()
   const push = <T>(m: Map<string, T[]>, k: string | null, v: T) => { if (k) m.set(k, [...(m.get(k) ?? []), v]) }
   for (const p of projects) {
-    push(byCiq, String(p.criteriaiqProjectId), p.criteriaiqProjectId)
+    push(byCiq, p.criteriaiqProjectId, p.criteriaiqProjectId)
     push(byCrm, keyOf(p.crmProjectId ?? null), p.criteriaiqProjectId)
   }
   for (const p of fallbackProjects) push(byOpp, keyOf(p.crmOpportunityId ?? null), { id: p.criteriaiqProjectId, start: p.startDate!, end: p.endDate! })
 
-  const add = (projectId: number, row: CandidateRow, start: Date, viaOpportunity: boolean) => {
+  const add = (projectId: string, row: CandidateRow, start: Date, viaOpportunity: boolean) => {
     out.get(projectId)?.push({ row, start, viaOpportunity })
   }
   for (const row of rows) {
@@ -250,7 +250,7 @@ export interface ProjectActivityItem {
 
 export interface ProjectActivityList {
   version: typeof EFFORT_API_VERSION
-  criteriaiqProjectId: number
+  criteriaiqProjectId: string
   activityCount: number
   totalHours: number
   /** True when activityCount is above MAX_PROJECT_ACTIVITIES and only the newest are listed. */

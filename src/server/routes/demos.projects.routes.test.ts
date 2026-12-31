@@ -2,6 +2,7 @@
 // other activities on the demo's Opportunity and Account, never from the demo,
 // and only from activities the caller may read.
 import { describe, it, expect, beforeAll, vi } from 'vitest'
+import { testUuid } from '../../shared/testIds.js'
 import express from 'express'
 import type { AddressInfo } from 'node:net'
 import type { TestDb } from '../db/testDb.js'
@@ -63,10 +64,10 @@ async function seed() {
   }
   const project = (id: string, name: string, status: string) => ({ crmRelatedType: 'CriteriaIQ', crmRelatedId: id, crmRelatedName: name, crmEvalStatus: status })
   const demoActivity = await mk(owner.id, 1)
-  await mk(peer.id, 3, project('11', 'Expansion POC', 'In Progress'))
-  await mk(owner.id, 5, project('11', 'Expansion POC', 'Planning'))
-  await mk(peer.id, 90, { ...project('7', 'First pilot', 'Won'), crmWhatId: otherOpp, crmWhatName: 'Hooli Initial' })
-  await mk(peer.id, 2, { ...project('99', 'Unshared draft', 'Planning'), status: 'draft' })
+  await mk(peer.id, 3, project(testUuid(11), 'Expansion POC', 'In Progress'))
+  await mk(owner.id, 5, project(testUuid(11), 'Expansion POC', 'Planning'))
+  await mk(peer.id, 90, { ...project(testUuid(7), 'First pilot', 'Won'), crmWhatId: otherOpp, crmWhatName: 'Hooli Initial' })
+  await mk(peer.id, 2, { ...project(testUuid(99), 'Unshared draft', 'Planning'), status: 'draft' })
   const [demo] = await testDb.insert(schema.demos).values({ userId: owner.id, teamId: team!.id, activityId: demoActivity.id, title: 'Hooli demo' }).returning()
   const [standalone] = await testDb.insert(schema.demos).values({ userId: owner.id, teamId: team!.id, title: 'On its own' }).returning()
   return { owner, peer, demo: demo!, standalone: standalone! }

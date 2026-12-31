@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { toUuid } from '../../../shared/uuid.js'
 
 // CriteriaIQ's live refresh webhook (v1.450.0). CriteriaIQ sends
 //   X-CriteriaIQ-Signature-V2: t=<unix seconds>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>
@@ -33,12 +34,7 @@ export function verifyCriteriaIqSignature(header: unknown, rawBody: Buffer, secr
 
 export interface CriteriaIqWebhookEvent {
   event: string | null
-  projectId: number | null
-}
-
-function positiveInt(v: unknown): number | null {
-  const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d{1,15}$/.test(v.trim()) ? Number(v) : NaN
-  return Number.isSafeInteger(n) && n > 0 ? n : null
+  projectId: string | null
 }
 
 // Only the event name and the project id are read, from wherever CriteriaIQ's
@@ -52,5 +48,5 @@ export function parseCriteriaIqWebhookBody(rawBody: Buffer): CriteriaIqWebhookEv
   const b = body as Record<string, unknown>
   const project = b['project'] && typeof b['project'] === 'object' ? b['project'] as Record<string, unknown> : null
   const event = typeof b['event'] === 'string' ? b['event'].slice(0, 100) : null
-  return { event, projectId: positiveInt(b['projectId']) ?? positiveInt(project?.['id']) }
+  return { event, projectId: toUuid(b['projectId']) ?? toUuid(project?.['id']) }
 }

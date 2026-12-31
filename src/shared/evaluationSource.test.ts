@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { testUuid } from './testIds.js'
 import { CRITERIAIQ_RELATED_TYPE, crmProjectsActive, evaluationSourceChangeAllowed, isBlockedProjectLink, isWrongSourceProjectLink, normalizeEvaluationSourceSetting, projectsEnabled, secondaryAllowed } from './evaluationSource.js'
 
 describe('normalizeEvaluationSourceSetting', () => {
@@ -60,14 +61,14 @@ describe('Projects off', () => {
 })
 
 describe('isWrongSourceProjectLink', () => {
-  const ciq = { crmRelatedType: CRITERIAIQ_RELATED_TYPE, crmRelatedId: '42' }
+  const ciq = { crmRelatedType: CRITERIAIQ_RELATED_TYPE, crmRelatedId: testUuid(42) }
   const sf = { crmRelatedType: 'Evaluations__c', crmRelatedId: 'a0X5e000001AbCdEAK' }
 
   it('with CriteriaIQ as primary, accepts only CriteriaIQ project ids', () => {
     expect(isWrongSourceProjectLink('criteriaiq', ciq)).toBe(false)
     expect(isWrongSourceProjectLink('criteriaiq', sf)).toBe(true)
     expect(isWrongSourceProjectLink('criteriaiq', { crmRelatedType: CRITERIAIQ_RELATED_TYPE, crmRelatedId: 'abc' })).toBe(true)
-    expect(isWrongSourceProjectLink('criteriaiq', { crmRelatedType: CRITERIAIQ_RELATED_TYPE, crmRelatedId: '0' })).toBe(true)
+    expect(isWrongSourceProjectLink('criteriaiq', { crmRelatedType: CRITERIAIQ_RELATED_TYPE, crmRelatedId: '42' })).toBe(true)
   })
 
   it('with the CRM as primary, refuses a CriteriaIQ project id', () => {

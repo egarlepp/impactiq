@@ -1,3 +1,5 @@
+import { toUuid } from './uuid.js'
+
 // Where an activity's Project (Evaluation) comes from. One install-wide
 // choice, set by an App Admin beside the CRM choice:
 //
@@ -109,6 +111,6 @@ export function isWrongSourceProjectLink(primary: EvaluationSourceId, incoming: 
   if (!projectsEnabled(primary)) return false
   if (!incoming.crmRelatedId || incoming.crmRelatedId === existing?.crmRelatedId) return false
   const isCriteriaIq = isCriteriaIqProjectLink(incoming.crmRelatedType)
-  if (primary === 'criteriaiq') return !isCriteriaIq || !/^[1-9][0-9]{0,15}$/.test(incoming.crmRelatedId)
+  if (primary === 'criteriaiq') return !isCriteriaIq || toUuid(incoming.crmRelatedId) !== incoming.crmRelatedId
   return isCriteriaIq
 }

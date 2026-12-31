@@ -9,14 +9,16 @@
 // Each imported product remembers where it came from (products.criteriaiq_ref),
 // so importing again updates that product instead of adding another.
 
+import { isUuid } from './uuid.js'
+
 export type CriteriaIqImportKind = 'solution' | 'component'
 
 export interface CriteriaIqImportSolution {
-  id: number
+  id: string
   name: string
   description: string | null
   iconName: string | null
-  components: ReadonlyArray<{ id: number; name: string; description: string | null }>
+  components: ReadonlyArray<{ id: string; name: string; description: string | null }>
 }
 
 export interface CriteriaIqImportItem {
@@ -43,8 +45,11 @@ export interface CriteriaIqImportExisting {
 /** Most items one import request may name. */
 export const CRITERIAIQ_IMPORT_MAX_ITEMS = 500
 
-const REF = /^(?:solution:\d{1,10}|component:\d{1,10}:\d{1,10})$/
-export const isCriteriaIqImportRef = (ref: string): boolean => REF.test(ref)
+/** Whether a ref names CriteriaIQ records by their UUIDs, in the two forms above. */
+export function isCriteriaIqImportRef(ref: string): boolean {
+  const [kind, ...ids] = ref.split(':')
+  return ids.length === (kind === 'solution' ? 1 : kind === 'component' ? 2 : -1) && ids.every(isUuid)
+}
 
 function norm(s: string | null | undefined): string {
   return (s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()

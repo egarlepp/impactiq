@@ -903,7 +903,7 @@ Values: `contributor`, `leader`, `team_admin`, `admin`
 | Column | Type | Nullable | Default | FK | Notes |
 |--------|------|----------|---------|----|----|
 | `crm_record_id` | `text` | — | — |  | PK |
-| `criteriaiq_project_id` | `integer` | — | — |  |  |
+| `criteriaiq_project_id` | `uuid` | — | — |  |  |
 | `linked_by` | `uuid` | ✓ | — | `users.id` (on delete: set null) |  |
 | `linked_at` | `timestamp with time zone` | — | ✓ |  |  |
 

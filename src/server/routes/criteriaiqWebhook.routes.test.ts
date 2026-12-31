@@ -1,6 +1,7 @@
 // POST /api/webhooks/criteriaiq (v1.450.0): CriteriaIQ's signed live refresh
 // webhook. Real route against pglite; the single-project refresh is mocked.
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
+import { testUuid } from '../../shared/testIds.js'
 import express from 'express'
 import { createHmac } from 'node:crypto'
 import type { AddressInfo } from 'node:net'
@@ -12,8 +13,8 @@ vi.mock('../db/index.js', async () => {
   return { ...actual, db: await createTestDb() }
 })
 
-const refresh = vi.fn(async (_id: number): Promise<'updated' | 'not_found' | null> => 'updated')
-vi.mock('../services/criteriaiq/primaryProjects.js', () => ({ refreshCriteriaIqProject: (id: number) => refresh(id) }))
+const refresh = vi.fn(async (_id: string): Promise<'updated' | 'not_found' | null> => 'updated')
+vi.mock('../services/criteriaiq/primaryProjects.js', () => ({ refreshCriteriaIqProject: (id: string) => refresh(id) }))
 
 let schema: typeof import('../../../drizzle/schema.js')
 let testDb: TestDb
@@ -56,7 +57,7 @@ async function turnOn() {
 }
 
 describe('POST /api/webhooks/criteriaiq', () => {
-  const body = JSON.stringify({ event: 'project.updated', projectId: 42 })
+  const body = JSON.stringify({ event: 'project.updated', projectId: testUuid(42) })
 
   it('answers 404 while live refresh is off', async () => {
     expect((await post(body, signed(body))).status).toBe(404)
@@ -73,7 +74,7 @@ describe('POST /api/webhooks/criteriaiq', () => {
     expect((await config.getCriteriaIqConfig())!.cacheEpoch).toBeGreaterThan(before)
     expect((await config.getCriteriaIqConfigSummary()).liveRefresh).toMatchObject({ enabled: true, secretHint: SECRET.slice(-4) })
     expect((await config.getCriteriaIqConfigSummary()).liveRefresh.lastWebhookAt).not.toBeNull()
-    await vi.waitFor(() => expect(refresh).toHaveBeenCalledWith(42))
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalledWith(testUuid(42)))
   })
 
   it('refuses a replay of an accepted delivery without refreshing again', async () => {
